@@ -107,6 +107,7 @@ def _init_worker(
     tree_path: Path,
     snp_db_path: Path,
     classifier_config: dict[str, Any],
+    data_dir: Path,
 ) -> None:
     """
     Initialize classifier in worker process.
@@ -118,12 +119,13 @@ def _init_worker(
         tree_path: Path to YFull tree JSON file
         snp_db_path: Path to SNP database CSV file
         classifier_config: Configuration dict for HaplogroupClassifier
+        data_dir: Directory of downloaded reference files (for T2T chains)
     """
     global _worker_classifier
     tree = Tree.from_json(tree_path)
     snp_db = _load_snp_database(snp_db_path)
     if classifier_config.get("reference") == "t2t":
-        snp_db = _prepare_t2t_database(snp_db)
+        snp_db = _prepare_t2t_database(snp_db, data_dir)
     _worker_classifier = HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
 
 
@@ -184,6 +186,31 @@ def _exit_on_error(error: BaseException) -> NoReturn:
         traceback.print_exception(error, file=sys.stderr)
     click.echo(f"Error: {message}", err=True)
     sys.exit(code)
+
+
+# T2T consortium chains from GRCh38 / hg19 to CHM13v2 (see `yallhap download --t2t`)
+T2T_CHAINS = {
+    "grch38": (
+        "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/"
+        "v1_nflo/grch38-chm13v2.chain",
+        "grch38-chm13v2.chain",
+    ),
+    "grch37": (
+        "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/"
+        "v1_nflo/hg19-chm13v2.chain",
+        "hg19-chm13v2.chain",
+    ),
+}
+
+data_dir_option = click.option(
+    "--data-dir",
+    "data_dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    envvar="YALLHAP_DATA",
+    default=Path("data"),
+    help="Directory of files from 'yallhap download' (ISOGG list, liftover chains) "
+    "[env: YALLHAP_DATA; default: ./data]",
+)
 
 
 def _check_writable(output: Path | None) -> None:
@@ -321,11 +348,12 @@ def main(debug: bool) -> None:
     is_flag=True,
     help="Include ISOGG haplogroup name in output",
 )
+@data_dir_option
 @click.option(
     "--isogg-db",
     type=click.Path(exists=True, path_type=Path),
     default=None,
-    help="Path to ISOGG SNP database file (pathPhynder format)",
+    help="Path to ISOGG SNP database file (pathPhynder format); implies --isogg",
 )
 @click.option(
     "--output",
@@ -361,6 +389,7 @@ def classify(
     estimate_contamination: bool,
     max_tolerance: int,
     isogg: bool,
+    data_dir: Path,
     isogg_db: Path | None,
     output: Path | None,
     output_format: str,
@@ -385,7 +414,7 @@ def classify(
 
         # Handle T2T reference: need to liftover positions
         if reference == "t2t":
-            snp_db_obj = _prepare_t2t_database(snp_db_obj)
+            snp_db_obj = _prepare_t2t_database(snp_db_obj, data_dir)
 
         # Create classifier
         classifier = HaplogroupClassifier(
@@ -406,25 +435,20 @@ def classify(
 
         # Load ISOGG database if requested
         isogg_mapper = None
-        if isogg:
+        if isogg or isogg_db:
             from yallhap.isogg import ISOGGDatabase, ISOGGMapper
 
-            if isogg_db:
-                click.echo(f"Loading ISOGG database from {isogg_db}...", err=True)
-                isogg_db_obj = ISOGGDatabase.from_file(isogg_db)
+            isogg_path = isogg_db or data_dir / "isogg_snps_grch38.txt"
+            if isogg_path.exists():
+                click.echo(f"Loading ISOGG database from {isogg_path}...", err=True)
+                isogg_db_obj = ISOGGDatabase.from_file(isogg_path)
             else:
-                # Try default location
-                default_isogg = Path("data/isogg_snps_grch38.txt")
-                if default_isogg.exists():
-                    click.echo(f"Loading ISOGG database from {default_isogg}...", err=True)
-                    isogg_db_obj = ISOGGDatabase.from_file(default_isogg)
-                else:
-                    click.echo(
-                        "Warning: --isogg requested but no ISOGG database found. "
-                        "Use --isogg-db to specify path.",
-                        err=True,
-                    )
-                    isogg_db_obj = None
+                click.echo(
+                    f"Warning: --isogg requested but {isogg_path} doesn't exist. Run "
+                    "'yallhap download', or point --data-dir or --isogg-db at the file.",
+                    err=True,
+                )
+                isogg_db_obj = None
 
             if isogg_db_obj:
                 isogg_mapper = ISOGGMapper(tree_obj, isogg_db_obj)
@@ -495,44 +519,36 @@ def classify(
         _exit_on_error(e)
 
 
-def _prepare_t2t_database(snp_db: SNPDatabase) -> SNPDatabase:
+def _prepare_t2t_database(snp_db: SNPDatabase, data_dir: Path) -> SNPDatabase:
     """
     Prepare SNP database for T2T reference by computing liftover positions.
 
-    Looks for chain files in data/liftover/ and computes T2T positions.
+    Uses the chains in <data_dir>/liftover/ written by 'yallhap download --t2t'.
 
     Args:
-        snp_db: SNP database to enhance with T2T positions
+        snp_db: SNP database with GRCh38/GRCh37 positions
+        data_dir: Directory of downloaded reference files
 
     Returns:
-        Same database with T2T positions populated
+        SNP database with T2T positions computed
 
     Raises:
         FileNotFoundError: If chain files are not found
     """
-    # Look for chain files in standard locations
-    chain_dirs = [
-        Path("data/liftover"),
-        Path(__file__).parent.parent.parent / "data" / "liftover",
-    ]
-
-    grch38_chain = None
-    grch37_chain = None
-
-    for chain_dir in chain_dirs:
-        if (chain_dir / "grch38-chm13v2.chain").exists():
-            grch38_chain = chain_dir / "grch38-chm13v2.chain"
-        if (chain_dir / "hg19-chm13v2.chain").exists():
-            grch37_chain = chain_dir / "hg19-chm13v2.chain"
-
-    if grch38_chain is None and grch37_chain is None:
+    chain_dir = data_dir / "liftover"
+    grch38_chain = chain_dir / T2T_CHAINS["grch38"][1]
+    grch37_chain = chain_dir / T2T_CHAINS["grch37"][1]
+    if not grch38_chain.exists() and not grch37_chain.exists():
         raise FileNotFoundError(
-            "T2T liftover chain files not found. "
-            "Run 'python scripts/download_liftover_chains.py' to download them."
+            f"T2T liftover chains not found in {chain_dir}. Run 'yallhap download --t2t' "
+            "(with the same --data-dir), or set YALLHAP_DATA to where they are."
         )
 
     click.echo("Computing T2T positions via liftover...", err=True)
-    stats = snp_db.compute_all_t2t_positions(grch38_chain, grch37_chain)
+    stats = snp_db.compute_all_t2t_positions(
+        grch38_chain if grch38_chain.exists() else None,
+        grch37_chain if grch37_chain.exists() else None,
+    )
     click.echo(
         f"  Lifted {stats['total_with_t2t']} SNPs to T2T "
         f"(GRCh38: {stats['lifted_from_grch38']}, GRCh37: {stats['lifted_from_grch37']}; "
@@ -722,6 +738,7 @@ def _write_result(
     default=3,
     help="Maximum ancestral calls on the called path in ancient mode [default: 3]",
 )
+@data_dir_option
 def batch(
     vcf_files: tuple[Path, ...],
     tree: Path,
@@ -739,6 +756,7 @@ def batch(
     output: Path,
     threads: int,
     max_tolerance: int,
+    data_dir: Path,
 ) -> None:
     """
     Batch classify multiple VCF files.
@@ -779,7 +797,7 @@ def batch(
 
             # Handle T2T reference: need to liftover positions
             if reference == "t2t":
-                snp_db_obj = _prepare_t2t_database(snp_db_obj)
+                snp_db_obj = _prepare_t2t_database(snp_db_obj, data_dir)
 
             classifier = HaplogroupClassifier(
                 tree=tree_obj,
@@ -801,7 +819,7 @@ def batch(
             with ProcessPoolExecutor(
                 max_workers=actual_threads,
                 initializer=_init_worker,
-                initargs=(tree, snp_db, classifier_config),
+                initargs=(tree, snp_db, classifier_config, data_dir),
             ) as executor:
                 futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
                 outcomes = []
@@ -928,11 +946,19 @@ def _download_with_progress(
 
 @main.command()
 @click.option(
+    "--data-dir",
     "--output-dir",
     "-o",
-    type=click.Path(path_type=Path),
+    "output_dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    envvar="YALLHAP_DATA",
     default=Path("data"),
-    help="Output directory for downloaded files [default: ./data]",
+    help="Directory to download into [env: YALLHAP_DATA; default: ./data]",
+)
+@click.option(
+    "--t2t",
+    is_flag=True,
+    help="Also download the GRCh38/hg19 to T2T-CHM13v2 liftover chains (for -r t2t)",
 )
 @click.option(
     "--force",
@@ -940,7 +966,7 @@ def _download_with_progress(
     is_flag=True,
     help="Force re-download even if files exist",
 )
-def download(output_dir: Path, force: bool) -> None:
+def download(output_dir: Path, t2t: bool, force: bool) -> None:
     """
     Download YFull tree and SNP databases for all reference genomes.
 
@@ -991,6 +1017,17 @@ def download(output_dir: Path, force: bool) -> None:
             "label": "ISOGG SNPs (GRCh38)",
         },
     ]
+
+    if t2t:
+        (output_dir / "liftover").mkdir(exist_ok=True)
+        for build, (url, filename) in T2T_CHAINS.items():
+            files_to_download.append(
+                {
+                    "url": url,
+                    "path": output_dir / "liftover" / filename,
+                    "label": f"T2T liftover chain ({build})",
+                }
+            )
 
     # Check which files already exist
     all_exist = all(f["path"].exists() for f in files_to_download)

@@ -64,7 +64,7 @@ class TestWorkerPreparesT2T:
     def test_init_worker_lifts_for_t2t(self, monkeypatch: pytest.MonkeyPatch) -> None:
         lifted = []
 
-        def fake_lift(db):
+        def fake_lift(db, _data_dir):
             # Stand-in liftover: reuse GRCh38 coordinates as T2T ones
             lifted.append(db)
             for snp in db:
@@ -74,7 +74,7 @@ class TestWorkerPreparesT2T:
 
         monkeypatch.setattr(cli, "_prepare_t2t_database", fake_lift)
 
-        cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"})
+        cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"}, Path("data"))
 
         assert len(lifted) == 1
 
@@ -274,3 +274,81 @@ class TestExitCodesAndMessages:
 
         assert "Exit codes" in res.output
         assert "130" in res.output
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def data_dir(tmp_path: Path) -> Path:
+    """A downloaded-data directory holding the ISOGG list and a chrY liftover chain."""
+    import shutil
+
+    d = tmp_path / "yallhap-data"
+    (d / "liftover").mkdir(parents=True)
+    shutil.copy(MINITREE_DIR / "isogg_grch38.txt", d / "isogg_snps_grch38.txt")
+    shutil.copy(
+        FIXTURES / "liftover" / "grch38-chm13v2.chrY.chain", d / "liftover" / "grch38-chm13v2.chain"
+    )
+    return d
+
+
+def _isogg_label(res) -> str | None:
+    payload = res.output[res.output.index("{") :]
+    return json.loads(payload).get("isogg_haplogroup")
+
+
+class TestDataDirectory:
+    """Task B7: data files are found through --data-dir / YALLHAP_DATA, not the working directory."""
+
+    ARGS = ("-t", TREE, "-s", DB38, "-r", "grch38", "--min-depth", "1")
+
+    def test_isogg_found_through_data_dir(
+        self, l21_vcf: Path, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        res = _classify(str(l21_vcf), *self.ARGS, "--isogg", "--data-dir", str(data_dir))
+
+        assert res.exit_code == 0, res.output
+        assert _isogg_label(res) == "R1b1a1b1a1a2c1"
+
+    def test_isogg_found_through_environment(
+        self, l21_vcf: Path, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("YALLHAP_DATA", str(data_dir))
+        res = _classify(str(l21_vcf), *self.ARGS, "--isogg")
+
+        assert _isogg_label(res) == "R1b1a1b1a1a2c1"
+
+    def test_isogg_db_alone_turns_isogg_on(self, l21_vcf: Path, data_dir: Path) -> None:
+        res = _classify(
+            str(l21_vcf), *self.ARGS, "--isogg-db", str(data_dir / "isogg_snps_grch38.txt")
+        )
+
+        assert _isogg_label(res) == "R1b1a1b1a1a2c1"
+
+    def test_t2t_chains_found_in_data_dir(self, data_dir: Path) -> None:
+        db = cli._prepare_t2t_database(load_snp_db("grch38"), data_dir)
+
+        assert any(snp.position_t2t for snp in db)
+
+    def test_missing_chains_say_how_to_download(self, tmp_path: Path) -> None:
+        with pytest.raises(FileNotFoundError, match="yallhap download --t2t"):
+            cli._prepare_t2t_database(load_snp_db("grch38"), tmp_path)
+
+    def test_download_t2t_fetches_chains(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        fetched: list[tuple[str, Path]] = []
+
+        def fake_download(url: str, path: Path, _label: str, **_k) -> None:
+            fetched.append((url, path))
+            path.write_text("x")
+
+        monkeypatch.setattr(cli, "_download_with_progress", fake_download)
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--t2t"])
+
+        assert res.exit_code == 0, res.output
+        names = {path.relative_to(tmp_path).as_posix() for _, path in fetched}
+        assert {"liftover/grch38-chm13v2.chain", "liftover/hg19-chm13v2.chain"} <= names

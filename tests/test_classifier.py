@@ -369,6 +369,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
             Path(tree_json),
             sample_snps_csv,
             {"reference": "grch38"},
+            Path("data"),
         )
 
         # Classify a file
@@ -406,6 +407,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
                 Path(sample_snps_csv).parent / "tree.json",
                 sample_snps_csv,
                 {"reference": "grch38"},
+                Path("data"),
             ),
         ) as _executor:
             # Need to create tree.json first
@@ -419,7 +421,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
             with ProcessPoolExecutor(
                 max_workers=2,
                 initializer=_init_worker,
-                initargs=(tree_path, sample_snps_csv, {"reference": "grch38"}),
+                initargs=(tree_path, sample_snps_csv, {"reference": "grch38"}, Path("data")),
             ) as executor2:
                 parallel_results = list(executor2.map(_classify_file, vcf_files))
 
@@ -448,7 +450,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
         with ProcessPoolExecutor(
             max_workers=4,  # More workers than files
             initializer=_init_worker,
-            initargs=(Path(tree_json), sample_snps_csv, {"reference": "grch38"}),
+            initargs=(Path(tree_json), sample_snps_csv, {"reference": "grch38"}, Path("data")),
         ) as executor:
             results = list(executor.map(_classify_file, single_file))
 
