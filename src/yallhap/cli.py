@@ -80,6 +80,27 @@ def _load_snp_database(path: Path) -> SNPDatabase:
     return db
 
 
+def _ancient_filter_defaults(ancient: bool, min_depth: int, min_quality: int) -> tuple[int, int]:
+    """
+    Relax the depth and quality defaults for ancient DNA, keeping explicit values.
+
+    Typical ancient samples have depth 1-3 at most sites, so the modern
+    defaults (10 and 20) would discard almost every call.
+    """
+    if not ancient:
+        return min_depth, min_quality
+    ctx = click.get_current_context()
+    if ctx.get_parameter_source("min_depth") is click.core.ParameterSource.DEFAULT:
+        min_depth = 1
+        click.echo("Note: Using min-depth=1 for ancient mode (override with --min-depth)", err=True)
+    if ctx.get_parameter_source("min_quality") is click.core.ParameterSource.DEFAULT:
+        min_quality = 0
+        click.echo(
+            "Note: Using min-quality=0 for ancient mode (override with --min-quality)", err=True
+        )
+    return min_depth, min_quality
+
+
 def _init_worker(
     tree_path: Path,
     snp_db_path: Path,
@@ -197,13 +218,13 @@ def main() -> None:
     "--min-depth",
     type=int,
     default=10,
-    help="Minimum read depth [default: 10]",
+    help="Minimum read depth [default: 10; 1 with --ancient]",
 )
 @click.option(
     "--min-quality",
     type=int,
     default=20,
-    help="Minimum genotype quality [default: 20]",
+    help="Minimum genotype quality [default: 20; 0 with --ancient]",
 )
 @click.option(
     "--bayesian",
@@ -288,24 +309,7 @@ def classify(
     For BAM files, pileup is performed directly at known SNP positions.
     """
     try:
-        # Auto-adjust filtering for ancient DNA with Bayesian mode
-        # The Bayesian classifier uses allelic depth to model uncertainty,
-        # so aggressive pre-filtering defeats its purpose
-        if ancient and bayesian:
-            if min_depth == 10:  # User didn't override default
-                min_depth = 1
-                click.echo(
-                    "Note: Using min-depth=1 for ancient+bayesian mode "
-                    "(override with --min-depth)",
-                    err=True,
-                )
-            if min_quality == 20:  # User didn't override default
-                min_quality = 0
-                click.echo(
-                    "Note: Using min-quality=0 for ancient+bayesian mode "
-                    "(override with --min-quality)",
-                    err=True,
-                )
+        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Load tree
         click.echo(f"Loading tree from {tree}...", err=True)
@@ -622,6 +626,18 @@ def _write_result(
     help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
 )
 @click.option(
+    "--min-depth",
+    type=int,
+    default=10,
+    help="Minimum read depth [default: 10; 1 with --ancient]",
+)
+@click.option(
+    "--min-quality",
+    type=int,
+    default=20,
+    help="Minimum genotype quality [default: 20; 0 with --ancient]",
+)
+@click.option(
     "--output",
     "-o",
     type=click.Path(path_type=Path),
@@ -645,6 +661,8 @@ def batch(
     bayesian: bool,
     error_rate: float,
     damage_rate: float,
+    min_depth: int,
+    min_quality: int,
     output: Path,
     threads: int,
 ) -> None:
@@ -655,6 +673,7 @@ def batch(
     """
 
     try:
+        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
         results: list[HaplogroupCall] = []
 
         # Process files
@@ -669,6 +688,8 @@ def batch(
             "bayesian": bayesian,
             "error_rate": error_rate,
             "damage_rate": damage_rate,
+            "min_depth": min_depth,
+            "min_quality": min_quality,
         }
 
         if threads == 1:

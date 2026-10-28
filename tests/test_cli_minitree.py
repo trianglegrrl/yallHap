@@ -96,3 +96,42 @@ class TestContaminationFlag:
 
         assert res.exit_code == 0, res.output
         assert "contamination_rate" in json.loads(out.read_text())
+
+
+@pytest.fixture(scope="module")
+def lowdp_vcf(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+    out = tmp_path_factory.mktemp("vcf") / "lowdp.vcf.gz"
+    return write_vcf(out, site_alleles(clf), {"S1": true_calls(clf, "R-L21")}, depth=3)
+
+
+def _classify_tsv(*args: str) -> dict[str, str]:
+    res = CliRunner().invoke(
+        cli.main, ["classify", *args, "-t", TREE, "-s", DB38, "-r", "grch38", "--format", "tsv"]
+    )
+    lines = [line for line in res.output.splitlines() if "\t" in line]
+    return dict(zip(lines[0].split("\t"), lines[1].split("\t"), strict=True))
+
+
+class TestAncientFilterDefaults:
+    """Task A15: --ancient alone relaxes the depth/quality defaults; explicit values win."""
+
+    def test_ancient_alone_uses_low_coverage_sites(self, lowdp_vcf: Path) -> None:
+        assert _classify_tsv(str(lowdp_vcf), "--ancient")["haplogroup"].startswith("R-")
+
+    def test_explicit_min_depth_is_kept(self, lowdp_vcf: Path) -> None:
+        row = _classify_tsv(str(lowdp_vcf), "--ancient", "--min-depth", "10")
+        assert row["haplogroup"] == "NA"
+
+
+class TestBatchSharesClassifyFilters:
+    """Task A17: batch and classify apply the same default filters."""
+
+    def test_batch_matches_classify_on_low_depth(self, lowdp_vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "b.tsv"
+        CliRunner().invoke(
+            cli.main, ["batch", str(lowdp_vcf), "-t", TREE, "-s", DB38, "-o", str(out)]
+        )
+
+        (row,) = _rows(out)
+        assert row["haplogroup"] == _classify_tsv(str(lowdp_vcf))["haplogroup"]
