@@ -33,99 +33,6 @@ BRANCH_MIN_DERIVED = 2
 BRANCH_MIN_DERIVED_RATIO = 0.9
 
 
-def traverse_with_tolerance(
-    tree: Tree,
-    haplogroup_scores: dict[str, dict[str, int]],
-    max_tolerance: int = 3,
-) -> tuple[str, list[str], dict[str, int]]:
-    """
-    Traverse tree paths with tolerance stopping.
-
-    Based on pathPhynder's traversePaths algorithm. Walks all paths from root
-    to leaves, stopping when ancestral (conflicting) calls exceed tolerance.
-    Returns the deepest haplogroup with the most derived support.
-
-    Args:
-        tree: Y-chromosome phylogenetic tree
-        haplogroup_scores: Dict of haplogroup -> {"derived": n, "ancestral": n, "missing": n}
-        max_tolerance: Maximum ancestral calls before stopping traversal
-
-    Returns:
-        Tuple of (best_haplogroup, path, stats)
-        where stats = {"total_derived": n, "total_ancestral": n, "stopped_at": hg}
-    """
-    root = tree.root
-
-    # If no scores, return root
-    if not haplogroup_scores:
-        return root.name, [], {"total_derived": 0, "total_ancestral": 0}
-
-    # Build all paths from root to leaves
-    all_paths = _build_all_paths(tree)
-
-    # Score each path
-    best_path: list[str] = []
-    best_hg = root.name
-    best_derived = 0
-    best_stats: dict[str, int] = {"total_derived": 0, "total_ancestral": 0}
-
-    for path in all_paths:
-        # Traverse this path with tolerance
-        traversed_path: list[str] = []
-        total_derived = 0
-        total_ancestral = 0
-
-        for node_name in path:
-            if node_name == root.name:
-                continue  # Skip root
-
-            scores = haplogroup_scores.get(node_name, {})
-            derived = scores.get("derived", 0)
-            ancestral = scores.get("ancestral", 0)
-
-            # Check if ancestral exceeds tolerance
-            if ancestral > max_tolerance:
-                break
-
-            # Add to traversed path
-            traversed_path.append(node_name)
-            total_derived += derived
-            total_ancestral += ancestral
-
-        # Compare to best path
-        # Prefer paths with more derived calls
-        if total_derived > best_derived:
-            best_derived = total_derived
-            best_path = traversed_path
-            best_hg = traversed_path[-1] if traversed_path else root.name
-            best_stats = {
-                "total_derived": total_derived,
-                "total_ancestral": total_ancestral,
-            }
-
-    return best_hg, best_path, best_stats
-
-
-def _build_all_paths(tree: Tree) -> list[list[str]]:
-    """Build all paths from root to leaves."""
-    root = tree.root
-    paths: list[list[str]] = []
-
-    def _dfs(node_name: str, current_path: list[str]) -> None:
-        current_path = current_path + [node_name]
-        node = tree.get(node_name)
-
-        if not node.children_names:
-            # Leaf node - save path
-            paths.append(current_path)
-        else:
-            for child_name in node.children_names:
-                _dfs(child_name, current_path)
-
-    _dfs(root.name, [])
-    return paths
-
-
 @dataclass
 class SNPStats:
     """Statistics about SNP calls used in classification."""
@@ -266,6 +173,7 @@ class HaplogroupClassifier:
         error_rate: float = 0.001,
         damage_rate: float = 0.1,
         prior_type: str = "uniform",
+        max_tolerance: int = 3,
     ):
         """
         Initialize classifier.
@@ -282,7 +190,9 @@ class HaplogroupClassifier:
             bayesian: Use Bayesian posterior calculation with AD support
             error_rate: Sequencing error rate for Bayesian mode
             damage_rate: Ancient DNA damage rate for Bayesian mode
-            prior_type: Prior type for Bayesian mode ("uniform" or "coalescent")
+            prior_type: Prior type for Bayesian mode ("uniform" or "edge-length")
+            max_tolerance: In ancient mode, the most ancestral calls allowed on
+                the path from the root to a called haplogroup
         """
         self.tree = tree
         self.snp_db = snp_db
@@ -296,6 +206,7 @@ class HaplogroupClassifier:
         self.error_rate = error_rate
         self.damage_rate = damage_rate
         self.prior_type = prior_type
+        self.max_tolerance = max_tolerance
 
         # Build position -> haplogroup mapping
         self._build_position_index()
@@ -782,6 +693,15 @@ class HaplogroupClassifier:
                 )
                 candidates.append((hg, confidence, qc, stats))
 
+        # Ancient mode tolerates a few contradicting (ancestral) calls on the path,
+        # from damage or low coverage, but no more than max_tolerance in total
+        if self.ancient_mode:
+            candidates = [
+                c
+                for c in candidates
+                if self._path_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
+            ]
+
         if not candidates:
             return "NA", 0.0, QCScores(), SNPStats()
 
@@ -854,6 +774,12 @@ class HaplogroupClassifier:
         # Return the best candidate
         best_hg, best_confidence, best_qc, best_stats = selected[0]
         return best_hg, best_confidence, best_qc, best_stats
+
+    def _path_ancestral(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> int:
+        """Ancestral calls on the branches from the root down to a haplogroup."""
+        return sum(
+            scores.get(name, {}).get("ancestral", 0) for name in self.tree.path_to_root(haplogroup)
+        )
 
     def _calculate_path_score(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> float:
         """Calculate QC3: within-haplogroup path consistency."""

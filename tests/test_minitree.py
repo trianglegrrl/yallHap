@@ -352,3 +352,31 @@ class TestMalformedAndConflictingSNPs:
             s.position_grch38 for s in clf._bayesian_classifier._haplogroup_snps["A"]
         }
         assert bayes_positions == {200}
+
+
+class TestMaxTolerance:
+    """Task B6: in ancient mode, --max-tolerance limits contradicting calls on the path."""
+
+    def _vcf(self, clf, tmp_path: Path) -> Path:
+        calls = true_calls(clf, "R-L21")
+        m269 = [pos for pos, _ in clf._node_to_snp_info["R-M269"]]
+        for pos in m269[:2]:  # two true-path sites read as ancestral
+            calls[pos] = 0
+        return write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+    def test_call_changes_with_tolerance(self, tree, snp_db, tmp_path: Path) -> None:
+        loose = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
+        strict = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=1)
+        vcf = self._vcf(loose, tmp_path)
+
+        assert loose.classify(vcf).haplogroup == "R-L21"
+        strict_call = strict.classify(vcf).haplogroup
+        assert strict_call in tree.path_to_root("R-M269")[1:]
+
+    def test_cli_passes_tolerance_to_both_commands(self) -> None:
+        from click.testing import CliRunner
+
+        from yallhap import cli
+
+        for command in ("classify", "batch"):
+            assert "--max-tolerance" in CliRunner().invoke(cli.main, [command, "--help"]).output

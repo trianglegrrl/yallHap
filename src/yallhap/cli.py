@@ -259,7 +259,7 @@ def main() -> None:
     "--max-tolerance",
     type=int,
     default=3,
-    help="Maximum ancestral calls before stopping traversal in ancient mode [default: 3]",
+    help="Maximum ancestral calls on the called path in ancient mode [default: 3]",
 )
 @click.option(
     "--isogg",
@@ -345,6 +345,7 @@ def classify(
             prior_type=prior_type,
             error_rate=error_rate,
             damage_rate=damage_rate,
+            max_tolerance=max_tolerance,
         )
 
         # Load ISOGG database if requested
@@ -666,6 +667,12 @@ def _write_result(
     default=1,
     help="Number of parallel threads [default: 1]",
 )
+@click.option(
+    "--max-tolerance",
+    type=int,
+    default=3,
+    help="Maximum ancestral calls on the called path in ancient mode [default: 3]",
+)
 def batch(
     vcf_files: tuple[Path, ...],
     tree: Path,
@@ -682,6 +689,7 @@ def batch(
     min_quality: int,
     output: Path,
     threads: int,
+    max_tolerance: int,
 ) -> None:
     """
     Batch classify multiple VCF files.
@@ -708,6 +716,7 @@ def batch(
             "damage_rate": damage_rate,
             "min_depth": min_depth,
             "min_quality": min_quality,
+            "max_tolerance": max_tolerance,
         }
 
         if threads == 1:

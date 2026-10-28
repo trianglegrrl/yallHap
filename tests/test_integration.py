@@ -28,12 +28,6 @@ class TestAncientModeIntegration:
         assert estimate_contamination_with_snpdb is not None
         assert is_contaminated is not None
 
-    def test_path_traversal_module_imports(self) -> None:
-        """Path traversal function imports successfully."""
-        from yallhap.classifier import traverse_with_tolerance
-
-        assert traverse_with_tolerance is not None
-
     def test_coalescent_prior_imports(self) -> None:
         """Coalescent prior function imports successfully."""
         from yallhap.bayesian import compute_coalescent_prior
@@ -109,38 +103,6 @@ class TestAncientModeIntegration:
         rate, n_sites = estimate_contamination(contaminated_variants, min_depth=1)
         assert rate > 0.20
         assert n_sites == 1
-
-    def test_full_workflow_path_traversal(self) -> None:
-        """Test path traversal with tolerance on tree."""
-        from yallhap.classifier import traverse_with_tolerance
-        from yallhap.tree import Tree
-
-        tree_dict = {
-            'ROOT (Y-Chromosome "Adam")': ["R"],
-            "R": ["R1"],
-            "R1": ["R1b"],
-            "R1b": ["R-L21"],
-        }
-        tree = Tree.from_dict(tree_dict)
-
-        # Good path - should go all the way
-        good_scores = {
-            "R": {"derived": 5, "ancestral": 0, "missing": 0},
-            "R1": {"derived": 3, "ancestral": 0, "missing": 0},
-            "R1b": {"derived": 2, "ancestral": 0, "missing": 0},
-            "R-L21": {"derived": 1, "ancestral": 0, "missing": 0},
-        }
-        hg, path, stats = traverse_with_tolerance(tree, good_scores, max_tolerance=3)
-        assert hg == "R-L21"
-        assert len(path) == 4
-
-        # Blocked path - should stop early
-        blocked_scores = {
-            "R": {"derived": 5, "ancestral": 0, "missing": 0},
-            "R1": {"derived": 3, "ancestral": 5, "missing": 0},  # Too many ancestral
-        }
-        hg, path, stats = traverse_with_tolerance(tree, blocked_scores, max_tolerance=3)
-        assert hg == "R"  # Stops before R1
 
     def test_full_workflow_isogg_mapping(self) -> None:
         """Test ISOGG mapping from YFull to ISOGG names."""
