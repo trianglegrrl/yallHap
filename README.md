@@ -337,7 +337,7 @@ classifier = HaplogroupClassifier(
   "haplogroup": "R-L21",
   "confidence": 0.97,
   "reference": "grch38",
-  "tree_version": "YFull (185780 SNPs, hash: a1b2c3d4)",
+  "tree_version": "YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)",
   "snp_stats": {
     "informative_tested": 1247,
     "derived": 145,
@@ -358,13 +358,15 @@ classifier = HaplogroupClassifier(
 
 ### Reproducibility
 
-The `tree_version` field includes a hash of the tree file content, enabling exact reproducibility. When citing yallHap results, include the `tree_version` value to document the exact phylogeny version used. The format is:
+The `tree_version` field gives the YFull release and a hash of the tree file, so a result can be traced to the exact phylogeny it used. When citing yallHap results, include the `tree_version` value. The format is:
 
 ```
-YFull (<snp_count> SNPs, hash: <8-char SHA256>)
+YFull <release> (<snp_count> SNPs, hash: <8-char SHA256>)
 ```
 
-Example: `"YFull (185780 SNPs, hash: a1b2c3d4)"`
+Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
+
+`yallhap download` fetches the current release, or the one named with `--yfull-release 14.05.0`, and records its number in `yfull_tree.version` beside the tree. A tree file without that record is reported as `YFull (release unknown, ...)`.
 
 ### TSV (for batch processing)
 

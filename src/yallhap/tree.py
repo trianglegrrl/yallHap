@@ -50,6 +50,19 @@ class Node:
         return self.name == other.name
 
 
+def release_path(tree_path: Path) -> Path:
+    """Where 'yallhap download' records the YFull release of a tree file."""
+    return tree_path.with_suffix(".version")
+
+
+def read_release(tree_path: Path) -> str | None:
+    """The YFull release recorded beside a tree file, or None if there is none."""
+    try:
+        return release_path(tree_path).read_text().strip() or None
+    except OSError:
+        return None
+
+
 class Tree:
     """
     Y-chromosome phylogenetic tree based on YFull data.
@@ -66,6 +79,7 @@ class Tree:
         self._file_hash: str | None = None
         self._file_date: datetime | None = None
         self._source_path: Path | None = None
+        self._release: str | None = None
 
     @classmethod
     def from_json(cls, path: Path | str) -> Tree:
@@ -93,6 +107,7 @@ class Tree:
         # Compute SHA256 hash of file content
         tree._file_hash = hashlib.sha256(content).hexdigest()[:8]
         tree._source_path = path
+        tree._release = read_release(path)
 
         # Get file modification time if available
         try:
@@ -270,10 +285,11 @@ class Tree:
         Return version metadata for reproducibility.
 
         Returns:
-            Dictionary with source, node_count, snp_count, file_hash, and file_date
+            Dictionary with source, release, node_count, snp_count, file_hash, and file_date
         """
         return {
             "source": "YFull",
+            "release": self._release,
             "node_count": len(self._nodes),
             "snp_count": self.snp_count,
             "file_hash": self._file_hash,
@@ -285,12 +301,14 @@ class Tree:
         """
         Return formatted version string for output.
 
-        Example: "YFull (185780 SNPs, hash: a1b2c3d4)"
+        Example: "YFull 14.06.0 (185780 SNPs, hash: a1b2c3d4)"
         """
-        snp_count = self.snp_count
+        details = f"{self.snp_count} SNPs"
         if self._file_hash:
-            return f"YFull ({snp_count} SNPs, hash: {self._file_hash})"
-        return f"YFull ({snp_count} SNPs)"
+            details += f", hash: {self._file_hash}"
+        if self._release:
+            return f"YFull {self._release} ({details})"
+        return f"YFull (release unknown, {details})"
 
     def get(self, name: str) -> Node:
         """

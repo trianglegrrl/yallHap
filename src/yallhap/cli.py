@@ -15,14 +15,23 @@ from pathlib import Path
 from typing import Any, NoReturn, TextIO, TypedDict
 
 import click
+import requests
 
 from yallhap import __version__
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
 from yallhap.contamination import ContaminationResult
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
-from yallhap.download import FetchResult, fetch, is_present, record
+from yallhap.download import (
+    YFULL_RELEASE,
+    FetchResult,
+    fetch,
+    fetch_yfull_tree,
+    is_present,
+    latest_yfull_release,
+    record,
+)
 from yallhap.snps import SNPDatabase
-from yallhap.tree import Tree
+from yallhap.tree import Tree, read_release
 
 
 class _DownloadFile(TypedDict):
@@ -940,6 +949,14 @@ def _write_batch_tsv(
             f.write("\t".join(row) + "\n")
 
 
+def _check_yfull_release(
+    _ctx: click.Context, _param: click.Parameter, value: str | None
+) -> str | None:
+    if value is not None and not YFULL_RELEASE.fullmatch(value):
+        raise click.BadParameter(f"{value!r} is not a YFull release number such as 14.06.0")
+    return value
+
+
 @main.command()
 @click.option(
     "--data-dir",
@@ -957,17 +974,22 @@ def _write_batch_tsv(
     help="Also download the GRCh38/hg19 to T2T-CHM13v2 liftover chains (for -r t2t)",
 )
 @click.option(
+    "--yfull-release",
+    callback=_check_yfull_release,
+    help="YFull tree release to fetch, e.g. 14.06.0 [default: the current release]",
+)
+@click.option(
     "--force",
     "-f",
     is_flag=True,
     help="Force re-download even if files exist",
 )
-def download(output_dir: Path, t2t: bool, force: bool) -> None:
+def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool) -> None:
     """
     Download YFull tree and SNP databases for all reference genomes.
 
     Downloads:
-    - YFull tree from GitHub
+    - YFull tree (a numbered release; the number is recorded in yfull_tree.version)
     - YBrowse SNP database (GRCh38/hg38 positions)
     - YBrowse SNP database (GRCh37/hg19 positions)
     - ISOGG SNP database (GRCh37 - for --isogg mode)
@@ -985,12 +1007,13 @@ def download(output_dir: Path, t2t: bool, force: bool) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Define files to download
+    tree_path = output_dir / "yfull_tree.json"
+    tree_pending = (
+        force
+        or not is_present(tree_path)
+        or (yfull_release is not None and read_release(tree_path) != yfull_release)
+    )
     files_to_download: list[_DownloadFile] = [
-        {
-            "url": "https://raw.githubusercontent.com/YFullTeam/YTree/master/current_tree.json",
-            "path": output_dir / "yfull_tree.json",
-            "label": "YFull tree",
-        },
         {
             "url": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
             "path": output_dir / "ybrowse_snps_grch38.csv",
@@ -1027,8 +1050,10 @@ def download(output_dir: Path, t2t: bool, force: bool) -> None:
 
     # An empty leftover from an older interrupted download doesn't count
     pending = [f for f in files_to_download if force or not is_present(f["path"])]
-    if not pending:
+    if not pending and not tree_pending:
         click.echo(f"All files already exist in {output_dir}/", err=True)
+        release = read_release(tree_path) or "unknown"
+        click.echo(f"  - {tree_path.name} (YFull release {release})", err=True)
         for f in files_to_download:
             click.echo(f"  - {f['path'].relative_to(output_dir)}", err=True)
         click.echo("Use --force to re-download.", err=True)
@@ -1040,6 +1065,20 @@ def download(output_dir: Path, t2t: bool, force: bool) -> None:
 
     completed: list[FetchResult] = []
     failed: list[str] = []
+    if tree_pending:
+        try:
+            release = yfull_release or latest_yfull_release()
+            completed.append(fetch_yfull_tree(release, tree_path))
+            click.echo(f"  Saved YFull tree release {release} to {tree_path}", err=True)
+        except (OSError, requests.RequestException) as e:
+            click.echo(f"  Failed: {e}", err=True)
+            failed.append("YFull tree")
+    else:
+        click.echo(
+            f"Skipping {tree_path.name} (exists; release {read_release(tree_path) or 'unknown'})",
+            err=True,
+        )
+
     for f in pending:
         try:
             completed.append(fetch(f["url"], f["path"], f["label"]))

@@ -13,8 +13,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import time
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,9 +24,15 @@ from pathlib import Path
 import click
 import requests
 
+from yallhap.tree import release_path
+
 RETRIES = 3
 CHUNK_SIZE = 1 << 16
 MANIFEST_NAME = "MANIFEST.json"
+
+# YFull publishes each tree release as YTree/ytree/tree_<release>.zip
+YFULL_BASE_URL = "https://raw.githubusercontent.com/YFullTeam/YTree/master"
+YFULL_RELEASE = re.compile(r"\d+\.\d+\.\d+")
 
 
 @dataclass(frozen=True)
@@ -35,6 +43,7 @@ class FetchResult:
     path: Path
     size: int
     sha256: str
+    release: str | None = None
 
 
 def fetch(
@@ -131,6 +140,44 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def latest_yfull_release(timeout: int = 30) -> str:
+    """The current YFull tree release number, from YTree's current_version.txt."""
+    response = requests.get(f"{YFULL_BASE_URL}/current_version.txt", timeout=timeout)
+    response.raise_for_status()
+    release = response.text.strip()
+    if not YFULL_RELEASE.fullmatch(release):
+        raise OSError(f"YFull current_version.txt holds {release[:40]!r}, not a release number")
+    return release
+
+
+def fetch_yfull_tree(release: str, dest: Path, progress: bool = True) -> FetchResult:
+    """
+    Download YFull tree `release` to `dest` and record the release beside it.
+
+    The release archive holds one file, tree_<release>.json, which is
+    extracted to `dest`; the release number goes to `dest` with a .version
+    suffix, where Tree.from_json reads it.
+    """
+    if not YFULL_RELEASE.fullmatch(release):
+        raise ValueError(f"{release!r} is not a YFull release number such as 14.06.0")
+    url = f"{YFULL_BASE_URL}/ytree/tree_{release}.zip"
+    archive_path = dest.with_name(f"tree_{release}.zip")
+    fetch(url, archive_path, f"YFull tree {release}", progress=progress)
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            content = archive.read(f"tree_{release}.json")
+    except (zipfile.BadZipFile, KeyError) as e:
+        raise OSError(f"YFull tree {release}: unexpected archive: {e}") from e
+    finally:
+        archive_path.unlink(missing_ok=True)
+
+    part = dest.with_name(dest.name + ".part")
+    part.write_bytes(content)
+    os.replace(part, dest)
+    release_path(dest).write_text(release + "\n")
+    return FetchResult(url, dest, len(content), _sha256(dest), release)
+
+
 def is_present(path: Path) -> bool:
     """A previously downloaded file counts only if it is non-empty."""
     return path.is_file() and path.stat().st_size > 0
@@ -144,11 +191,14 @@ def record(directory: Path, results: list[FetchResult]) -> Path:
         manifest = json.loads(manifest_path.read_text())
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for result in results:
-        manifest[result.path.relative_to(directory).as_posix()] = {
+        entry: dict[str, object] = {
             "url": result.url,
             "size": result.size,
             "sha256": result.sha256,
             "downloaded": now,
         }
+        if result.release:
+            entry["release"] = result.release
+        manifest[result.path.relative_to(directory).as_posix()] = entry
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path

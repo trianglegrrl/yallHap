@@ -222,6 +222,28 @@ class TestTreeVersionInfo:
         assert "SNPs" in version_str
         assert "hash:" not in version_str
 
+    def test_release_is_read_from_the_version_file(
+        self, tmp_path: Path, sample_tree_dict: dict
+    ) -> None:
+        """The release that 'yallhap download' records beside the tree is reported (E1)."""
+        json_path = tmp_path / "yfull_tree.json"
+        json_path.write_text(json.dumps(sample_tree_dict))
+        (tmp_path / "yfull_tree.version").write_text("14.06.0\n")
+
+        tree = Tree.from_json(json_path)
+
+        assert tree.version_info["release"] == "14.06.0"
+        assert tree.version_string.startswith("YFull 14.06.0 (")
+
+    def test_unknown_release_is_said_plainly(self, tmp_path: Path, sample_tree_dict: dict) -> None:
+        json_path = tmp_path / "tree.json"
+        json_path.write_text(json.dumps(sample_tree_dict))
+
+        tree = Tree.from_json(json_path)
+
+        assert tree.version_info["release"] is None
+        assert "release unknown" in tree.version_string
+
     def test_hash_consistent(self, tmp_path: Path, sample_tree_dict: dict) -> None:
         """Test hash is consistent for same content."""
         json_path = tmp_path / "tree.json"
