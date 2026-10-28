@@ -16,17 +16,10 @@ class TestAncientModeIntegration:
 
     def test_contamination_module_imports(self) -> None:
         """Contamination module imports successfully."""
-        from yallhap.contamination import (
-            ContaminationResult,
-            estimate_contamination,
-            estimate_contamination_with_snpdb,
-            is_contaminated,
-        )
+        from yallhap.contamination import ContaminationResult, estimate_contamination
 
         assert ContaminationResult is not None
         assert estimate_contamination is not None
-        assert estimate_contamination_with_snpdb is not None
-        assert is_contaminated is not None
 
     def test_coalescent_prior_imports(self) -> None:
         """Coalescent prior function imports successfully."""
@@ -52,57 +45,6 @@ class TestAncientModeIntegration:
 
         db = ISOGGDatabase.from_file(isogg_path)
         assert len(db) > 50000
-
-    def test_full_workflow_contamination(self) -> None:
-        """Test contamination estimation on simulated data."""
-        from yallhap.contamination import estimate_contamination
-        from yallhap.vcf import Variant
-
-        # Simulate a clean sample (no contamination)
-        clean_variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(10, 0),
-            ),
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="C",
-                alt=("T",),
-                genotype=1,
-                depth=10,
-                quality=30,
-                allele_depth=(0, 10),
-            ),
-        }
-
-        rate, n_sites = estimate_contamination(clean_variants, min_depth=1)
-        assert rate < 0.05
-        assert n_sites == 2
-
-        # Simulate a contaminated sample
-        contaminated_variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(7, 3),  # 30% minor allele
-            ),
-        }
-
-        rate, n_sites = estimate_contamination(contaminated_variants, min_depth=1)
-        assert rate > 0.20
-        assert n_sites == 1
 
     def test_full_workflow_isogg_mapping(self) -> None:
         """Test ISOGG mapping from YFull to ISOGG names."""

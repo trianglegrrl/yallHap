@@ -354,3 +354,41 @@ class TestDataDirectory:
         assert res.exit_code == 0, res.output
         names = {path.relative_to(tmp_path).as_posix() for _, path in fetched}
         assert {"liftover/grch38-chm13v2.chain", "liftover/hg19-chm13v2.chain"} <= names
+
+
+class TestContaminationFromCli:
+    """Task B2: the CLI reports a lineage-based estimate with an interval, for VCF and BAM."""
+
+    ARGS = ("-t", TREE, "-s", DB38, "-r", "grch38", "--min-depth", "1", "--estimate-contamination")
+
+    @pytest.mark.parametrize("fmt", ["vcf", "bam"])
+    def test_estimate_with_interval(self, tmp_path: Path, fmt: str) -> None:
+        from minitree import write_bam
+
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        alleles, calls = site_alleles(clf), true_calls(clf, "R-L21")
+        if fmt == "vcf":
+            path = write_vcf(tmp_path / "s.vcf.gz", alleles, {"S1": calls}, contamination=0.2)
+        else:
+            path = write_bam(tmp_path / "s.bam", alleles, calls, contamination=0.2)
+        out = tmp_path / "r.json"
+
+        res = _classify(str(path), *self.ARGS, "-o", str(out))
+
+        assert res.exit_code == 0, res.output
+        got = json.loads(out.read_text())
+        assert got["contamination_rate"] == pytest.approx(0.2, abs=0.01)
+        assert (
+            got["contamination_ci_low"] < got["contamination_rate"] < got["contamination_ci_high"]
+        )
+        assert got["contamination_sites"] > 20
+
+    def test_no_call_reports_no_estimate(self, tmp_path: Path) -> None:
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        empty = write_vcf(tmp_path / "e.vcf.gz", site_alleles(clf), {"S1": {}})
+        out = tmp_path / "r.json"
+
+        _classify(str(empty), *self.ARGS, "-o", str(out))
+
+        got = json.loads(out.read_text())
+        assert "contamination_rate" in got and got["contamination_rate"] is None

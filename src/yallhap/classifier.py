@@ -381,24 +381,9 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        from yallhap.bam import BAMReader
-
-        # Pile up only tree sites, with the alleles of the SNP the tree index uses there
-        snp_positions: dict[int, tuple[str, str]] = {}
-        for snp_info in self._node_to_snp_info.values():
-            for pos, snp_name in snp_info:
-                snp = self._snp_name_to_snp[snp_name]
-                snp_positions.setdefault(pos, (snp.ancestral, snp.derived))
-
-        # Read variants from BAM
-        with BAMReader(
-            bam_path,
-            min_base_quality=min_base_quality,
-            min_mapping_quality=min_mapping_quality,
-        ) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
-            variants = reader.get_variants_at_snp_positions(snp_positions)
-            sample_name = reader.sample
+        variants, sample_name = self.read_bam_variants(
+            bam_path, min_base_quality, min_mapping_quality
+        )
 
         # Apply depth filter (BAM variants already passed quality filter)
         filtered_variants: dict[int, Variant] = {}
@@ -408,6 +393,49 @@ class HaplogroupClassifier:
             filtered_variants[pos] = variant
 
         return self._classify_variants(filtered_variants, sample_name)
+
+    def read_bam_variants(
+        self,
+        bam_path: Path | str,
+        min_base_quality: int = 20,
+        min_mapping_quality: int = 20,
+    ) -> tuple[dict[int, Variant], str]:
+        """
+        Pile up a BAM at the tree's sites, before the depth filter.
+
+        Each site is read for the alleles of the SNP the tree index uses there,
+        so a Variant's ref is the ancestral and its alt the derived allele.
+
+        Returns:
+            (position -> Variant, sample name from the BAM read groups)
+        """
+        from yallhap.bam import BAMReader
+
+        snp_positions: dict[int, tuple[str, str]] = {}
+        for snp_info in self._node_to_snp_info.values():
+            for pos, snp_name in snp_info:
+                snp = self._snp_name_to_snp[snp_name]
+                snp_positions.setdefault(pos, (snp.ancestral, snp.derived))
+
+        with BAMReader(
+            bam_path,
+            min_base_quality=min_base_quality,
+            min_mapping_quality=min_mapping_quality,
+        ) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
+            return reader.get_variants_at_snp_positions(snp_positions), reader.sample
+
+    def lineage_sites(self, haplogroup: str) -> list[tuple[int, SNP]]:
+        """
+        Evidence sites on the path from the root to a haplogroup.
+
+        A sample of that haplogroup should be derived at every one of them.
+        """
+        return [
+            (pos, self._snp_name_to_snp[name])
+            for node in self.tree.path_to_root(haplogroup)
+            for pos, name in self._node_to_snp_info.get(node, [])
+        ]
 
     def _classify_variants(
         self,

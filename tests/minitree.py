@@ -61,8 +61,13 @@ def write_vcf(
     depth: int = 30,
     quality: int = 99,
     contig_length: int = 57227415,
+    contamination: float = 0.0,
 ) -> Path:
-    """Write a bgzipped, tabix-indexed haploid chrY VCF and return its path."""
+    """
+    Write a bgzipped, tabix-indexed haploid chrY VCF and return its path.
+
+    With `contamination`, that share of each site's reads carries the other allele.
+    """
     names = list(samples)
     positions: Iterable[int] = sorted({p for calls in samples.values() for p in calls})
     lines = [
@@ -84,7 +89,9 @@ def write_vcf(
             if call is None:
                 fields.append(".:0:0:0,0")
             else:
-                ad = f"{depth},0" if call == 0 else f"0,{depth}"
+                other = round(depth * contamination)
+                own = depth - other
+                ad = f"{own},{other}" if call == 0 else f"{other},{own}"
                 fields.append(f"{call}:{depth}:{quality}:{ad}")
         lines.append(
             "\t".join(["chrY", str(pos), ".", anc, der, "50", "PASS", ".", "GT:DP:GQ:AD", *fields])
@@ -92,3 +99,44 @@ def write_vcf(
     plain = path.with_suffix("")
     plain.write_text("\n".join(lines) + "\n")
     return Path(pysam.tabix_index(str(plain), preset="vcf", force=True))
+
+
+def write_bam(
+    path: Path,
+    alleles: dict[int, tuple[str, str]],
+    calls: dict[int, Call],
+    depth: int = 10,
+    contamination: float = 0.0,
+    sample: str = "S1",
+) -> Path:
+    """
+    Write an indexed GRCh38 chrY BAM with `depth` one-base reads at each called site.
+
+    With `contamination`, that share of each site's reads carries the other allele.
+    """
+    header = pysam.AlignmentHeader.from_dict(
+        {
+            "HD": {"VN": "1.6", "SO": "coordinate"},
+            "SQ": [{"SN": "chrY", "LN": 57227415}],
+            "RG": [{"ID": "rg1", "SM": sample}],
+        }
+    )
+    other_reads = round(depth * contamination)
+    with pysam.AlignmentFile(str(path), "wb", header=header) as bam:
+        for pos in sorted(p for p, c in calls.items() if c is not None):
+            anc, der = alleles[pos]
+            own, other = (der, anc) if calls[pos] == 1 else (anc, der)
+            for i in range(depth):
+                read = pysam.AlignedSegment(header)
+                read.query_name = f"r{pos}_{i}"
+                read.query_sequence = other if i < other_reads else own
+                read.flag = 0
+                read.reference_id = 0
+                read.reference_start = pos - 1
+                read.mapping_quality = 60
+                read.cigar = [(0, 1)]
+                read.query_qualities = pysam.qualitystring_to_array("I")
+                read.set_tag("RG", "rg1")
+                bam.write(read)
+    pysam.index(str(path))
+    return path

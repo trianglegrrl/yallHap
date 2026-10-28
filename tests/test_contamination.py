@@ -1,263 +1,112 @@
 """
-Tests for Y-chromosome contamination estimation.
+Tests for Y-chromosome contamination estimation (task B2).
 
-Following TDD - these tests are written first, before implementation.
+The estimate uses only sites on the called lineage's own path, where the
+sample should be derived: reads for the ancestral allele there come from a
+man of another lineage (or from sequencing error, which is subtracted).
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_bam, write_vcf
+
+from yallhap.classifier import HaplogroupClassifier
+from yallhap.contamination import allele_reads, estimate_contamination
+from yallhap.snps import SNP
 from yallhap.vcf import Variant
 
 
-class TestContaminationEstimation:
-    """Tests for Y-chromosome contamination estimation."""
+def _site(pos: int, anc: str = "C", der: str = "T") -> tuple[int, SNP]:
+    return pos, SNP(name=f"S{pos}", position_grch38=pos, ancestral=anc, derived=der)
 
-    def test_contamination_from_mixed_reads(self) -> None:
-        """Mixed allele depths indicate contamination."""
-        from yallhap.contamination import estimate_contamination
 
-        # Variant with 8 ref reads, 2 alt reads at informative site
-        # Called genotype is ref (0), but we see ~20% alt reads = contamination
+def _variant(pos: int, ref: str, alt: tuple[str, ...], ad: tuple[int, ...]) -> Variant:
+    return Variant(chrom="Y", position=pos, ref=ref, alt=alt, genotype=1, allele_depth=ad)
+
+
+class TestAlleleReads:
+    def test_reads_are_found_by_allele_not_by_column(self) -> None:
+        variant = _variant(1, "A", ("G", "T"), (1, 2, 30))
+
+        assert allele_reads(variant, "T") == 30
+        assert allele_reads(variant, "C") == 0
+
+    def test_no_allele_depth_is_unknown(self) -> None:
+        assert allele_reads(Variant(chrom="Y", position=1, ref="A", alt=("G",)), "A") is None
+
+
+class TestEstimate:
+    def test_rate_and_interval_from_ancestral_reads_on_the_path(self) -> None:
+        sites = [_site(p) for p in range(1, 11)]
+        variants = {p: _variant(p, "C", ("T",), (10, 90)) for p in range(1, 11)}
+
+        result = estimate_contamination(variants, sites, error_rate=0.0)
+
+        assert result.rate == pytest.approx(0.10)
+        assert result.ci_low < 0.10 < result.ci_high
+        assert (result.n_sites, result.n_reads) == (10, 1000)
+
+    def test_reference_allele_being_derived_doesnt_flip_the_estimate(self) -> None:
+        # VCF ref is the derived T; the ancestral C is the ALT
+        variants = {1: _variant(1, "T", ("C",), (95, 5))}
+
+        result = estimate_contamination(variants, [_site(1)], error_rate=0.0)
+
+        assert result.rate == pytest.approx(0.05)
+
+    def test_sequencing_error_is_subtracted(self) -> None:
+        variants = {p: _variant(p, "C", ("T",), (1, 99)) for p in range(1, 11)}
+
+        result = estimate_contamination(variants, [_site(p) for p in range(1, 11)], 0.01)
+
+        assert result.rate == pytest.approx(0.0, abs=1e-9)
+
+    def test_filters_depth_and_transitions(self) -> None:
+        sites = [_site(1), _site(2, "C", "A")]  # 1 is a transition, 2 a transversion
         variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(8, 2),
-            )
+            1: _variant(1, "C", ("T",), (5, 5)),
+            2: _variant(2, "C", ("A",), (0, 3)),
         }
-        rate, n_sites = estimate_contamination(variants, min_depth=1)
-        assert 0.15 <= rate <= 0.25
-        assert n_sites >= 1
 
-    def test_no_contamination_clean_sample(self) -> None:
-        """Clean sample with only major allele shows 0% contamination."""
-        from yallhap.contamination import estimate_contamination
+        assert estimate_contamination(variants, sites, min_depth=4).n_sites == 1
+        assert estimate_contamination(variants, sites, transversions_only=True).n_sites == 1
 
-        variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(10, 0),
-            ),
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="C",
-                alt=("T",),
-                genotype=1,
-                depth=15,
-                quality=30,
-                allele_depth=(0, 15),
-            ),
-        }
-        rate, n_sites = estimate_contamination(variants, min_depth=1)
-        assert rate < 0.05
-        assert n_sites >= 2
+    def test_no_usable_site_gives_no_estimate(self) -> None:
+        result = estimate_contamination({}, [_site(1)])
 
-    def test_transversions_only_mode(self) -> None:
-        """Transversions-only excludes C>T/G>A sites."""
-        from yallhap.contamination import estimate_contamination
-
-        variants = {
-            # C>T transition - should be excluded in transversions_only mode
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="C",
-                alt=("T",),
-                genotype=1,
-                depth=10,
-                quality=30,
-                allele_depth=(5, 5),  # High contamination
-            ),
-            # A>C transversion - should be included
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="A",
-                alt=("C",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(10, 0),  # No contamination
-            ),
-        }
-        rate, n_sites = estimate_contamination(variants, min_depth=1, transversions_only=True)
-        # Only transversion site counted, which shows no contamination
-        assert rate < 0.05
-        assert n_sites == 1
-
-    def test_minimum_depth_filter(self) -> None:
-        """Sites below min_depth are excluded."""
-        from yallhap.contamination import estimate_contamination
-
-        variants = {
-            # Low depth - should be excluded
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=2,
-                quality=30,
-                allele_depth=(1, 1),  # 50% contamination
-            ),
-            # High depth - should be included
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(10, 0),  # No contamination
-            ),
-        }
-        rate, n_sites = estimate_contamination(variants, min_depth=5)
-        # Only high-depth site counted
-        assert rate < 0.05
-        assert n_sites == 1
-
-    def test_no_allele_depth_returns_none(self) -> None:
-        """Sites without AD field are excluded."""
-        from yallhap.contamination import estimate_contamination
-
-        variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=None,  # No AD field
-            ),
-        }
-        rate, n_sites = estimate_contamination(variants, min_depth=1)
-        assert n_sites == 0
-        # Rate should be 0.0 when no sites available
-        assert rate == 0.0
-
-    def test_high_contamination_detected(self) -> None:
-        """High contamination (>10%) is correctly estimated."""
-        from yallhap.contamination import estimate_contamination
-
-        variants = {
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=20,
-                quality=30,
-                allele_depth=(14, 6),  # 30% minor allele
-            ),
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="T",
-                alt=("C",),
-                genotype=1,
-                depth=20,
-                quality=30,
-                allele_depth=(5, 15),  # 25% minor allele
-            ),
-        }
-        rate, n_sites = estimate_contamination(variants, min_depth=1)
-        # Average should be around 27.5%
-        assert 0.20 <= rate <= 0.35
-        assert n_sites == 2
-
-    def test_empty_variants_returns_zero(self) -> None:
-        """Empty variants dict returns 0% contamination."""
-        from yallhap.contamination import estimate_contamination
-
-        rate, n_sites = estimate_contamination({}, min_depth=1)
-        assert rate == 0.0
-        assert n_sites == 0
+        assert result.rate is None
+        assert result.n_sites == 0
 
 
-class TestContaminationFilter:
-    """Tests for contamination filtering threshold."""
-
-    def test_filter_threshold_flags_contaminated(self) -> None:
-        """Samples exceeding threshold are flagged."""
-        from yallhap.contamination import ContaminationResult, is_contaminated
-
-        result = ContaminationResult(rate=0.15, n_sites=50)
-        assert is_contaminated(result, threshold=0.10)
-        assert not is_contaminated(result, threshold=0.20)
-
-    def test_contamination_result_dataclass(self) -> None:
-        """ContaminationResult stores rate and site count."""
-        from yallhap.contamination import ContaminationResult
-
-        result = ContaminationResult(rate=0.05, n_sites=100)
-        assert result.rate == 0.05
-        assert result.n_sites == 100
+@pytest.fixture(scope="module")
+def clf() -> HaplogroupClassifier:
+    return HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38", min_depth=1)
 
 
-class TestContaminationWithSNPDB:
-    """Tests for contamination using SNP database filtering."""
+class TestOnRealSlice:
+    def test_lineage_sites_are_the_called_path_only(self, clf: HaplogroupClassifier) -> None:
+        path = set(clf.tree.path_to_root("R-L21"))
+        expected = {pos for node in path for pos, _ in clf._node_to_snp_info.get(node, [])}
 
-    def test_only_informative_sites_used(self) -> None:
-        """Only sites from SNP database are used for estimation."""
-        from yallhap.contamination import estimate_contamination_with_snpdb
-        from yallhap.snps import SNP, SNPDatabase
+        assert {pos for pos, _ in clf.lineage_sites("R-L21")} == expected
 
-        # Create minimal SNP database
-        db = SNPDatabase()
-        # Add one SNP at position 1000
-        snp = SNP(
-            name="TEST1",
-            position_grch38=1000,
-            ancestral="A",
-            derived="G",
-            haplogroup="R",
-        )
-        db._add_snp(snp)
+    @pytest.mark.parametrize("fmt", ["vcf", "bam"])
+    def test_recovers_simulated_contamination(
+        self, clf: HaplogroupClassifier, tmp_path: Path, fmt: str
+    ) -> None:
+        alleles = site_alleles(clf)
+        calls = true_calls(clf, "R-L21")
+        if fmt == "vcf":
+            path = write_vcf(tmp_path / "s.vcf.gz", alleles, {"S1": calls}, contamination=0.2)
+            variants = clf._read_variants(path, None)
+        else:
+            path = write_bam(tmp_path / "s.bam", alleles, calls, depth=10, contamination=0.2)
+            variants, _ = clf.read_bam_variants(path)
 
-        variants = {
-            # In database - should be used
-            1000: Variant(
-                chrom="Y",
-                position=1000,
-                ref="A",
-                alt=("G",),
-                genotype=0,
-                depth=10,
-                quality=30,
-                allele_depth=(8, 2),
-            ),
-            # Not in database - should be excluded
-            2000: Variant(
-                chrom="Y",
-                position=2000,
-                ref="C",
-                alt=("T",),
-                genotype=1,
-                depth=10,
-                quality=30,
-                allele_depth=(5, 5),
-            ),
-        }
-        rate, n_sites = estimate_contamination_with_snpdb(
-            variants, db, reference="grch38", min_depth=1
-        )
-        # Only position 1000 used
-        assert n_sites == 1
-        assert 0.15 <= rate <= 0.25
+        result = estimate_contamination(variants, clf.lineage_sites("R-L21"), error_rate=0.0)
+
+        assert result.rate == pytest.approx(0.2, abs=0.01)
+        assert result.n_sites > 20

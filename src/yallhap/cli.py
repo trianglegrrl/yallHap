@@ -18,6 +18,8 @@ import click
 
 from yallhap import __version__
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
+from yallhap.contamination import ContaminationResult
+from yallhap.contamination import estimate_contamination as estimate_contamination_rate
 from yallhap.download import FetchResult, fetch, is_present, record
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
@@ -336,7 +338,9 @@ def main(debug: bool) -> None:
 @click.option(
     "--estimate-contamination",
     is_flag=True,
-    help="Estimate Y-chromosome contamination from allele depths",
+    help="Estimate contamination by another man's DNA from ancestral reads at the called "
+    "lineage's sites, with a 95% interval (VCF needs AD; a lower bound, since a "
+    "same-lineage contaminant is invisible)",
 )
 @click.option(
     "--max-tolerance",
@@ -467,38 +471,35 @@ def classify(
         else:
             result = classifier.classify(input_file, sample)
 
-        # Estimate contamination if requested
-        contamination_result = None
+        # Fields the user asked for; each is written even when it has no value
+        extra_data: dict[str, Any] = {"max_tolerance": max_tolerance}
+        if isogg or isogg_db:
+            extra_data["isogg_haplogroup"] = (
+                isogg_mapper.to_isogg(result.haplogroup)
+                if isogg_mapper and result.haplogroup != "NA"
+                else None
+            )
+
         if estimate_contamination:
-            from yallhap.contamination import ContaminationResult, estimate_contamination_with_snpdb
-
-            if is_bam:
-                click.echo(
-                    "Warning: Contamination estimation from BAM not yet supported, skipping.",
-                    err=True,
-                )
-            else:
-                # Get variants from classifier
-                variants = classifier._read_variants(input_file, sample)
-                rate, n_sites = estimate_contamination_with_snpdb(
-                    variants, snp_db_obj, reference=reference, min_depth=min_depth  # type: ignore[arg-type]
-                )
-                contamination_result = ContaminationResult(rate=rate, n_sites=n_sites)
-                click.echo(f"Contamination estimate: {rate:.1%} ({n_sites} sites)", err=True)
-
-        # Add ISOGG haplogroup if available
-        isogg_haplogroup = None
-        if isogg_mapper and result.haplogroup != "NA":
-            isogg_haplogroup = isogg_mapper.to_isogg(result.haplogroup)
-
-        # Store extra results in result dict for output
-        # (These will be included when writing result)
-        extra_data = {
-            "isogg_haplogroup": isogg_haplogroup,
-            "contamination_rate": contamination_result.rate if contamination_result else None,
-            "contamination_sites": contamination_result.n_sites if contamination_result else None,
-            "max_tolerance": max_tolerance,
-        }
+            contamination = _estimate_contamination(
+                classifier,
+                result,
+                input_file,
+                sample,
+                is_bam,
+                (min_base_quality, min_mapping_quality),
+                error_rate,
+                transversions_only,
+            )
+            extra_data.update(
+                {
+                    "contamination_rate": contamination.rate,
+                    "contamination_ci_low": contamination.ci_low,
+                    "contamination_ci_high": contamination.ci_high,
+                    "contamination_sites": contamination.n_sites,
+                    "contamination_reads": contamination.n_reads,
+                }
+            )
 
         # Output result
         if output:
@@ -560,6 +561,60 @@ def _prepare_t2t_database(snp_db: SNPDatabase, data_dir: Path) -> SNPDatabase:
     return snp_db
 
 
+def _estimate_contamination(
+    classifier: HaplogroupClassifier,
+    result: HaplogroupCall,
+    input_file: Path,
+    sample: str | None,
+    is_bam: bool,
+    bam_qualities: tuple[int, int],
+    error_rate: float,
+    transversions_only: bool,
+) -> ContaminationResult:
+    """Estimate contamination from the called lineage's sites (see yallhap.contamination)."""
+    if result.haplogroup == "NA":
+        click.echo("Contamination: no haplogroup was called, so no estimate", err=True)
+        return ContaminationResult(None, None, None, 0, 0)
+    if is_bam:
+        variants, _ = classifier.read_bam_variants(input_file, *bam_qualities)
+    else:
+        variants = classifier._read_variants(input_file, sample)
+    estimate = estimate_contamination_rate(
+        variants,
+        classifier.lineage_sites(result.haplogroup),
+        error_rate=error_rate,
+        min_depth=classifier.min_depth,
+        transversions_only=transversions_only,
+    )
+    if estimate.rate is None:
+        click.echo("Contamination: no lineage site has allele depths, so no estimate", err=True)
+    else:
+        click.echo(
+            f"Contamination: {estimate.rate:.1%} (95% CI {estimate.ci_low:.1%}-"
+            f"{estimate.ci_high:.1%}; {estimate.n_reads} reads at {estimate.n_sites} sites "
+            "of the called lineage)",
+            err=True,
+        )
+    return estimate
+
+
+CONTAMINATION_FIELDS = (
+    "contamination_rate",
+    "contamination_ci_low",
+    "contamination_ci_high",
+    "contamination_sites",
+    "contamination_reads",
+)
+
+
+def _tsv_value(value: object) -> str:
+    if value is None:
+        return "NA"
+    if isinstance(value, float):
+        return f"{value:.4f}"
+    return str(value)
+
+
 def _write_result(
     result: HaplogroupCall,
     file: TextIO,
@@ -571,9 +626,7 @@ def _write_result(
         output_dict = result.to_dict()
         # Add extra data if provided
         if extra_data:
-            for key, value in extra_data.items():
-                if value is not None:
-                    output_dict[key] = value
+            output_dict.update(extra_data)
         json.dump(output_dict, file, indent=2)
         file.write("\n")
     elif format == "tsv":
@@ -596,13 +649,9 @@ def _write_result(
             header.extend(["posterior", "credible_set_95"])
 
         # Add ISOGG column if present
-        isogg_hg = extra_data.get("isogg_haplogroup") if extra_data else None
-        if isogg_hg is not None:
-            header.append("isogg_haplogroup")
-
-        # Add contamination columns if present
-        if extra_data and extra_data.get("contamination_rate") is not None:
-            header.extend(["contamination_rate", "contamination_sites"])
+        extra = extra_data or {}
+        extra_columns = [key for key in ("isogg_haplogroup", *CONTAMINATION_FIELDS) if key in extra]
+        header.extend(extra_columns)
 
         file.write("\t".join(header) + "\n")
 
@@ -629,18 +678,7 @@ def _write_result(
                 ]
             )
 
-        # Add ISOGG value if present
-        if isogg_hg is not None:
-            row.append(isogg_hg)
-
-        # Add contamination values if present
-        if extra_data and extra_data.get("contamination_rate") is not None:
-            row.extend(
-                [
-                    f"{extra_data['contamination_rate']:.4f}",
-                    str(extra_data["contamination_sites"]),
-                ]
-            )
+        row.extend(_tsv_value(extra[key]) for key in extra_columns)
 
         file.write("\t".join(row) + "\n")
 
