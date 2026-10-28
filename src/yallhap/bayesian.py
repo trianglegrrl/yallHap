@@ -334,6 +334,13 @@ class BayesianClassifier:
                         self._haplogroup_snps[hg] = []
                     self._haplogroup_snps[hg].append(snp)
 
+        # Position -> haplogroups with a SNP there, so a sample's likelihoods
+        # are computed only for branches its calls can reach
+        self._haplogroups_at_pos: dict[int, list[str]] = {}
+        for hg, snps in self._haplogroup_snps.items():
+            for pos in {snp.get_position(reference) for snp in snps} - {None}:
+                self._haplogroups_at_pos.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
+
     def _get_leaf_haplogroups(self) -> list[str]:
         """Get all leaf haplogroups (terminal nodes) in the tree."""
         leaves = []
@@ -361,9 +368,19 @@ class BayesianClassifier:
         Returns:
             Dict of haplogroup -> BranchLikelihood
         """
+        # A branch with no call at any of its sites contributes nothing
+        reached = {
+            hg
+            for pos, variant in variants.items()
+            if variant.called_allele is not None
+            for hg in self._haplogroups_at_pos.get(pos, ())
+        }
         branch_likelihoods: dict[str, BranchLikelihood] = {}
 
         for haplogroup in self.tree.nodes:
+            if haplogroup not in reached:
+                branch_likelihoods[haplogroup] = BranchLikelihood(haplogroup, 0.0, 0, 0)
+                continue
             snps = self._haplogroup_snps.get(haplogroup, [])
             bl = compute_branch_likelihood(
                 branch_id=haplogroup,

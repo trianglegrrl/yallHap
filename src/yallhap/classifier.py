@@ -218,6 +218,8 @@ class HaplogroupClassifier:
 
         # Build position -> haplogroup mapping
         self._build_position_index()
+        self._db_sites: dict[int, list[SNP]] | None = None
+        self._database_site_count = 0
 
         # Initialize Bayesian classifier if enabled
         self._bayesian_classifier = None
@@ -281,6 +283,15 @@ class HaplogroupClassifier:
             if sites:
                 self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
                 self._node_to_positions[node.name] = [pos for pos, _, _ in sites]
+
+        # Position -> (node, SNP) for every tree site, so scoring a sample
+        # visits only the positions it has calls at, not the whole tree
+        self._sites_at_pos: dict[int, list[tuple[str, SNP]]] = {}
+        for node_name, snp_info in self._node_to_snp_info.items():
+            for pos, snp_name in snp_info:
+                self._sites_at_pos.setdefault(pos, []).append(
+                    (node_name, self._snp_name_to_snp[snp_name])
+                )
 
         if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
             raise ValueError(
@@ -542,33 +553,27 @@ class HaplogroupClassifier:
         # Get alternatives (top 5)
         alternatives = posteriors[1:6]
 
-        # Calculate SNP stats from variants
+        # SNP stats over every database site: only called positions can be
+        # derived or ancestral, every other site is missing
+        db_sites = self._database_sites()
         derived_count = 0
         ancestral_count = 0
-        missing_count = 0
-
-        for snp in self.snp_db:
-            pos = snp.get_position(self.reference)
-            if pos is None:
+        for pos, variant in variants.items():
+            called = variant.called_allele
+            if called is None:
                 continue
-
-            if pos in variants:
-                variant = variants[pos]
-                called = variant.called_allele
+            for snp in db_sites.get(pos, ()):
                 if called == snp.derived:
                     derived_count += 1
                 elif called == snp.ancestral:
                     ancestral_count += 1
-                else:
-                    missing_count += 1
-            else:
-                missing_count += 1
+        n_sites = self._database_site_count
 
         stats = SNPStats(
-            informative_tested=derived_count + ancestral_count + missing_count,
+            informative_tested=n_sites,
             derived=derived_count,
             ancestral=ancestral_count,
-            missing=missing_count,
+            missing=n_sites - derived_count - ancestral_count,
         )
 
         # QC scores from Bayesian perspective
@@ -596,6 +601,18 @@ class HaplogroupClassifier:
             log_likelihood=None,  # Could add if needed
         )
 
+    def _database_sites(self) -> dict[int, list[SNP]]:
+        """Position -> database SNPs placed there, built on first use (Bayesian stats)."""
+        if self._db_sites is None:
+            sites: dict[int, list[SNP]] = {}
+            for snp in self.snp_db:
+                pos = snp.get_position(self.reference)
+                if pos is not None:
+                    sites.setdefault(pos, []).append(snp)
+            self._db_sites = sites
+            self._database_site_count = sum(len(s) for s in sites.values())
+        return self._db_sites
+
     def _passes_filters(self, variant: Variant) -> bool:
         """Apply the depth, quality and SNP-only filters shared by every entry point."""
         if variant.depth is not None and variant.depth < self.min_depth:
@@ -614,52 +631,39 @@ class HaplogroupClassifier:
         """
         Score each haplogroup based on observed variants.
 
-        Uses the tree structure to map nodes to their defining SNPs,
-        then checks whether variants show derived or ancestral alleles.
-        Looks up SNPs by name to handle multiple SNPs at the same position.
+        Every tree site starts as missing; only the positions the sample has
+        calls at are visited, each moving its sites to derived or ancestral.
+        Sites are matched to SNPs by name, so several SNPs can share a position.
 
         Returns dict of {haplogroup: {"derived": n, "ancestral": n, "missing": n}}
         """
-        scores: dict[str, dict[str, int]] = {}
+        scores = {
+            node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info)}
+            for node_name, snp_info in self._node_to_snp_info.items()
+        }
 
-        # Score each tree node based on its defining SNPs
-        for node_name, snp_info_list in self._node_to_snp_info.items():
-            if node_name not in scores:
-                scores[node_name] = {"derived": 0, "ancestral": 0, "missing": 0}
-
-            for pos, snp_name in snp_info_list:
-                # Look up SNP by name to get correct ancestral/derived alleles
-                snp = self._snp_name_to_snp.get(snp_name)
-                if snp is None:
-                    continue
-
-                if pos not in variants:
-                    scores[node_name]["missing"] += 1
-                    continue
-
-                variant = variants[pos]
-                called = variant.called_allele
-
-                if called is None:
-                    scores[node_name]["missing"] += 1
-                    continue
-
+        for pos, variant in variants.items():
+            sites = self._sites_at_pos.get(pos)
+            called = variant.called_allele
+            if sites is None or called is None:
+                continue
+            for node_name, snp in sites:
                 if not self._site_usable(snp, variant):
-                    scores[node_name]["missing"] += 1
                     continue
-
                 # Ancient DNA filter: a call that deamination (C>T, G>A) could
                 # have produced from the other allele is treated as missing
                 if self.ancient_mode and self._is_damage_like(snp, called):
-                    scores[node_name]["missing"] += 1
                     continue
                 if called == snp.derived:
-                    scores[node_name]["derived"] += 1
+                    kind = "derived"
                 elif called == snp.ancestral:
-                    scores[node_name]["ancestral"] += 1
+                    kind = "ancestral"
                 else:
                     # Discordant genotype - neither ancestral nor derived
-                    scores[node_name]["missing"] += 1
+                    continue
+                counts = scores[node_name]
+                counts[kind] += 1
+                counts["missing"] -= 1
 
         return scores
 

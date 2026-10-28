@@ -435,3 +435,130 @@ class TestDamageCanFakeAncestral:
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
 
         assert clf.classify(vcf).haplogroup in tree.path_to_root("R-L21")
+
+
+def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
+    """Reference scoring: visit every indexed tree site, as the engine first did."""
+    scores = {}
+    for node, snp_info in clf._node_to_snp_info.items():
+        counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0}
+        for pos, name in snp_info:
+            snp = clf._snp_name_to_snp[name]
+            variant = variants.get(pos)
+            called = variant.called_allele if variant else None
+            if (
+                called is None
+                or not clf._site_usable(snp, variant)
+                or (clf.ancient_mode and clf._is_damage_like(snp, called))
+            ):
+                counts["missing"] += 1
+            elif called == snp.derived:
+                counts["derived"] += 1
+            elif called == snp.ancestral:
+                counts["ancestral"] += 1
+            else:
+                counts["missing"] += 1
+    return scores
+
+
+class TestScoringVisitsOnlyCalledSites:
+    """C1: scoring cost follows a sample's calls, not the size of the tree."""
+
+    @pytest.mark.parametrize(
+        "mode",
+        [
+            {},
+            {"ancient_mode": True},
+            {"transversions_only": True},
+            {"ancient_mode": True, "transversions_only": True},
+        ],
+    )
+    def test_matches_scoring_every_site(self, tree, snp_db, tmp_path: Path, mode) -> None:
+        clf = _classifier(tree, snp_db, **mode)
+        calls = _deaminate(clf, true_calls(clf, "R-L21"))
+        # sparse, like 1240K capture: a third of sites called, a third no-call, the rest absent
+        sparse = {
+            pos: (c if i % 3 == 0 else None)
+            for i, (pos, c) in enumerate(sorted(calls.items()))
+            if i % 3 != 2
+        }
+        variants = clf._read_variants(
+            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse}), None
+        )
+
+        assert clf._score_haplogroups(variants) == _score_every_site(clf, variants)
+
+    def test_no_calls_leaves_every_site_missing(self, tree, snp_db) -> None:
+        clf = _classifier(tree, snp_db)
+
+        scores = clf._score_haplogroups({})
+
+        assert scores == {
+            node: {"derived": 0, "ancestral": 0, "missing": len(info)}
+            for node, info in clf._node_to_snp_info.items()
+        }
+
+
+def _sparse_variants(clf, tmp_path: Path) -> dict:
+    """A damaged R-L21 sample with 1240K-like coverage: called, no-call and absent sites."""
+    calls = sorted(_deaminate(clf, true_calls(clf, "R-L21")).items())
+    sparse = {pos: (c if i % 3 == 0 else None) for i, (pos, c) in enumerate(calls) if i % 3 != 2}
+    vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse})
+    return clf._read_variants(vcf, None)
+
+
+BAYES_MODES = [
+    {},
+    {"ancient_mode": True},
+    {"ancient_mode": True, "transversions_only": True},
+]
+
+
+class TestBayesianVisitsOnlyCalledSites:
+    """C1: Bayesian cost follows a sample's calls, not the size of the tree or database."""
+
+    @pytest.mark.parametrize("mode", BAYES_MODES)
+    def test_branch_likelihoods_match_every_node(self, tree, snp_db, tmp_path, mode) -> None:
+        from yallhap.bayesian import compute_branch_likelihood
+
+        clf = _classifier(tree, snp_db, bayesian=True, **mode)
+        bayes = clf._bayesian_classifier
+        variants = _sparse_variants(clf, tmp_path)
+        ancient = clf.ancient_mode
+
+        expected = {
+            hg: compute_branch_likelihood(
+                hg,
+                bayes._haplogroup_snps.get(hg, []),
+                variants,
+                error_rate=bayes.error_rate,
+                damage_rate=bayes.damage_rate if ancient else 0.0,
+                is_ancient=ancient,
+                reference=bayes.reference,
+                site_filter=bayes.site_filter,
+            )
+            for hg in tree.nodes
+        }
+
+        assert bayes._compute_all_branch_likelihoods(variants, ancient) == expected
+
+    def test_snp_stats_count_every_database_site(self, tree, snp_db, tmp_path) -> None:
+        clf = _classifier(tree, snp_db, bayesian=True)
+        variants = _sparse_variants(clf, tmp_path)
+        derived = ancestral = missing = 0
+        for snp in snp_db:
+            pos = snp.get_position("grch38")
+            if pos is None:
+                continue
+            called = variants[pos].called_allele if pos in variants else None
+            if called is not None and called == snp.derived:
+                derived += 1
+            elif called is not None and called == snp.ancestral:
+                ancestral += 1
+            else:
+                missing += 1
+
+        stats = clf._classify_variants(variants, "S1").snp_stats
+
+        assert (stats.derived, stats.ancestral, stats.missing) == (derived, ancestral, missing)
+        assert stats.informative_tested == derived + ancestral + missing
