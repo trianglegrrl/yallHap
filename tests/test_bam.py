@@ -800,3 +800,23 @@ class TestCLIBAMSupport:
 
         # After implementation, help should mention BAM
         assert "BAM" in result.output or "bam" in result.output
+
+
+class TestHaploidGenotypeCall:
+    """Task A11: a site with no read showing either expected allele is not ancestral."""
+
+    def test_third_base_only_is_missing(self) -> None:
+        from yallhap.bam import call_haploid_genotype
+
+        assert call_haploid_genotype(ref_depth=0, alt_depth=0) is None
+
+    def test_tie_is_missing(self) -> None:
+        from yallhap.bam import call_haploid_genotype
+
+        assert call_haploid_genotype(ref_depth=3, alt_depth=3) is None
+
+    def test_majority_wins(self) -> None:
+        from yallhap.bam import call_haploid_genotype
+
+        assert call_haploid_genotype(ref_depth=1, alt_depth=9) == 1
+        assert call_haploid_genotype(ref_depth=9, alt_depth=1) == 0

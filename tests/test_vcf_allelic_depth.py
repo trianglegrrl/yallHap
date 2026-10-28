@@ -338,3 +338,36 @@ class TestTotalAllelicDepth:
         )
 
         assert variant.total_allelic_depth is None
+
+
+class TestHeterozygousHaploidCalls:
+    """Task A12: a het GT on chrY is resolved from AD, not from GT field order."""
+
+    def _variant(self, gt: str, ad: str, tmp_path):
+        import pysam
+
+        from yallhap.vcf import VCFReader
+
+        plain = tmp_path / "het.vcf"
+        plain.write_text(
+            "##fileformat=VCFv4.2\n##contig=<ID=chrY,length=57227415>\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+            '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="AD">\n'
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n"
+            f"chrY\t100\t.\tC\tT\t50\tPASS\t.\tGT:AD\t{gt}:{ad}\n"
+        )
+        path = pysam.tabix_index(str(plain), preset="vcf", force=True)
+        with VCFReader(path) as reader:
+            return next(reader.iter_variants())
+
+    def test_het_with_derived_majority_is_derived(self, tmp_path) -> None:
+        assert self._variant("0/1", "1,19", tmp_path).genotype == 1
+
+    def test_het_with_ref_majority_is_ref(self, tmp_path) -> None:
+        assert self._variant("1/0", "19,1", tmp_path).genotype == 0
+
+    def test_het_without_ad_is_missing(self, tmp_path) -> None:
+        assert self._variant("0/1", ".", tmp_path).genotype is None
+
+    def test_het_is_flagged(self, tmp_path) -> None:
+        assert self._variant("0/1", "1,19", tmp_path).heterozygous is True

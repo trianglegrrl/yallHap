@@ -29,6 +29,7 @@ class Variant:
         depth: Read depth (DP)
         quality: Genotype quality (GQ)
         allele_depth: Per-allele depth (AD)
+        heterozygous: GT listed two different alleles (a red flag on chrY)
     """
 
     chrom: str
@@ -39,6 +40,7 @@ class Variant:
     depth: int | None = None
     quality: int | None = None
     allele_depth: tuple[int, ...] | None = None
+    heterozygous: bool = False
 
     @property
     def called_allele(self) -> str | None:
@@ -283,13 +285,6 @@ def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | Non
 
     sample_data = record.samples[sample]
 
-    # Extract genotype
-    gt = sample_data.get("GT")
-    genotype: int | None = None
-    if gt is not None and gt[0] is not None:
-        # Y chromosome is haploid, take first allele
-        genotype = gt[0]
-
     # Extract allele depths (handle scalar or tuple)
     ad = sample_data.get("AD")
     if ad is None:
@@ -298,6 +293,13 @@ def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | Non
         allele_depth = (ad,)
     else:
         allele_depth = tuple(ad)
+
+    called = sorted({a for a in (sample_data.get("GT") or ()) if a is not None})
+    heterozygous = len(called) > 1
+    if heterozygous:
+        genotype = _resolve_heterozygous(called, allele_depth)
+    else:
+        genotype = called[0] if called else None
 
     return Variant(
         chrom="Y",  # Normalize
@@ -308,7 +310,24 @@ def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | Non
         depth=sample_data.get("DP"),
         quality=sample_data.get("GQ"),
         allele_depth=allele_depth,
+        heterozygous=heterozygous,
     )
+
+
+# A het call on haploid chrY is resolved only when one allele has this share of reads
+HET_MAJORITY = 0.7
+
+
+def _resolve_heterozygous(alleles: list[int], allele_depth: tuple[int, ...] | None) -> int | None:
+    """Pick the allele holding a clear majority of reads, or None if there is none."""
+    if allele_depth is None or any(a >= len(allele_depth) for a in alleles):
+        return None
+    depths = {a: allele_depth[a] or 0 for a in alleles}
+    total = sum(depths.values())
+    if total == 0:
+        return None
+    best = max(depths, key=lambda a: depths[a])
+    return best if depths[best] / total >= HET_MAJORITY else None
 
 
 def read_vcf(path: Path | str, sample: str | None = None) -> list[Variant]:

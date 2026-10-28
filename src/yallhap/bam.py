@@ -310,27 +310,14 @@ class BAMReader:
             return None
 
         ref_depth, alt_depth = pileup.get_allele_depth(ref, alt)
-        total_depth = pileup.total_depth
-
-        # Determine genotype based on allele depths
-        # Use majority vote with threshold
-        if total_depth == 0:
-            genotype = None
-        elif alt_depth == 0:
-            genotype = 0  # Reference
-        elif ref_depth == 0:
-            genotype = 1  # Alt
-        else:
-            # Mixed - use majority
-            genotype = 1 if alt_depth > ref_depth else 0
 
         return Variant(
             chrom="Y",
             position=position,
             ref=ref,
             alt=(alt,),
-            genotype=genotype,
-            depth=total_depth,
+            genotype=call_haploid_genotype(ref_depth, alt_depth),
+            depth=ref_depth + alt_depth,
             quality=None,  # No quality score from pileup
             allele_depth=(ref_depth, alt_depth),
         )
@@ -361,17 +348,9 @@ class BAMReader:
         for pileup in self.pileup_at_positions(positions):
             ref, alt = snp_positions[pileup.position]
             ref_depth, alt_depth = pileup.get_allele_depth(ref, alt)
-            total_depth = pileup.total_depth
-
-            # Determine genotype
-            if total_depth == 0:
+            genotype = call_haploid_genotype(ref_depth, alt_depth)
+            if genotype is None:
                 continue
-            elif alt_depth == 0:
-                genotype = 0
-            elif ref_depth == 0:
-                genotype = 1
-            else:
-                genotype = 1 if alt_depth > ref_depth else 0
 
             variants[pileup.position] = Variant(
                 chrom="Y",
@@ -379,12 +358,27 @@ class BAMReader:
                 ref=ref,
                 alt=(alt,),
                 genotype=genotype,
-                depth=total_depth,
+                depth=ref_depth + alt_depth,
                 quality=None,
                 allele_depth=(ref_depth, alt_depth),
             )
 
         return variants
+
+
+def call_haploid_genotype(ref_depth: int, alt_depth: int) -> int | None:
+    """
+    Call a haploid genotype from the reads showing the two expected alleles.
+
+    Reads showing any other base are not evidence for either allele, so a
+    site covered only by them, or split evenly, is a no-call.
+
+    Returns:
+        0 (ref), 1 (alt), or None (no call)
+    """
+    if ref_depth == alt_depth:
+        return None
+    return 1 if alt_depth > ref_depth else 0
 
 
 def read_bam_variants(

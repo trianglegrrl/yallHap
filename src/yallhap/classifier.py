@@ -447,12 +447,12 @@ class HaplogroupClassifier:
         """
         from yallhap.bam import BAMReader
 
-        # Build position -> (ref, alt) dict for all SNPs in database
+        # Pile up only tree sites, with the alleles of the SNP the tree index uses there
         snp_positions: dict[int, tuple[str, str]] = {}
-        for snp in self.snp_db:
-            pos = snp.get_position(self.reference)
-            if pos is not None:
-                snp_positions[pos] = (snp.ancestral, snp.derived)
+        for snp_info in self._node_to_snp_info.values():
+            for pos, snp_name in snp_info:
+                snp = self._snp_name_to_snp[snp_name]
+                snp_positions.setdefault(pos, (snp.ancestral, snp.derived))
 
         # Read variants from BAM
         with BAMReader(
