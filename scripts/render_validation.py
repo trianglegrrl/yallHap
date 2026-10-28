@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""
+Render a validation summary.json (scripts/validate_concordance.py) as Markdown.
+
+Published tables are generated from the results, not edited by hand (C8).
+
+Example:
+    python scripts/render_validation.py results/aadr_v66p1/summary.json \\
+        > docs/validation/aadr_v66p1.md
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import click
+
+RELATIONS = ("exact", "ancestor", "descendant", "incompatible", "no_call", "on_lineage")
+LABELS = {
+    "exact": "Exact",
+    "ancestor": "Ancestor",
+    "descendant": "Descendant",
+    "incompatible": "Other lineage",
+    "no_call": "No call",
+    "on_lineage": "On lineage",
+}
+CONFIG_NAMES = {
+    "heuristic": "Heuristic",
+    "heuristic_ancient": "Heuristic, ancient",
+    "heuristic_ancient_tv": "Heuristic, ancient, transversions only",
+    "bayes_uniform": "Bayesian, uniform prior",
+    "bayes_edge": "Bayesian, edge-length prior",
+    "bayes_ancient": "Bayesian, ancient",
+    "bayes_ancient_tv": "Bayesian, ancient, transversions only",
+}
+
+
+def _pct(rate: float | None) -> str:
+    return "–" if rate is None else f"{100 * rate:.1f}%"
+
+
+def _ci(ci: list[float] | None) -> str:
+    return "" if not ci else f" ({100 * ci[0]:.1f}–{100 * ci[1]:.1f})"
+
+
+def _bin_order(name: str) -> float:
+    return float(name.split("%")[0])
+
+
+def render(summary: dict) -> str:
+    lines = [f"# Concordance: {summary['dataset']}", ""]
+    ref = summary["reference"]
+    lines += [
+        f"- Labels: {summary['label_source']}",
+        f"- Reference bundle: {ref.get('bundle')} (tree sha256 `{str(ref.get('tree_sha256'))[:12]}`)",
+        f"- yallHap {summary['yallhap_version']}, commit `{str(summary['git_sha'])[:12]}`, "
+        f"run {summary['created']} in {summary['runtime_seconds']:,} s",
+        f"- Men scored: {summary['n_samples']:,}; excluded: "
+        + ", ".join(f"{k.replace('_', ' ')} {v:,}" for k, v in summary["exclusions"].items()),
+        f"- Metric: {summary['metric']}. 95% Wilson intervals in brackets.",
+        "",
+        "The labels come from another tool run on the same data, so these numbers measure",
+        "agreement with that tool, not accuracy against an independent truth.",
+        "",
+        "## All men",
+        "",
+        "| Configuration | " + " | ".join(LABELS[r] for r in RELATIONS) + " |",
+        "|---|" + "---:|" * len(RELATIONS),
+    ]
+    for config, result in summary["results"].items():
+        rates, ci = result["all"]["rates"], result["all"]["ci95"]
+        cells = [
+            _pct(rates[r]) + (_ci(ci[r]) if r in ("exact", "on_lineage") else "") for r in RELATIONS
+        ]
+        lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
+
+    for measure in ("exact", "incompatible"):
+        bins = sorted(
+            next(iter(summary["results"].values()))["by_chrY_call_density"], key=_bin_order
+        )
+        lines += [
+            "",
+            f"## {LABELS[measure]} by share of chrY sites called",
+            "",
+            "| Configuration | " + " | ".join(bins) + " |",
+            "|---|" + "---:|" * len(bins),
+        ]
+        ns = next(iter(summary["results"].values()))["by_chrY_call_density"]
+        lines.append("| *n* | " + " | ".join(f"{ns[b]['n']:,}" for b in bins) + " |")
+        for config, result in summary["results"].items():
+            by_bin = result["by_chrY_call_density"]
+            cells = [_pct(by_bin[b]["rates"][measure]) for b in bins]
+            lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
+
+    lines += [
+        "",
+        "## Paired comparisons",
+        "",
+        "Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.",
+        "",
+        "| First | Second | Measure | Only first | Only second | Difference | p (Holm) |",
+        "|---|---|---|---:|---:|---:|---:|",
+    ]
+    for c in summary["comparisons"]:
+        lines.append(
+            f"| {CONFIG_NAMES.get(c['first'], c['first'])} | "
+            f"{CONFIG_NAMES.get(c['second'], c['second'])} | {LABELS[c['measure']]} | "
+            f"{c['only_first']:,} | {c['only_second']:,} | {100 * c['difference']:+.1f} pp | "
+            f"{c['p_holm']:.2g} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+@click.command()
+@click.argument("summary", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def main(summary: Path) -> None:
+    """Print SUMMARY as Markdown tables."""
+    click.echo(render(json.loads(summary.read_text())), nl=False)
+
+
+if __name__ == "__main__":
+    main()

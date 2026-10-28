@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-Re-run the AADR validation (task C1): every engine and option on the same men.
+Re-run a validation (task C1): every engine and option on the same men.
 
-Inputs are AADR v66.p1 (1240K, GRCh37) and a reference bundle. Each male
-with a Y label is classified by every configuration in CONFIGS, and each
-call is scored against the label by its place on the tree
-(yallhap.evaluation). Results are paired: the same samples in every
+Inputs are a chrY VCF, Y labels for its men and a reference bundle. Labels
+come from an AADR .anno file (--anno) or a sample<TAB>label file
+(--labels). Each labelled man is classified by every configuration in
+CONFIGS, and each call is scored against the label by its place on the
+tree (yallhap.evaluation). Results are paired: the same samples in every
 configuration, so configurations are compared with exact McNemar tests.
 
-AADR's labels were called by AADR's own pipeline (Lazaridis et al. 2022,
-YFull 12.03) from the same captures, so agreement is concordance with that
-pipeline, not accuracy against an independent truth (see C5).
+The labels were called by other tools from the same data: AADR's by its
+own pipeline (Lazaridis et al. 2022, YFull 12.03) from the same captures;
+1000 Genomes' by yhaplo on the same Phase 3 genotypes. Agreement is
+concordance with those tools, not accuracy against an independent truth
+(see C5).
 
 Outputs, in --out:
     calls.tsv     one row per sample: strata, label, and per configuration
@@ -18,11 +21,15 @@ Outputs, in --out:
     summary.json  provenance, exclusions, per-configuration summaries overall
                   and by chrY call density, and the paired comparisons
 
-Example:
-    python scripts/validate_aadr.py \\
+Examples:
+    python scripts/validate_concordance.py \\
         --vcf work/aadr_v66p1_1240K.males.chrY.vcf.gz \\
         --anno /references/aadr/v66.p1/v66.p1_1240K.aadr.PUB.anno \\
         --bundle /references/yallhap/bundle-2026.10 --out results/aadr_v66p1
+    python scripts/validate_concordance.py \\
+        --vcf work/1kg_phase3.chrY.vcf.gz --labels work/1kg_yhaplo.tsv \\
+        --dataset "1000 Genomes Phase 3 (yhaplo labels)" \\
+        --bundle /references/yallhap/bundle-2026.10 --out results/1kg_phase3
 """
 
 from __future__ import annotations
@@ -78,9 +85,13 @@ COL_ID, COL_SEX, COL_LABEL, COL_MANUAL, COL_DATE_BP = 0, 30, 34, 36, 10
 _WORKER: dict[str, object] = {}
 
 
-def _init_worker(bundle: str) -> None:
+SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
+
+
+def _init_worker(bundle: str, reference: str) -> None:
     _WORKER["tree"] = Tree.from_json(Path(bundle) / "yfull_tree.json")
-    _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / "ybrowse_snps_grch37.csv")
+    _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
+    _WORKER["reference"] = reference
     _WORKER["classifiers"] = {}
 
 
@@ -90,7 +101,7 @@ def _classify(config: str, vcf: str, samples: list[str]) -> tuple[str, list[dict
         classifiers[config] = HaplogroupClassifier(
             _WORKER["tree"],  # type: ignore[arg-type]
             _WORKER["db"],  # type: ignore[arg-type]
-            reference="grch37",
+            reference=_WORKER["reference"],  # type: ignore[arg-type]
             min_depth=1,
             **CONFIGS[config],  # type: ignore[arg-type]
         )
@@ -122,6 +133,17 @@ def read_anno(path: Path) -> dict[str, dict[str, str]]:
                 "date_bp": col[COL_DATE_BP].strip(),
                 "data_type": col[COL_ID].rsplit(".", 1)[-1] if "." in col[COL_ID] else "",
             }
+    return rows
+
+
+def read_labels(path: Path) -> dict[str, dict[str, str]]:
+    """Labels from a sample<TAB>label file (other columns ignored)."""
+    rows: dict[str, dict[str, str]] = {}
+    with open(path) as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 2 and not line.startswith("#"):
+                rows[parts[0]] = {"label": parts[1], "manual": "", "date_bp": "", "data_type": ""}
     return rows
 
 
@@ -160,21 +182,39 @@ def _git_sha() -> str | None:
 
 @click.command()
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
-@click.option("--anno", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--anno", type=click.Path(exists=True, path_type=Path), help="AADR .anno labels")
+@click.option(
+    "--labels", type=click.Path(exists=True, path_type=Path), help="sample<TAB>label file"
+)
+@click.option("--dataset", default="AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW)", show_default=True)
+@click.option(
+    "--reference", type=click.Choice(sorted(SNP_FILES)), default="grch37", show_default=True
+)
 @click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 @click.option("--workers", type=int, default=12, show_default=True)
 @click.option("--chunk", type=int, default=500, show_default=True)
 @click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
 def main(
-    vcf: Path, anno: Path, bundle: Path, out: Path, workers: int, chunk: int, limit: int | None
+    vcf: Path,
+    anno: Path | None,
+    labels: Path | None,
+    dataset: str,
+    reference: str,
+    bundle: Path,
+    out: Path,
+    workers: int,
+    chunk: int,
+    limit: int | None,
 ) -> None:
-    """Classify AADR's labelled men with every configuration and score the calls."""
+    """Classify the labelled men with every configuration and score the calls."""
+    if (anno is None) == (labels is None):
+        raise click.UsageError("give exactly one of --anno and --labels")
     started = time.time()
     out.mkdir(parents=True, exist_ok=True)
     tree = Tree.from_json(bundle / "yfull_tree.json")
     resolver = LabelResolver(tree)
-    men = read_anno(anno)
+    men = read_anno(anno) if anno else read_labels(labels)  # type: ignore[arg-type]
     density = call_density(vcf)
 
     exclusions = {"not_in_vcf": 0, "no_label": 0, "manual_override": 0, "label_unmapped": 0}
@@ -195,7 +235,8 @@ def main(
 
     calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
     chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(str(bundle),)) as pool:
+    init = (str(bundle), reference)
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=init) as pool:
         futures = [pool.submit(_classify, c, str(vcf), part) for c in CONFIGS for part in chunks]
         for done, future in enumerate(futures, 1):
             config, results = future.result()
@@ -208,8 +249,13 @@ def main(
     }
     _write_calls(out / "calls.tsv", samples, men, density, truth, calls, outcomes)
     summary = {
-        "dataset": "AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW)",
-        "label_source": "anno column 35, Y haplogroup in terminal mutation notation (YFull 12.03)",
+        "dataset": dataset,
+        "label_source": (
+            "anno column 35, Y haplogroup in terminal mutation notation (YFull 12.03)"
+            if anno
+            else str(labels)
+        ),
+        "reference_build": reference,
         "yallhap_version": __version__,
         "git_sha": _git_sha(),
         "python": platform.python_version(),
@@ -237,7 +283,7 @@ def _reference(bundle: Path) -> dict[str, object]:
     return {
         "bundle": manifest.get("bundle"),
         "tree_sha256": files.get("yfull_tree.json", {}).get("sha256"),
-        "snp_db_sha256": files.get("ybrowse_snps_grch37.csv", {}).get("sha256"),
+        "snp_db_sha256": {name: files.get(name, {}).get("sha256") for name in SNP_FILES.values()},
     }
 
 
