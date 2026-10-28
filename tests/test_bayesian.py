@@ -592,15 +592,9 @@ class TestQualityDependentErrorRate:
         assert abs(sum(p for _, p in hq_posteriors) - 1.0) < 0.001
         assert abs(sum(p for _, p in lq_posteriors) - 1.0) < 0.001
 
-        # With sparse data (1 SNP), the posteriors are nearly uniform anyway.
-        # The key test is that both produce valid posteriors.
-        # For a more discriminative test, we'd need more SNP coverage.
-        hq_best_prob = hq_posteriors[0][1]
-        lq_best_prob = lq_posteriors[0][1]
-
-        # Both should be in reasonable range for a 7-haplogroup tree
-        assert 0.05 < hq_best_prob < 0.95
-        assert 0.05 < lq_best_prob < 0.95
+        # The same call at low quality is weaker evidence for the same node
+        assert hq_posteriors[0][0] == lq_posteriors[0][0]
+        assert lq_posteriors[0][1] < hq_posteriors[0][1]
 
 
 class TestCredibleSet:

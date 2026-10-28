@@ -383,37 +383,48 @@ class BayesianClassifier:
 
         # Convert log-likelihoods to posteriors using log-sum-exp trick
         # for numerical stability
-        log_liks = list(path_log_likelihoods.values())
-        if not log_liks:
+        if not path_log_likelihoods:
             return []
+        max_log_lik = max(path_log_likelihoods.values())
 
-        max_log_lik = max(log_liks)
+        # A node whose branch has no observed call has its parent's likelihood
+        # (an X* paragroup, a SNP-less node, an unobserved subtree), so the data
+        # can't tell them apart: its mass goes to the nearest observed ancestor.
+        representative = self._observed_representatives(branch_likelihoods)
 
-        # Compute unnormalized posteriors with prior
         unnormalized: dict[str, float] = {}
         for hg, log_lik in path_log_likelihoods.items():
-            # Get prior for this haplogroup
             prior = self._prior.get(hg, 1.0 / len(path_log_likelihoods))
-
-            # Posterior ∝ likelihood × prior
-            # In log space: log(posterior) ∝ log(likelihood) + log(prior)
             log_prior = math.log(prior) if prior > 0 else -100.0
+            rep = representative[hg]
+            unnormalized[rep] = unnormalized.get(rep, 0.0) + math.exp(
+                log_lik - max_log_lik + log_prior
+            )
 
-            unnormalized[hg] = math.exp(log_lik - max_log_lik + log_prior)
-
-        # Normalize to sum to 1
         total = sum(unnormalized.values())
         if total == 0:
-            # All zero = uniform distribution
-            n = len(unnormalized)
-            posteriors = [(hg, 1.0 / n) for hg in unnormalized]
+            posteriors = [(hg, 1.0 / len(unnormalized)) for hg in unnormalized]
         else:
             posteriors = [(hg, prob / total) for hg, prob in unnormalized.items()]
 
-        # Sort by posterior descending
-        posteriors.sort(key=lambda x: x[1], reverse=True)
+        # Highest posterior first; ties go to the shallower node, then by name
+        posteriors.sort(key=lambda x: (-x[1], self.tree.get(x[0]).depth, x[0]))
 
         return posteriors
+
+    def _observed_representatives(
+        self, branch_likelihoods: dict[str, BranchLikelihood]
+    ) -> dict[str, str]:
+        """Map each node to itself if its branch has a call, else to its parent's representative."""
+        representative: dict[str, str] = {}
+        for node in self.tree.iter_depth_first():
+            bl = branch_likelihoods.get(node.name)
+            observed = bl is not None and bl.derived_count + bl.ancestral_count > 0
+            if observed or node.parent_name is None:
+                representative[node.name] = node.name
+            else:
+                representative[node.name] = representative[node.parent_name]
+        return representative
 
     def get_credible_set(
         self,

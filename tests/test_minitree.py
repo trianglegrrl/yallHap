@@ -203,3 +203,58 @@ class TestEdgeLengthPrior:
         assert "--prior" in res.output
         res = CliRunner().invoke(cli.main, ["batch", "--help"])
         assert "--prior" in res.output
+
+
+class TestPosteriorOverDistinguishableNodes:
+    """Task A14: mass of nodes the data can't tell apart is merged, ties broken explicitly."""
+
+    def _call(self, tree, snp_db, tmp_path: Path, calls):
+        clf = _classifier(tree, snp_db, bayesian=True)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls(clf)})
+        return clf.classify(vcf)
+
+    def test_paragroup_does_not_split_the_posterior(self, tree, snp_db, tmp_path: Path) -> None:
+        result = self._call(tree, snp_db, tmp_path, lambda c: true_calls(c, "R-L21"))
+
+        assert result.haplogroup == "R-L21"
+        assert result.posterior > 0.99
+        assert "R-L21*" not in [hg for hg, _ in result.alternatives]
+
+    def test_variant_only_vcf_is_not_diluted(self, tree, snp_db, tmp_path: Path) -> None:
+        def derived_only(clf):
+            return {p: c for p, c in true_calls(clf, "R-L21").items() if c == 1}
+
+        result = self._call(tree, snp_db, tmp_path, derived_only)
+
+        assert result.haplogroup == "R-L21"
+        assert result.posterior > 0.9
+        assert len(result.credible_set_95) <= 3
+
+
+def test_bayesian_ties_go_to_the_shallower_then_first_name() -> None:
+    from yallhap.bayesian import BayesianClassifier
+    from yallhap.snps import SNP, SNPDatabase
+    from yallhap.tree import Tree
+    from yallhap.vcf import Variant
+
+    tree = Tree.from_dict(
+        {
+            "id": "",
+            "snps": "",
+            "children": [
+                {"id": "B", "snps": "SB", "children": []},
+                {"id": "A", "snps": "SA", "children": []},
+            ],
+        }
+    )
+    db = SNPDatabase()
+    for name, pos in (("SA", 100), ("SB", 200)):
+        db._add_snp(SNP(name=name, position_grch38=pos, ancestral="C", derived="T"))
+    variants = {
+        pos: Variant(chrom="Y", position=pos, ref="C", alt=("T",), genotype=1, depth=30)
+        for pos in (100, 200)
+    }
+
+    best, _, _ = BayesianClassifier(tree, db, reference="grch38").classify(variants)
+
+    assert best == "A"
