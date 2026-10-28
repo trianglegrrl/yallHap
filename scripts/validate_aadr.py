@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""
+Re-run the AADR validation (task C1): every engine and option on the same men.
+
+Inputs are AADR v66.p1 (1240K, GRCh37) and a reference bundle. Each male
+with a Y label is classified by every configuration in CONFIGS, and each
+call is scored against the label by its place on the tree
+(yallhap.evaluation). Results are paired: the same samples in every
+configuration, so configurations are compared with exact McNemar tests.
+
+AADR's labels were called by AADR's own pipeline (Lazaridis et al. 2022,
+YFull 12.03) from the same captures, so agreement is concordance with that
+pipeline, not accuracy against an independent truth (see C5).
+
+Outputs, in --out:
+    calls.tsv     one row per sample: strata, label, and per configuration
+                  the call, its relation to the label and its depth difference
+    summary.json  provenance, exclusions, per-configuration summaries overall
+                  and by chrY call density, and the paired comparisons
+
+Example:
+    python scripts/validate_aadr.py \\
+        --vcf work/aadr_v66p1_1240K.males.chrY.vcf.gz \\
+        --anno /references/aadr/v66.p1/v66.p1_1240K.aadr.PUB.anno \\
+        --bundle /references/yallhap/bundle-2026.10 --out results/aadr_v66p1
+"""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import json
+import platform
+import subprocess
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+import click
+import numpy as np
+
+from yallhap import __version__
+from yallhap.classifier import HaplogroupClassifier
+from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
+from yallhap.snps import SNPDatabase
+from yallhap.stats import holm, mcnemar_exact
+from yallhap.tree import Tree
+
+# name -> HaplogroupClassifier options (on top of reference grch37, min_depth 1)
+CONFIGS: dict[str, dict[str, object]] = {
+    "heuristic": {},
+    "heuristic_ancient": {"ancient_mode": True},
+    "heuristic_ancient_tv": {"ancient_mode": True, "transversions_only": True},
+    "bayes_uniform": {"bayesian": True, "prior_type": "uniform"},
+    "bayes_edge": {"bayesian": True, "prior_type": "edge-length"},
+    "bayes_ancient": {"bayesian": True, "ancient_mode": True},
+    "bayes_ancient_tv": {"bayesian": True, "ancient_mode": True, "transversions_only": True},
+}
+
+# Paired comparisons reported: (a, b)
+COMPARISONS = [
+    ("bayes_uniform", "heuristic"),
+    ("bayes_edge", "bayes_uniform"),
+    ("bayes_ancient", "heuristic_ancient"),
+    ("bayes_ancient_tv", "heuristic_ancient_tv"),
+    ("heuristic_ancient", "heuristic"),
+    ("bayes_ancient", "bayes_uniform"),
+]
+
+# Bins of the share of 1240K chrY sites with a call, as fractions
+DENSITY_BINS = [(0.0, 0.01), (0.01, 0.04), (0.04, 0.10), (0.10, 0.25), (0.25, 0.50), (0.50, 1.01)]
+
+# .anno columns (0-based) in AADR v66.p1
+COL_ID, COL_SEX, COL_LABEL, COL_MANUAL, COL_DATE_BP = 0, 30, 34, 36, 10
+
+_WORKER: dict[str, object] = {}
+
+
+def _init_worker(bundle: str) -> None:
+    _WORKER["tree"] = Tree.from_json(Path(bundle) / "yfull_tree.json")
+    _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / "ybrowse_snps_grch37.csv")
+    _WORKER["classifiers"] = {}
+
+
+def _classify(config: str, vcf: str, samples: list[str]) -> tuple[str, list[dict[str, object]]]:
+    classifiers: dict[str, HaplogroupClassifier] = _WORKER["classifiers"]  # type: ignore[assignment]
+    if config not in classifiers:
+        classifiers[config] = HaplogroupClassifier(
+            _WORKER["tree"],  # type: ignore[arg-type]
+            _WORKER["db"],  # type: ignore[arg-type]
+            reference="grch37",
+            min_depth=1,
+            **CONFIGS[config],  # type: ignore[arg-type]
+        )
+    calls = classifiers[config].classify_batch(vcf, samples)
+    return config, [
+        {
+            "sample": s,
+            "haplogroup": c.haplogroup,
+            "posterior": c.posterior,
+            "derived": c.snp_stats.derived,
+            "ancestral": c.snp_stats.ancestral,
+        }
+        for s, c in zip(samples, calls, strict=True)
+    ]
+
+
+def read_anno(path: Path) -> dict[str, dict[str, str]]:
+    """Males of the .anno, by Genetic ID: label, manual override, date, data type."""
+    rows: dict[str, dict[str, str]] = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        next(f)
+        for line in f:
+            col = line.rstrip("\n").split("\t")
+            if col[COL_SEX] not in ("M", "M (XYY)"):
+                continue
+            rows[col[COL_ID]] = {
+                "label": col[COL_LABEL].strip(),
+                "manual": col[COL_MANUAL].strip(),
+                "date_bp": col[COL_DATE_BP].strip(),
+                "data_type": col[COL_ID].rsplit(".", 1)[-1] if "." in col[COL_ID] else "",
+            }
+    return rows
+
+
+def call_density(vcf: Path) -> dict[str, float]:
+    """Share of the VCF's sites with a call, per sample."""
+    with gzip.open(vcf, "rt") as f:
+        for line in f:
+            if line.startswith("#CHROM"):
+                samples = line.rstrip("\n").split("\t")[9:]
+                break
+        called = np.zeros(len(samples), dtype=np.int64)
+        sites = 0
+        for line in f:
+            calls = np.array(line.rstrip("\n").split("\t")[9:])
+            called += calls != "."
+            sites += 1
+    return {s: float(c) / sites for s, c in zip(samples, called, strict=True)}
+
+
+def density_bin(density: float) -> str:
+    for low, high in DENSITY_BINS:
+        if low <= density < high:
+            return f"{low:.0%}-{min(high, 1.0):.0%}"
+    return "?"
+
+
+def _git_sha() -> str | None:
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        sha_file = Path(__file__).resolve().parent.parent / "GIT_SHA"
+        return sha_file.read_text().strip() if sha_file.exists() else None
+
+
+@click.command()
+@click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--anno", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--out", type=click.Path(path_type=Path), required=True)
+@click.option("--workers", type=int, default=12, show_default=True)
+@click.option("--chunk", type=int, default=500, show_default=True)
+@click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
+def main(
+    vcf: Path, anno: Path, bundle: Path, out: Path, workers: int, chunk: int, limit: int | None
+) -> None:
+    """Classify AADR's labelled men with every configuration and score the calls."""
+    started = time.time()
+    out.mkdir(parents=True, exist_ok=True)
+    tree = Tree.from_json(bundle / "yfull_tree.json")
+    resolver = LabelResolver(tree)
+    men = read_anno(anno)
+    density = call_density(vcf)
+
+    exclusions = {"not_in_vcf": 0, "no_label": 0, "manual_override": 0, "label_unmapped": 0}
+    truth: dict[str, str] = {}
+    for sample, row in men.items():
+        if sample not in density:
+            exclusions["not_in_vcf"] += 1
+        elif row["label"] in ("", ".."):
+            exclusions["no_label"] += 1
+        elif row["manual"] not in ("", ".."):
+            exclusions["manual_override"] += 1  # labelled in ISOGG notation; not placed
+        elif (node := resolver.resolve(row["label"])) is None:
+            exclusions["label_unmapped"] += 1
+        else:
+            truth[sample] = node
+    samples = sorted(truth)[:limit] if limit else sorted(truth)
+    click.echo(f"{len(samples)} men to classify; excluded {exclusions}", err=True)
+
+    calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
+    chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(str(bundle),)) as pool:
+        futures = [pool.submit(_classify, c, str(vcf), part) for c in CONFIGS for part in chunks]
+        for done, future in enumerate(futures, 1):
+            config, results = future.result()
+            calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
+            click.echo(f"  {done}/{len(futures)} chunks", err=True)
+
+    outcomes = {
+        c: {s: score(tree, truth[s], str(calls[c][s]["haplogroup"])) for s in samples}
+        for c in CONFIGS
+    }
+    _write_calls(out / "calls.tsv", samples, men, density, truth, calls, outcomes)
+    summary = {
+        "dataset": "AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW)",
+        "label_source": "anno column 35, Y haplogroup in terminal mutation notation (YFull 12.03)",
+        "yallhap_version": __version__,
+        "git_sha": _git_sha(),
+        "python": platform.python_version(),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "runtime_seconds": round(time.time() - started),
+        "args": sys.argv[1:],
+        "reference": _reference(bundle),
+        "configs": CONFIGS,
+        "n_samples": len(samples),
+        "exclusions": exclusions,
+        "metric": "yallhap.evaluation: tree relation of the call to the label's node",
+        "results": {c: _by_bin(outcomes[c], samples, density) for c in CONFIGS},
+        "comparisons": _comparisons(outcomes, samples),
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    click.echo(
+        f"Wrote {out}/calls.tsv and summary.json in {summary['runtime_seconds']} s", err=True
+    )
+
+
+def _reference(bundle: Path) -> dict[str, object]:
+    manifest_path = bundle / "BUNDLE.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    files = manifest.get("files", {})
+    return {
+        "bundle": manifest.get("bundle"),
+        "tree_sha256": files.get("yfull_tree.json", {}).get("sha256"),
+        "snp_db_sha256": files.get("ybrowse_snps_grch37.csv", {}).get("sha256"),
+    }
+
+
+def _by_bin(
+    outcomes: dict[str, Outcome], samples: list[str], density: dict[str, float]
+) -> dict[str, object]:
+    bins: dict[str, list[Outcome]] = {}
+    for s in samples:
+        bins.setdefault(density_bin(density[s]), []).append(outcomes[s])
+    return {
+        "all": summarize(outcomes[s] for s in samples),
+        "by_chrY_call_density": {b: summarize(o) for b, o in sorted(bins.items())},
+    }
+
+
+def _comparisons(outcomes: dict[str, dict[str, Outcome]], samples: list[str]) -> list[dict]:
+    rows = []
+    for first, second in COMPARISONS:
+        for measure, ok in (
+            ("exact", lambda o: o.relation == "exact"),
+            ("on_lineage", lambda o: o.relation in ON_LINEAGE),
+        ):
+            test = mcnemar_exact(
+                [ok(outcomes[first][s]) for s in samples],
+                [ok(outcomes[second][s]) for s in samples],
+            )
+            rows.append({"first": first, "second": second, "measure": measure, **test})
+    for row, adjusted in zip(rows, holm([float(r["p_exact"]) for r in rows]), strict=True):
+        row["p_holm"] = adjusted
+    return rows
+
+
+def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  # type: ignore[no-untyped-def]
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f, delimiter="\t", lineterminator="\n")
+        header = ["sample", "data_type", "date_bp", "chrY_call_density", "label", "label_node"]
+        for c in CONFIGS:
+            header += [f"{c}.call", f"{c}.relation", f"{c}.depth_difference", f"{c}.posterior"]
+        writer.writerow(header)
+        for s in samples:
+            row = [s, men[s]["data_type"], men[s]["date_bp"], f"{density[s]:.4f}"]
+            row += [men[s]["label"], truth[s]]
+            for c in CONFIGS:
+                o, call = outcomes[c][s], calls[c][s]
+                posterior = call["posterior"]
+                row += [
+                    call["haplogroup"],
+                    o.relation,
+                    "" if o.depth_difference is None else o.depth_difference,
+                    "" if posterior is None else f"{posterior:.4f}",
+                ]
+            writer.writerow(row)
+
+
+if __name__ == "__main__":
+    main()
