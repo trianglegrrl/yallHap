@@ -151,7 +151,7 @@ Scripts for reproducing validation analyses from scratch.
 
 ### 1000 Genomes Phase 3
 - **Source:** https://www.internationalgenome.org/
-- **Reference:** Poznik et al. 2016 (DOI: 10.1038/ng.3527)
+- **Reference:** Poznik et al. 2016 (DOI: 10.1038/ng.3559)
 
 ### AADR (Allen Ancient DNA Resource)
 - **Source:** https://reich.hms.harvard.edu/allen-ancient-dna-resource-aadr-downloadable-genotypes-present-day-and-ancient-dna-data
