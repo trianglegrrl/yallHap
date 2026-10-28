@@ -11,6 +11,8 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
 - Every Bayesian-vs-heuristic number is **withdrawn and re-run** (2026-10-28, C1) once A2, A3, A4, A7 and A10 land.
 - **`--max-tolerance` gets wired in** (2026-10-28, B6): a correct contradiction-tolerant traversal in ancient mode, replacing the dead `traverse_with_tolerance`.
 - **A13 decided** (2026-10-28): the heuristic first looks for a fully supported branch: backbone >= 0.9, at least 90% of called branch SNPs derived, and `derived >= max(2, min(k, distinct positions))`, with k = 3 as a placeholder until C1. The deepest such branch wins; otherwise the old count tiers apply. A 1-SNP branch is never called on its own evidence: with no floor, 2% call error put 16/150 simulated samples on the wrong lineage.
+- **2.0.0 requires everything on this tracker** (2026-10-28), including CI that runs the Nextflow and Snakemake workflows for real (L9), every CLI option available in both (L10), and a skill built with /skill-creator using progressive disclosure, tested and validated (N2).
+- **The history rewrite is pushed with the 2.0.0 release** (2026-10-28, L11), not before: force-pushing main and tags changes the old tag SHAs and the 1.0.1 tarball checksum bioconda pins.
 - Order: (1) wrong results A3, A4, A2, A7, A5, A6, A1, A11, A12, A9, A10, A14, A15, A16, A17, A18, B6, each with a failing test first (K1, K2); (2) crashes B; (3) reference data E; (4) re-run C1 on AADR v66.p1 (O2), then C2-C11; (5) honest reporting G; (6) structure I and performance F; (7) docs D, skill N, packaging L; (8) features H, O.
 - Reviewers: PG population-genetics bioinformatician, PR emeritus professor of statistical genetics, PD CS postdoc, AI AI-built-code expert, SR security/reliability/release engineer. Full reports are in `docs/review/2026-10-28/`.
 
@@ -240,6 +242,12 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
   Tag-triggered build with `SOURCE_DATE_EPOCH` (wheels aren't reproducible today), test from sdist, PyPI trusted publishing with attestations, CycloneDX SBOM, GHCR multi-arch image, bioconda auto-PR.
 - [ ] **L8** Delete the stale in-repo conda recipe _(AI, SR; reviewer-verified)_  
   `conda/meta.yaml` pins 0.4.0 with its sha; bioconda-recipes already ships 1.0.1.
+- [ ] **L9** CI runs the Nextflow and Snakemake workflows end to end _(decision; reported)_  
+  Owner requirement for 2.0.0 (2026-10-28). Beyond K5's `nextflow -stub` / `snakemake -n`, CI runs both workflows for real on the minitree fixture: single- and multi-sample VCF, BAM, GRCh37/GRCh38/T2T, heuristic and Bayesian, `--ancient` with `--transversions-only` and `--damage-rescale`, and batch. Each run must exit 0 and its calls must equal the `yallhap` CLI's on the same inputs. Pin the Nextflow and Snakemake versions; run in the L5 container and in conda.
+- [ ] **L10** Every CLI option can be set from Nextflow and Snakemake _(decision; reported)_  
+  Owner requirement for 2.0.0 (2026-10-28). Each `classify` and `batch` option gets a Nextflow `params.*` and a Snakemake `config` key with the CLI's default. A test reads the options from the click commands and fails when one has no pipeline mapping (or a mapping points at a removed option), so new flags can't be left out. Both pipeline READMEs list the mapping; L9 exercises the non-default values.
+- [ ] **L11** 2.0.0 release gate _(decision; reported)_  
+  Owner decision (2026-10-28): 2.0.0 ships only when every task on this tracker is done, including N2. At release: force-push the rewritten history and tags (all authors alainahardie@gmail.com; backup bundle kept), which changes the `v0.2.0`-`v1.0.1` tag SHAs and GitHub tarball checksums, so add the 2.0.0 bioconda recipe from the new tag and note that the 1.0.1 recipe's sha256 no longer matches GitHub; publish to PyPI and GHCR (L7); post the revised bioRxiv version with the C1 numbers.
 
 ## M. Minor cleanups (P2)
 
@@ -258,6 +266,8 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
 
 - [ ] **N1** Ship an agent skill documenting every command _(AI; suspected)_  
   As popmix does: `SKILL.md` plus one file per command (options, defaults, examples, caveats), `yallhap install-skill [--force] [--dest]`, examples executed by the test suite so they can't drift. Cover which SNP DB and `-r` to use per build, flag sets for modern / low-coverage aDNA / BAM, how to read confidence vs posterior, exit codes, and the common failure modes.
+- [ ] **N2** Build the skill with /skill-creator: progressive disclosure, tested and validated _(decision; reported)_  
+  Owner requirement for 2.0.0 (2026-10-28). Use the skill-creator skill to author N1's content. `SKILL.md` stays short: when to use yallHap, a decision guide (input type, build, modern vs aDNA, heuristic vs Bayesian) and links; per-command and per-topic files under `references/` (classify, batch, BAM, ancient DNA, builds and T2T, reading the output, ISOGG, pipelines, troubleshooting) are loaded only when needed. Validate with skill-creator's evals: triggering tests (should and shouldn't fire) and task evals run with and without the skill, results recorded in the repo. Examples in the references are executed by the test suite (N1).
 
 ## O. popmix alignment (P1)
 
