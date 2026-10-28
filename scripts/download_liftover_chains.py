@@ -8,23 +8,20 @@ These are used to convert GRCh37/GRCh38 coordinates to T2T-CHM13v2.0.
 
 from __future__ import annotations
 
-import gzip
-import shutil
 import sys
 from pathlib import Path
 
 import click
 import requests
 
-
 # T2T consortium chain file URLs (from s3://human-pangenomics)
 CHAIN_FILES = {
     "grch38_to_t2t": {
-        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/chm13v2-grch38.chain",
+        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/grch38-chm13v2.chain",
         "filename": "grch38-chm13v2.chain",
     },
     "hg19_to_t2t": {
-        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/chm13v2-hg19.chain",
+        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/hg19-chm13v2.chain",
         "filename": "hg19-chm13v2.chain",
     },
 }
@@ -48,7 +45,9 @@ def download_file(url: str, output_path: Path, label: str) -> None:
                 downloaded += len(chunk)
                 if total_bytes:
                     pct = (downloaded / total_bytes) * 100
-                    click.echo(f"\r  {pct:.1f}% ({downloaded}/{total_bytes} bytes)", nl=False, err=True)
+                    click.echo(
+                        f"\r  {pct:.1f}% ({downloaded}/{total_bytes} bytes)", nl=False, err=True
+                    )
 
     click.echo(f"\n  Saved to {output_path}", err=True)
 
@@ -95,4 +94,3 @@ def main(output_dir: Path, force: bool) -> None:
 
 if __name__ == "__main__":
     main()
-

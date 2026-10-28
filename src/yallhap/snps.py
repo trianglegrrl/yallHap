@@ -74,6 +74,7 @@ class SNPDatabase:
         self._by_position_grch38: dict[int, list[SNP]] = {}
         self._by_position_t2t: dict[int, list[SNP]] = {}
         self._alias_map: dict[str, str] = {}  # alias -> primary name
+        self.last_lift_failures = 0
 
     @classmethod
     def from_csv(cls, path: Path | str) -> SNPDatabase:
@@ -357,23 +358,28 @@ class SNPDatabase:
         self,
         chain_file: Path | str,
         source_reference: ReferenceGenome = "grch38",
+        only_missing: bool = False,
     ) -> int:
         """
-        Compute T2T positions for all SNPs using liftover.
+        Compute T2T positions for SNPs using liftover.
 
         Uses pyliftover to convert positions from source reference to T2T-CHM13v2.0.
-        Updates SNP objects in place with the computed T2T positions.
+        Sites that map to the minus strand or to several places are left unlifted,
+        because their alleles would need reverse-complementing; the count of
+        failures is kept in `last_lift_failures`.
 
         Args:
-            chain_file: Path to chain file (e.g., grch38-chm13v2.chain)
+            chain_file: Path to a chain whose source is the given reference
+                (e.g., grch38-chm13v2.chain)
             source_reference: Source reference genome (grch37 or grch38)
+            only_missing: Lift only SNPs that have no T2T position yet
 
         Returns:
             Number of SNPs successfully lifted over
 
         Raises:
             FileNotFoundError: If chain file doesn't exist
-            ValueError: If source_reference is t2t (can't liftover to itself)
+            ValueError: If source_reference is t2t, or the chain maps the wrong way
         """
         from pyliftover import LiftOver
 
@@ -383,37 +389,38 @@ class SNPDatabase:
         chain_path = Path(chain_file)
         if not chain_path.exists():
             raise FileNotFoundError(f"Chain file not found: {chain_path}")
+        _check_chain_direction(chain_path, source_reference)
 
         lo = LiftOver(str(chain_path))
         lifted_count = 0
+        failures = 0
 
         for snp in self._snps.values():
-            # Get source position
-            if source_reference == "grch37":
-                source_pos = snp.position_grch37
-                # pyliftover uses UCSC chromosome names
-                chrom = "chrY"
-            else:
-                source_pos = snp.position_grch38
-                chrom = "chrY"
-
+            if only_missing and snp.position_t2t is not None:
+                continue
+            source_pos = snp.get_position(source_reference)
             if source_pos is None:
                 continue
 
-            # pyliftover uses 0-based coordinates
-            result = lo.convert_coordinate(chrom, source_pos - 1)
+            # pyliftover uses UCSC names and 0-based coordinates
+            result = lo.convert_coordinate("chrY", source_pos - 1)
+            if not result or len(result) != 1 or result[0][2] != "+":
+                failures += 1
+                continue
 
-            if result and len(result) > 0:
-                # Result is list of (chrom, pos, strand, score) tuples
-                # Take the first (best) result and convert back to 1-based
-                new_chrom, new_pos, strand, score = result[0]
-                snp.position_t2t = new_pos + 1
-                lifted_count += 1
+            snp.position_t2t = result[0][1] + 1
+            lifted_count += 1
 
-                # Update T2T position index
-                self._by_position_t2t.setdefault(snp.position_t2t, []).append(snp)
-
+        self.last_lift_failures = failures
+        self._rebuild_t2t_index()
         return lifted_count
+
+    def _rebuild_t2t_index(self) -> None:
+        """Rebuild the T2T position index from scratch, one entry per SNP."""
+        self._by_position_t2t = {}
+        for snp in self._snps.values():
+            if snp.position_t2t is not None:
+                self._by_position_t2t.setdefault(snp.position_t2t, []).append(snp)
 
     def compute_all_t2t_positions(
         self,
@@ -423,33 +430,55 @@ class SNPDatabase:
         """
         Compute T2T positions from available source references.
 
-        Tries GRCh38 first if available, then falls back to GRCh37.
-        Returns statistics about the liftover process.
+        Tries GRCh38 first if available, then lifts only the remaining SNPs
+        from GRCh37. Returns statistics about the liftover process.
 
         Args:
             grch38_chain: Path to GRCh38-to-T2T chain file
             grch37_chain: Path to GRCh37-to-T2T chain file
 
         Returns:
-            Dict with counts: lifted_from_grch38, lifted_from_grch37, total_with_t2t
+            Dict with counts: lifted_from_grch38, lifted_from_grch37,
+            failed (strand flips, multiple hits, unmapped), total_with_t2t
         """
         stats = {
             "lifted_from_grch38": 0,
             "lifted_from_grch37": 0,
+            "failed": 0,
             "total_with_t2t": 0,
         }
 
-        # Try GRCh38 first
         if grch38_chain and Path(grch38_chain).exists():
             stats["lifted_from_grch38"] = self.lift_to_t2t(grch38_chain, "grch38")
+            stats["failed"] += self.last_lift_failures
 
-        # Then try GRCh37 for any remaining SNPs without T2T positions
         if grch37_chain and Path(grch37_chain).exists():
-            # Only lift SNPs that don't have T2T positions yet
-            snps_needing_lift = [s for s in self._snps.values() if s.position_t2t is None]
-            if snps_needing_lift:
-                stats["lifted_from_grch37"] = self.lift_to_t2t(grch37_chain, "grch37")
+            stats["lifted_from_grch37"] = self.lift_to_t2t(
+                grch37_chain, "grch37", only_missing=True
+            )
+            stats["failed"] += self.last_lift_failures
 
         stats["total_with_t2t"] = sum(1 for s in self._snps.values() if s.position_t2t)
 
         return stats
+
+
+# chrY length of each liftover source assembly, as written in a chain's tName field
+_CHRY_LENGTH = {"grch37": 59373566, "grch38": 57227415}
+
+
+def _check_chain_direction(chain_path: Path, source_reference: ReferenceGenome) -> None:
+    """Raise ValueError unless the chain maps FROM the given reference's chrY."""
+    expected = _CHRY_LENGTH[source_reference]
+    with chain_path.open() as f:
+        for line in f:
+            fields = line.split()
+            if fields and fields[0] == "chain" and fields[2] in ("chrY", "Y"):
+                if int(fields[3]) != expected:
+                    raise ValueError(
+                        f"Chain {chain_path.name} has the wrong direction: its source chrY is "
+                        f"{fields[3]} bp, but {source_reference} chrY is {expected} bp. "
+                        f"Use the {source_reference}-to-CHM13v2 chain."
+                    )
+                return
+    raise ValueError(f"Chain {chain_path.name} has no chrY chain")

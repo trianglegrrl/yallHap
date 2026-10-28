@@ -472,7 +472,8 @@ def _prepare_t2t_database(snp_db: SNPDatabase) -> SNPDatabase:
     stats = snp_db.compute_all_t2t_positions(grch38_chain, grch37_chain)
     click.echo(
         f"  Lifted {stats['total_with_t2t']} SNPs to T2T "
-        f"(GRCh38: {stats['lifted_from_grch38']}, GRCh37: {stats['lifted_from_grch37']})",
+        f"(GRCh38: {stats['lifted_from_grch38']}, GRCh37: {stats['lifted_from_grch37']}; "
+        f"{stats['failed']} could not be lifted)",
         err=True,
     )
 

@@ -337,3 +337,45 @@ L21,,2887478,2655229,C,T,R-L21
         snps_at_pos = db.get_by_position(t2t_pos, "t2t")
         assert len(snps_at_pos) >= 1
         assert any(s.name == "L21" for s in snps_at_pos)
+
+
+class TestT2TCoordinates:
+    """Task A1: GRCh38 positions must land on the correct CHM13v2 coordinates."""
+
+    CHAINS = Path(__file__).parent / "fixtures" / "liftover"
+
+    # GRCh38 -> CHM13v2 for well-known markers (checked by round trip with the reverse chain)
+    KNOWN = {
+        "M269": (20577481, 21452686),
+        "P312": (19995425, 20901962),
+        "L21": (13542548, 14449238),
+    }
+
+    def _db(self, tmp_path: Path) -> SNPDatabase:
+        rows = "".join(f"{n},,,{g38},C,T,R\n" for n, (g38, _) in self.KNOWN.items())
+        path = tmp_path / "snps.csv"
+        path.write_text("name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup\n" + rows)
+        return SNPDatabase.from_csv(path)
+
+    def test_known_markers_lift_to_published_positions(self, tmp_path: Path) -> None:
+        db = self._db(tmp_path)
+
+        db.lift_to_t2t(self.CHAINS / "grch38-chm13v2.chrY.chain", "grch38")
+
+        for name, (_, t2t) in self.KNOWN.items():
+            assert db.get_by_name(name).position_t2t == t2t, name
+
+    def test_reversed_chain_is_rejected(self, tmp_path: Path) -> None:
+        db = self._db(tmp_path)
+
+        with pytest.raises(ValueError, match="direction"):
+            db.lift_to_t2t(self.CHAINS / "chm13v2-grch38.chrY.chain", "grch38")
+
+    def test_lifting_twice_does_not_duplicate_index(self, tmp_path: Path) -> None:
+        db = self._db(tmp_path)
+        chain = self.CHAINS / "grch38-chm13v2.chrY.chain"
+
+        db.lift_to_t2t(chain, "grch38")
+        db.lift_to_t2t(chain, "grch38")
+
+        assert len(db.get_by_position(21452686, "t2t")) == 1
