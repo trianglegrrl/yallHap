@@ -95,6 +95,7 @@ class HaplogroupCall:
         posterior: True Bayesian posterior probability (when using --bayesian)
         credible_set_95: 95% credible set of haplogroups (when using --bayesian)
         log_likelihood: Log-likelihood of best path (when using --bayesian)
+        reference_data: Which reference files produced the call (release, sha256s)
     """
 
     sample: str
@@ -110,6 +111,7 @@ class HaplogroupCall:
     posterior: float | None = None
     credible_set_95: list[str] = field(default_factory=list)
     log_likelihood: float | None = None
+    reference_data: dict[str, object] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
@@ -119,6 +121,7 @@ class HaplogroupCall:
             "confidence": self.confidence,
             "reference": self.reference,
             "tree_version": self.tree_version,
+            "reference_data": self.reference_data,
             "snp_stats": {
                 "informative_tested": self.snp_stats.informative_tested,
                 "derived": self.snp_stats.derived,
@@ -334,6 +337,18 @@ class HaplogroupClassifier:
                     progress_callback()
         return [results_dict[s] for s in samples]
 
+    @property
+    def reference_data(self) -> dict[str, object]:
+        """Which reference files this classifier uses, for the record in each result."""
+        return {
+            "yfull_release": self.tree.release,
+            "tree_sha256": self.tree.sha256,
+            "snp_db": self.snp_db.source_name,
+            "snp_db_sha256": self.snp_db.source_sha256,
+            "snp_db_lifted_from": self.snp_db.lifted_from,
+            "t2t_chains": dict(self.snp_db.lift_chains),
+        }
+
     def classify(
         self,
         vcf_path: Path | str,
@@ -467,6 +482,7 @@ class HaplogroupClassifier:
             snp_stats=stats,
             reference=self.reference,
             tree_version=self.tree.version_string,
+            reference_data=self.reference_data,
         )
 
     def _classify_bayesian(
@@ -502,6 +518,7 @@ class HaplogroupClassifier:
                 confidence=0.0,
                 reference=self.reference,
                 tree_version=self.tree.version_string,
+                reference_data=self.reference_data,
             )
 
         # Get best haplogroup and credible set
@@ -567,6 +584,7 @@ class HaplogroupClassifier:
             snp_stats=stats,
             reference=self.reference,
             tree_version=self.tree.version_string,
+            reference_data=self.reference_data,
             posterior=best_prob,
             credible_set_95=credible_set,
             log_likelihood=None,  # Could add if needed

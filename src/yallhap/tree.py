@@ -77,6 +77,7 @@ class Tree:
         self._nodes: dict[str, Node] = {}
         self._root: Node | None = None
         self._file_hash: str | None = None
+        self._sha256: str | None = None
         self._file_date: datetime | None = None
         self._source_path: Path | None = None
         self._release: str | None = None
@@ -105,7 +106,8 @@ class Tree:
             content = f.read()
 
         # Compute SHA256 hash of file content
-        tree._file_hash = hashlib.sha256(content).hexdigest()[:8]
+        tree._sha256 = hashlib.sha256(content).hexdigest()
+        tree._file_hash = tree._sha256[:8]
         tree._source_path = path
         tree._release = read_release(path)
 
@@ -290,11 +292,22 @@ class Tree:
         return {
             "source": "YFull",
             "release": self._release,
+            "sha256": self._sha256,
             "node_count": len(self._nodes),
             "snp_count": self.snp_count,
             "file_hash": self._file_hash,
             "file_date": self._file_date.isoformat() if self._file_date else None,
         }
+
+    @property
+    def release(self) -> str | None:
+        """YFull release recorded beside the tree file, if any."""
+        return self._release
+
+    @property
+    def sha256(self) -> str | None:
+        """sha256 of the tree file, or None for a tree built in memory."""
+        return self._sha256
 
     @property
     def version_string(self) -> str:

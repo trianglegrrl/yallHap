@@ -368,6 +368,8 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 
 `yallhap download` fetches the current release, or the one named with `--yfull-release 14.05.0`, and records its number in `yfull_tree.version` beside the tree. A tree file without that record is reported as `YFull (release unknown, ...)`.
 
+JSON results also carry `reference_data`, the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
+
 ### TSV (for batch processing)
 
 ```

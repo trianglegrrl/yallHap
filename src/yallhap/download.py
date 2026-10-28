@@ -10,7 +10,6 @@ size and sha256, in MANIFEST.json in the download directory.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -24,6 +23,7 @@ from pathlib import Path
 import click
 import requests
 
+from yallhap.checksum import file_sha256
 from yallhap.tree import release_path
 
 RETRIES = 3
@@ -131,14 +131,6 @@ def _expected_size(response: requests.Response, have: int) -> int | None:
     if length is None:
         return None
     return have + int(length)
-
-
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(CHUNK_SIZE), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def latest_yfull_release(timeout: int = 30) -> str:

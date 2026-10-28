@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from yallhap.checksum import file_sha256
 from yallhap.liftover import LIFTED_PREFIX
 
 if TYPE_CHECKING:
@@ -90,6 +91,10 @@ class SNPDatabase:
         self.skipped: Counter[str] = Counter()
         # Chain a YBrowse file's positions were lifted with ("hg38ToHg19"), or None
         self.lifted_from: str | None = None
+        # File the database was loaded from, and T2T chains applied (name -> sha256)
+        self.source_name: str | None = None
+        self.source_sha256: str | None = None
+        self.lift_chains: dict[str, str] = {}
 
     @classmethod
     def from_csv(cls, path: Path | str) -> SNPDatabase:
@@ -106,6 +111,7 @@ class SNPDatabase:
         """
         db = cls()
         path = Path(path)
+        db._record_source(path)
 
         with open(path, newline="") as f:
             reader = csv.DictReader(f)
@@ -130,6 +136,7 @@ class SNPDatabase:
 
         db = cls()
         path = Path(path)
+        db._record_source(path)
 
         opener = gzip.open if str(path).endswith(".gz") else open
         with opener(path, "rt") as f:
@@ -163,6 +170,7 @@ class SNPDatabase:
         """
         db = cls()
         path = Path(path)
+        db._record_source(path)
 
         with open(path, newline="") as f:
             reader = csv.DictReader(f)
@@ -180,6 +188,10 @@ class SNPDatabase:
                     db.skipped["invalid"] += 1
 
         return db
+
+    def _record_source(self, path: Path) -> None:
+        self.source_name = path.name
+        self.source_sha256 = file_sha256(path)
 
     @staticmethod
     def _parse_ybrowse_gff_row(
@@ -422,6 +434,7 @@ class SNPDatabase:
         _check_chain_direction(chain_path, source_reference)
 
         lo = LiftOver(str(chain_path))
+        self.lift_chains = {**self.lift_chains, chain_path.name: file_sha256(chain_path)}
         lifted_count = 0
         failures = 0
 
