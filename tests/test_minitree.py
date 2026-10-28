@@ -380,3 +380,58 @@ class TestMaxTolerance:
 
         for command in ("classify", "batch"):
             assert "--max-tolerance" in CliRunner().invoke(cli.main, [command, "--help"]).output
+
+
+def _deaminate(clf, calls: dict) -> dict:
+    """Damage every true derived C/G that would read as the ancestral T/A."""
+    alleles = site_alleles(clf)
+    return {
+        pos: (
+            0
+            if call == 1 and (alleles[pos][1], alleles[pos][0]) in {("C", "T"), ("G", "A")}
+            else call
+        )
+        for pos, call in calls.items()
+    }
+
+
+class TestDamageCanFakeAncestral:
+    """Task A8: deamination of a derived C/G reads as ancestral at T>C / A>G sites."""
+
+    def test_bayesian_discounts_damage_like_ancestral_call(self) -> None:
+        from yallhap.bayesian import compute_branch_likelihood
+        from yallhap.snps import SNP
+        from yallhap.vcf import Variant
+
+        def ancestral_cost(anc: str, der: str, ancient: bool) -> float:
+            snp = SNP(name="S", position_grch38=100, ancestral=anc, derived=der)
+            variant = Variant(chrom="Y", position=100, ref=anc, alt=(der,), genotype=0, quality=99)
+            return compute_branch_likelihood(
+                "X", [snp], {100: variant}, is_ancient=ancient
+            ).log_likelihood
+
+        # Derived C deaminated to T reads as the ancestral T
+        assert ancestral_cost("T", "C", ancient=True) > ancestral_cost("T", "G", ancient=True)
+        assert ancestral_cost("T", "C", ancient=False) == ancestral_cost("T", "G", ancient=False)
+
+    def test_heuristic_ancient_mode_does_not_count_damage_like_ancestral(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db, ancient_mode=True)
+        damaged = _deaminate(clf, true_calls(clf, "R-L21"))
+        variants = clf._read_variants(
+            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged}), None
+        )
+
+        scores = clf._score_haplogroups(variants)
+
+        assert all(scores[n]["ancestral"] == 0 for n in tree.path_to_root("R-L21") if n in scores)
+
+    def test_bayesian_ancient_stays_on_lineage_under_heavy_damage(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=True)
+        damaged = _deaminate(clf, true_calls(clf, "R-L21"))
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
+
+        assert clf.classify(vcf).haplogroup in tree.path_to_root("R-L21")

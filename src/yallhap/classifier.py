@@ -596,11 +596,12 @@ class HaplogroupClassifier:
                     scores[node_name]["missing"] += 1
                     continue
 
+                # Ancient DNA filter: a call that deamination (C>T, G>A) could
+                # have produced from the other allele is treated as missing
+                if self.ancient_mode and self._is_damage_like(snp, called):
+                    scores[node_name]["missing"] += 1
+                    continue
                 if called == snp.derived:
-                    # Ancient DNA filter: skip C>T and G>A transitions
-                    if self.ancient_mode and self._is_damage_like(snp, called):
-                        scores[node_name]["missing"] += 1  # Treat as missing
-                        continue
                     scores[node_name]["derived"] += 1
                 elif called == snp.ancestral:
                     scores[node_name]["ancestral"] += 1
@@ -632,9 +633,14 @@ class HaplogroupClassifier:
         return True
 
     def _is_damage_like(self, snp: SNP, called: str) -> bool:
-        """Check if variant looks like ancient DNA damage."""
-        # C>T damage (on reference strand) or G>A (reverse complement)
-        return (snp.ancestral == "C" and called == "T") or (snp.ancestral == "G" and called == "A")
+        """
+        Check if a call could be deamination of the site's other allele.
+
+        C>T (G>A on the other strand) can fake a derived T/A at a C>T or G>A
+        SNP, and fake an ancestral T/A at a T>C or A>G SNP.
+        """
+        other = snp.ancestral if called == snp.derived else snp.derived
+        return (other, called) in {("C", "T"), ("G", "A")}
 
     def _find_best_haplogroup(
         self,

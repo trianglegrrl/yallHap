@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from yallhap.scoring import score_variant_with_ad
+from yallhap.scoring import DAMAGE_TRANSITIONS, score_variant_with_ad
 from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites
 from yallhap.tree import Tree
 from yallhap.vcf import Variant
@@ -169,28 +169,25 @@ def compute_branch_likelihood(
         if site_filter is not None and not site_filter(snp, variant):
             continue
 
-        # Score this variant
-        score = score_variant_with_ad(
-            variant=variant,
-            snp=snp,
-            error_rate=error_rate,
-            damage_rate=damage_rate,
-            is_ancient=is_ancient,
-        )
-
-        # Weight the evidence by call quality
+        # Weight the evidence by call quality; damage enters the ratios below
+        score = score_variant_with_ad(variant=variant, snp=snp, error_rate=error_rate)
         weight = max(0.1, score.weight)
+
+        if is_ancient:
+            ratio_derived, ratio_ancestral = _damage_log_ratios(
+                snp, effective_error_rate, damage_rate
+            )
+        else:
+            ratio_derived, ratio_ancestral = log_ratio_derived, log_ratio_ancestral
 
         if score.is_derived:
             derived_count += 1
             # Derived call SUPPORTS being on this branch
-            # Add positive log-likelihood ratio, weighted by quality
-            total_log_lik += log_ratio_derived * weight
+            total_log_lik += ratio_derived * weight
         else:
             ancestral_count += 1
             # Ancestral call CONTRADICTS being on this branch
-            # Add negative log-likelihood ratio, weighted by quality
-            total_log_lik += log_ratio_ancestral * weight
+            total_log_lik += ratio_ancestral * weight
 
     return BranchLikelihood(
         branch_id=branch_id,
@@ -198,6 +195,26 @@ def compute_branch_likelihood(
         derived_count=derived_count,
         ancestral_count=ancestral_count,
     )
+
+
+def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple[float, float]:
+    """
+    Log-likelihood ratios (derived call, ancestral call) for on vs off a branch,
+    with deamination (C->T, G->A) able to change the true allele.
+
+    If damage can turn the ancestral allele into the derived one (a C>T or G>A
+    SNP), a derived call is weaker evidence: off the branch it appears with
+    probability e + d. If damage can turn the derived allele into the ancestral
+    one (a T>C or A>G SNP), an ancestral call is weaker evidence: on the branch
+    it appears with probability e + d. Transversions are unaffected.
+    """
+    e, d = error_rate, damage_rate
+    if (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS:
+        return math.log((1 - e) / (e + d)), math.log(e / (1 - e - d))
+    if (snp.derived, snp.ancestral) in DAMAGE_TRANSITIONS:
+        return math.log((1 - e - d) / e), math.log((e + d) / (1 - e))
+    ratio = math.log((1 - e) / e)
+    return ratio, -ratio
 
 
 def compute_path_likelihood(
@@ -261,6 +278,10 @@ class BayesianClassifier:
             prior_type: Type of prior to use ("uniform" or "coalescent")
             site_filter: Optional predicate deciding which observed sites count
         """
+        if not 0.0 < error_rate < 0.5:
+            raise ValueError(f"error_rate must be between 0 and 0.5, got {error_rate}")
+        if not 0.0 <= damage_rate < 0.5:
+            raise ValueError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
         self.tree = tree
         self.snp_db = snp_db
         self.error_rate = error_rate
