@@ -15,16 +15,13 @@ method, so the result is a lower bound on contamination by other men.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from yallhap.ancient import is_transversion
 from yallhap.snps import SNP
+from yallhap.stats import wilson_interval
 from yallhap.vcf import Variant
-
-# Two-sided 95% normal quantile for the Wilson interval
-Z_95 = 1.959963984540054
 
 
 @dataclass(frozen=True)
@@ -102,7 +99,7 @@ def estimate_contamination(
     if total == 0:
         return ContaminationResult(None, None, None, n_sites, 0)
 
-    low, high = _wilson(other, total)
+    low, high = wilson_interval(other, total)
     return ContaminationResult(
         rate=_net_of_error(other / total, error_rate),
         ci_low=_net_of_error(low, error_rate),
@@ -110,15 +107,6 @@ def estimate_contamination(
         n_sites=n_sites,
         n_reads=total,
     )
-
-
-def _wilson(successes: int, trials: int, z: float = Z_95) -> tuple[float, float]:
-    """Wilson score interval for a binomial proportion."""
-    p = successes / trials
-    denominator = 1 + z * z / trials
-    centre = (p + z * z / (2 * trials)) / denominator
-    half = z * math.sqrt(p * (1 - p) / trials + z * z / (4 * trials * trials)) / denominator
-    return max(0.0, centre - half), min(1.0, centre + half)
 
 
 def _net_of_error(share: float, error_rate: float) -> float:
