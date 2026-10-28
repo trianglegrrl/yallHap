@@ -155,3 +155,61 @@ class TestPriorOption:
             return row["posterior"]
 
         assert posterior("edge-length") != posterior("uniform")
+
+
+@pytest.fixture(scope="module")
+def three_vcfs(tmp_path_factory: pytest.TempPathFactory) -> list[Path]:
+    clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+    out = tmp_path_factory.mktemp("many")
+    alleles = site_alleles(clf)
+    return [
+        write_vcf(out / f"{name}.vcf.gz", alleles, {name: true_calls(clf, hg)})
+        for name, hg in (("a", "R-L21"), ("b", "E-M2"), ("c", "R-P312"))
+    ]
+
+
+def _batch(*args: str, output: Path) -> tuple[int, list[dict[str, str]]]:
+    res = CliRunner().invoke(
+        cli.main, ["batch", *args, "-t", TREE, "-s", DB38, "-o", str(output), "--min-depth", "1"]
+    )
+    rows = _rows(output) if output.exists() else []
+    return res.exit_code, rows
+
+
+class TestBatchOutputIsJoinable:
+    """Task B4: rows are in input order with input/status columns, and one bad file is survivable."""
+
+    @pytest.mark.parametrize("threads", ["1", "3"])
+    def test_rows_follow_input_order(
+        self, three_vcfs: list[Path], tmp_path: Path, threads: str
+    ) -> None:
+        paths = [str(p) for p in three_vcfs]
+        code, rows = _batch(*paths, "--threads", threads, output=tmp_path / f"o{threads}.tsv")
+
+        assert code == 0
+        assert [r["input"] for r in rows] == paths
+        assert [r["sample"] for r in rows] == ["a", "b", "c"]
+        assert {r["status"] for r in rows} == {"ok"}
+
+    def test_one_bad_file_keeps_the_others(self, three_vcfs: list[Path], tmp_path: Path) -> None:
+        bad = tmp_path / "bad.vcf.gz"
+        bad.write_bytes(b"not a vcf")
+        code, rows = _batch(str(three_vcfs[0]), str(bad), output=tmp_path / "o.tsv")
+
+        assert code != 0
+        assert [r["status"] for r in rows] == ["ok", "error"]
+        assert rows[1]["error"]
+        assert rows[0]["haplogroup"].startswith("R-")
+
+    def test_no_input_files_is_an_error(self, tmp_path: Path) -> None:
+        code, _ = _batch("--threads", "3", output=tmp_path / "o.tsv")
+
+        assert code != 0
+
+    def test_no_call_has_its_own_status(self, three_vcfs: list[Path], tmp_path: Path) -> None:
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        empty = write_vcf(tmp_path / "empty.vcf.gz", site_alleles(clf), {"e": {}})
+        code, rows = _batch(str(three_vcfs[0]), str(empty), output=tmp_path / "o.tsv")
+
+        assert code == 0
+        assert [r["status"] for r in rows] == ["ok", "no_call"]

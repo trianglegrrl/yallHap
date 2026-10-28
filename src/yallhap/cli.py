@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, TextIO, TypedDict
 
@@ -698,8 +698,9 @@ def batch(
     """
 
     try:
+        if not vcf_files:
+            raise click.UsageError("batch needs at least one VCF file")
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
-        results: list[HaplogroupCall] = []
 
         # Process files
         click.echo(f"Processing {len(vcf_files)} files...", err=True)
@@ -719,6 +720,8 @@ def batch(
             "max_tolerance": max_tolerance,
         }
 
+        # One outcome per input file, in input order: a call, or the error it raised
+        outcomes: list[HaplogroupCall | Exception]
         if threads == 1:
             # Sequential processing - load tree/snp_db once in main process
             tree_obj = Tree.from_json(tree)
@@ -727,23 +730,21 @@ def batch(
             # Handle T2T reference: need to liftover positions
             if reference == "t2t":
                 snp_db_obj = _prepare_t2t_database(snp_db_obj)
-                classifier_config["reference"] = "t2t"
 
             classifier = HaplogroupClassifier(
                 tree=tree_obj,
                 snp_db=snp_db_obj,
                 **classifier_config,
             )
-
+            outcomes = []
             for vcf in vcf_files:
-                result = classifier.classify(vcf)
-                results.append(result)
-                click.echo(f"  {vcf.name}: {result.haplogroup}", err=True)
+                try:
+                    outcomes.append(classifier.classify(vcf))
+                except Exception as e:  # one bad file must not lose the others
+                    outcomes.append(e)
+                _echo_outcome(vcf, outcomes[-1])
         else:
-            # Parallel processing using ProcessPoolExecutor
-            # Note: each worker loads the database and, for T2T, lifts it over
-
-            # Cap threads to number of files
+            # Parallel processing; each worker loads the database and, for T2T, lifts it
             actual_threads = min(threads, len(vcf_files))
             click.echo(f"Using {actual_threads} parallel workers...", err=True)
 
@@ -752,52 +753,87 @@ def batch(
                 initializer=_init_worker,
                 initargs=(tree, snp_db, classifier_config),
             ) as executor:
-                # Submit all tasks
-                future_to_vcf = {executor.submit(_classify_file, vcf): vcf for vcf in vcf_files}
+                futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
+                outcomes = []
+                for vcf, future in zip(vcf_files, futures, strict=True):
+                    try:
+                        outcomes.append(future.result())
+                    except Exception as e:  # one bad file must not lose the others
+                        outcomes.append(e)
+                    _echo_outcome(vcf, outcomes[-1])
 
-                # Collect results as they complete
-                for future in as_completed(future_to_vcf):
-                    vcf = future_to_vcf[future]
-                    result = future.result()
-                    results.append(result)
-                    click.echo(f"  {vcf.name}: {result.haplogroup}", err=True)
-
-        # Write output
-        with open(output, "w") as f:
-            header = [
-                "sample",
-                "haplogroup",
-                "confidence",
-                "qc1",
-                "qc2",
-                "qc3",
-                "qc4",
-                "derived",
-                "ancestral",
-                "missing",
-            ]
-            f.write("\t".join(header) + "\n")
-
-            for result in results:
-                row = [
-                    result.sample,
-                    result.haplogroup,
-                    f"{result.confidence:.4f}",
-                    f"{result.qc_scores.qc1_backbone:.4f}",
-                    f"{result.qc_scores.qc2_terminal:.4f}",
-                    f"{result.qc_scores.qc3_path:.4f}",
-                    f"{result.qc_scores.qc4_posterior:.4f}",
-                    str(result.snp_stats.derived),
-                    str(result.snp_stats.ancestral),
-                    str(result.snp_stats.missing),
-                ]
-                f.write("\t".join(row) + "\n")
-
+        _write_batch_tsv(output, vcf_files, outcomes)
         click.echo(f"Results written to {output}", err=True)
 
+        failed = sum(isinstance(o, Exception) for o in outcomes)
+        if failed:
+            click.echo(f"Error: {failed} of {len(outcomes)} files failed", err=True)
+            sys.exit(1)
+
+    except click.UsageError:
+        raise
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(99)
+
+
+BATCH_COLUMNS = [
+    "input",
+    "status",
+    "sample",
+    "haplogroup",
+    "confidence",
+    "qc1",
+    "qc2",
+    "qc3",
+    "qc4",
+    "derived",
+    "ancestral",
+    "missing",
+    "error",
+]
+
+
+def _echo_outcome(vcf: Path, outcome: HaplogroupCall | Exception) -> None:
+    if isinstance(outcome, Exception):
+        click.echo(f"  {vcf.name}: ERROR {outcome}", err=True)
+    else:
+        click.echo(f"  {vcf.name}: {outcome.haplogroup}", err=True)
+
+
+def _write_batch_tsv(
+    output: Path, inputs: tuple[Path, ...], outcomes: list[HaplogroupCall | Exception]
+) -> None:
+    """
+    Write one row per input file, in input order.
+
+    status is ok, no_call (classified as NA) or error (the error column says why).
+    """
+    with open(output, "w") as f:
+        f.write("\t".join(BATCH_COLUMNS) + "\n")
+        for vcf, outcome in zip(inputs, outcomes, strict=True):
+            if isinstance(outcome, Exception):
+                message = " ".join(str(outcome).split()) or type(outcome).__name__
+                row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
+            else:
+                qc = outcome.qc_scores
+                stats = outcome.snp_stats
+                row = [
+                    str(vcf),
+                    "no_call" if outcome.haplogroup == "NA" else "ok",
+                    outcome.sample,
+                    outcome.haplogroup,
+                    f"{outcome.confidence:.4f}",
+                    f"{qc.qc1_backbone:.4f}",
+                    f"{qc.qc2_terminal:.4f}",
+                    f"{qc.qc3_path:.4f}",
+                    f"{qc.qc4_posterior:.4f}",
+                    str(stats.derived),
+                    str(stats.ancestral),
+                    str(stats.missing),
+                    "",
+                ]
+            f.write("\t".join(row) + "\n")
 
 
 def _download_with_progress(
