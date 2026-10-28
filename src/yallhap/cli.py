@@ -18,6 +18,7 @@ import click
 
 from yallhap import __version__
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
+from yallhap.download import FetchResult, fetch, is_present, record
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
@@ -901,49 +902,6 @@ def _write_batch_tsv(
             f.write("\t".join(row) + "\n")
 
 
-def _download_with_progress(
-    url: str,
-    output_path: Path,
-    label: str,
-    timeout: int = 300,
-) -> None:
-    """
-    Download a file with streaming and progress bar.
-
-    Args:
-        url: URL to download
-        output_path: Path to save the file
-        label: Label to show in progress bar
-        timeout: Request timeout in seconds
-
-    Raises:
-        requests.RequestException: If download fails
-    """
-    import requests
-
-    response = requests.get(url, stream=True, timeout=timeout)
-    response.raise_for_status()
-
-    # Get file size if available
-    total_size = response.headers.get("content-length")
-    total_bytes = int(total_size) if total_size else None
-
-    with (
-        open(output_path, "wb") as f,
-        click.progressbar(  # type: ignore[var-annotated]
-            length=total_bytes,
-            label=label,
-            show_eta=True,
-            show_percent=True,
-            file=sys.stderr,
-        ) as bar,
-    ):
-        for chunk in response.iter_content(chunk_size=8192):
-            if chunk:
-                f.write(chunk)
-                bar.update(len(chunk))
-
-
 @main.command()
 @click.option(
     "--data-dir",
@@ -996,12 +954,12 @@ def download(output_dir: Path, t2t: bool, force: bool) -> None:
             "label": "YFull tree",
         },
         {
-            "url": "http://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
+            "url": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
             "path": output_dir / "ybrowse_snps_grch38.csv",
             "label": "YBrowse SNPs (GRCh38)",
         },
         {
-            "url": "http://ybrowse.org/gbrowse2/gff/snps_hg19.csv",
+            "url": "https://ybrowse.org/gbrowse2/gff/snps_hg19.csv",
             "path": output_dir / "ybrowse_snps_grch37.csv",
             "label": "YBrowse SNPs (GRCh37)",
         },
@@ -1029,31 +987,37 @@ def download(output_dir: Path, t2t: bool, force: bool) -> None:
                 }
             )
 
-    # Check which files already exist
-    all_exist = all(f["path"].exists() for f in files_to_download)
-
-    if all_exist and not force:
+    # An empty leftover from an older interrupted download doesn't count
+    pending = [f for f in files_to_download if force or not is_present(f["path"])]
+    if not pending:
         click.echo(f"All files already exist in {output_dir}/", err=True)
         for f in files_to_download:
-            click.echo(f"  - {f['path'].name}", err=True)
+            click.echo(f"  - {f['path'].relative_to(output_dir)}", err=True)
         click.echo("Use --force to re-download.", err=True)
         sys.exit(0)
 
-    # Download each file
-    failed = False
     for f in files_to_download:
-        if f["path"].exists() and not force:
+        if f not in pending:
             click.echo(f"Skipping {f['path'].name} (exists)", err=True)
-        else:
-            try:
-                _download_with_progress(f["url"], f["path"], f["label"])
-                click.echo(f"  Saved to {f['path']}", err=True)
-            except Exception as e:
-                click.echo(f"  Failed to download {f['label']}: {e}", err=True)
-                failed = True
 
+    completed: list[FetchResult] = []
+    failed: list[str] = []
+    for f in pending:
+        try:
+            completed.append(fetch(f["url"], f["path"], f["label"]))
+            click.echo(f"  Saved to {f['path']}", err=True)
+        except OSError as e:
+            click.echo(f"  Failed: {e}", err=True)
+            failed.append(f["label"])
+
+    if completed:
+        click.echo(f"Recorded checksums in {record(output_dir, completed)}", err=True)
     if failed:
-        click.echo("\nSome downloads failed. Re-run with --force to retry.", err=True)
+        click.echo(
+            f"\n{len(failed)} download(s) failed: {', '.join(failed)}. Re-run "
+            "'yallhap download' to fetch just those; partial files resume.",
+            err=True,
+        )
         sys.exit(1)
 
     click.echo("\nDownload complete!", err=True)

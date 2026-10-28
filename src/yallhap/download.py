@@ -1,0 +1,154 @@
+"""
+Download reference data files safely.
+
+Each file is streamed to `<name>.part` and moved into place only once it is
+complete, so an interrupted or truncated transfer can never pass for a valid
+file. Failed transfers are retried, resuming from the partial file when the
+server supports byte ranges. Every completed file is recorded, with its URL,
+size and sha256, in MANIFEST.json in the download directory.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+import click
+import requests
+
+RETRIES = 3
+CHUNK_SIZE = 1 << 16
+MANIFEST_NAME = "MANIFEST.json"
+
+
+@dataclass(frozen=True)
+class FetchResult:
+    """A completed download."""
+
+    url: str
+    path: Path
+    size: int
+    sha256: str
+
+
+def fetch(
+    url: str,
+    dest: Path,
+    label: str,
+    timeout: int = 300,
+    retries: int = RETRIES,
+    progress: bool = True,
+) -> FetchResult:
+    """
+    Download `url` to `dest`, resuming and retrying on failure.
+
+    Args:
+        url: URL to download
+        dest: Final path of the file
+        label: Name shown in progress output
+        timeout: Per-request timeout in seconds
+        retries: Attempts before giving up
+        progress: Show a progress bar on stderr
+
+    Returns:
+        FetchResult for the completed file
+
+    Raises:
+        OSError: If every attempt failed (the last error is chained)
+    """
+    part = dest.with_name(dest.name + ".part")
+    last_error: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            _fetch_once(url, part, label, timeout, progress)
+            os.replace(part, dest)
+            return FetchResult(url, dest, dest.stat().st_size, _sha256(dest))
+        except (requests.RequestException, OSError) as e:
+            last_error = e
+            if attempt < retries:
+                click.echo(f"  {label}: {e}; retrying ({attempt}/{retries - 1})", err=True)
+                time.sleep(2 ** (attempt - 1))
+    raise OSError(f"{label}: download failed after {retries} attempts: {last_error}") from (
+        last_error
+    )
+
+
+def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) -> None:
+    """One attempt: append to `part` from where it stopped, then check it is complete."""
+    have = part.stat().st_size if part.exists() else 0
+    headers = {"Range": f"bytes={have}-"} if have else {}
+    response = requests.get(url, stream=True, timeout=timeout, headers=headers)
+    try:
+        response.raise_for_status()
+        if have and response.status_code != 206:
+            have = 0  # server ignored the range: start over
+        expected = _expected_size(response, have)
+
+        with open(part, "ab" if have else "wb") as f:
+            chunks = (c for c in response.iter_content(chunk_size=CHUNK_SIZE) if c)
+            if progress and expected is not None:
+                with click.progressbar(length=expected, label=label, file=sys.stderr) as bar:
+                    bar.update(have)
+                    for chunk in chunks:
+                        f.write(chunk)
+                        bar.update(len(chunk))
+            else:
+                if progress:
+                    click.echo(f"Downloading {label}...", err=True)
+                for chunk in chunks:
+                    f.write(chunk)
+    finally:
+        response.close()
+
+    size = part.stat().st_size
+    if size == 0:
+        raise OSError(f"{label}: server returned an empty file")
+    if expected is not None and size != expected:
+        raise OSError(f"{label}: transfer truncated at {size:,} of {expected:,} bytes")
+
+
+def _expected_size(response: requests.Response, have: int) -> int | None:
+    """Full file size implied by the headers, or None when they can't say."""
+    if response.headers.get("Content-Encoding"):
+        return None  # Content-Length is the compressed size; the body is decoded
+    length = response.headers.get("Content-Length")
+    if length is None:
+        return None
+    return have + int(length)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(CHUNK_SIZE), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def is_present(path: Path) -> bool:
+    """A previously downloaded file counts only if it is non-empty."""
+    return path.is_file() and path.stat().st_size > 0
+
+
+def record(directory: Path, results: list[FetchResult]) -> Path:
+    """Add completed downloads to MANIFEST.json in `directory`, keeping earlier entries."""
+    manifest_path = directory / MANIFEST_NAME
+    manifest: dict[str, dict[str, object]] = {}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for result in results:
+        manifest[result.path.relative_to(directory).as_posix()] = {
+            "url": result.url,
+            "size": result.size,
+            "sha256": result.sha256,
+            "downloaded": now,
+        }
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest_path

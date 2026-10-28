@@ -14,6 +14,7 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_ca
 
 from yallhap import cli
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.download import FetchResult
 
 TREE = str(MINITREE_DIR / "tree.json")
 DB38 = str(MINITREE_DIR / "snps_grch38.csv")
@@ -342,11 +343,12 @@ class TestDataDirectory:
     ) -> None:
         fetched: list[tuple[str, Path]] = []
 
-        def fake_download(url: str, path: Path, _label: str, **_k) -> None:
+        def fake_fetch(url: str, path: Path, _label: str, **_k) -> FetchResult:
             fetched.append((url, path))
             path.write_text("x")
+            return FetchResult(url, path, 1, "0" * 64)
 
-        monkeypatch.setattr(cli, "_download_with_progress", fake_download)
+        monkeypatch.setattr(cli, "fetch", fake_fetch)
         res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--t2t"])
 
         assert res.exit_code == 0, res.output

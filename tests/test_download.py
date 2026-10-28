@@ -1,0 +1,140 @@
+"""
+Tests for reference-data downloads (task B3), with requests replaced by a fake server.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+
+import pytest
+from click.testing import CliRunner
+
+from yallhap import cli, download
+
+BODY = b"0123456789"
+
+
+class FakeResponse:
+    def __init__(self, body: bytes, status: int = 200, headers: dict[str, str] | None = None):
+        self._body = body
+        self.status_code = status
+        self.headers = headers or {}
+
+    def raise_for_status(self) -> None:
+        if self.status_code >= 400:
+            raise download.requests.HTTPError(f"HTTP {self.status_code}")
+
+    def iter_content(self, chunk_size: int = 8192):  # noqa: ARG002 - requests' signature
+        for i in range(0, len(self._body), 3):
+            yield self._body[i : i + 3]
+
+    def close(self) -> None:
+        pass
+
+
+class FakeServer:
+    """Serves BODY; the first `truncate_first` responses drop at byte 5 of the file."""
+
+    def __init__(self, truncate_first: int = 0, length_header: bool = True, encoding: str = ""):
+        self.truncate_first = truncate_first
+        self.length_header = length_header
+        self.encoding = encoding
+        self.requests: list[dict[str, str]] = []
+
+    def get(self, _url: str, **kwargs):
+        headers = kwargs.get("headers") or {}
+        self.requests.append(headers)
+        start = int(headers["Range"].split("=")[1].rstrip("-")) if "Range" in headers else 0
+        body = BODY[start:]
+        status = 206 if start else 200
+        resp_headers = {"Accept-Ranges": "bytes"}
+        if self.length_header:
+            resp_headers["Content-Length"] = str(len(body))
+        if self.encoding:
+            resp_headers["Content-Encoding"] = self.encoding
+            resp_headers["Content-Length"] = "3"  # compressed size, not the decoded body's
+        if len(self.requests) <= self.truncate_first:
+            body = BODY[start:5]  # the connection drops at byte 5 of the file
+        return FakeResponse(body, status, resp_headers)
+
+
+@pytest.fixture(autouse=True)
+def no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(download.time, "sleep", lambda _s: None)
+
+
+def _serve(monkeypatch: pytest.MonkeyPatch, server: FakeServer) -> FakeServer:
+    monkeypatch.setattr(download.requests, "get", server.get)
+    return server
+
+
+class TestFetch:
+    def test_complete_download_is_moved_into_place(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer())
+        dest = tmp_path / "f.csv"
+
+        result = download.fetch("https://x/f", dest, "f", progress=False)
+
+        assert dest.read_bytes() == BODY
+        assert not (tmp_path / "f.csv.part").exists()
+        assert result.sha256 == hashlib.sha256(BODY).hexdigest()
+        assert result.size == len(BODY)
+
+    def test_truncated_transfer_never_becomes_the_file(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer(truncate_first=99))
+        dest = tmp_path / "f.csv"
+
+        with pytest.raises(OSError, match="truncated"):
+            download.fetch("https://x/f", dest, "f", progress=False)
+        assert not dest.exists()
+
+    def test_retry_resumes_from_the_partial_file(self, tmp_path, monkeypatch) -> None:
+        server = _serve(monkeypatch, FakeServer(truncate_first=1))
+        dest = tmp_path / "f.csv"
+
+        download.fetch("https://x/f", dest, "f", progress=False)
+
+        assert dest.read_bytes() == BODY
+        assert server.requests[1].get("Range") == "bytes=5-"
+
+    def test_missing_content_length_is_fine(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer(length_header=False))
+        dest = tmp_path / "f.csv"
+
+        download.fetch("https://x/f", dest, "f", progress=True)
+
+        assert dest.read_bytes() == BODY
+
+    def test_compressed_transfer_is_not_called_truncated(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer(encoding="gzip"))
+        dest = tmp_path / "f.csv"
+
+        download.fetch("https://x/f", dest, "f", progress=False)
+
+        assert dest.read_bytes() == BODY
+
+
+class TestDownloadCommand:
+    def test_empty_leftover_is_refetched_and_manifest_written(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer())
+        for name in ("yfull_tree.json", "ybrowse_snps_grch38.csv"):
+            (tmp_path / name).write_bytes(b"")
+
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path)])
+
+        assert res.exit_code == 0, res.output
+        assert (tmp_path / "yfull_tree.json").read_bytes() == BODY
+        manifest = json.loads((tmp_path / "MANIFEST.json").read_text())
+        entry = manifest["ybrowse_snps_grch38.csv"]
+        assert entry["sha256"] == hashlib.sha256(BODY).hexdigest()
+        assert entry["url"].startswith("https://")
+
+    def test_failure_says_rerun_fetches_only_the_rest(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer(truncate_first=99))
+
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path)])
+
+        assert res.exit_code != 0
+        assert "--force" not in res.output
+        assert "Re-run" in res.output
