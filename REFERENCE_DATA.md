@@ -195,9 +195,17 @@ The upstream files change (YBrowse daily, YFull monthly), so a result is reprodu
 # Snapshot a data directory (after 'yallhap download')
 yallhap bundle create --data-dir data/ --name 2026.10 --base-url https://zenodo.org/records/<id>/files/
 
-# Fetch and verify the same snapshot elsewhere
-yallhap download --data-dir data/ --bundle https://zenodo.org/records/<id>/files/yallhap-reference-2026.10.json
+# Fetch and verify a published snapshot (a name, or any manifest file or https:// URL)
+yallhap download --data-dir data/ --bundle 2026.10
 ```
+
+Published bundles:
+
+| Bundle | Contents | Record |
+|---|---|---|
+| `2026.10` | YFull 14.06.0, ISOGG lists of 2021-11-08, UCSC hg38ToHg19 and T2T chains; YBrowse GRCh38 of 2026-10-28 by checksum | [10.5281/zenodo.23737214](https://doi.org/10.5281/zenodo.23737214) |
+
+All versions: concept DOI [10.5281/zenodo.23737213](https://doi.org/10.5281/zenodo.23737213).
 
 YBrowse states no licence, so the bundle lists its SNP file and the GRCh37 and T2T files lifted from it by sha256 but doesn't mirror them (`"mirrored": false`). `download --bundle` fetches the mirrored files (YFull tree, ISOGG lists, chains), then takes the YBrowse file from YBrowse and rebuilds the lifted ones. If YBrowse has changed since the bundle was made, it says so, and results made with the new files record their own sha256 but no bundle name. Keeping a copy of the YBrowse file you used is the only way to reproduce a result exactly.
 

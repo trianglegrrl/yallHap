@@ -1082,9 +1082,9 @@ def _check_yfull_release(
 @click.option(
     "--bundle",
     "bundle_source",
-    metavar="MANIFEST",
-    help="Fetch and verify the reference bundle described by MANIFEST (a file or https:// URL) "
-    "instead of the current upstream files",
+    metavar="BUNDLE",
+    help="Fetch and verify a reference bundle instead of the current upstream files: a "
+    "published name such as 2026.10, or a manifest file or https:// URL",
 )
 @click.option(
     "--force",

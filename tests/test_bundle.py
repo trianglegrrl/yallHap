@@ -266,3 +266,23 @@ def test_untrusted_manifest_is_checked_before_use(data_dir: Path, change: dict) 
 
     with pytest.raises(ValueError):
         bundle.validate_manifest({**manifest, **change})
+
+
+class TestBundleNames:
+    """E6: a published bundle can be named instead of giving its manifest URL."""
+
+    def test_published_name_resolves_to_its_zenodo_manifest(self) -> None:
+        assert bundle.resolve_source("2026.10") == (
+            "https://zenodo.org/records/23737214/files/yallhap-reference-2026.10.json"
+        )
+
+    def test_paths_and_urls_pass_through(self, tmp_path: Path) -> None:
+        manifest = tmp_path / "m.json"
+        manifest.write_text("{}")
+
+        assert bundle.resolve_source(str(manifest)) == str(manifest)
+        assert bundle.resolve_source("https://x/m.json") == "https://x/m.json"
+
+    def test_unknown_name_lists_the_published_ones(self) -> None:
+        with pytest.raises(ValueError, match="2026.10"):
+            bundle.resolve_source("1999.01")

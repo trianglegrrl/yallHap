@@ -23,7 +23,7 @@ from pathlib import Path
 import click
 import requests
 
-from yallhap.bundle import BUNDLE_FILE, validate_manifest
+from yallhap.bundle import BUNDLE_FILE, resolve_source, validate_manifest
 from yallhap.checksum import file_sha256
 from yallhap.tree import release_path
 
@@ -183,7 +183,7 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
     every mirrored file verified.
 
     Args:
-        source: Path or https:// URL of the bundle manifest
+        source: Published bundle name (e.g. "2026.10"), or path or https:// URL of a manifest
         data_dir: Directory to fill
 
     Returns:
@@ -193,7 +193,7 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
         ValueError: If the manifest is invalid
         OSError: If a file can't be fetched from any mirror or fails its checksum
     """
-    manifest = validate_manifest(_load_manifest(source))
+    manifest = validate_manifest(_load_manifest(resolve_source(source)))
     for rel, entry in manifest["files"].items():
         if entry.get("mirrored") is False:
             continue

@@ -48,6 +48,11 @@ MEMBERS = (
 )
 _DOWNLOAD_MANIFEST = "MANIFEST.json"
 
+# Published bundles: name -> manifest URL (Zenodo concept DOI 10.5281/zenodo.23737213)
+PUBLISHED = {
+    "2026.10": "https://zenodo.org/records/23737214/files/yallhap-reference-2026.10.json",
+}
+
 # Listed by checksum only: YBrowse data and files derived from it
 NOT_MIRRORED = ("ybrowse_snps_grch38.csv", "ybrowse_snps_grch37.csv", "ybrowse_snps_t2t.csv")
 
@@ -128,6 +133,25 @@ def _check_derived(files: dict[str, dict[str, object]], data_dir: Path) -> None:
                     f"{rel} was lifted from a different {source} than the one in {data_dir}; "
                     "re-run 'yallhap download' to rebuild it"
                 )
+
+
+def resolve_source(source: str) -> str:
+    """
+    Manifest location for 'download --bundle': a published bundle's name, a URL or a path.
+
+    Raises:
+        ValueError: If `source` looks like a bundle name but none is published by it
+    """
+    if source in PUBLISHED:
+        return PUBLISHED[source]
+    if "://" in source or Path(source).exists() or not BUNDLE_NAME.fullmatch(source):
+        return source
+    if source.endswith(".json"):
+        return source  # a manifest path; the read reports it missing
+    raise ValueError(
+        f"no published bundle is called {source!r}; published: {', '.join(PUBLISHED)}. "
+        "Give a manifest file or https:// URL for others."
+    )
 
 
 def read_bundle(directory: Path) -> dict | None:
