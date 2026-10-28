@@ -135,3 +135,14 @@ class TestBatchSharesClassifyFilters:
 
         (row,) = _rows(out)
         assert row["haplogroup"] == _classify_tsv(str(lowdp_vcf))["haplogroup"]
+
+
+class TestPriorOption:
+    """Task A10: --prior edge-length reaches the Bayesian engine from the CLI."""
+
+    def test_edge_length_prior_changes_posterior(self, l21_vcf: Path) -> None:
+        def posterior(prior: str) -> str:
+            row = _classify_tsv(str(l21_vcf), "--min-depth", "1", "--bayesian", "--prior", prior)
+            return row["posterior"]
+
+        assert posterior("edge-length") != posterior("uniform")

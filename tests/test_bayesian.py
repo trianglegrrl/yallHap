@@ -708,27 +708,21 @@ class TestCoalescentPriorEdgeLengths:
         """Longer edges get proportionally higher prior weight."""
         from yallhap.bayesian import compute_coalescent_prior
 
-        # Create tree with edge lengths (via SNP counts)
-        tree_dict = {
-            'ROOT (Y-Chromosome "Adam")': ["A", "B"],
-            "A": [],
-            "B": [],
-        }
-        tree = Tree.from_dict(tree_dict)
+        tree = Tree.from_dict(
+            {
+                "id": "",
+                "snps": "",
+                "children": [
+                    {"id": "A", "snps": "a1, a2/a2b, a3, a4", "children": []},
+                    {"id": "B", "snps": "b1, b2", "children": []},
+                ],
+            }
+        )
 
-        # Set SNP counts to simulate edge lengths
-        # (In the real tree, edge length is number of defining SNPs)
-        tree.get("A")._snp_count = 10  # type: ignore
-        tree.get("B")._snp_count = 5  # type: ignore
+        prior = compute_coalescent_prior(tree, prior_type="edge-length")
 
-        prior = compute_coalescent_prior(tree, prior_type="coalescent")
-
-        # With coalescent prior, longer edges (more SNPs) should get
-        # higher prior weight (more likely sampling point)
-        # Note: Implementation may vary; test the invariants
-        assert prior["A"] > 0
-        assert prior["B"] > 0
-        assert sum(prior.values()) - 1.0 < 1e-6
+        assert prior["A"] == pytest.approx(2 * prior["B"])
+        assert abs(sum(prior.values()) - 1.0) < 1e-9
 
     def test_prior_default_is_uniform(self, simple_tree: Tree) -> None:
         """Default prior falls back to uniform when no edge info."""

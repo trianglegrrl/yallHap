@@ -232,6 +232,13 @@ def main() -> None:
     help="Use Bayesian posterior calculation with allelic depth (AD) support",
 )
 @click.option(
+    "--prior",
+    "prior_type",
+    type=click.Choice(["uniform", "edge-length"]),
+    default="uniform",
+    help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
+)
+@click.option(
     "--error-rate",
     type=float,
     default=0.001,
@@ -293,6 +300,7 @@ def classify(
     min_depth: int,
     min_quality: int,
     bayesian: bool,
+    prior_type: str,
     error_rate: float,
     damage_rate: float,
     estimate_contamination: bool,
@@ -334,6 +342,7 @@ def classify(
             transversions_only=transversions_only,
             damage_rescale=damage_rescale,  # type: ignore
             bayesian=bayesian,
+            prior_type=prior_type,
             error_rate=error_rate,
             damage_rate=damage_rate,
         )
@@ -614,6 +623,13 @@ def _write_result(
     help="Use Bayesian posterior calculation with allelic depth (AD) support",
 )
 @click.option(
+    "--prior",
+    "prior_type",
+    type=click.Choice(["uniform", "edge-length"]),
+    default="uniform",
+    help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
+)
+@click.option(
     "--error-rate",
     type=float,
     default=0.001,
@@ -659,6 +675,7 @@ def batch(
     transversions_only: bool,
     damage_rescale: str,
     bayesian: bool,
+    prior_type: str,
     error_rate: float,
     damage_rate: float,
     min_depth: int,
@@ -686,6 +703,7 @@ def batch(
             "transversions_only": transversions_only,
             "damage_rescale": damage_rescale,
             "bayesian": bayesian,
+            "prior_type": prior_type,
             "error_rate": error_rate,
             "damage_rate": damage_rate,
             "min_depth": min_depth,

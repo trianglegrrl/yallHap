@@ -20,11 +20,15 @@ from yallhap.snps import SNP, ReferenceGenome, SNPDatabase
 from yallhap.tree import Tree
 from yallhap.vcf import Variant
 
-# Type alias for prior types
-PriorType = Literal["uniform", "coalescent"]
+# Type alias for prior types ("coalescent" is the old name of "edge-length")
+PriorType = Literal["uniform", "edge-length", "coalescent"]
 
 # Decides whether an observed site may be used as evidence (e.g. transversions only)
 SiteFilter = Callable[[SNP, Variant], bool]
+
+# Edge-length weight for a branch with no mutations (e.g. a YFull "X*" paragroup),
+# so it stays possible but loses a tie with its parent
+ZERO_LENGTH_WEIGHT = 0.5
 
 
 def compute_coalescent_prior(
@@ -34,58 +38,31 @@ def compute_coalescent_prior(
     """
     Compute prior probabilities for all haplogroups in tree.
 
-    Based on pathPhynder's calculate.prior function. For coalescent prior,
-    edge lengths (number of SNPs) are used to weight the prior probability.
-    Longer edges (more mutations) have higher prior probability as they
-    represent more "sampling space" in the coalescent.
+    Based on pathPhynder's calculate.prior function. The edge-length prior
+    weights each haplogroup by the number of mutation events on the branch
+    above it, so longer branches, which collect more samples under a
+    coalescent, are a priori more likely.
 
     Args:
         tree: Y-chromosome phylogenetic tree
         prior_type: Type of prior to compute:
             - "uniform": Equal weight to all haplogroups
-            - "coalescent": Weight proportional to edge length (SNP count)
+            - "edge-length" (or its old name "coalescent"): weight proportional
+              to branch length, ZERO_LENGTH_WEIGHT for branches without mutations
 
     Returns:
         Dict of haplogroup -> prior probability (sums to 1.0)
     """
-    all_nodes = list(tree.nodes.keys())
-    n = len(all_nodes)
-
-    if n == 0:
+    nodes = list(tree.nodes.values())
+    if not nodes:
         return {}
 
     if prior_type == "uniform":
-        # Equal weight to all haplogroups
-        prior = 1.0 / n
-        return dict.fromkeys(all_nodes, prior)
+        return dict.fromkeys((node.name for node in nodes), 1.0 / len(nodes))
 
-    # Coalescent prior: weight by edge length (SNP count)
-    # If no SNP counts available, fall back to uniform
-    edge_lengths: dict[str, float] = {}
-    has_snp_counts = False
-
-    for node_name in all_nodes:
-        node = tree.get(node_name)
-        # Try to get SNP count (edge length)
-        snp_count = getattr(node, "_snp_count", None)
-        if snp_count is not None and snp_count > 0:
-            has_snp_counts = True
-            edge_lengths[node_name] = float(snp_count)
-        else:
-            # Default edge length of 1
-            edge_lengths[node_name] = 1.0
-
-    if not has_snp_counts:
-        # No edge length info - fall back to uniform
-        prior = 1.0 / n
-        return dict.fromkeys(all_nodes, prior)
-
-    # Normalize edge lengths to probabilities
-    total_length = sum(edge_lengths.values())
-    if total_length == 0:
-        total_length = 1.0
-
-    return {hg: length / total_length for hg, length in edge_lengths.items()}
+    weights = {node.name: float(node.mutation_count) or ZERO_LENGTH_WEIGHT for node in nodes}
+    total = sum(weights.values())
+    return {name: weight / total for name, weight in weights.items()}
 
 
 @dataclass

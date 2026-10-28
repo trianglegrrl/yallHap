@@ -28,6 +28,8 @@ class Node:
         depth: Distance from root (0 for root)
         formed: Estimated years before present when haplogroup formed
         tmrca: Time to most recent common ancestor
+        mutation_count: Mutation events on the branch above this node (its edge
+            length); synonyms of one event count once
     """
 
     name: str
@@ -37,6 +39,7 @@ class Node:
     depth: int = 0
     formed: int | None = None
     tmrca: int | None = None
+    mutation_count: int = 0
 
     def __hash__(self) -> int:
         return hash(self.name)
@@ -152,14 +155,18 @@ class Tree:
         if not name:
             name = self.ROOT_NAME
 
-        # Parse SNPs (can be string with "/" separators)
+        # Parse SNPs: YFull separates mutation events with "," and the
+        # synonyms of one event with "/"
         snps_raw = data.get("snps", "")
         if isinstance(snps_raw, str):
             snps = [s.strip() for s in snps_raw.split("/") if s.strip()]
+            mutation_count = sum(1 for event in snps_raw.split(",") if event.strip())
         elif isinstance(snps_raw, list):
             snps = snps_raw
+            mutation_count = len(snps_raw)
         else:
             snps = []
+            mutation_count = 0
 
         # Create node
         node = Node(
@@ -168,6 +175,7 @@ class Tree:
             parent_name=parent_name,
             formed=data.get("formed"),
             tmrca=data.get("tmrca"),
+            mutation_count=mutation_count,
         )
         self._nodes[name] = node
 

@@ -158,3 +158,48 @@ class TestISOGGOnRealSlice:
     )
     def test_known_pairs_from_aadr(self, mapper, yfull: str, isogg: str) -> None:
         assert mapper.to_isogg(yfull) == isogg
+
+
+class TestEdgeLengthPrior:
+    """Task A10: the edge-length prior must actually weight by branch length."""
+
+    def test_branch_length_counts_mutation_events(self, tree) -> None:
+        # "YP2787, FGC25750/YP2704/V2222, ..." : commas separate events, "/" synonyms
+        assert tree.get("A00").mutation_count == 15
+
+    def test_prior_is_proportional_to_branch_length(self, tree) -> None:
+        from yallhap.bayesian import compute_coalescent_prior
+
+        prior = compute_coalescent_prior(tree, prior_type="edge-length")
+        uniform = compute_coalescent_prior(tree, prior_type="uniform")
+
+        assert prior != uniform
+        assert abs(sum(prior.values()) - 1.0) < 1e-9
+        long, short = tree.get("R-M269"), tree.get("R-L21")
+        ratio = prior[long.name] / prior[short.name]
+        assert ratio == pytest.approx(long.mutation_count / short.mutation_count)
+
+    def test_zero_length_paragroup_loses_tie_to_parent(self, tree) -> None:
+        from yallhap.bayesian import compute_coalescent_prior
+
+        prior = compute_coalescent_prior(tree, prior_type="edge-length")
+        star = next(n for n in prior if n.endswith("*") and tree.get(n).mutation_count == 0)
+
+        assert prior[star] < prior[tree.get(star).parent_name]
+
+    def test_coalescent_is_an_alias(self, tree) -> None:
+        from yallhap.bayesian import compute_coalescent_prior
+
+        assert compute_coalescent_prior(tree, "coalescent") == compute_coalescent_prior(
+            tree, "edge-length"
+        )
+
+    def test_cli_exposes_prior(self) -> None:
+        from click.testing import CliRunner
+
+        from yallhap import cli
+
+        res = CliRunner().invoke(cli.main, ["classify", "--help"])
+        assert "--prior" in res.output
+        res = CliRunner().invoke(cli.main, ["batch", "--help"])
+        assert "--prior" in res.output
