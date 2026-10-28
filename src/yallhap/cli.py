@@ -68,9 +68,16 @@ def _load_snp_database(path: Path) -> SNPDatabase:
 
     # YBrowse GFF format has 'seqid' as first column
     if header and header[0].strip('"') == "seqid":
-        return SNPDatabase.from_ybrowse_gff_csv(path)
+        db = SNPDatabase.from_ybrowse_gff_csv(path)
     else:
-        return SNPDatabase.from_csv(path)
+        db = SNPDatabase.from_csv(path)
+
+    if not any(db.positions[build] for build in ("grch37", "grch38", "t2t")):
+        raise ValueError(
+            f"No SNPs with positions loaded from {path}. "
+            "Expected a YBrowse CSV such as one written by 'yallhap download'."
+        )
+    return db
 
 
 def _init_worker(
@@ -92,6 +99,8 @@ def _init_worker(
     global _worker_classifier
     tree = Tree.from_json(tree_path)
     snp_db = _load_snp_database(snp_db_path)
+    if classifier_config.get("reference") == "t2t":
+        snp_db = _prepare_t2t_database(snp_db)
     _worker_classifier = HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
 
 
@@ -375,9 +384,9 @@ def classify(
                 )
             else:
                 # Get variants from classifier
-                variants = classifier._get_variants(input_file, sample)  # type: ignore
+                variants = classifier._read_variants(input_file, sample)
                 rate, n_sites = estimate_contamination_with_snpdb(
-                    variants, snp_db_obj, reference=reference, min_depth=min_depth  # type: ignore
+                    variants, snp_db_obj, reference=reference, min_depth=min_depth  # type: ignore[arg-type]
                 )
                 contamination_result = ContaminationResult(rate=rate, n_sites=n_sites)
                 click.echo(f"Contamination estimate: {rate:.1%} ({n_sites} sites)", err=True)
@@ -664,7 +673,7 @@ def batch(
         if threads == 1:
             # Sequential processing - load tree/snp_db once in main process
             tree_obj = Tree.from_json(tree)
-            snp_db_obj = SNPDatabase.from_csv(snp_db)
+            snp_db_obj = _load_snp_database(snp_db)
 
             # Handle T2T reference: need to liftover positions
             if reference == "t2t":
@@ -683,13 +692,7 @@ def batch(
                 click.echo(f"  {vcf.name}: {result.haplogroup}", err=True)
         else:
             # Parallel processing using ProcessPoolExecutor
-            # Note: T2T liftover happens in each worker since we can't pickle the db
-            if reference == "t2t":
-                click.echo(
-                    "Warning: T2T reference with parallel processing requires liftover "
-                    "in each worker. Consider using --threads 1 for T2T.",
-                    err=True,
-                )
+            # Note: each worker loads the database and, for T2T, lifts it over
 
             # Cap threads to number of files
             actual_threads = min(threads, len(vcf_files))

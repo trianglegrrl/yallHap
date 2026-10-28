@@ -1,0 +1,98 @@
+"""
+CLI tests on the real-format fixture, with no mocked classifier.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
+
+from yallhap import cli
+from yallhap.classifier import HaplogroupClassifier
+
+TREE = str(MINITREE_DIR / "tree.json")
+DB38 = str(MINITREE_DIR / "snps_grch38.csv")
+
+
+@pytest.fixture(scope="module")
+def l21_vcf(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+    out = tmp_path_factory.mktemp("vcf") / "l21.vcf.gz"
+    return write_vcf(out, site_alleles(clf), {"S1": true_calls(clf, "R-L21")})
+
+
+def _rows(path: Path) -> list[dict[str, str]]:
+    with path.open() as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+class TestBatchLoadsYBrowseDatabase:
+    """Task A5: batch at the default --threads 1 must read the YBrowse CSV."""
+
+    @pytest.mark.parametrize("threads", ["1", "2"])
+    def test_batch_calls_are_not_na(self, l21_vcf: Path, tmp_path: Path, threads: str) -> None:
+        out = tmp_path / f"b{threads}.tsv"
+        res = CliRunner().invoke(
+            cli.main,
+            ["batch", str(l21_vcf), "-t", TREE, "-s", DB38, "-o", str(out), "--threads", threads],
+        )
+
+        assert res.exit_code == 0, res.output
+        (row,) = _rows(out)
+        assert row["haplogroup"].startswith("R-")
+
+    def test_empty_database_is_an_error(self, l21_vcf: Path, tmp_path: Path) -> None:
+        bad = tmp_path / "bad.csv"
+        bad.write_text("not,a,db\n")
+
+        res = CliRunner().invoke(
+            cli.main, ["classify", str(l21_vcf), "-t", TREE, "-s", str(bad), "-r", "grch38"]
+        )
+
+        assert res.exit_code != 0
+        assert "No SNPs" in res.output
+
+
+class TestWorkerPreparesT2T:
+    """Task A6: worker processes must lift the database to T2T."""
+
+    def test_init_worker_lifts_for_t2t(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        lifted = []
+        monkeypatch.setattr(cli, "_prepare_t2t_database", lambda db: lifted.append(db) or db)
+
+        cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"})
+
+        assert len(lifted) == 1
+
+
+class TestContaminationFlag:
+    """Task B1: --estimate-contamination must not crash."""
+
+    def test_estimate_contamination_runs(self, l21_vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "c.json"
+        res = CliRunner().invoke(
+            cli.main,
+            [
+                "classify",
+                str(l21_vcf),
+                "-t",
+                TREE,
+                "-s",
+                DB38,
+                "-r",
+                "grch38",
+                "--min-depth",
+                "1",
+                "--estimate-contamination",
+                "-o",
+                str(out),
+            ],
+        )
+
+        assert res.exit_code == 0, res.output
+        assert "contamination_rate" in json.loads(out.read_text())
