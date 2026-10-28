@@ -199,6 +199,8 @@ yallhap bundle create --data-dir data/ --name 2026.10 --base-url https://zenodo.
 yallhap download --data-dir data/ --bundle https://zenodo.org/records/<id>/files/yallhap-reference-2026.10.json
 ```
 
+YBrowse states no licence, so the bundle lists its SNP file and the GRCh37 and T2T files lifted from it by sha256 but doesn't mirror them (`"mirrored": false`). `download --bundle` fetches the mirrored files (YFull tree, ISOGG lists, chains), then takes the YBrowse file from YBrowse and rebuilds the lifted ones. If YBrowse has changed since the bundle was made, it says so, and results made with the new files record their own sha256 but no bundle name. Keeping a copy of the YBrowse file you used is the only way to reproduce a result exactly.
+
 `bundle create` refuses a file that changed since it was downloaded, and a GRCh37 file lifted from a different GRCh38 file than the one beside it. `download --bundle` deletes any file whose checksum doesn't match. The manifest is kept as `BUNDLE.json`, and every result made from those files carries `"bundle": "2026.10"` in `reference_data`. Classification refuses a file in a bundle directory that no longer matches the manifest, and a tree and SNP database from two different bundles.
 
 ### ISOGG SNP list

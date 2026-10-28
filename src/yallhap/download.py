@@ -178,7 +178,9 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
 
     Files already present with the right sha256 are kept. Each file is tried
     from each mirror in turn; one whose checksum doesn't match is deleted.
-    BUNDLE.json and MANIFEST.json are written only when every file verified.
+    Files the bundle doesn't mirror ("mirrored": false, the YBrowse ones) are
+    left to the caller. BUNDLE.json and MANIFEST.json are written only when
+    every mirrored file verified.
 
     Args:
         source: Path or https:// URL of the bundle manifest
@@ -193,6 +195,8 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
     """
     manifest = validate_manifest(_load_manifest(source))
     for rel, entry in manifest["files"].items():
+        if entry.get("mirrored") is False:
+            continue
         dest = data_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         if is_present(dest) and file_sha256(dest) == entry["sha256"]:

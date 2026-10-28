@@ -5,6 +5,10 @@ A bundle is a manifest naming every reference file with its sha256 and size.
 'yallhap bundle create' writes one from a data directory, 'yallhap download
 --bundle' fetches and verifies one, results name the bundle they used, and
 files from different snapshots are refused.
+
+YBrowse states no licence, so its files (and the ones lifted from them) are
+listed by checksum but not mirrored: they come from upstream, and the result
+names the bundle only if they still match.
 """
 
 from __future__ import annotations
@@ -78,6 +82,12 @@ class TestCreate:
         }
         assert (data_dir / bundle.BUNDLE_FILE).exists()
 
+    def test_ybrowse_files_are_listed_but_not_mirrored(self, data_dir: Path) -> None:
+        manifest = json.loads(bundle.create_bundle(data_dir, "2026.10", [MIRROR]).read_text())
+
+        assert manifest["files"]["ybrowse_snps_grch38.csv"]["mirrored"] is False
+        assert manifest["files"]["yfull_tree.json"]["mirrored"] is True
+
     def test_file_changed_since_download_is_refused(self, data_dir: Path) -> None:
         with open(data_dir / "ybrowse_snps_grch38.csv", "a") as f:
             f.write("\n")
@@ -115,7 +125,7 @@ class TestResults:
 
     def test_file_changed_after_bundling_is_refused(self, data_dir: Path) -> None:
         bundle.create_bundle(data_dir, "2026.10", [MIRROR])
-        with open(data_dir / "ybrowse_snps_grch38.csv", "a") as f:
+        with open(data_dir / "yfull_tree.json", "a") as f:
             f.write("\n")
 
         with pytest.raises(ValueError, match="does not match bundle 2026.10"):
@@ -136,7 +146,7 @@ class TestResults:
 
 
 class FakeMirror:
-    """Serves a bundle's files under MIRROR; `corrupt` names files served wrong."""
+    """Serves a bundle's files by base name from any URL; `corrupt` names files served wrong."""
 
     def __init__(self, source: Path, corrupt: tuple[str, ...] = ()) -> None:
         self.source = source
@@ -147,7 +157,9 @@ class FakeMirror:
         from test_download import FakeResponse
 
         self.urls.append(url)
-        name = url.removeprefix(MIRROR)
+        name = url.rsplit("/", 1)[1]
+        if url == cli.YBROWSE_GRCH38_URL:
+            name = "ybrowse_snps_grch38.csv"
         body = (self.source / name).read_bytes()
         if name in self.corrupt:
             body = body.replace(b"R", b"Q", 1)
@@ -171,14 +183,34 @@ class TestDownloadBundle:
         ).read_bytes()
         assert json.loads((dest / bundle.BUNDLE_FILE).read_text())["bundle"] == "2026.10"
         assert _load(dest).reference_data["bundle"] == "2026.10"
-        assert all(u.startswith(MIRROR) for u in mirror.urls)
+        mirrored = [u.rsplit("/", 1)[1] for u in mirror.urls if u.startswith(MIRROR)]
+        assert "ybrowse_snps_grch38.csv" not in mirrored
+        # from YBrowse itself, never from a URL the manifest supplies
+        assert cli.YBROWSE_GRCH38_URL in mirror.urls
+
+    def test_changed_upstream_ybrowse_is_reported_not_bundled(
+        self, data_dir: Path, tmp_path: Path, monkeypatch
+    ) -> None:
+        manifest = bundle.create_bundle(data_dir, "2026.10", [MIRROR])
+        monkeypatch.setattr(
+            download.requests, "get", FakeMirror(data_dir, ("ybrowse_snps_grch38.csv",)).get
+        )
+        dest = tmp_path / "fresh"
+
+        res = CliRunner().invoke(
+            cli.main, ["download", "--data-dir", str(dest), "--bundle", str(manifest)]
+        )
+
+        assert res.exit_code == 0, res.output
+        assert "has changed since bundle 2026.10" in res.output
+        assert _load(dest).reference_data["bundle"] is None
 
     def test_checksum_mismatch_fails_and_leaves_no_file(
         self, data_dir: Path, tmp_path: Path, monkeypatch
     ) -> None:
         manifest = bundle.create_bundle(data_dir, "2026.10", [MIRROR])
         monkeypatch.setattr(
-            download.requests, "get", FakeMirror(data_dir, ("ybrowse_snps_grch38.csv",)).get
+            download.requests, "get", FakeMirror(data_dir, ("yfull_tree.json",)).get
         )
         monkeypatch.setattr(download.time, "sleep", lambda _s: None)
         dest = tmp_path / "fresh"
@@ -189,7 +221,7 @@ class TestDownloadBundle:
 
         assert res.exit_code == 1
         assert "sha256" in res.output
-        assert not (dest / "ybrowse_snps_grch38.csv").exists()
+        assert not (dest / "yfull_tree.json").exists()
         assert not (dest / bundle.BUNDLE_FILE).exists()
 
 

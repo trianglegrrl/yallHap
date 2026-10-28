@@ -19,6 +19,7 @@ import click
 import requests
 
 from yallhap import __version__
+from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.bundle import create_bundle
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
 from yallhap.contamination import ContaminationResult
@@ -219,6 +220,8 @@ def _exit_on_error(error: BaseException) -> NoReturn:
     click.echo(f"Error: {message}", err=True)
     sys.exit(code)
 
+
+YBROWSE_GRCH38_URL = "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv"
 
 # T2T consortium chains from GRCh38 / hg19 to CHM13v2 (see `yallhap download --t2t`)
 T2T_CHAINS = {
@@ -981,14 +984,42 @@ def _write_batch_tsv(
 def _download_bundle(source: str, output_dir: Path) -> None:
     try:
         manifest = fetch_bundle(source, output_dir)
+        changed = _fetch_unmirrored(manifest, output_dir)
     except (OSError, ValueError, requests.RequestException) as e:
         click.echo(f"Bundle download failed: {e}", err=True)
         sys.exit(EXIT_FILES_FAILED)
-    click.echo(
-        f"\nReference bundle {manifest['bundle']}: {len(manifest['files'])} files verified "
-        f"in {output_dir}/",
-        err=True,
-    )
+    name = manifest["bundle"]
+    click.echo(f"\nReference bundle {name}: files in {output_dir}/", err=True)
+    for rel in changed:
+        click.echo(
+            f"Note: {rel} has changed since bundle {name} (YBrowse updates daily and isn't "
+            f"mirrored), so results made with it won't name bundle {name}.",
+            err=True,
+        )
+
+
+def _fetch_unmirrored(manifest: dict, output_dir: Path) -> list[str]:
+    """Get the bundle's YBrowse files from upstream; return those that differ from it."""
+    files = manifest["files"]
+    unmirrored = [rel for rel in BUNDLE_MEMBERS if files.get(rel, {}).get("mirrored") is False]
+    results: list[FetchResult] = []
+    changed: list[str] = []
+    for rel in unmirrored:  # GRCh38 comes first: the lifted files are built from it
+        dest = output_dir / rel
+        if is_present(dest) and file_sha256(dest) == files[rel]["sha256"]:
+            click.echo(f"Skipping {rel} (matches the bundle)", err=True)
+            continue
+        if rel == "ybrowse_snps_grch38.csv":
+            result = fetch(YBROWSE_GRCH38_URL, dest, "YBrowse SNPs (GRCh38)")
+        else:
+            target = next(t for t, (_, _, name) in TARGETS.items() if name == rel)
+            result = _build_lifted(output_dir, target)
+        results.append(result)
+        if result.sha256 != files[rel]["sha256"]:
+            changed.append(rel)
+    if results:
+        record(output_dir, results)
+    return changed
 
 
 def _build_lifted(output_dir: Path, target: str) -> FetchResult:
@@ -1105,7 +1136,7 @@ def download(
     )
     files_to_download: list[_DownloadFile] = [
         {
-            "url": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
+            "url": YBROWSE_GRCH38_URL,
             "path": output_dir / "ybrowse_snps_grch38.csv",
             "label": "YBrowse SNPs (GRCh38)",
         },

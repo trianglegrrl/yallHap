@@ -11,6 +11,11 @@ directory, and every result made from those files names the bundle.
 Files are only accepted together: a file in a bundle directory that no
 longer matches the manifest, or a tree and SNP database from two different
 bundles, are refused.
+
+YBrowse states no licence, so its SNP file and the files lifted from it are
+listed by checksum but marked "mirrored": false and not uploaded. 'download
+--bundle' takes them from upstream; when YBrowse has changed since, they
+no longer match and results made with them name no bundle.
 """
 
 from __future__ import annotations
@@ -42,6 +47,9 @@ MEMBERS = (
     "liftover/hg19-chm13v2.chain",
 )
 _DOWNLOAD_MANIFEST = "MANIFEST.json"
+
+# Listed by checksum only: YBrowse data and files derived from it
+NOT_MIRRORED = ("ybrowse_snps_grch38.csv", "ybrowse_snps_grch37.csv", "ybrowse_snps_t2t.csv")
 
 
 def create_bundle(data_dir: Path, name: str, base_urls: Iterable[str]) -> Path:
@@ -100,7 +108,12 @@ def _member_entry(data_dir: Path, rel: str, recorded: dict[str, object]) -> dict
             "re-run 'yallhap download --force'"
         )
     entry = {k: v for k, v in recorded.items() if k not in ("sha256", "size")}
-    return {**entry, "sha256": sha256, "size": path.stat().st_size}
+    return {
+        **entry,
+        "sha256": sha256,
+        "size": path.stat().st_size,
+        "mirrored": rel not in NOT_MIRRORED,
+    }
 
 
 def _check_derived(files: dict[str, dict[str, object]], data_dir: Path) -> None:
@@ -177,6 +190,10 @@ def bundle_of(files: Iterable[tuple[Path | None, str | None]]) -> str | None:
         manifest = read_bundle(path.parent)
         entry = (manifest or {}).get("files", {}).get(path.name)
         if manifest is None or entry is None:
+            outside = True
+            continue
+        if entry.get("sha256") != sha256 and entry.get("mirrored") is False:
+            # Upstream (YBrowse) has changed since the bundle: usable, but not the bundle's
             outside = True
             continue
         if entry.get("sha256") != sha256:
