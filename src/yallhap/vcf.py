@@ -117,8 +117,8 @@ class VCFReader:
     with automatic detection of Y chromosome naming convention.
     """
 
-    # Possible Y chromosome names in VCF
-    Y_CHROMS = {"Y", "chrY", "y", "chry", "24"}
+    # Possible Y chromosome names in VCF, in order of preference
+    Y_CHROMS = ("chrY", "Y", "chry", "y", "24")
 
     def __init__(self, path: Path | str, sample: str | None = None):
         """
@@ -206,6 +206,34 @@ class VCFReader:
             if variant:
                 yield variant
 
+    def iter_sample_variants(self, samples: list[str]) -> Iterator[dict[str, Variant]]:
+        """
+        Iterate over Y chromosome records, converting each for several samples.
+
+        Args:
+            samples: Sample names to extract (each must be in the VCF)
+
+        Yields:
+            Dict of sample name -> Variant for each record
+        """
+        if self._vcf is None:
+            raise RuntimeError("VCF not opened")
+        if self._y_chrom is None:
+            raise RuntimeError("Y chromosome not detected")
+
+        missing = [s for s in samples if s not in self.samples]
+        if missing:
+            raise ValueError(f"Sample {missing[0]} not found in VCF")
+
+        for record in self._vcf.fetch(self._y_chrom):
+            by_sample: dict[str, Variant] = {}
+            for name in samples:
+                variant = record_to_variant(record, name)
+                if variant is not None:
+                    by_sample[name] = variant
+            if by_sample:
+                yield by_sample
+
     def iter_variants_at_positions(self, positions: set[int]) -> Iterator[Variant]:
         """
         Iterate over variants at specific positions.
@@ -224,45 +252,7 @@ class VCFReader:
         """Convert pysam record to Variant object."""
         if self._sample is None:
             return None
-
-        # Skip records with no reference allele (malformed VCF)
-        if record.ref is None:
-            return None
-
-        sample_data = record.samples[self._sample]
-
-        # Extract genotype
-        gt = sample_data.get("GT")
-        genotype: int | None = None
-        if gt is not None and gt[0] is not None:
-            # Y chromosome is haploid, take first allele
-            genotype = gt[0]
-
-        # Extract depth
-        depth = sample_data.get("DP")
-
-        # Extract quality
-        quality = sample_data.get("GQ")
-
-        # Extract allele depths (handle scalar or tuple)
-        ad = sample_data.get("AD")
-        if ad is None:
-            allele_depth = None
-        elif isinstance(ad, int):
-            allele_depth = (ad,)
-        else:
-            allele_depth = tuple(ad)
-
-        return Variant(
-            chrom="Y",  # Normalize
-            position=record.pos,
-            ref=record.ref,
-            alt=tuple(str(a) for a in record.alts) if record.alts else (),
-            genotype=genotype,
-            depth=depth,
-            quality=quality,
-            allele_depth=allele_depth,
-        )
+        return record_to_variant(record, self._sample)
 
     def get_variant_at_position(self, position: int) -> Variant | None:
         """
@@ -283,6 +273,42 @@ class VCFReader:
             if record.pos == position:
                 return self._record_to_variant(record)
         return None
+
+
+def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | None:
+    """Convert one sample's call in a pysam record to a Variant."""
+    # Skip records with no reference allele (malformed VCF)
+    if record.ref is None:
+        return None
+
+    sample_data = record.samples[sample]
+
+    # Extract genotype
+    gt = sample_data.get("GT")
+    genotype: int | None = None
+    if gt is not None and gt[0] is not None:
+        # Y chromosome is haploid, take first allele
+        genotype = gt[0]
+
+    # Extract allele depths (handle scalar or tuple)
+    ad = sample_data.get("AD")
+    if ad is None:
+        allele_depth = None
+    elif isinstance(ad, int):
+        allele_depth = (ad,)
+    else:
+        allele_depth = tuple(ad)
+
+    return Variant(
+        chrom="Y",  # Normalize
+        position=record.pos,
+        ref=record.ref,
+        alt=tuple(str(a) for a in record.alts) if record.alts else (),
+        genotype=genotype,
+        depth=sample_data.get("DP"),
+        quality=sample_data.get("GQ"),
+        allele_depth=allele_depth,
+    )
 
 
 def read_vcf(path: Path | str, sample: str | None = None) -> list[Variant]:

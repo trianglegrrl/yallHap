@@ -327,7 +327,8 @@ class HaplogroupClassifier:
                     self._snp_name_to_pos[alias] = pos
                     self._snp_name_to_snp[alias] = snp
 
-        # Build node → (position, snp_name) index from tree
+        # Build node → (position, snp_name) index from tree, one entry per site:
+        # synonymous names (e.g. L21/M529/S145) are one observation, not three
         for node in self.tree.iter_depth_first():
             snp_info: list[tuple[int, str]] = []
             positions: list[int] = []
@@ -337,6 +338,8 @@ class HaplogroupClassifier:
                     snp_name = snp_name.strip()
                     if snp_name and snp_name in self._snp_name_to_pos:
                         pos = self._snp_name_to_pos[snp_name]
+                        if pos in positions:
+                            continue
                         snp_info.append((pos, snp_name))
                         positions.append(pos)
             if snp_info:
@@ -353,9 +356,9 @@ class HaplogroupClassifier:
         """
         Classify multiple samples from a single VCF file.
 
-        Opens the VCF once and reads all samples in a single pass,
-        which is much faster for multi-sample VCFs. Classification
-        of individual samples can be parallelized with threads > 1.
+        Opens the VCF once and reads all samples in a single pass, then
+        classifies each sample exactly as classify() would: same filters,
+        same allelic depths, same heuristic or Bayesian engine.
 
         Args:
             vcf_path: Path to VCF file
@@ -366,115 +369,34 @@ class HaplogroupClassifier:
         Returns:
             List of HaplogroupCall results, one per sample (in input order)
         """
-        import pysam
-
-        vcf_path = Path(vcf_path)
-        vcf = pysam.VariantFile(str(vcf_path))
-
-        # Get sample indices
-        vcf_samples = list(vcf.header.samples)
-        sample_indices = {}
-        for s in samples:
-            if s in vcf_samples:
-                sample_indices[s] = vcf_samples.index(s)
-            else:
-                raise ValueError(f"Sample {s} not found in VCF")
-
-        # Detect Y chromosome name
-        y_chrom = None
-        for name in ["Y", "chrY", "y", "24"]:
-            if name in vcf.header.contigs:
-                y_chrom = name
-                break
-
-        if y_chrom is None:
-            raise ValueError("No Y chromosome found in VCF")
-
-        # Read all variants for all samples in one pass
         sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
+        with VCFReader(vcf_path) as reader:
+            for by_sample in reader.iter_sample_variants(samples):
+                for name, variant in by_sample.items():
+                    if self._passes_filters(variant):
+                        sample_variants[name][variant.position] = variant
 
-        for record in vcf.fetch(y_chrom):
-            pos = record.pos
-            ref = record.ref
-            alts = record.alts or ()
-
-            # Skip records with no reference allele (malformed VCF)
-            if ref is None:
-                continue
-
-            # Skip non-SNPs
-            if len(ref) != 1 or not all(len(a) == 1 for a in alts):
-                continue
-
-            for sample_name, idx in sample_indices.items():
-                sample_data = record.samples[idx]
-                gt = sample_data.get("GT", (None,))
-
-                # Determine genotype (haploid Y, take first allele)
-                genotype = None if gt is None or gt[0] is None else gt[0]
-
-                variant = Variant(
-                    chrom=y_chrom,
-                    position=pos,
-                    ref=ref,
-                    alt=alts,
-                    genotype=genotype,
-                    depth=sample_data.get("DP"),
-                    quality=sample_data.get("GQ"),
-                )
-                sample_variants[sample_name][pos] = variant
-
-        vcf.close()
-
-        # Helper to classify a single sample
         def classify_one(sample_name: str) -> HaplogroupCall:
-            variants = sample_variants[sample_name]
-            haplogroup_scores = self._score_haplogroups(variants)
-            best_hg, confidence, qc_scores, stats = self._find_best_haplogroup(
-                haplogroup_scores, variants
-            )
+            return self._classify_variants(sample_variants[sample_name], sample_name)
 
-            path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
-            defining_snps: list[str] = []
-            if best_hg in self.tree:
-                defining_snps = self.tree.get(best_hg).snps
-            alternatives = self._get_alternatives(haplogroup_scores, best_hg)
-
-            return HaplogroupCall(
-                sample=sample_name,
-                haplogroup=best_hg,
-                confidence=confidence,
-                qc_scores=qc_scores,
-                path=path,
-                defining_snps=defining_snps,
-                alternatives=alternatives,
-                snp_stats=stats,
-                reference=self.reference,
-                tree_version=self.tree.version_string,
-            )
-
-        # Classify samples (parallel if threads > 1)
-        if threads > 1:
-            from concurrent.futures import ThreadPoolExecutor, as_completed
-
-            results_dict: dict[str, HaplogroupCall] = {}
-            with ThreadPoolExecutor(max_workers=threads) as executor:
-                futures = {executor.submit(classify_one, s): s for s in samples}
-                for future in as_completed(futures):
-                    sample_name = futures[future]
-                    results_dict[sample_name] = future.result()
-                    if progress_callback:
-                        progress_callback()
-            # Return in original order
-            results = [results_dict[s] for s in samples]
-        else:
+        if threads <= 1:
             results = []
             for s in samples:
                 results.append(classify_one(s))
                 if progress_callback:
                     progress_callback()
+            return results
 
-        return results
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        results_dict: dict[str, HaplogroupCall] = {}
+        with ThreadPoolExecutor(max_workers=threads) as executor:
+            futures = {executor.submit(classify_one, s): s for s in samples}
+            for future in as_completed(futures):
+                results_dict[futures[future]] = future.result()
+                if progress_callback:
+                    progress_callback()
+        return [results_dict[s] for s in samples]
 
     def classify(
         self,
@@ -491,50 +413,14 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        # Read variants
-        variants = self._read_variants(vcf_path, sample)
-        actual_sample = sample or "unknown"
-
-        # Get sample name from VCF if not specified
+        variants: dict[int, Variant] = {}
         with VCFReader(vcf_path, sample) as reader:
             actual_sample = reader.sample
+            for variant in reader.iter_variants():
+                if self._passes_filters(variant):
+                    variants[variant.position] = variant
 
-        # Use Bayesian classifier if enabled
-        if self.bayesian and self._bayesian_classifier is not None:
-            return self._classify_bayesian(variants, actual_sample)
-
-        # Otherwise use heuristic scoring
-        # Score haplogroups
-        haplogroup_scores = self._score_haplogroups(variants)
-
-        # Find best haplogroup
-        best_hg, confidence, qc_scores, stats = self._find_best_haplogroup(
-            haplogroup_scores, variants
-        )
-
-        # Build result
-        path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
-
-        # Get defining SNPs
-        defining_snps: list[str] = []
-        if best_hg in self.tree:
-            defining_snps = self.tree.get(best_hg).snps
-
-        # Get alternatives
-        alternatives = self._get_alternatives(haplogroup_scores, best_hg)
-
-        return HaplogroupCall(
-            sample=actual_sample,
-            haplogroup=best_hg,
-            confidence=confidence,
-            qc_scores=qc_scores,
-            path=path,
-            defining_snps=defining_snps,
-            alternatives=alternatives,
-            snp_stats=stats,
-            reference=self.reference,
-            tree_version=self.tree.version_string,
-        )
+        return self._classify_variants(variants, actual_sample)
 
     def classify_from_bam(
         self,
@@ -583,26 +469,26 @@ class HaplogroupClassifier:
                 continue
             filtered_variants[pos] = variant
 
-        # Use Bayesian classifier if enabled
-        if self.bayesian and self._bayesian_classifier is not None:
-            return self._classify_bayesian(filtered_variants, sample_name)
+        return self._classify_variants(filtered_variants, sample_name)
 
-        # Otherwise use heuristic scoring
-        haplogroup_scores = self._score_haplogroups(filtered_variants)
+    def _classify_variants(
+        self,
+        variants: dict[int, Variant],
+        sample_name: str,
+    ) -> HaplogroupCall:
+        """Classify one sample's filtered variants with the configured engine."""
+        if self.bayesian and self._bayesian_classifier is not None:
+            return self._classify_bayesian(variants, sample_name)
+
+        haplogroup_scores = self._score_haplogroups(variants)
         best_hg, confidence, qc_scores, stats = self._find_best_haplogroup(
-            haplogroup_scores, filtered_variants
+            haplogroup_scores, variants
         )
 
-        # Build result
         path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
-
-        # Get defining SNPs
         defining_snps: list[str] = []
         if best_hg in self.tree:
-            defining_snps = self.tree.get(best_hg).snps
-
-        # Get alternatives
-        alternatives = self._get_alternatives(haplogroup_scores, best_hg)
+            defining_snps = list(self.tree.get(best_hg).snps)
 
         return HaplogroupCall(
             sample=sample_name,
@@ -611,7 +497,7 @@ class HaplogroupClassifier:
             qc_scores=qc_scores,
             path=path,
             defining_snps=defining_snps,
-            alternatives=alternatives,
+            alternatives=self._get_alternatives(haplogroup_scores, best_hg),
             snp_stats=stats,
             reference=self.reference,
             tree_version=self.tree.version_string,
@@ -662,7 +548,7 @@ class HaplogroupClassifier:
         # Get defining SNPs
         defining_snps: list[str] = []
         if best_hg in self.tree:
-            defining_snps = self.tree.get(best_hg).snps
+            defining_snps = list(self.tree.get(best_hg).snps)
 
         # Get alternatives (top 5)
         alternatives = posteriors[1:6]
@@ -720,23 +606,18 @@ class HaplogroupClassifier:
             log_likelihood=None,  # Could add if needed
         )
 
+    def _passes_filters(self, variant: Variant) -> bool:
+        """Apply the depth, quality and SNP-only filters shared by every entry point."""
+        if variant.depth is not None and variant.depth < self.min_depth:
+            return False
+        if variant.quality is not None and variant.quality < self.min_quality:
+            return False
+        return variant.is_snp
+
     def _read_variants(self, vcf_path: Path | str, sample: str | None) -> dict[int, Variant]:
-        """Read Y-chromosome variants, indexed by position."""
-        variants: dict[int, Variant] = {}
-
+        """Read filtered Y-chromosome variants for one sample, indexed by position."""
         with VCFReader(vcf_path, sample) as reader:
-            for variant in reader.iter_variants():
-                # Apply quality filters
-                if variant.depth is not None and variant.depth < self.min_depth:
-                    continue
-                if variant.quality is not None and variant.quality < self.min_quality:
-                    continue
-                if not variant.is_snp:
-                    continue
-
-                variants[variant.position] = variant
-
-        return variants
+            return {v.position: v for v in reader.iter_variants() if self._passes_filters(v)}
 
     def _score_haplogroups(self, variants: dict[int, Variant]) -> dict[str, dict[str, int]]:
         """

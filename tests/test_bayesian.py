@@ -175,9 +175,7 @@ class TestComputeBranchLikelihood:
         """A call that is neither ancestral nor derived is not ancestral evidence."""
         snps = [SNP(name="SNP1", position_grch38=1000, ancestral="C", derived="T")]
         variants = {
-            1000: Variant(
-                chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99
-            ),
+            1000: Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99),
         }
 
         bl = compute_branch_likelihood("A", snps, variants)
@@ -194,9 +192,7 @@ class TestComputeBranchLikelihood:
             SNP(name="S145", position_grch38=1000, ancestral="C", derived="G"),
         ]
         variants = {
-            1000: Variant(
-                chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99
-            ),
+            1000: Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99),
         }
 
         single = compute_branch_likelihood("A", snps[:1], variants)
