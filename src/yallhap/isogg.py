@@ -17,6 +17,29 @@ from pathlib import Path
 
 from yallhap.tree import Tree
 
+# ISOGG writes some clades under two names, the letter shortcut first:
+# "P1orK2b2a" is P1, also known as K2b2a; "P1~orK2b2a~" is the same, placed approximately
+ALIAS_LABEL = re.compile(r"([A-Z]+[a-z0-9]*~?)or([A-Z]+[a-z0-9]*~?)")
+
+# Mapping status of a YFull haplogroup
+MAPPED = "mapped"  # an ISOGG name
+APPROXIMATE = "approximate"  # an ISOGG name that ISOGG itself places approximately ("~")
+UNMAPPED = "unmapped"  # no ISOGG name on the lineage
+
+
+def alias_names(label: str) -> tuple[str, ...]:
+    """The names an ISOGG label gives a clade: ("P1", "K2b2a") for "P1orK2b2a"."""
+    match = ALIAS_LABEL.fullmatch(label)
+    return match.groups() if match else (label,)
+
+
+@dataclass(frozen=True)
+class ISOGGCall:
+    """ISOGG name for a YFull haplogroup, or None, with how it was mapped."""
+
+    haplogroup: str | None
+    status: str
+
 
 @dataclass
 class ISOGGSNP:
@@ -208,14 +231,16 @@ class ISOGGMapper:
         # Note: same SNP may appear multiple times with different haplogroups
         # (recurrent mutations or database errors)
         # We keep ALL mappings and choose based on context when looking up
+        # An alias label contributes each of its names; the shorter, the
+        # letter shortcut, wins when both fit
         self._snp_to_isogg_all: dict[str, list[str]] = {}
         for snp in isogg_db:
-            if snp.name not in self._snp_to_isogg_all:
-                self._snp_to_isogg_all[snp.name] = []
-            self._snp_to_isogg_all[snp.name].append(snp.haplogroup)
+            self._snp_to_isogg_all.setdefault(snp.name, []).extend(alias_names(snp.haplogroup))
 
         # Set of valid ISOGG haplogroup names (for direct name matching)
-        self._isogg_hgs = set(isogg_db.get_all_haplogroups())
+        self._isogg_hgs = {
+            name for label in isogg_db.get_all_haplogroups() for name in alias_names(label)
+        }
 
         # Pre-build YFull to ISOGG mapping
         self._yfull_to_isogg: dict[str, str] = {}
@@ -341,28 +366,30 @@ class ISOGGMapper:
             self._parse_snps_from_node(name, snps), accept, own_snp
         )
 
-    def to_isogg(self, yfull_haplogroup: str) -> str:
+    def lookup(self, yfull_haplogroup: str) -> ISOGGCall:
         """
-        Convert YFull haplogroup to ISOGG nomenclature.
+        ISOGG name for a YFull haplogroup, with its mapping status.
+
+        A name ending in "~" is ISOGG's own: ISOGG places that clade only
+        approximately, and the status is then "approximate".
 
         Args:
             yfull_haplogroup: YFull haplogroup name (e.g., "R-L21", "I2")
 
         Returns:
-            ISOGG haplogroup name (e.g., "R1b1a1b1a1a2c1", "I2")
-            Returns original with "~" appended if no mapping exists
+            ISOGGCall with the ISOGG name (e.g., "R1b1a1b1a1a2c1") or None
         """
-        if yfull_haplogroup in self._yfull_to_isogg:
-            return self._yfull_to_isogg[yfull_haplogroup]
-
-        if yfull_haplogroup not in self.tree:
+        label = self._yfull_to_isogg.get(yfull_haplogroup)
+        if label is None and yfull_haplogroup not in self.tree:
             # No tree context: accept only labels of the name's own clade letters
             label = self._label_for_node(yfull_haplogroup, [], None)
-            if label is not None:
-                return label
+        if label is None:
+            return ISOGGCall(None, UNMAPPED)
+        return ISOGGCall(label, APPROXIMATE if label.endswith("~") else MAPPED)
 
-        # No mapping found, return original with tilde to indicate uncertainty
-        return f"{yfull_haplogroup}~"
+    def to_isogg(self, yfull_haplogroup: str) -> str | None:
+        """ISOGG name for a YFull haplogroup, or None if its lineage has none."""
+        return self.lookup(yfull_haplogroup).haplogroup
 
     def to_isogg_from_snps(self, derived_snp_names: list[str]) -> str | None:
         """

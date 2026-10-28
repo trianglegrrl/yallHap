@@ -312,6 +312,8 @@ class TestDataDirectory:
 
         assert res.exit_code == 0, res.output
         assert _isogg_label(res) == "R1b1a1b1a1a2c1"
+        payload = json.loads(res.output[res.output.index("{") :])
+        assert payload["isogg_status"] == "mapped"
 
     def test_isogg_found_through_environment(
         self, l21_vcf: Path, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

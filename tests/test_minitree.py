@@ -140,7 +140,7 @@ class TestISOGGOnRealSlice:
         off = {}
         for node in tree.iter_depth_first():
             label = mapper.to_isogg(node.name)
-            if label == f"{node.name}~":
+            if label is None:
                 continue
             lineage = {clade_letters(name) for name in tree.path_to_root(node.name)}
             if clade_letters(label) not in lineage:

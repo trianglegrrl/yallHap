@@ -483,11 +483,13 @@ def classify(
         # Fields the user asked for; each is written even when it has no value
         extra_data: dict[str, Any] = {"max_tolerance": max_tolerance}
         if isogg or isogg_db:
-            extra_data["isogg_haplogroup"] = (
-                isogg_mapper.to_isogg(result.haplogroup)
+            isogg_call = (
+                isogg_mapper.lookup(result.haplogroup)
                 if isogg_mapper and result.haplogroup != "NA"
                 else None
             )
+            extra_data["isogg_haplogroup"] = isogg_call.haplogroup if isogg_call else None
+            extra_data["isogg_status"] = isogg_call.status if isogg_call else None
 
         if estimate_contamination:
             contamination = _estimate_contamination(
@@ -659,7 +661,11 @@ def _write_result(
 
         # Add ISOGG column if present
         extra = extra_data or {}
-        extra_columns = [key for key in ("isogg_haplogroup", *CONTAMINATION_FIELDS) if key in extra]
+        extra_columns = [
+            key
+            for key in ("isogg_haplogroup", "isogg_status", *CONTAMINATION_FIELDS)
+            if key in extra
+        ]
         header.extend(extra_columns)
 
         file.write("\t".join(header) + "\n")

@@ -124,14 +124,13 @@ class TestISOGGMapper:
         db = ISOGGDatabase.from_file(sample_isogg_file)
         mapper = ISOGGMapper(tree, db)
 
-        # R1b should map to something like R1b1a1b... (ISOGG style)
-        # The exact mapping depends on the SNPs in the database
-        result = mapper.to_isogg("R1b")
-        # Should return some ISOGG-style haplogroup or the original if no mapping
-        assert result is not None
+        # These nodes carry no SNPs and the sample list has no R, R1 or R1b,
+        # so nothing on the lineage has an ISOGG name
+        assert mapper.to_isogg("R1b") is None
+        assert mapper.lookup("R1b").status == "unmapped"
 
-    def test_unmapped_returns_original_with_tilde(self, sample_isogg_file: Path) -> None:
-        """YFull nodes without ISOGG match return original name with tilde."""
+    def test_unmapped_has_no_isogg_name(self, sample_isogg_file: Path) -> None:
+        """YFull nodes without an ISOGG match have no ISOGG name."""
         from yallhap.isogg import ISOGGDatabase, ISOGGMapper
         from yallhap.tree import Tree
 
@@ -144,9 +143,9 @@ class TestISOGGMapper:
         db = ISOGGDatabase.from_file(sample_isogg_file)
         mapper = ISOGGMapper(tree, db)
 
-        # Unknown haplogroup returns original with tilde
-        result = mapper.to_isogg("R-XYZ123")
-        assert result == "R-XYZ123~"
+        # Unknown haplogroup has no ISOGG name (E4: no "~" decoration)
+        assert mapper.to_isogg("R-XYZ123") is None
+        assert mapper.lookup("R-XYZ123").status == "unmapped"
 
     def test_multi_haplogroup_snp_prefers_matching_clade(self, sample_isogg_file: Path) -> None:
         """When SNP maps to multiple haplogroups, prefers one matching major clade."""
@@ -275,11 +274,9 @@ class TestISOGGMapper:
         db = ISOGGDatabase.from_file(sample_isogg_file)
         mapper = ISOGGMapper(tree, db)
 
-        # I2 is in the ISOGG database as a haplogroup name
-        result = mapper.to_isogg("I2")
-        # Should return I2 or a more specific I2 haplogroup
-        assert result is not None
-        assert "I2" in result or result.startswith("I2")
+        # The sample list has only I2 subclades, not I2 itself, and the node has
+        # no SNPs: a subclade's name would claim too much, so there is none
+        assert mapper.to_isogg("I2") is None
 
     def test_direct_snp_lookup_uses_major_clade_hint(self, sample_isogg_file: Path) -> None:
         """Direct SNP lookup in to_isogg uses major clade from YFull name."""
@@ -406,4 +403,47 @@ class TestISOGGLabelsStayInLineage:
         tree = _node("A0-T", "", [_node("A-V3893", "V3893")])
         mapper = _mapper(tmp_path, [("V3893", "E1b1a1a1a1a3~")], tree)
 
-        assert mapper.to_isogg("A-V3893") == "A-V3893~"
+        assert mapper.to_isogg("A-V3893") is None
+
+
+class TestISOGGStatus:
+    """Task E4: mapping status is a field, not a "~" on the name; "AorB" labels are aliases."""
+
+    def test_isogg_approximate_placement_is_reported_as_such(self, tmp_path: Path) -> None:
+        tree = _node("N", "M231", [_node("N-L596", "L596")])
+        mapper = _mapper(tmp_path, [("M231", "N"), ("L596", "N1a1a1a1a1a6~")], tree)
+
+        call = mapper.lookup("N-L596")
+
+        assert call.haplogroup == "N1a1a1a1a1a6~"
+        assert call.status == "approximate"
+
+    def test_exact_label_is_mapped(self, tmp_path: Path) -> None:
+        tree = _node("R", "M207", [_node("R-M269", "M269")])
+        mapper = _mapper(tmp_path, [("M207", "R"), ("M269", "R1b1a1b")], tree)
+
+        assert mapper.lookup("R-M269").haplogroup == "R1b1a1b"
+        assert mapper.lookup("R-M269").status == "mapped"
+
+    def test_alias_label_names_the_clade_by_its_short_form(self, tmp_path: Path) -> None:
+        # ISOGG writes P as "PorK2b2" and P1 as "P1orK2b2a": two names for one clade
+        tree = _node("K", "M9", [_node("P", "M45", [_node("P-P295", "P295")])])
+        rows = [("M9", "K"), ("M45", "PorK2b2"), ("P295", "P1orK2b2a")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("P") == "P"
+        assert mapper.to_isogg("P-P295") == "P1"
+
+    def test_alias_with_approximate_placement(self, tmp_path: Path) -> None:
+        tree = _node("K", "M9", [_node("P", "M45", [_node("P-X1", "X1")])])
+        rows = [("M9", "K"), ("M45", "PorK2b2"), ("X1", "P1~orK2b2a~")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.lookup("P-X1").haplogroup == "P1~"
+        assert mapper.lookup("P-X1").status == "approximate"
+
+    def test_lowercase_or_inside_a_name_is_not_split(self) -> None:
+        from yallhap.isogg import alias_names
+
+        assert alias_names("P1orK2b2a") == ("P1", "K2b2a")
+        assert alias_names("R1b1a1b") == ("R1b1a1b",)

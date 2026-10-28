@@ -68,9 +68,9 @@ class TestAncientModeIntegration:
         db = ISOGGDatabase.from_file(isogg_path)
         mapper = ISOGGMapper(tree, db)
 
-        # Unmapped haplogroup returns original with tilde suffix
-        result = mapper.to_isogg("R-XYZ")
-        assert result == "R-XYZ~"
+        # An unmapped haplogroup has no ISOGG name and says so in its status
+        assert mapper.to_isogg("R-XYZ") is None
+        assert mapper.lookup("R-XYZ").status == "unmapped"
 
 
 class TestCLIAncientModeIntegration:
