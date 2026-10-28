@@ -7,10 +7,12 @@ Provides pipeline-friendly CLI with proper exit codes and output formats.
 from __future__ import annotations
 
 import json
+import os
 import sys
+import traceback
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Any, TextIO, TypedDict
+from typing import Any, NoReturn, TextIO, TypedDict
 
 import click
 
@@ -145,9 +147,62 @@ def _classify_file(vcf_path: Path) -> HaplogroupCall:
     return _worker_classifier.classify(vcf_path)
 
 
+EXIT_NO_CALL = 1  # classify
+EXIT_FILES_FAILED = 1  # batch
+EXIT_FILE_NOT_FOUND = 10
+EXIT_INVALID_INPUT = 11
+EXIT_INTERNAL = 99
+EXIT_INTERRUPTED = 130
+
+EXIT_CODES_HELP = """\b
+Exit codes:
+  0    success
+  1    classify: no call (NA); batch: at least one file failed
+  2    usage error, including an output path that can't be written
+  10   an input file was not found
+  11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+  99   internal error (rerun with --debug for the traceback)
+  130  interrupted (Ctrl-C)
+"""
+
+
+def _exit_on_error(error: BaseException) -> NoReturn:
+    """Report an error from a command and exit with its code (see EXIT_CODES_HELP)."""
+    if isinstance(error, click.ClickException):
+        raise error
+    if isinstance(error, KeyboardInterrupt):
+        click.echo("Interrupted", err=True)
+        sys.exit(EXIT_INTERRUPTED)
+    if isinstance(error, FileNotFoundError):
+        code, message = EXIT_FILE_NOT_FOUND, f"File not found: {error}"
+    elif isinstance(error, ValueError):
+        code, message = EXIT_INVALID_INPUT, f"Invalid input: {error}"
+    else:
+        code, message = EXIT_INTERNAL, f"{type(error).__name__}: {error}"
+    ctx = click.get_current_context(silent=True)
+    if ctx is not None and ctx.find_root().params.get("debug"):
+        traceback.print_exception(error, file=sys.stderr)
+    click.echo(f"Error: {message}", err=True)
+    sys.exit(code)
+
+
+def _check_writable(output: Path | None) -> None:
+    """Fail before the run if the output file can't be created or overwritten."""
+    if output is None:
+        return
+    parent = output.parent if str(output.parent) else Path(".")
+    if not parent.is_dir():
+        raise click.BadParameter(f"directory {parent} does not exist", param_hint="'--output'")
+    if output.exists() and not os.access(output, os.W_OK):
+        raise click.BadParameter(f"{output} is not writable", param_hint="'--output'")
+    if not output.exists() and not os.access(parent, os.W_OK):
+        raise click.BadParameter(f"directory {parent} is not writable", param_hint="'--output'")
+
+
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(version=__version__, prog_name="yallhap")
-def main() -> None:
+@click.option("--debug", is_flag=True, help="Print the full traceback when a command fails")
+def main(debug: bool) -> None:
     """
     yallHap: Modern Y-chromosome haplogroup inference.
 
@@ -157,7 +212,7 @@ def main() -> None:
     pass
 
 
-@main.command()
+@main.command(epilog=EXIT_CODES_HELP)
 @click.argument("input_file", type=click.Path(exists=True, path_type=Path))
 @click.option(
     "--tree",
@@ -317,6 +372,7 @@ def classify(
     For BAM files, pileup is performed directly at known SNP positions.
     """
     try:
+        _check_writable(output)
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Load tree
@@ -431,19 +487,12 @@ def classify(
         # Only use non-zero exit for actual failures, not informational states
         # Low confidence is informational - users should check the output
         if result.haplogroup == "NA":
-            sys.exit(1)  # Classification failed
+            sys.exit(EXIT_NO_CALL)
         else:
             sys.exit(0)  # Success (confidence level is in the output)
 
-    except FileNotFoundError as e:
-        click.echo(f"Error: File not found: {e}", err=True)
-        sys.exit(10)
-    except ValueError as e:
-        click.echo(f"Error: Invalid input: {e}", err=True)
-        sys.exit(11)
-    except Exception as e:
-        click.echo(f"Error: {e}", err=True)
-        sys.exit(99)
+    except (Exception, KeyboardInterrupt) as e:
+        _exit_on_error(e)
 
 
 def _prepare_t2t_database(snp_db: SNPDatabase) -> SNPDatabase:
@@ -579,7 +628,7 @@ def _write_result(
         file.write("\t".join(row) + "\n")
 
 
-@main.command()
+@main.command(epilog=EXIT_CODES_HELP)
 @click.argument("vcf_files", nargs=-1, type=click.Path(exists=True, path_type=Path))
 @click.option(
     "--tree",
@@ -700,6 +749,7 @@ def batch(
     try:
         if not vcf_files:
             raise click.UsageError("batch needs at least one VCF file")
+        _check_writable(output)
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Process files
@@ -768,13 +818,10 @@ def batch(
         failed = sum(isinstance(o, Exception) for o in outcomes)
         if failed:
             click.echo(f"Error: {failed} of {len(outcomes)} files failed", err=True)
-            sys.exit(1)
+            sys.exit(EXIT_FILES_FAILED)
 
-    except click.UsageError:
-        raise
-    except Exception as e:
-        click.echo(f"Error: {e}", err=True)
-        sys.exit(99)
+    except (Exception, KeyboardInterrupt) as e:
+        _exit_on_error(e)
 
 
 BATCH_COLUMNS = [

@@ -137,6 +137,12 @@ class VCFReader:
 
     def __enter__(self) -> VCFReader:
         self._vcf = pysam.VariantFile(str(self.path))
+        if self._vcf.index is None:
+            self._vcf.close()
+            raise ValueError(
+                f"{self.path} has no index (.tbi or .csi). Compress it with bgzip if "
+                f"needed, then index it: tabix -p vcf {self.path}"
+            )
         self._detect_y_chrom()
         self._resolve_sample()
         return self

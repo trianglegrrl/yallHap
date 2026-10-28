@@ -213,3 +213,64 @@ class TestBatchOutputIsJoinable:
 
         assert code == 0
         assert [r["status"] for r in rows] == ["ok", "no_call"]
+
+
+def _classify(*args: str, debug: bool = False):
+    return CliRunner().invoke(cli.main, [*(["--debug"] if debug else []), "classify", *args])
+
+
+class TestExitCodesAndMessages:
+    """Task B5: each failure has its own exit code and a message that says what to do."""
+
+    def test_html_snp_database_is_invalid_input(self, l21_vcf: Path, tmp_path: Path) -> None:
+        html = tmp_path / "db.csv"
+        html.write_text("<!DOCTYPE html><html><body>Not found</body></html>\n")
+        res = _classify(str(l21_vcf), "-t", TREE, "-s", str(html), "-r", "grch38")
+
+        assert res.exit_code == 11
+        assert "No SNPs" in res.output
+
+    def test_unindexed_vcf_says_how_to_index(self, l21_vcf: Path, tmp_path: Path) -> None:
+        bare = tmp_path / "bare.vcf.gz"
+        bare.write_bytes(l21_vcf.read_bytes())
+        res = _classify(str(bare), "-t", TREE, "-s", DB38, "-r", "grch38")
+
+        assert res.exit_code == 11
+        assert "tabix" in res.output
+
+    def test_unwritable_output_fails_before_the_run(self, l21_vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "missing-dir" / "r.json"
+        res = _classify(str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38", "-o", str(out))
+
+        assert res.exit_code == 2
+        assert "Loading tree" not in res.output
+
+    def test_ctrl_c_exits_130(self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        def interrupt(*_a, **_k):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(cli.Tree, "from_json", interrupt)
+        res = _classify(str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38")
+
+        assert res.exit_code == 130
+
+    def test_debug_shows_traceback_for_internal_errors(
+        self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def boom(*_a, **_k):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(cli.Tree, "from_json", boom)
+        quiet = _classify(str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38")
+        loud = _classify(str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38", debug=True)
+
+        assert quiet.exit_code == loud.exit_code == 99
+        assert "Traceback" not in quiet.output
+        assert "Traceback" in loud.output
+
+    @pytest.mark.parametrize("command", ["classify", "batch"])
+    def test_help_lists_exit_codes(self, command: str) -> None:
+        res = CliRunner().invoke(cli.main, [command, "--help"])
+
+        assert "Exit codes" in res.output
+        assert "130" in res.output

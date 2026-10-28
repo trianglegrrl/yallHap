@@ -91,6 +91,11 @@ class BAMReader:
 
     def __enter__(self) -> BAMReader:
         self._bam = pysam.AlignmentFile(str(self.path), "rb")
+        if not self._bam.has_index():
+            self._bam.close()
+            raise ValueError(
+                f"{self.path} has no index (.bai). Index it: samtools index {self.path}"
+            )
         self._detect_y_chrom()
         self._detect_sample()
         return self
