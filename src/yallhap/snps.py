@@ -18,6 +18,14 @@ if TYPE_CHECKING:
 
 ReferenceGenome = Literal["grch37", "grch38", "t2t"]
 
+# YBrowse seqid -> build; any other seqid is a different assembly and is skipped
+_YBROWSE_SEQIDS: dict[str, ReferenceGenome] = {
+    "chry": "grch38",
+    "y": "grch38",
+    "hg38chry": "grch38",
+    "hg19chry": "grch37",
+}
+
 
 @dataclass
 class SNP:
@@ -198,16 +206,12 @@ class SNPDatabase:
         # Get haplogroup (prefer YCC_haplogroup)
         haplogroup = (row.get("YCC_haplogroup") or "").strip()
 
-        # Detect reference from seqid if not provided
+        # Detect reference from seqid if not provided; rows on other assemblies
+        # (YBrowse lists some on CP086569.1 / CM034974.1) are not chrY positions
         if detected_reference is None:
-            seqid = (row.get("seqid") or "").lower()
-            if "hg19" in seqid or "grch37" in seqid:
-                detected_reference = "grch37"
-            elif "hg38" in seqid or "grch38" in seqid:
-                detected_reference = "grch38"
-            else:
-                # Default to grch38
-                detected_reference = "grch38"
+            detected_reference = _YBROWSE_SEQIDS.get((row.get("seqid") or "").strip().lower())
+            if detected_reference is None:
+                return None
 
         # Create SNP with position in correct reference
         if detected_reference == "grch37":
@@ -275,7 +279,9 @@ class SNPDatabase:
         )
 
     def _add_snp(self, snp: SNP) -> None:
-        """Add SNP to database with all indexes."""
+        """Add SNP to database with all indexes; a repeated name keeps the first row."""
+        if snp.name in self._snps:
+            return
         self._snps[snp.name] = snp
 
         # Index by position
@@ -463,13 +469,33 @@ class SNPDatabase:
         return stats
 
 
-# chrY length of each liftover source assembly, as written in a chain's tName field
-_CHRY_LENGTH = {"grch37": 59373566, "grch38": 57227415}
+# chrY length in each supported assembly (also a chain's tName size)
+CHRY_LENGTH: dict[str, int] = {"grch37": 59373566, "grch38": 57227415, "t2t": 62460029}
+_BUILD_LABEL = {"grch37": "GRCh37/hg19", "grch38": "GRCh38/hg38", "t2t": "T2T-CHM13v2"}
+
+
+def check_chry_length(length: int | None, reference: ReferenceGenome, source: str) -> None:
+    """
+    Raise ValueError when an input's chrY length belongs to another build.
+
+    Args:
+        length: chrY length from the VCF or BAM header (None if not declared)
+        reference: Build the user asked for (-r)
+        source: Input description for the message
+    """
+    if length is None or length == CHRY_LENGTH[reference]:
+        return
+    other = next((build for build, size in CHRY_LENGTH.items() if size == length), None)
+    if other is not None:
+        raise ValueError(
+            f"{source} has a {_BUILD_LABEL[other]} chrY ({length:,} bp) but the reference "
+            f"is {_BUILD_LABEL[reference]}. Use -r {other} with a matching SNP database."
+        )
 
 
 def _check_chain_direction(chain_path: Path, source_reference: ReferenceGenome) -> None:
     """Raise ValueError unless the chain maps FROM the given reference's chrY."""
-    expected = _CHRY_LENGTH[source_reference]
+    expected = CHRY_LENGTH[source_reference]
     with chain_path.open() as f:
         for line in f:
             fields = line.split()

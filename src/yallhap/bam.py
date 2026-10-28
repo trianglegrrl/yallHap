@@ -148,6 +148,13 @@ class BAMReader:
             raise RuntimeError("Y chromosome not detected (call __enter__ first)")
         return self._y_chrom
 
+    @property
+    def y_contig_length(self) -> int:
+        """Length of the chrY reference sequence in the BAM header."""
+        if self._bam is None:
+            raise RuntimeError("BAM not opened (call __enter__ first)")
+        return int(self._bam.get_reference_length(self.y_chrom))
+
     def pileup_at_position(self, position: int) -> PileupResult | None:
         """
         Get pileup data at a specific position.

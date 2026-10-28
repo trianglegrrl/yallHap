@@ -70,7 +70,7 @@ M168,,14941780,14696931,C,T,CT
 def sample_vcf(tmp_path: Path) -> Path:
     """Create a sample VCF for testing."""
     vcf_content = """##fileformat=VCFv4.2
-##contig=<ID=chrY,length=59373566>
+##contig=<ID=chrY,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 ##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
 ##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
-from yallhap.snps import SNP, ReferenceGenome, SNPDatabase
+from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, check_chry_length
 from yallhap.tree import Tree
 from yallhap.vcf import Variant, VCFReader
 
@@ -357,6 +357,13 @@ class HaplogroupClassifier:
                 self._node_to_snp_info[node.name] = snp_info
                 self._node_to_positions[node.name] = positions
 
+        if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
+            raise ValueError(
+                f"No tree SNP has a {self.reference} position in the SNP database, so "
+                f"nothing can be called. Check that -r matches the database (YBrowse "
+                f"hg38 CSVs are grch38, hg19 CSVs grch37; t2t lifts from grch38)."
+            )
+
     def classify_batch(
         self,
         vcf_path: Path | str,
@@ -382,6 +389,7 @@ class HaplogroupClassifier:
         """
         sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
         with VCFReader(vcf_path) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             for by_sample in reader.iter_sample_variants(samples):
                 for name, variant in by_sample.items():
                     if self._passes_filters(variant):
@@ -426,6 +434,7 @@ class HaplogroupClassifier:
         """
         variants: dict[int, Variant] = {}
         with VCFReader(vcf_path, sample) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             actual_sample = reader.sample
             for variant in reader.iter_variants():
                 if self._passes_filters(variant):
@@ -470,6 +479,7 @@ class HaplogroupClassifier:
             min_base_quality=min_base_quality,
             min_mapping_quality=min_mapping_quality,
         ) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
             variants = reader.get_variants_at_snp_positions(snp_positions)
             sample_name = reader.sample
 
@@ -628,6 +638,7 @@ class HaplogroupClassifier:
     def _read_variants(self, vcf_path: Path | str, sample: str | None) -> dict[int, Variant]:
         """Read filtered Y-chromosome variants for one sample, indexed by position."""
         with VCFReader(vcf_path, sample) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             return {v.position: v for v in reader.iter_variants() if self._passes_filters(v)}
 
     def _score_haplogroups(self, variants: dict[int, Variant]) -> dict[str, dict[str, int]]:

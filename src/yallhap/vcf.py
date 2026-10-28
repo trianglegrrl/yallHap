@@ -185,6 +185,14 @@ class VCFReader:
         return self._sample
 
     @property
+    def y_contig_length(self) -> int | None:
+        """Length of the chrY contig declared in the header, if any."""
+        if self._vcf is None or self._y_chrom is None:
+            raise RuntimeError("VCF not opened")
+        length = self._vcf.header.contigs[self._y_chrom].length
+        return int(length) if length else None
+
+    @property
     def samples(self) -> list[str]:
         """Return all sample names in VCF."""
         if self._vcf is None:

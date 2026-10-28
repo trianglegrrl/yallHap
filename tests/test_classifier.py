@@ -202,7 +202,7 @@ class TestClassifyBatch:
 
         # Write uncompressed VCF first
         vcf_content = """##fileformat=VCFv4.2
-##contig=<ID=Y,length=59373566>
+##contig=<ID=Y,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE1	SAMPLE2	SAMPLE3
 Y	2887824	M343	C	A	.	PASS	.	GT	1/1	0/0	1/1
@@ -295,7 +295,7 @@ class TestParallelBatchProcessing:
 
         # VCF 1 - Sample with R-L21 markers (positions must be sorted!)
         vcf_content_1 = """##fileformat=VCFv4.2
-##contig=<ID=Y,length=59373566>
+##contig=<ID=Y,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE_R1
 Y	2571333	M269	G	A	.	PASS	.	GT	1/1
@@ -312,7 +312,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
 
         # VCF 2 - Different sample
         vcf_content_2 = """##fileformat=VCFv4.2
-##contig=<ID=Y,length=59373566>
+##contig=<ID=Y,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE_R2
 Y	2571333	M269	G	A	.	PASS	.	GT	1/1
@@ -329,7 +329,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
 
         # VCF 3 - Third sample
         vcf_content_3 = """##fileformat=VCFv4.2
-##contig=<ID=Y,length=59373566>
+##contig=<ID=Y,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE_R3
 Y	2571333	M269	G	A	.	PASS	.	GT	0/0
@@ -461,7 +461,7 @@ Y	2656183	M343	G	A	.	PASS	.	GT	1/1
         import pysam
 
         vcf_content = """##fileformat=VCFv4.2
-##contig=<ID=Y,length=59373566>
+##contig=<ID=Y,length=57227415>
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE_A	SAMPLE_B	SAMPLE_C	SAMPLE_D
 Y	2571333	M269	G	A	.	PASS	.	GT	1/1	1/1	0/0	1/1

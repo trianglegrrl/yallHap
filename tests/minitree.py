@@ -60,13 +60,14 @@ def write_vcf(
     samples: dict[str, dict[int, Call]],
     depth: int = 30,
     quality: int = 99,
+    contig_length: int = 57227415,
 ) -> Path:
     """Write a bgzipped, tabix-indexed haploid chrY VCF and return its path."""
     names = list(samples)
     positions: Iterable[int] = sorted({p for calls in samples.values() for p in calls})
     lines = [
         "##fileformat=VCFv4.2",
-        "##contig=<ID=chrY,length=57227415>",
+        f"##contig=<ID=chrY,length={contig_length}>",
         '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
         '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">',
         '##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype quality">',

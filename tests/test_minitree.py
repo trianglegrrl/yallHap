@@ -258,3 +258,57 @@ def test_bayesian_ties_go_to_the_shallower_then_first_name() -> None:
     best, _, _ = BayesianClassifier(tree, db, reference="grch38").classify(variants)
 
     assert best == "A"
+
+
+YBROWSE_HEADER = (
+    '"seqid","source","type","start","end","score","strand","phase","Name","ID",'
+    '"allele_anc","allele_der","YCC_haplogroup","ISOGG_haplogroup","mutation",'
+    '"count_tested","count_derived","ref","comment"\n'
+)
+
+
+def _ybrowse_row(seqid: str, pos: int, name: str) -> str:
+    return f'"{seqid}","point","snp","{pos}","{pos}",".","+",".","{name}","{name}","G","C",' + (
+        '"x","x","G to C","1","0","r",""\n'
+    )
+
+
+class TestBuildMismatch:
+    """Task A16: wrong builds and foreign rows are caught, not silently mis-indexed."""
+
+    def test_rows_from_other_assemblies_are_skipped(self, tmp_path: Path) -> None:
+        from yallhap.snps import SNPDatabase
+
+        csv_path = tmp_path / "db.csv"
+        csv_path.write_text(
+            YBROWSE_HEADER + _ybrowse_row("chrY", 100, "S1") + _ybrowse_row("CP086569.1", 200, "S2")
+        )
+        db = SNPDatabase.from_ybrowse_gff_csv(csv_path)
+
+        assert "S1" in db and "S2" not in db
+        assert db.get_by_position(200, "grch38") == []
+
+    def test_duplicate_rows_are_indexed_once(self, tmp_path: Path) -> None:
+        from yallhap.snps import SNPDatabase
+
+        csv_path = tmp_path / "db.csv"
+        csv_path.write_text(YBROWSE_HEADER + _ybrowse_row("chrY", 100, "S1") * 2)
+
+        assert len(SNPDatabase.from_ybrowse_gff_csv(csv_path).get_by_position(100, "grch38")) == 1
+
+    def test_database_without_positions_for_build_is_an_error(self, tree, snp_db) -> None:
+        with pytest.raises(ValueError, match="grch37"):
+            HaplogroupClassifier(tree, snp_db, reference="grch37")
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_vcf_from_another_build_is_an_error(
+        self, tree, snp_db, tmp_path: Path, bayesian: bool
+    ) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian)
+        calls = {"S1": true_calls(clf, "R-L21")}
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), calls, contig_length=59373566)
+
+        with pytest.raises(ValueError, match="GRCh37"):
+            clf.classify(vcf)
+        with pytest.raises(ValueError, match="GRCh37"):
+            clf.classify_batch(vcf, ["S1"])

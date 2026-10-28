@@ -63,7 +63,16 @@ class TestWorkerPreparesT2T:
 
     def test_init_worker_lifts_for_t2t(self, monkeypatch: pytest.MonkeyPatch) -> None:
         lifted = []
-        monkeypatch.setattr(cli, "_prepare_t2t_database", lambda db: lifted.append(db) or db)
+
+        def fake_lift(db):
+            # Stand-in liftover: reuse GRCh38 coordinates as T2T ones
+            lifted.append(db)
+            for snp in db:
+                snp.position_t2t = snp.position_grch38
+            db._rebuild_t2t_index()
+            return db
+
+        monkeypatch.setattr(cli, "_prepare_t2t_database", fake_lift)
 
         cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"})
 
