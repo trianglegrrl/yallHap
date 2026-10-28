@@ -16,6 +16,16 @@ from yallhap.snps import SNP, ReferenceGenome, SNPDatabase
 from yallhap.tree import Tree
 from yallhap.vcf import Variant, VCFReader
 
+# Derived calls a branch needs before it can be called on its own evidence; a
+# branch with fewer SNPs needs all of them. Placeholder until the C1 re-run sets it.
+BRANCH_SUPPORT_K = 3
+# A branch is never called on fewer derived calls than this: one stray call
+# (sequencing error, damage) would otherwise move a sample onto any 1-SNP branch
+BRANCH_MIN_DERIVED = 2
+# Share of called SNPs on the branch that must be derived (so any ancestral call
+# rejects a branch with fewer than 10 called SNPs)
+BRANCH_MIN_DERIVED_RATIO = 0.9
+
 
 def traverse_with_tolerance(
     tree: Tree,
@@ -775,9 +785,22 @@ class HaplogroupClassifier:
                 if c[2].qc1_backbone >= min_backbone and c[3].derived >= min_derived
             ]
 
+        # A branch is fully supported when it has as many derived calls as it can
+        # offer (up to BRANCH_SUPPORT_K) and is consistent; short branches therefore
+        # need every called SNP derived. Fall back to the count tiers when none is.
+        def branch_supported(c: tuple[str, float, QCScores, SNPStats]) -> bool:
+            n_positions = len(self._node_to_snp_info.get(c[0], ()))
+            needed = max(BRANCH_MIN_DERIVED, min(BRANCH_SUPPORT_K, n_positions))
+            return (
+                c[2].qc1_backbone >= 0.9
+                and c[3].derived >= needed
+                and c[2].qc2_terminal >= BRANCH_MIN_DERIVED_RATIO
+            )
+
         # Try strict thresholds first, then relax
         selected = (
-            filter_candidates(candidates, 0.9, 5)
+            [c for c in candidates if branch_supported(c)]
+            or filter_candidates(candidates, 0.9, 5)
             or filter_candidates(candidates, 0.9, 3)
             or filter_candidates(candidates, 0.8, 3)
             or filter_candidates(candidates, 0.8, 2)

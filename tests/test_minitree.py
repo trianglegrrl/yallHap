@@ -90,3 +90,35 @@ class TestSiteFiltersApplyToBayesian:
         want = base.classify(tv_vcf)
         assert (got.haplogroup, got.posterior) == (want.haplogroup, want.posterior)
         assert got.posterior != base.classify(all_vcf).posterior
+
+
+TARGETS = ["R-L21", "R-S461", "R-P312", "R-L52", "E-M2"]
+
+
+class TestShortTerminalBranches:
+    """Task A13: a fully supported branch wins even when it has fewer than 5 SNPs."""
+
+    @pytest.mark.parametrize("target", TARGETS)
+    def test_noiseless_sample_gets_exact_node(self, tree, snp_db, tmp_path: Path, target) -> None:
+        clf = _classifier(tree, snp_db)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, target)})
+
+        assert clf.classify(vcf).haplogroup == target
+
+    def test_ancestral_call_on_short_branch_rejects_it(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db)
+        calls = true_calls(clf, "R-L21")
+        l21_positions = [pos for pos, _ in clf._node_to_snp_info["R-L21"]]
+        calls[l21_positions[0]] = 0
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        assert clf.classify(vcf).haplogroup == "R-S461"
+
+    def test_one_derived_call_is_not_enough(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db)
+        assert len(clf._node_to_snp_info["J-Y8975"]) == 1
+        vcf = write_vcf(
+            tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, "J-Y8975")}
+        )
+
+        assert clf.classify(vcf).haplogroup == tree.path_to_root("J-Y8975")[1]
