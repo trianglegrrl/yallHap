@@ -34,6 +34,7 @@ MEMBERS = (
     "yfull_tree.version",
     "ybrowse_snps_grch38.csv",
     "ybrowse_snps_grch37.csv",
+    "ybrowse_snps_t2t.csv",
     "isogg_snps_grch37.txt",
     "isogg_snps_grch38.txt",
     "liftover/hg38ToHg19.over.chain.gz",

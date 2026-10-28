@@ -11,7 +11,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from yallhap.liftover import LIFTED_SOURCE, lift_ybrowse_to_grch37
+from yallhap.liftover import LIFTED_SOURCE, lift_ybrowse, lift_ybrowse_to_grch37
 from yallhap.snps import SNPDatabase
 
 HEADER = (
@@ -20,11 +20,12 @@ HEADER = (
     '"count_tested","count_derived","ref","comment"\n'
 )
 
-# hg38 chrY [0, 1000) -> hg19 [100, 1100) on the plus strand;
-# hg38 [2000, 3000) -> the minus strand of hg19
+# hg38 chrY [0, 1000) -> [100, 1100) on the plus strand; [2000, 3000) -> the
+# minus strand; [4000, 4500) -> chrX
 CHAIN = (
     "chain 1000 chrY 57227415 + 0 1000 chrY 59373566 + 100 1100 1\n1000\n\n"
     "chain 1000 chrY 57227415 + 2000 3000 chrY 59373566 - 0 1000 2\n1000\n\n"
+    "chain 1000 chrY 57227415 + 4000 4500 chrX 156040895 + 0 500 3\n500\n\n"
 )
 
 
@@ -42,6 +43,7 @@ def _files(tmp_path: Path) -> tuple[Path, Path]:
         + _row("chrY", 10, "S10")  # lifts to 110
         + _row("chrY", 5000, "S5000")  # outside the chain
         + _row("chrY", 2500, "S2500")  # minus strand
+        + _row("chrY", 4100, "S4100")  # lands on chrX
         + _row("CP086569.1", 10, "OTHER")  # not GRCh38 chrY
     )
     chain = tmp_path / "hg38ToHg19.over.chain"
@@ -56,8 +58,8 @@ class TestLift:
 
         summary = lift_ybrowse_to_grch37(hg38, chain, dest)
 
-        assert (summary.rows, summary.lifted) == (3, 1)
-        assert (summary.unmapped, summary.other_strand) == (1, 1)
+        assert (summary.rows, summary.lifted) == (4, 1)
+        assert (summary.unmapped, summary.other_strand, summary.other_contig) == (1, 1, 1)
         with open(dest, newline="") as f:
             rows = list(csv.DictReader(f))
         assert [(r["Name"], r["seqid"], r["start"], r["end"]) for r in rows] == [
@@ -102,3 +104,30 @@ class TestFrozenFileWarning:
         _load_snp_database(dest)
 
         assert "2017" not in capsys.readouterr().err
+
+
+class TestT2T:
+    """E5: T2T positions are lifted once, into a file of their own."""
+
+    def test_t2t_file_is_marked_and_loads_as_t2t(self, tmp_path: Path) -> None:
+        hg38, chain = _files(tmp_path)
+        dest = tmp_path / "ybrowse_snps_t2t.csv"
+
+        summary = lift_ybrowse(hg38, chain, dest, "t2t")
+
+        assert summary.lifted == 1
+        db = SNPDatabase.from_ybrowse_gff_csv(dest)
+        snp = db.get_by_name("S10")
+        assert (snp.position_t2t, snp.position_grch38) == (110, None)
+        assert db.lifted_from == "grch38-chm13v2"
+
+    def test_t2t_file_is_used_without_lifting_again(self, tmp_path: Path) -> None:
+        from yallhap.cli import _prepare_t2t_database
+
+        hg38, chain = _files(tmp_path)
+        dest = tmp_path / "ybrowse_snps_t2t.csv"
+        lift_ybrowse(hg38, chain, dest, "t2t")
+        db = SNPDatabase.from_ybrowse_gff_csv(dest)
+
+        # no chains in this data directory: they aren't needed
+        assert _prepare_t2t_database(db, tmp_path / "empty") is db

@@ -1,15 +1,21 @@
 """
-Build the GRCh37 SNP file by lifting the current GRCh38 one.
+Build the GRCh37 and T2T SNP files by lifting the current GRCh38 one.
 
 YBrowse regenerates its hg38 file daily, but its hg19 file has been frozen
 since 2017-12-17 and holds about a tenth as many SNPs. The GRCh37 file is
-therefore built from the hg38 one with UCSC's hg38ToHg19 chain. Rows keep
-their columns; seqid becomes hg19ChrY, start/end the lifted position, and
-source LIFTED_SOURCE, which is how a lifted file is recognised when loaded.
+therefore built from the hg38 one with UCSC's hg38ToHg19 chain, and the
+T2T-CHM13v2 file with the T2T consortium's grch38-chm13v2 chain. Rows keep
+their columns; seqid becomes the target's (hg19ChrY, t2tChrY), start/end the
+lifted position, and source "liftover:<chain>", which is how a lifted file
+is recognised when loaded.
 
-Only sites with a single plus-strand hit on chrY are written: a minus-strand
-hit would need its alleles reverse-complemented, and several hits make the
-position ambiguous. Both are counted, as are sites the chain doesn't cover.
+Only sites with a single plus-strand hit on chrY are written. Checked
+against the target sequence on 2026-10-28, plus-strand hits carried one of
+the SNP's alleles at 99.83% (GRCh37) and 99.92% (T2T) of sites, but
+complemented minus-strand hits only at 72% and 93%, so those are dropped
+(on T2T they are the only sites of 99 of 43,264 tree nodes). Minus-strand
+hits, several hits, hits on another contig and sites the chain doesn't
+cover are all counted.
 """
 
 from __future__ import annotations
@@ -28,8 +34,14 @@ HG38_TO_HG19_CHAIN = (
     "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/hg38ToHg19.over.chain.gz",
     "hg38ToHg19.over.chain.gz",
 )
-LIFTED_SOURCE = "liftover:hg38ToHg19"
 LIFTED_PREFIX = "liftover:"
+LIFTED_SOURCE = LIFTED_PREFIX + "hg38ToHg19"
+
+# Lift target -> (chain name, seqid written, output file)
+TARGETS = {
+    "grch37": ("hg38ToHg19", "hg19ChrY", "ybrowse_snps_grch37.csv"),
+    "t2t": ("grch38-chm13v2", "t2tChrY", "ybrowse_snps_t2t.csv"),
+}
 
 # Date of YBrowse's last hg19 export, for the warning when it is still used
 YBROWSE_HG19_FROZEN = "2017-12-17"
@@ -46,7 +58,9 @@ class LiftSummary:
         rows: GRCh38 chrY rows read
         lifted: Rows written with a GRCh37 position
         unmapped: Rows the chain doesn't cover
-        other_strand: Rows hitting the minus strand, several places or another contig
+        other_strand: Rows hitting the minus strand
+        multiple: Rows hitting several places
+        other_contig: Rows hitting a contig other than chrY
         invalid: Rows without a usable position
     """
 
@@ -54,25 +68,36 @@ class LiftSummary:
     lifted: int
     unmapped: int
     other_strand: int
+    multiple: int = 0
+    other_contig: int = 0
     invalid: int = 0
 
 
 def lift_ybrowse_to_grch37(hg38_csv: Path, chain: Path, dest: Path) -> LiftSummary:
+    """Write a YBrowse-format GRCh37 CSV lifted from a GRCh38 one (see lift_ybrowse)."""
+    return lift_ybrowse(hg38_csv, chain, dest, "grch37")
+
+
+def lift_ybrowse(hg38_csv: Path, chain: Path, dest: Path, target: str) -> LiftSummary:
     """
-    Write a YBrowse-format GRCh37 CSV lifted from a GRCh38 one.
+    Write a YBrowse-format CSV for `target` lifted from a GRCh38 one.
 
     Args:
         hg38_csv: YBrowse snps_hg38.csv
-        chain: GRCh38 -> hg19 chain (plain or gzipped)
+        chain: GRCh38 -> target chain (plain or gzipped), as named in TARGETS
         dest: Output CSV; written to dest.part and moved into place when complete
+        target: "grch37" or "t2t"
 
     Returns:
         LiftSummary with per-outcome row counts
     """
     from pyliftover import LiftOver
 
+    chain_name, seqid, _ = TARGETS[target]
     lo = LiftOver(str(chain))
-    counts = {"rows": 0, "lifted": 0, "unmapped": 0, "other_strand": 0, "invalid": 0}
+    counts = dict.fromkeys(
+        ("rows", "lifted", "unmapped", "other_strand", "multiple", "other_contig", "invalid"), 0
+    )
     part = dest.with_name(dest.name + ".part")
     with open(hg38_csv, newline="") as src, open(part, "w", newline="") as out:
         reader = csv.DictReader(src)
@@ -89,7 +114,7 @@ def lift_ybrowse_to_grch37(hg38_csv: Path, chain: Path, dest: Path) -> LiftSumma
             if (row.get("seqid") or "").strip().lower() not in _GRCH38_SEQIDS:
                 continue
             counts["rows"] += 1
-            outcome, lifted = _lift_row(lo, row)
+            outcome, lifted = _lift_row(lo, row, seqid, LIFTED_PREFIX + chain_name)
             counts[outcome] += 1
             if lifted is not None:
                 writer.writerow(lifted)
@@ -107,7 +132,9 @@ def is_lifted_file(path: Path) -> bool:
     return first is not None and (first.get("source") or "").startswith(LIFTED_PREFIX)
 
 
-def _lift_row(lo: LiftOver, row: dict[str, str]) -> tuple[str, dict[str, str] | None]:
+def _lift_row(
+    lo: LiftOver, row: dict[str, str], seqid: str, source: str
+) -> tuple[str, dict[str, str] | None]:
     """Outcome name and the lifted row (None unless lifted)."""
     try:
         start = int(row["start"])
@@ -119,14 +146,18 @@ def _lift_row(lo: LiftOver, row: dict[str, str]) -> tuple[str, dict[str, str] | 
     hits = lo.convert_coordinate("chrY", start - 1)
     if not hits:
         return "unmapped", None
-    if len(hits) != 1 or hits[0][0] != "chrY" or hits[0][2] != "+":
+    if len(hits) != 1:
+        return "multiple", None
+    if hits[0][0] != "chrY":
+        return "other_contig", None
+    if hits[0][2] != "+":
         return "other_strand", None
 
     position = hits[0][1] + 1
     return "lifted", {
         **row,
-        "seqid": "hg19ChrY",
-        "source": LIFTED_SOURCE,
+        "seqid": seqid,
+        "source": source,
         "start": str(position),
         "end": str(position + end - start),
     }

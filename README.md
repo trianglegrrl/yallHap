@@ -184,7 +184,7 @@ yallHap supports three reference genomes. **Use the SNP database matching your V
 |---------------|--------------|-----------|
 | GRCh37/hg19 | `ybrowse_snps_grch37.csv` | `grch37` |
 | GRCh38/hg38 | `ybrowse_snps_grch38.csv` | `grch38` |
-| T2T-CHM13v2.0 | `ybrowse_snps_grch38.csv` | `t2t` |
+| T2T-CHM13v2.0 | `ybrowse_snps_t2t.csv` (`yallhap download --t2t`) | `t2t` |
 
 ```bash
 # GRCh37 (hg19) - 1000 Genomes Phase 3, many ancient DNA datasets
@@ -197,10 +197,10 @@ yallhap classify sample.vcf.gz \
 
 # T2T-CHM13v2.0 - complete Y chromosome (62 Mb)
 yallhap classify sample.vcf.gz \
-    -s data/ybrowse_snps_grch38.csv -r t2t ...
+    -s data/ybrowse_snps_t2t.csv -r t2t ...
 ```
 
-**T2T Note**: T2T coordinates are computed automatically via liftover from GRCh38 positions. Ensure liftover chain files are available (run `python scripts/download_liftover_chains.py`).
+**T2T Note**: `yallhap download --t2t` builds the T2T positions once by lifting the GRCh38 file with the T2T consortium's chain. Only plus-strand hits are kept, and 99.92% of them match the CHM13v2 sequence; REFERENCE_DATA.md gives the counts and the check. Passing `ybrowse_snps_grch38.csv` with `-r t2t` also works, but lifts at every run.
 
 ## Ancient DNA Mode
 
@@ -368,7 +368,7 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 
 `yallhap download` fetches the current release, or the one named with `--yfull-release 14.05.0`, and records its number in `yfull_tree.version` beside the tree. A tree file without that record is reported as `YFull (release unknown, ...)`.
 
-JSON results also carry `reference_data`, the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
+JSON results also carry `reference_data`, the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
 
 ### TSV (for batch processing)
 

@@ -28,6 +28,7 @@ _YBROWSE_SEQIDS: dict[str, ReferenceGenome] = {
     "y": "grch38",
     "hg38chry": "grch38",
     "hg19chry": "grch37",
+    "t2tchry": "t2t",  # written by yallhap.liftover
 }
 
 
@@ -247,6 +248,14 @@ class SNPDatabase:
             return SNP(
                 name=name,
                 position_grch37=position,
+                ancestral=ancestral,
+                derived=derived,
+                haplogroup=haplogroup,
+            )
+        elif detected_reference == "t2t":
+            return SNP(
+                name=name,
+                position_t2t=position,
                 ancestral=ancestral,
                 derived=derived,
                 haplogroup=haplogroup,

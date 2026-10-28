@@ -36,11 +36,12 @@ from yallhap.download import (
 )
 from yallhap.liftover import (
     HG38_TO_HG19_CHAIN,
-    LIFTED_SOURCE,
+    LIFTED_PREFIX,
+    TARGETS,
     YBROWSE_HG19_FROZEN,
     LiftSummary,
     is_lifted_file,
-    lift_ybrowse_to_grch37,
+    lift_ybrowse,
 )
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree, read_release
@@ -567,6 +568,9 @@ def _prepare_t2t_database(snp_db: SNPDatabase, data_dir: Path) -> SNPDatabase:
     Raises:
         FileNotFoundError: If chain files are not found
     """
+    if snp_db.positions["t2t"]:
+        # A T2T file from 'yallhap download --t2t' is used as it is
+        return snp_db
     chain_dir = data_dir / "liftover"
     grch38_chain = chain_dir / T2T_CHAINS["grch38"][1]
     grch37_chain = chain_dir / T2T_CHAINS["grch37"][1]
@@ -987,28 +991,32 @@ def _download_bundle(source: str, output_dir: Path) -> None:
     )
 
 
-def _build_grch37(output_dir: Path, dest: Path) -> FetchResult:
-    """Lift the downloaded GRCh38 SNP file to GRCh37 (see yallhap.liftover)."""
+def _build_lifted(output_dir: Path, target: str) -> FetchResult:
+    """Lift the downloaded GRCh38 SNP file to `target` (see yallhap.liftover)."""
+    chain_name, _, filename = TARGETS[target]
+    chain_file = HG38_TO_HG19_CHAIN[1] if target == "grch37" else T2T_CHAINS["grch38"][1]
     hg38 = output_dir / "ybrowse_snps_grch38.csv"
-    chain = output_dir / "liftover" / HG38_TO_HG19_CHAIN[1]
-    sources = {"ybrowse_snps_grch38.csv": hg38, f"liftover/{HG38_TO_HG19_CHAIN[1]}": chain}
+    chain = output_dir / "liftover" / chain_file
+    dest = output_dir / filename
+    sources = {"ybrowse_snps_grch38.csv": hg38, f"liftover/{chain_file}": chain}
     missing = [name for name, path in sources.items() if not is_present(path)]
     if missing:
         raise FileNotFoundError(f"needs {', '.join(missing)}")
 
-    click.echo("Building GRCh37 SNP positions by liftover from GRCh38...", err=True)
-    summary: LiftSummary = lift_ybrowse_to_grch37(hg38, chain, dest)
+    click.echo(f"Building {target} SNP positions by liftover from GRCh38...", err=True)
+    summary: LiftSummary = lift_ybrowse(hg38, chain, dest, target)
     click.echo(
-        f"  {summary.lifted:,} of {summary.rows:,} GRCh38 SNPs lifted to {dest}; "
-        f"{summary.unmapped:,} not covered by the chain, {summary.other_strand:,} on the "
-        "minus strand or in several places",
+        f"  {summary.lifted:,} of {summary.rows:,} GRCh38 SNPs lifted to {dest}; not lifted: "
+        f"{summary.unmapped:,} outside the chain, {summary.other_strand:,} minus strand, "
+        f"{summary.multiple:,} several places, {summary.other_contig:,} other contigs",
         err=True,
     )
     notes: dict[str, object] = {
         "derived_from": {name: file_sha256(path) for name, path in sources.items()},
         **asdict(summary),
     }
-    return FetchResult(LIFTED_SOURCE, dest, dest.stat().st_size, file_sha256(dest), notes)
+    source = LIFTED_PREFIX + chain_name
+    return FetchResult(source, dest, dest.stat().st_size, file_sha256(dest), notes)
 
 
 def _check_yfull_release(
@@ -1074,7 +1082,7 @@ def download(
     Use the appropriate SNP database for your VCF reference:
     - GRCh37/hg19 VCFs: -s ybrowse_snps_grch37.csv -r grch37
     - GRCh38/hg38 VCFs: -s ybrowse_snps_grch38.csv -r grch38
-    - T2T VCFs:         -s ybrowse_snps_grch38.csv -r t2t
+    - T2T VCFs:         -s ybrowse_snps_t2t.csv -r t2t (built with --t2t)
 
     For ISOGG mode, add --isogg and the database is auto-detected.
 
@@ -1132,16 +1140,22 @@ def download(
 
     # An empty leftover from an older interrupted download doesn't count
     pending = [f for f in files_to_download if force or not is_present(f["path"])]
-    grch37_path = output_dir / "ybrowse_snps_grch37.csv"
-    # A GRCh37 file that YBrowse exported (frozen in 2017) is replaced too
-    grch37_pending = force or bool(pending) or not is_lifted_file(grch37_path)
-    if not pending and not tree_pending and not grch37_pending:
+    # Lifted files are rebuilt when an input changed; a GRCh37 file that
+    # YBrowse exported (frozen in 2017) is replaced too
+    lift_targets = ["grch37", "t2t"] if t2t else ["grch37"]
+    lift_pending = [
+        target
+        for target in lift_targets
+        if force or pending or not is_lifted_file(output_dir / TARGETS[target][2])
+    ]
+    if not pending and not tree_pending and not lift_pending:
         click.echo(f"All files already exist in {output_dir}/", err=True)
         release = read_release(tree_path) or "unknown"
         click.echo(f"  - {tree_path.name} (YFull release {release})", err=True)
         for f in files_to_download:
             click.echo(f"  - {f['path'].relative_to(output_dir)}", err=True)
-        click.echo(f"  - {grch37_path.name} (lifted from GRCh38)", err=True)
+        for target in lift_targets:
+            click.echo(f"  - {TARGETS[target][2]} (lifted from GRCh38)", err=True)
         click.echo("Use --force to re-download.", err=True)
         sys.exit(0)
 
@@ -1173,12 +1187,12 @@ def download(
             click.echo(f"  Failed: {e}", err=True)
             failed.append(f["label"])
 
-    if grch37_pending:
+    for target in lift_pending:
         try:
-            completed.append(_build_grch37(output_dir, grch37_path))
+            completed.append(_build_lifted(output_dir, target))
         except (OSError, ValueError) as e:
-            click.echo(f"  Failed to build {grch37_path.name}: {e}", err=True)
-            failed.append("GRCh37 SNPs (liftover)")
+            click.echo(f"  Failed to build {TARGETS[target][2]}: {e}", err=True)
+            failed.append(f"{target} SNPs (liftover)")
 
     if completed:
         click.echo(f"Recorded checksums in {record(output_dir, completed)}", err=True)
@@ -1194,7 +1208,8 @@ def download(
     click.echo("\nUsage:", err=True)
     click.echo("  GRCh37/hg19 VCFs: -s ybrowse_snps_grch37.csv -r grch37", err=True)
     click.echo("  GRCh38/hg38 VCFs: -s ybrowse_snps_grch38.csv -r grch38", err=True)
-    click.echo("  T2T VCFs:         -s ybrowse_snps_grch38.csv -r t2t", err=True)
+    if t2t:
+        click.echo("  T2T VCFs:         -s ybrowse_snps_t2t.csv -r t2t", err=True)
     click.echo("\nISOGG mode (for standardized haplogroup nomenclature):", err=True)
     click.echo("  Add --isogg to classification commands", err=True)
     click.echo("  ISOGG databases: isogg_snps_grch37.txt, isogg_snps_grch38.txt", err=True)

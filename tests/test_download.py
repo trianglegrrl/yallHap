@@ -45,6 +45,7 @@ ROUTES = {
     "tree_14.05.0.zip": _tree_zip("14.05.0", b"older"),
     "snps_hg38.csv": HG38_CSV,
     "hg38ToHg19.over.chain.gz": HG38_TO_HG19,
+    "grch38-chm13v2.chain": b"chain 1000 chrY 57227415 + 0 1000 chrY 62460029 + 7 1007 1\n1000\n\n",
 }
 
 
@@ -248,3 +249,15 @@ class TestGRCh37FromLiftover:
 
         assert res.exit_code == 0, res.output
         assert b"liftover:hg38ToHg19" in old.read_bytes()
+
+
+def test_t2t_positions_are_built_once_at_download(tmp_path, monkeypatch) -> None:
+    _serve(monkeypatch, FakeServer())
+
+    res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--t2t"])
+
+    assert res.exit_code == 0, res.output
+    lifted = (tmp_path / "ybrowse_snps_t2t.csv").read_text()
+    assert '"t2tChrY","liftover:grch38-chm13v2","snp","17","17"' in lifted
+    entry = json.loads((tmp_path / "MANIFEST.json").read_text())["ybrowse_snps_t2t.csv"]
+    assert entry["lifted"] == 1

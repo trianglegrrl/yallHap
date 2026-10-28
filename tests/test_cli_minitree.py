@@ -355,7 +355,9 @@ class TestDataDirectory:
             cli, "fetch_yfull_tree", lambda release, path: fake_fetch(release, path, "")
         )
         monkeypatch.setattr(cli, "latest_yfull_release", lambda: "14.06.0")
-        monkeypatch.setattr(cli, "_build_grch37", lambda _d, dest: fake_fetch("lift", dest, ""))
+        monkeypatch.setattr(
+            cli, "_build_lifted", lambda d, target: fake_fetch("lift", d / f"{target}.csv", "")
+        )
         res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--t2t"])
 
         assert res.exit_code == 0, res.output

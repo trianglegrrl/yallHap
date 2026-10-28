@@ -178,9 +178,10 @@ Thomas Krahn (YSEQ) maintains the YBrowse database of named Y SNPs.
 |---|---|---|---|---|---|
 | `ybrowse_snps_grch38.csv` | YBrowse `snps_hg38.csv` | regenerated daily (checked 2026-10-28) | 3,241,723 | 2,836,586 | 43,264 |
 | `ybrowse_snps_grch37.csv` | lifted from the GRCh38 file with UCSC `hg38ToHg19` | built at download | 3,186,302 | 2,786,080 | 43,112 |
+| `ybrowse_snps_t2t.csv` | lifted from the GRCh38 file with T2T `grch38-chm13v2` | built at `download --t2t` | 3,120,669 | 2,734,779 | 43,014 |
 | YBrowse `snps_hg19.csv` (no longer downloaded) | YBrowse | frozen 2017-12-17 | 307,564 | 261,050 | 22,741 |
 
-YBrowse stopped exporting hg19 positions in 2017, so `yallhap download` builds the GRCh37 file by lifting the current GRCh38 file with UCSC's [hg38ToHg19 chain](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/) (hg19 and GRCh37 chrY are identical). Only sites with a single plus-strand hit are kept: on 2026-10-28, 52,728 sites fell outside the chain and 2,693 hit the minus strand. Where the 2017 file and the lift both place a SNP, they agree on 320,588 of 320,684 names (99.97%). The `MANIFEST.json` entry records the sha256 of both inputs and these counts.
+YBrowse stopped exporting hg19 positions in 2017, so `yallhap download` builds the GRCh37 file by lifting the current GRCh38 file with UCSC's [hg38ToHg19 chain](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/) (hg19 and GRCh37 chrY are identical). Only sites with a single plus-strand hit are kept: on 2026-10-28, 52,728 sites fell outside the chain, 2,470 hit the minus strand and 223 another chromosome. Where the 2017 file and the lift both place a SNP, they agree on 320,588 of 320,684 names (99.97%). The `MANIFEST.json` entry records the sha256 of both inputs and these counts.
 
 Lifted rows carry `source` = `liftover:hg38ToHg19`. Loading a GRCh37 file without it (an older download of the 2017 export) prints a warning.
 
@@ -204,17 +205,16 @@ yallhap download --data-dir data/ --bundle https://zenodo.org/records/<id>/files
 
 `--isogg` uses pathPhynder's curated ISOGG list, `211108.snps_isogg_curated[.b38].txt`, dated 2021-11-08. ISOGG names newer than that are not available.
 
-### T2T Liftover Chains
-
-For T2T-CHM13v2.0 support, positions are computed via liftover:
+### T2T-CHM13v2 positions
 
 ```bash
-python scripts/download_liftover_chains.py
+yallhap download --data-dir data/ --t2t
+yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_t2t.csv -r t2t
 ```
 
-This creates:
-- `data/liftover/grch38-chm13v2.chain`
-- `data/liftover/hg19-chm13v2.chain`
+`--t2t` downloads the T2T consortium's `grch38-chm13v2` and `hg19-chm13v2` chains into `data/liftover/` and builds `ybrowse_snps_t2t.csv` once, by lifting the GRCh38 file. On 2026-10-28: 3,120,669 of 3,241,723 sites lifted, 73,087 outside the chain, 47,967 on the minus strand. (Passing the GRCh38 file with `-r t2t` still works; it lifts the positions at every run.)
+
+**How good the positions are.** We checked each lifted site against the CHM13v2 chrY sequence (GenBank CP086569.2). On the plus strand, the T2T base is one of the SNP's two alleles at 3,110,615 of 3,112,960 sites (99.92%). For comparison, the GRCh38 file itself agrees with the GRCh38 sequence at 99.81% of its sites, so the lift adds essentially no error. Minus-strand hits, with their alleles complemented, agree at only 93% (44,399 of 47,801), so they are dropped. They are the only T2T sites of 99 of the 43,264 tree nodes that have GRCh38 sites. The same check on GRCh37 gives 99.83% for plus-strand hits and 72% for minus-strand ones.
 
 ## Extracting chrY from Whole-Genome Files
 
