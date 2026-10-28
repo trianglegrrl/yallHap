@@ -9,7 +9,9 @@ Based on pathPhynder's ISOGG SNP lists.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import re
+from collections import Counter
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -155,6 +157,27 @@ class ISOGGDatabase:
         return name in self._snps_by_name
 
 
+def clade_letters(name: str) -> str:
+    """Leading clade letters of a YFull or ISOGG name: "R-L21" -> "R", "K2b2" -> "K"."""
+    match = re.match(r"[A-Z]+", name.split("-")[0])
+    return match.group(0) if match else ""
+
+
+def _fits_under(label: str, parent: str | None, node_name: str) -> bool:
+    """
+    Whether an ISOGG label can name a YFull node whose parent is labelled `parent`.
+
+    The label must stay in the parent label's clade ("R1b1a" under "R1b"; the
+    ISOGG and YFull topologies may differ inside a clade) or start the node's
+    own clade ("R" for YFull "R" under "K2b2"). Labels from any other clade
+    come from recurrent SNPs or list errors and are refused.
+    """
+    letters = clade_letters(label)
+    if parent is None:
+        return letters == clade_letters(node_name)
+    return letters in (clade_letters(parent), clade_letters(node_name))
+
+
 class ISOGGMapper:
     """
     Maps YFull haplogroup names to ISOGG nomenclature.
@@ -234,124 +257,89 @@ class ISOGGMapper:
 
         return snps
 
-    def _get_isogg_for_snp(self, snp: str, major_clade_hint: str | None = None) -> str | None:
+    def _get_isogg_for_snp(
+        self, snp: str, accept: Callable[[str], bool] | None = None
+    ) -> str | None:
         """
         Get ISOGG haplogroup for a single SNP.
 
-        When a SNP maps to multiple haplogroups (recurrent mutation),
-        prefer the one matching the major clade hint, or the shorter one.
+        When a SNP maps to several haplogroups (recurrent mutations, list
+        errors), only those `accept` allows are considered and the shortest
+        (most ancestral) wins.
 
         Args:
             snp: SNP name to look up
-            major_clade_hint: Preferred major clade (e.g., "I" for I-L596)
+            accept: Filter on candidate labels (None accepts any)
 
         Returns:
             ISOGG haplogroup, or None if not found
         """
-        if snp not in self._snp_to_isogg_all:
+        candidates = [
+            hg for hg in self._snp_to_isogg_all.get(snp, ()) if accept is None or accept(hg)
+        ]
+        if not candidates:
             return None
-
-        candidates = self._snp_to_isogg_all[snp]
-        if len(candidates) == 1:
-            return candidates[0]
-
-        # Multiple candidates - need to choose
-        if major_clade_hint:
-            # Prefer candidate matching the major clade
-            for hg in candidates:
-                if hg and hg[0].upper() == major_clade_hint[0].upper():
-                    return hg
-
-        # Fall back to shortest (most ancestral)
-        return min(candidates, key=len)
+        return min(candidates, key=lambda hg: (len(hg), hg))
 
     def _find_isogg_for_node_snps(
-        self, snps: list[str], major_clade_hint: str | None = None
+        self,
+        snps: list[str],
+        accept: Callable[[str], bool] | None = None,
+        own_snp: str | None = None,
     ) -> str | None:
         """
         Find ISOGG haplogroup from a list of SNPs.
 
-        Returns the most specific (longest) ISOGG haplogroup that matches
-        any of the provided SNPs, with preference for matching major clade.
+        The node's own (name-giving) SNP decides when it has a label; otherwise
+        the most common label among the SNPs wins, ties going to the shorter.
 
         Args:
             snps: List of SNP names to check
-            major_clade_hint: Preferred major clade for disambiguation
+            accept: Filter on candidate labels (None accepts any)
+            own_snp: SNP in the node's name, if any
 
         Returns:
-            Most specific ISOGG haplogroup, or None if no match
+            ISOGG haplogroup, or None if no match
         """
-        best_isogg: str | None = None
-        best_length = 0
+        if own_snp is not None:
+            own = self._get_isogg_for_snp(own_snp, accept)
+            if own is not None:
+                return own
 
-        for snp in snps:
-            isogg_hg = self._get_isogg_for_snp(snp, major_clade_hint)
-            if isogg_hg and len(isogg_hg) > best_length:
-                best_isogg = isogg_hg
-                best_length = len(isogg_hg)
-
-        return best_isogg
+        labels = Counter(
+            hg for snp in snps if (hg := self._get_isogg_for_snp(snp, accept)) is not None
+        )
+        if not labels:
+            return None
+        return min(labels, key=lambda hg: (-labels[hg], len(hg), hg))
 
     def _build_mapping(self) -> None:
         """
-        Build YFull to ISOGG haplogroup mapping.
+        Build YFull to ISOGG haplogroup mapping, top-down.
 
-        For each YFull node:
-        1. Try to find ISOGG match from the node's own SNPs
-        2. If not found, walk up to ancestors until a match is found
+        Each node takes the label its own SNPs support when that label fits
+        under its parent's label (see `_fits_under`); otherwise it inherits the
+        parent's label, so nodes without ISOGG SNPs roll up to an ancestor.
         """
         for node in self.tree.iter_depth_first():
-            isogg_match = self._find_isogg_for_yfull(node.name)
-            if isogg_match:
-                self._yfull_to_isogg[node.name] = isogg_match
+            parent = self._yfull_to_isogg.get(node.parent_name) if node.parent_name else None
+            label = self._label_for_node(node.name, node.snps, parent) or parent
+            if label:
+                self._yfull_to_isogg[node.name] = label
 
-    def _find_isogg_for_yfull(self, yfull_name: str) -> str | None:
-        """
-        Find ISOGG haplogroup for a YFull haplogroup name.
+    def _label_for_node(self, name: str, snps: list[str], parent: str | None) -> str | None:
+        """ISOGG label supported by a node's own name or SNPs, if one fits under `parent`."""
 
-        Strategy:
-        1. Check if the node's name is directly in ISOGG (e.g., "I2")
-        2. Parse SNPs from the node and look them up
-        3. If no match, walk up to parent and repeat
-        4. Return the first match found (rollup)
+        def accept(label: str) -> bool:
+            return _fits_under(label, parent, name)
 
-        Args:
-            yfull_name: YFull haplogroup name
-
-        Returns:
-            ISOGG haplogroup, or None if no mapping exists
-        """
-        # Extract major clade hint from the original name
-        # E.g., "I-L596" -> "I", "R1b" -> "R"
-        major_clade = yfull_name.split("-")[0] if "-" in yfull_name else yfull_name
-        if major_clade:
-            major_clade = major_clade[0].upper()
-
-        current_name: str | None = yfull_name
-
-        while current_name is not None:
-            try:
-                current = self.tree.get(current_name)
-            except KeyError:
-                break
-
-            # Check if the base name is directly an ISOGG haplogroup
-            base = current.name.split("-")[0] if "-" in current.name else current.name
-            if base in self._isogg_hgs:
-                return base
-
-            # Parse all SNPs from this node
-            snps = self._parse_snps_from_node(current.name, current.snps)
-
-            # Look up SNPs in ISOGG with major clade hint for disambiguation
-            isogg_match = self._find_isogg_for_node_snps(snps, major_clade)
-            if isogg_match:
-                return isogg_match
-
-            # Walk up to parent
-            current_name = current.parent_name
-
-        return None
+        # A clade-named node ("R1b", "NO", "A0-T") may itself be an ISOGG name
+        if name in self._isogg_hgs and accept(name):
+            return name
+        own_snp = name.split("-", 1)[1] if "-" in name else None
+        return self._find_isogg_for_node_snps(
+            self._parse_snps_from_node(name, snps), accept, own_snp
+        )
 
     def to_isogg(self, yfull_haplogroup: str) -> str:
         """
@@ -361,28 +349,17 @@ class ISOGGMapper:
             yfull_haplogroup: YFull haplogroup name (e.g., "R-L21", "I2")
 
         Returns:
-            ISOGG haplogroup name (e.g., "R1b1a1b1a1a2c", "I2")
-            Returns original if no mapping exists
+            ISOGG haplogroup name (e.g., "R1b1a1b1a1a2c1", "I2")
+            Returns original with "~" appended if no mapping exists
         """
-        # Extract major clade hint for disambiguation
-        major_clade = yfull_haplogroup.split("-")[0][0].upper() if yfull_haplogroup else None
-
-        # Priority 1: Direct SNP lookup from name
-        # YFull format is "LETTER-SNP" (e.g., "R-L21", "I-M438")
-        if "-" in yfull_haplogroup:
-            snp_name = yfull_haplogroup.split("-", 1)[1]
-            isogg = self._get_isogg_for_snp(snp_name, major_clade)
-            if isogg:
-                return isogg
-
-        # Priority 2: Check if base name is directly an ISOGG haplogroup
-        base = yfull_haplogroup.split("-")[0] if "-" in yfull_haplogroup else yfull_haplogroup
-        if base in self._isogg_hgs:
-            return base
-
-        # Priority 3: Pre-built mapping (includes rollup to ancestors)
         if yfull_haplogroup in self._yfull_to_isogg:
             return self._yfull_to_isogg[yfull_haplogroup]
+
+        if yfull_haplogroup not in self.tree:
+            # No tree context: accept only labels of the name's own clade letters
+            label = self._label_for_node(yfull_haplogroup, [], None)
+            if label is not None:
+                return label
 
         # No mapping found, return original with tilde to indicate uncertainty
         return f"{yfull_haplogroup}~"

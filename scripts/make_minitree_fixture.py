@@ -6,13 +6,16 @@ Takes the full YFull tree and YBrowse SNP CSVs and keeps a small slice:
 for each target haplogroup, its root-to-target path, every direct child of
 each node on that path (as a leaf stub), and the target's own subtree to a
 limited depth. YBrowse rows are kept only for SNP names in that slice, in the
-original GFF-CSV format, so tests exercise the same loaders users do.
+original GFF-CSV format, so tests exercise the same loaders users do. ISOGG
+rows are kept for the same names, including rows that place a SNP in another
+clade (recurrent mutations, list errors), which the ISOGG mapper must refuse.
 
 Usage:
     python scripts/make_minitree_fixture.py \
         --tree data/yfull_tree.json \
         --grch38 data/ybrowse_snps_grch38.csv \
         --grch37 data/ybrowse_snps_grch37.csv \
+        --isogg data/isogg_snps_grch38.txt \
         --out tests/fixtures/minitree
 """
 
@@ -23,7 +26,7 @@ import csv
 import json
 from pathlib import Path
 
-TARGETS = ("R-L21", "J-Y8975", "E-M2", "I-FTB22815")
+TARGETS = ("R-L21", "J-Y8975", "E-M2", "I-FTB22815", "R-DF90", "NO")
 SUBTREE_DEPTH = 2
 MAX_GROUPS_PER_NODE = 15
 
@@ -105,6 +108,16 @@ def filter_csv(src: Path, dst: Path, names: set[str]) -> int:
     return kept
 
 
+def filter_isogg(src: Path, dst: Path, names: set[str]) -> int:
+    kept = 0
+    with src.open(encoding="utf-8") as fin, dst.open("w", encoding="utf-8") as fout:
+        for line in fin:
+            if line.split("\t", 1)[0] in names:
+                fout.write(line)
+                kept += 1
+    return kept
+
+
 def count_nodes(node: dict) -> int:
     return 1 + sum(count_nodes(c) for c in node.get("children", []))
 
@@ -114,6 +127,7 @@ def main() -> None:
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--grch38", type=Path, required=True)
     parser.add_argument("--grch37", type=Path, required=True)
+    parser.add_argument("--isogg", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -123,8 +137,10 @@ def main() -> None:
     (args.out / "tree.json").write_text(json.dumps(tree_slice, separators=(",", ":")))
     n38 = filter_csv(args.grch38, args.out / "snps_grch38.csv", names)
     n37 = filter_csv(args.grch37, args.out / "snps_grch37.csv", names)
+    n_isogg = filter_isogg(args.isogg, args.out / "isogg_grch38.txt", names)
     print(
-        f"{count_nodes(tree_slice)} nodes, {len(names)} SNP names, {n38} GRCh38 rows, {n37} GRCh37 rows"
+        f"{count_nodes(tree_slice)} nodes, {len(names)} SNP names, "
+        f"{n38} GRCh38 rows, {n37} GRCh37 rows, {n_isogg} ISOGG rows"
     )
 
 

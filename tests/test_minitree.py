@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_vcf
+from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
 from yallhap.classifier import HaplogroupClassifier
 
@@ -122,3 +122,39 @@ class TestShortTerminalBranches:
         )
 
         assert clf.classify(vcf).haplogroup == tree.path_to_root("J-Y8975")[1]
+
+
+@pytest.fixture(scope="module")
+def mapper(tree):
+    from yallhap.isogg import ISOGGDatabase, ISOGGMapper
+
+    return ISOGGMapper(tree, ISOGGDatabase.from_file(MINITREE_DIR / "isogg_grch38.txt"))
+
+
+class TestISOGGOnRealSlice:
+    """Task A9: on real YFull/ISOGG rows, labels stay in the node's clade."""
+
+    def test_every_label_is_on_the_lineage(self, tree, mapper) -> None:
+        from yallhap.isogg import clade_letters
+
+        off = {}
+        for node in tree.iter_depth_first():
+            label = mapper.to_isogg(node.name)
+            if label == f"{node.name}~":
+                continue
+            lineage = {clade_letters(name) for name in tree.path_to_root(node.name)}
+            if clade_letters(label) not in lineage:
+                off[node.name] = label
+        assert off == {}
+
+    @pytest.mark.parametrize(
+        ("yfull", "isogg"),
+        [
+            ("NO", "NO1[K1a1]"),
+            ("R-DF90", "R1b1a1b1a1a2b1"),
+            ("R-L21", "R1b1a1b1a1a2c1"),
+            ("R", "R"),
+        ],
+    )
+    def test_known_pairs_from_aadr(self, mapper, yfull: str, isogg: str) -> None:
+        assert mapper.to_isogg(yfull) == isogg

@@ -358,3 +358,52 @@ class TestISOGGHaplogroups:
         assert isinstance(counts, dict)
         # At least one haplogroup should have SNPs
         assert any(count > 0 for count in counts.values())
+
+
+def _node(name: str, snps: str = "", children: list | None = None) -> dict:
+    return {"id": name, "snps": snps, "children": children or []}
+
+
+def _mapper(tmp_path: Path, rows: list[tuple[str, str]], root: dict):
+    from yallhap.isogg import ISOGGDatabase, ISOGGMapper
+    from yallhap.tree import Tree
+
+    path = tmp_path / "isogg.txt"
+    path.write_text("".join(f"{snp}\t{hg}\t{i + 1}\tA\tG\n" for i, (snp, hg) in enumerate(rows)))
+    return ISOGGMapper(Tree.from_dict(_node("", children=[root])), ISOGGDatabase.from_file(path))
+
+
+class TestISOGGLabelsStayInLineage:
+    """Task A9: an ISOGG label must name the YFull node's own lineage."""
+
+    def test_single_candidate_from_other_clade_is_rejected(self, tmp_path: Path) -> None:
+        tree = _node("R", "M207", [_node("R-DF90", "DF90")])
+        mapper = _mapper(tmp_path, [("M207", "R"), ("DF90", "I2b")], tree)
+
+        assert mapper.to_isogg("R-DF90") == "R"
+
+    def test_label_from_an_ancestor_clade_is_kept(self, tmp_path: Path) -> None:
+        tree = _node("K", "M9", [_node("P", "M45", [_node("R", "M207")])])
+        mapper = _mapper(tmp_path, [("M9", "K"), ("M45", "K2b2")], tree)
+
+        assert mapper.to_isogg("P") == "K2b2"
+
+    def test_one_stray_snp_does_not_outvote_the_node(self, tmp_path: Path) -> None:
+        tree = _node("K", "M9", [_node("NO", "M214, F176, Y8475, Z4211")])
+        rows = [("M9", "K"), ("M214", "NO"), ("F176", "NO"), ("Y8475", "NO"), ("Z4211", "I2a1b")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("NO") == "NO"
+
+    def test_most_common_label_wins_over_the_longest(self, tmp_path: Path) -> None:
+        tree = _node("K", "M9", [_node("K-X1", "S1, S2, S3")])
+        rows = [("M9", "K"), ("S1", "K2a"), ("S2", "K2a"), ("S3", "K2a1b2c")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("K-X1") == "K2a"
+
+    def test_no_label_when_nothing_on_the_lineage_matches(self, tmp_path: Path) -> None:
+        tree = _node("A0-T", "", [_node("A-V3893", "V3893")])
+        mapper = _mapper(tmp_path, [("V3893", "E1b1a1a1a1a3~")], tree)
+
+        assert mapper.to_isogg("A-V3893") == "A-V3893~"
