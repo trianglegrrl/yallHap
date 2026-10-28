@@ -67,3 +67,26 @@ class TestBatchMatchesClassify:
         (batch,) = clf.classify_batch(vcf, ["S1"])
 
         assert batch.haplogroup == clf.classify(vcf, "S1").haplogroup == "NA"
+
+
+class TestSiteFiltersApplyToBayesian:
+    """Task A7: site-eligibility flags must change Bayesian results too."""
+
+    def test_transversions_only_equals_dropping_transitions(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        from yallhap.ancient import is_transversion
+
+        base = _classifier(tree, snp_db, bayesian=True)
+        alleles = site_alleles(base)
+        calls = true_calls(base, "R-L21")
+        tv_calls = {p: c for p, c in calls.items() if is_transversion(*alleles[p])}
+        all_vcf = write_vcf(tmp_path / "all.vcf.gz", alleles, {"S1": calls})
+        tv_vcf = write_vcf(tmp_path / "tv.vcf.gz", alleles, {"S1": tv_calls})
+
+        filtered = _classifier(tree, snp_db, bayesian=True, transversions_only=True)
+
+        got = filtered.classify(all_vcf)
+        want = base.classify(tv_vcf)
+        assert (got.haplogroup, got.posterior) == (want.haplogroup, want.posterior)
+        assert got.posterior != base.classify(all_vcf).posterior

@@ -296,6 +296,7 @@ class HaplogroupClassifier:
                 damage_rate=damage_rate,
                 reference=reference,
                 prior_type=prior_type,  # type: ignore
+                site_filter=self._site_usable,
             )
 
     def _build_position_index(self) -> None:
@@ -629,8 +630,6 @@ class HaplogroupClassifier:
 
         Returns dict of {haplogroup: {"derived": n, "ancestral": n, "missing": n}}
         """
-        from yallhap.ancient import is_transversion
-
         scores: dict[str, dict[str, int]] = {}
 
         # Score each tree node based on its defining SNPs
@@ -655,23 +654,9 @@ class HaplogroupClassifier:
                     scores[node_name]["missing"] += 1
                     continue
 
-                # Transversions-only mode: skip all transitions
-                if self.transversions_only and not is_transversion(snp.ancestral, snp.derived):
+                if not self._site_usable(snp, variant):
                     scores[node_name]["missing"] += 1
                     continue
-
-                # Apply damage rescaling if enabled
-                if self.damage_rescale != "none" and variant.quality is not None:
-                    rescaled_quality = apply_damage_rescale(
-                        variant.quality,
-                        snp.ancestral,
-                        called,
-                        mode=self.damage_rescale,
-                    )
-                    # If rescaled quality is too low, treat as missing
-                    if rescaled_quality < self.min_quality:
-                        scores[node_name]["missing"] += 1
-                        continue
 
                 if called == snp.derived:
                     # Ancient DNA filter: skip C>T and G>A transitions
@@ -686,6 +671,27 @@ class HaplogroupClassifier:
                     scores[node_name]["missing"] += 1
 
         return scores
+
+    def _site_usable(self, snp: SNP, variant: Variant) -> bool:
+        """
+        Decide whether an observed site may be used as evidence, in either engine.
+
+        Applies --transversions-only and --damage-rescale. The ancient-mode
+        damage filter stays heuristic-only: the Bayesian engine models damage
+        in its likelihood instead.
+        """
+        from yallhap.ancient import is_transversion
+
+        if self.transversions_only and not is_transversion(snp.ancestral, snp.derived):
+            return False
+        called = variant.called_allele
+        if self.damage_rescale != "none" and variant.quality is not None and called:
+            rescaled = apply_damage_rescale(
+                variant.quality, snp.ancestral, called, mode=self.damage_rescale
+            )
+            if rescaled < self.min_quality:
+                return False
+        return True
 
     def _is_damage_like(self, snp: SNP, called: str) -> bool:
         """Check if variant looks like ancient DNA damage."""

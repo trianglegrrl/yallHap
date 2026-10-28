@@ -11,6 +11,7 @@ Provides true probabilistic classification with:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -21,6 +22,9 @@ from yallhap.vcf import Variant
 
 # Type alias for prior types
 PriorType = Literal["uniform", "coalescent"]
+
+# Decides whether an observed site may be used as evidence (e.g. transversions only)
+SiteFilter = Callable[[SNP, Variant], bool]
 
 
 def compute_coalescent_prior(
@@ -110,6 +114,7 @@ def compute_branch_likelihood(
     damage_rate: float = 0.1,
     is_ancient: bool = False,
     reference: ReferenceGenome = "grch38",
+    site_filter: SiteFilter | None = None,
 ) -> BranchLikelihood:
     """
     Compute log-likelihood RATIO for a single branch.
@@ -133,6 +138,7 @@ def compute_branch_likelihood(
         damage_rate: Expected ancient DNA damage rate
         is_ancient: Whether to apply damage modeling
         reference: Reference genome for position lookup
+        site_filter: Optional predicate; sites it rejects contribute nothing
 
     Returns:
         BranchLikelihood with log-likelihood ratio and counts
@@ -182,6 +188,8 @@ def compute_branch_likelihood(
         called = variant.called_allele
         if called is None or called not in (snp.ancestral, snp.derived):
             # No-call or third allele: no evidence for or against the branch
+            continue
+        if site_filter is not None and not site_filter(snp, variant):
             continue
 
         # Score this variant
@@ -261,6 +269,7 @@ class BayesianClassifier:
         reference: ReferenceGenome = "grch38",
         use_haplogroup_prior: bool = False,
         prior_type: PriorType = "uniform",
+        site_filter: SiteFilter | None = None,
     ):
         """
         Initialize Bayesian classifier.
@@ -273,6 +282,7 @@ class BayesianClassifier:
             reference: Reference genome for position lookup
             use_haplogroup_prior: Whether to use population-based priors (deprecated)
             prior_type: Type of prior to use ("uniform" or "coalescent")
+            site_filter: Optional predicate deciding which observed sites count
         """
         self.tree = tree
         self.snp_db = snp_db
@@ -281,6 +291,7 @@ class BayesianClassifier:
         self.reference = reference
         self.use_haplogroup_prior = use_haplogroup_prior
         self.prior_type = prior_type
+        self.site_filter = site_filter
 
         # Compute prior based on prior_type
         self._prior = compute_coalescent_prior(tree, prior_type)
@@ -362,6 +373,7 @@ class BayesianClassifier:
                 damage_rate=self.damage_rate if is_ancient else 0.0,
                 is_ancient=is_ancient,
                 reference=self.reference,
+                site_filter=self.site_filter,
             )
             branch_likelihoods[haplogroup] = bl
 
