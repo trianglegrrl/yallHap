@@ -132,6 +132,8 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
   `isogg.py:388` appends `~` to the YFull name when unmapped, colliding with ISOGG's own approximate-placement `~` (4,064 genuine, 2 fallback). 303 list entries use `AorB` (e.g. `P1orK2b2a`) and pass through verbatim. Fix: `isogg_status: unmapped` field instead of decorating names; parse composites as ambiguous. Note the ISOGG list itself dates from 2021-11-08.
 - [ ] **E5** A correct T2T-CHM13v2 marker set _(PG; suspected)_  
   After A1: ship lifted T2T positions in the reference bundle with strand handling and failure counts, so T2T support can be claimed. Depends on A1, E3.
+- [ ] **E6** Publish the first reference bundle and accept `--bundle YYYY.MM` _(decision; reported)_  
+  E3 added `bundle create` and `download --bundle <manifest>`, but no bundle is published yet. Upload the 2026.10 snapshot (YFull 14.06.0, YBrowse GRCh38 of 2026-10-28, lifted GRCh37, hg38ToHg19 chain, ISOGG lists) to a Zenodo record, then let `--bundle 2026.10` resolve to it, and make it the one C1 is re-run on. Needs the owner's Zenodo account.
 
 ## F. Performance and scalability (P1)
 
