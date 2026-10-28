@@ -98,6 +98,10 @@ def _init_worker(bundle: str, reference: str) -> None:
 def _classify(config: str, vcf: str, samples: list[str]) -> tuple[str, list[dict[str, object]]]:
     classifiers: dict[str, HaplogroupClassifier] = _WORKER["classifiers"]  # type: ignore[assignment]
     if config not in classifiers:
+        # One classifier per worker at a time: each holds its own indices over
+        # the whole SNP database, and seven per worker exhaust memory. Chunks
+        # are submitted config by config, so a worker rarely switches.
+        classifiers.clear()
         classifiers[config] = HaplogroupClassifier(
             _WORKER["tree"],  # type: ignore[arg-type]
             _WORKER["db"],  # type: ignore[arg-type]

@@ -218,8 +218,7 @@ class HaplogroupClassifier:
 
         # Build position -> haplogroup mapping
         self._build_position_index()
-        self._db_sites: dict[int, list[SNP]] | None = None
-        self._database_site_count = 0
+        self._db_site_count: int | None = None
 
         # Initialize Bayesian classifier if enabled
         self._bayesian_classifier = None
@@ -555,19 +554,18 @@ class HaplogroupClassifier:
 
         # SNP stats over every database site: only called positions can be
         # derived or ancestral, every other site is missing
-        db_sites = self._database_sites()
         derived_count = 0
         ancestral_count = 0
         for pos, variant in variants.items():
             called = variant.called_allele
             if called is None:
                 continue
-            for snp in db_sites.get(pos, ()):
+            for snp in self.snp_db.get_by_position(pos, self.reference):
                 if called == snp.derived:
                     derived_count += 1
                 elif called == snp.ancestral:
                     ancestral_count += 1
-        n_sites = self._database_site_count
+        n_sites = self._database_site_count()
 
         stats = SNPStats(
             informative_tested=n_sites,
@@ -601,17 +599,13 @@ class HaplogroupClassifier:
             log_likelihood=None,  # Could add if needed
         )
 
-    def _database_sites(self) -> dict[int, list[SNP]]:
-        """Position -> database SNPs placed there, built on first use (Bayesian stats)."""
-        if self._db_sites is None:
-            sites: dict[int, list[SNP]] = {}
-            for snp in self.snp_db:
-                pos = snp.get_position(self.reference)
-                if pos is not None:
-                    sites.setdefault(pos, []).append(snp)
-            self._db_sites = sites
-            self._database_site_count = sum(len(s) for s in sites.values())
-        return self._db_sites
+    def _database_site_count(self) -> int:
+        """Database SNPs with a position on this reference, counted on first use."""
+        if self._db_site_count is None:
+            self._db_site_count = sum(
+                1 for snp in self.snp_db if snp.get_position(self.reference) is not None
+            )
+        return self._db_site_count
 
     def _passes_filters(self, variant: Variant) -> bool:
         """Apply the depth, quality and SNP-only filters shared by every entry point."""
