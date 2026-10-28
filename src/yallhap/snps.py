@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from yallhap.liftover import LIFTED_PREFIX
+
 if TYPE_CHECKING:
     pass
 
@@ -86,6 +88,8 @@ class SNPDatabase:
         self.last_lift_failures = 0
         # Rows not loaded, by reason (other_assembly, invalid, same_alleles, duplicate_name)
         self.skipped: Counter[str] = Counter()
+        # Chain a YBrowse file's positions were lifted with ("hg38ToHg19"), or None
+        self.lifted_from: str | None = None
 
     @classmethod
     def from_csv(cls, path: Path | str) -> SNPDatabase:
@@ -166,6 +170,9 @@ class SNPDatabase:
                 if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
                     db.skipped["other_assembly"] += 1
                     continue
+                source = (row.get("source") or "").strip()
+                if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
+                    db.lifted_from = source.removeprefix(LIFTED_PREFIX)
                 snp = cls._parse_ybrowse_gff_row(row)
                 if snp:
                     db._add_snp(snp)

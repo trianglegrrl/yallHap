@@ -11,6 +11,7 @@ import os
 import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, NoReturn, TextIO, TypedDict
 
@@ -26,9 +27,18 @@ from yallhap.download import (
     FetchResult,
     fetch,
     fetch_yfull_tree,
+    file_sha256,
     is_present,
     latest_yfull_release,
     record,
+)
+from yallhap.liftover import (
+    HG38_TO_HG19_CHAIN,
+    LIFTED_SOURCE,
+    YBROWSE_HG19_FROZEN,
+    LiftSummary,
+    is_lifted_file,
+    lift_ybrowse_to_grch37,
 )
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree, read_release
@@ -90,6 +100,13 @@ def _load_snp_database(path: Path) -> SNPDatabase:
         raise ValueError(
             f"No SNPs with positions loaded from {path}. "
             "Expected a YBrowse CSV such as one written by 'yallhap download'."
+        )
+    if db.positions["grch37"] and db.lifted_from is None:
+        click.echo(
+            f"Warning: {path.name} is YBrowse's hg19 export, frozen on {YBROWSE_HG19_FROZEN} "
+            f"({len(db.positions['grch37']):,} positions). Run 'yallhap download' to build "
+            "current GRCh37 positions lifted from YBrowse's GRCh38 file.",
+            err=True,
         )
     return db
 
@@ -955,6 +972,30 @@ def _write_batch_tsv(
             f.write("\t".join(row) + "\n")
 
 
+def _build_grch37(output_dir: Path, dest: Path) -> FetchResult:
+    """Lift the downloaded GRCh38 SNP file to GRCh37 (see yallhap.liftover)."""
+    hg38 = output_dir / "ybrowse_snps_grch38.csv"
+    chain = output_dir / "liftover" / HG38_TO_HG19_CHAIN[1]
+    sources = {"ybrowse_snps_grch38.csv": hg38, f"liftover/{HG38_TO_HG19_CHAIN[1]}": chain}
+    missing = [name for name, path in sources.items() if not is_present(path)]
+    if missing:
+        raise FileNotFoundError(f"needs {', '.join(missing)}")
+
+    click.echo("Building GRCh37 SNP positions by liftover from GRCh38...", err=True)
+    summary: LiftSummary = lift_ybrowse_to_grch37(hg38, chain, dest)
+    click.echo(
+        f"  {summary.lifted:,} of {summary.rows:,} GRCh38 SNPs lifted to {dest}; "
+        f"{summary.unmapped:,} not covered by the chain, {summary.other_strand:,} on the "
+        "minus strand or in several places",
+        err=True,
+    )
+    notes: dict[str, object] = {
+        "derived_from": {name: file_sha256(path) for name, path in sources.items()},
+        **asdict(summary),
+    }
+    return FetchResult(LIFTED_SOURCE, dest, dest.stat().st_size, file_sha256(dest), notes)
+
+
 def _check_yfull_release(
     _ctx: click.Context, _param: click.Parameter, value: str | None
 ) -> str | None:
@@ -997,7 +1038,8 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
     Downloads:
     - YFull tree (a numbered release; the number is recorded in yfull_tree.version)
     - YBrowse SNP database (GRCh38/hg38 positions)
-    - YBrowse SNP database (GRCh37/hg19 positions)
+    - UCSC hg38ToHg19 chain, used to build the GRCh37 SNP database from the
+      GRCh38 one (YBrowse's own hg19 export stopped in 2017)
     - ISOGG SNP database (GRCh37 - for --isogg mode)
     - ISOGG SNP database (GRCh38 - for --isogg mode)
 
@@ -1026,9 +1068,9 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
             "label": "YBrowse SNPs (GRCh38)",
         },
         {
-            "url": "https://ybrowse.org/gbrowse2/gff/snps_hg19.csv",
-            "path": output_dir / "ybrowse_snps_grch37.csv",
-            "label": "YBrowse SNPs (GRCh37)",
+            "url": HG38_TO_HG19_CHAIN[0],
+            "path": output_dir / "liftover" / HG38_TO_HG19_CHAIN[1],
+            "label": "GRCh38 to GRCh37 liftover chain",
         },
         # ISOGG SNP databases from pathPhynder (for --isogg mode)
         {
@@ -1043,8 +1085,8 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
         },
     ]
 
+    (output_dir / "liftover").mkdir(exist_ok=True)
     if t2t:
-        (output_dir / "liftover").mkdir(exist_ok=True)
         for build, (url, filename) in T2T_CHAINS.items():
             files_to_download.append(
                 {
@@ -1056,12 +1098,16 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
 
     # An empty leftover from an older interrupted download doesn't count
     pending = [f for f in files_to_download if force or not is_present(f["path"])]
-    if not pending and not tree_pending:
+    grch37_path = output_dir / "ybrowse_snps_grch37.csv"
+    # A GRCh37 file that YBrowse exported (frozen in 2017) is replaced too
+    grch37_pending = force or bool(pending) or not is_lifted_file(grch37_path)
+    if not pending and not tree_pending and not grch37_pending:
         click.echo(f"All files already exist in {output_dir}/", err=True)
         release = read_release(tree_path) or "unknown"
         click.echo(f"  - {tree_path.name} (YFull release {release})", err=True)
         for f in files_to_download:
             click.echo(f"  - {f['path'].relative_to(output_dir)}", err=True)
+        click.echo(f"  - {grch37_path.name} (lifted from GRCh38)", err=True)
         click.echo("Use --force to re-download.", err=True)
         sys.exit(0)
 
@@ -1092,6 +1138,13 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
         except OSError as e:
             click.echo(f"  Failed: {e}", err=True)
             failed.append(f["label"])
+
+    if grch37_pending:
+        try:
+            completed.append(_build_grch37(output_dir, grch37_path))
+        except (OSError, ValueError) as e:
+            click.echo(f"  Failed to build {grch37_path.name}: {e}", err=True)
+            failed.append("GRCh37 SNPs (liftover)")
 
     if completed:
         click.echo(f"Recorded checksums in {record(output_dir, completed)}", err=True)

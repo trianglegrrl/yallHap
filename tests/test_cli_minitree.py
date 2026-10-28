@@ -351,6 +351,11 @@ class TestDataDirectory:
             return FetchResult(url, path, 1, "0" * 64)
 
         monkeypatch.setattr(cli, "fetch", fake_fetch)
+        monkeypatch.setattr(
+            cli, "fetch_yfull_tree", lambda release, path: fake_fetch(release, path, "")
+        )
+        monkeypatch.setattr(cli, "latest_yfull_release", lambda: "14.06.0")
+        monkeypatch.setattr(cli, "_build_grch37", lambda _d, dest: fake_fetch("lift", dest, ""))
         res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--t2t"])
 
         assert res.exit_code == 0, res.output

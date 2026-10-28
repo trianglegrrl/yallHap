@@ -17,7 +17,7 @@ import re
 import sys
 import time
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,7 +43,8 @@ class FetchResult:
     path: Path
     size: int
     sha256: str
-    release: str | None = None
+    # Extra manifest fields: the YFull release, or what a derived file was built from
+    notes: dict[str, object] = field(default_factory=dict)
 
 
 def fetch(
@@ -77,7 +78,7 @@ def fetch(
         try:
             _fetch_once(url, part, label, timeout, progress)
             os.replace(part, dest)
-            return FetchResult(url, dest, dest.stat().st_size, _sha256(dest))
+            return FetchResult(url, dest, dest.stat().st_size, file_sha256(dest))
         except (requests.RequestException, OSError) as e:
             last_error = e
             if attempt < retries:
@@ -132,7 +133,7 @@ def _expected_size(response: requests.Response, have: int) -> int | None:
     return have + int(length)
 
 
-def _sha256(path: Path) -> str:
+def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(CHUNK_SIZE), b""):
@@ -175,7 +176,7 @@ def fetch_yfull_tree(release: str, dest: Path, progress: bool = True) -> FetchRe
     part.write_bytes(content)
     os.replace(part, dest)
     release_path(dest).write_text(release + "\n")
-    return FetchResult(url, dest, len(content), _sha256(dest), release)
+    return FetchResult(url, dest, len(content), file_sha256(dest), {"release": release})
 
 
 def is_present(path: Path) -> bool:
@@ -197,8 +198,7 @@ def record(directory: Path, results: list[FetchResult]) -> Path:
             "sha256": result.sha256,
             "downloaded": now,
         }
-        if result.release:
-            entry["release"] = result.release
+        entry.update(result.notes)
         manifest[result.path.relative_to(directory).as_posix()] = entry
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path

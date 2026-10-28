@@ -4,6 +4,7 @@ Tests for reference-data downloads (task B3), with requests replaced by a fake s
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import json
@@ -25,11 +26,25 @@ def _tree_zip(release: str, body: bytes = BODY) -> bytes:
     return buffer.getvalue()
 
 
+HG38_CSV = (
+    b'"seqid","source","type","start","end","score","strand","phase","Name","ID",'
+    b'"allele_anc","allele_der","YCC_haplogroup","ISOGG_haplogroup","mutation",'
+    b'"count_tested","count_derived","ref","comment"\n'
+    b'"chrY","point","snp","10","10",".","+",".","S10","S10","C","T","R","R","C to T",'
+    b'"0","0","ref","."\n'
+)
+# hg38 chrY [0, 1000) -> hg19 [100, 1100)
+HG38_TO_HG19 = gzip.compress(
+    b"chain 1000 chrY 57227415 + 0 1000 chrY 59373566 + 100 1100 1\n1000\n\n"
+)
+
 # URL suffix -> body; every other URL serves BODY
-YFULL_ROUTES = {
+ROUTES = {
     "current_version.txt": b"14.06.0\n",
     "tree_14.06.0.zip": _tree_zip("14.06.0"),
     "tree_14.05.0.zip": _tree_zip("14.05.0", b"older"),
+    "snps_hg38.csv": HG38_CSV,
+    "hg38ToHg19.over.chain.gz": HG38_TO_HG19,
 }
 
 
@@ -59,7 +74,7 @@ class FakeServer:
     """Serves BODY; the first `truncate_first` responses drop at byte 5 of the file."""
 
     def __init__(self, truncate_first: int = 0, length_header: bool = True, encoding: str = ""):
-        self.routes = YFULL_ROUTES
+        self.routes = ROUTES
         self.urls: list[str] = []
         self.truncate_first = truncate_first
         self.length_header = length_header
@@ -153,7 +168,7 @@ class TestDownloadCommand:
         assert (tmp_path / "yfull_tree.json").read_bytes() == BODY
         manifest = json.loads((tmp_path / "MANIFEST.json").read_text())
         entry = manifest["ybrowse_snps_grch38.csv"]
-        assert entry["sha256"] == hashlib.sha256(BODY).hexdigest()
+        assert entry["sha256"] == hashlib.sha256(HG38_CSV).hexdigest()
         assert entry["url"].startswith("https://")
 
     def test_failure_says_rerun_fetches_only_the_rest(self, tmp_path, monkeypatch) -> None:
@@ -201,3 +216,35 @@ class TestYFullRelease:
 
         assert res.exit_code == 2
         assert "14.06.0" in res.output  # the error shows the expected form
+
+
+class TestGRCh37FromLiftover:
+    """E2: the GRCh37 file is lifted from the current GRCh38 one, not YBrowse's 2017 file."""
+
+    def test_grch37_is_built_by_liftover(self, tmp_path, monkeypatch) -> None:
+        server = _serve(monkeypatch, FakeServer())
+
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path)])
+
+        assert res.exit_code == 0, res.output
+        assert not any(u.endswith("snps_hg19.csv") for u in server.urls)
+        lifted = (tmp_path / "ybrowse_snps_grch37.csv").read_text()
+        assert '"hg19ChrY","liftover:hg38ToHg19","snp","110","110"' in lifted
+        entry = json.loads((tmp_path / "MANIFEST.json").read_text())["ybrowse_snps_grch37.csv"]
+        assert entry["lifted"] == 1
+        assert entry["derived_from"]["ybrowse_snps_grch38.csv"] == (
+            hashlib.sha256(HG38_CSV).hexdigest()
+        )
+        assert entry["derived_from"]["liftover/hg38ToHg19.over.chain.gz"] == (
+            hashlib.sha256(HG38_TO_HG19).hexdigest()
+        )
+
+    def test_a_2017_grch37_file_is_replaced_without_force(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer())
+        old = tmp_path / "ybrowse_snps_grch37.csv"
+        old.write_bytes(HG38_CSV.replace(b'"chrY","point"', b'"hg19ChrY","point"'))
+
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path)])
+
+        assert res.exit_code == 0, res.output
+        assert b"liftover:hg38ToHg19" in old.read_bytes()

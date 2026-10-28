@@ -155,32 +155,40 @@ The benchmark script automatically creates filtered subsets for efficiency:
 
 ### YFull Tree
 
-The YFull consortium maintains the most comprehensive Y-chromosome phylogeny with monthly updates.
+The YFull consortium maintains the most comprehensive Y-chromosome phylogeny and publishes a numbered release roughly monthly.
 
 **Download:**
 ```bash
-# Via yallHap CLI
-yallhap download --output-dir data/
+# The current release
+yallhap download --data-dir data/
 
-# Or manually
-python scripts/download_yfull_tree.py
+# A specific release, e.g. to reproduce an earlier result
+yallhap download --data-dir data/ --yfull-release 14.05.0
 ```
 
-**Specifications:**
-- **SNPs:** 185,780+
-- **Subclades:** 15,000+
-- **Format:** JSON
-- **Size:** ~14 MB
+`yallhap download` fetches `ytree/tree_<release>.zip` from [YFullTeam/YTree](https://github.com/YFullTeam/YTree) and records the release number in `data/yfull_tree.version`, so `tree_version` in every result names it (for example `YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)`).
+
+**Release 14.06.0 (2026-09-22):** 69,676 nodes, JSON, 15 MB.
 
 ### YBrowse SNP Database
 
-Thomas Krahn (YSEQ) maintains the YBrowse database with SNP coordinates in multiple references.
+Thomas Krahn (YSEQ) maintains the YBrowse database of named Y SNPs.
 
-**Files:**
-- `data/ybrowse_snps.csv` - GRCh38 positions (~400 MB)
-- `data/validation/ybrowse_snps_hg19.csv` - GRCh37 positions (~48 MB)
+| File | Source | Date | chrY rows | Positions loaded | Tree nodes with sites (14.06.0) |
+|---|---|---|---|---|---|
+| `ybrowse_snps_grch38.csv` | YBrowse `snps_hg38.csv` | regenerated daily (checked 2026-10-28) | 3,241,723 | 2,836,586 | 43,264 |
+| `ybrowse_snps_grch37.csv` | lifted from the GRCh38 file with UCSC `hg38ToHg19` | built at download | 3,186,302 | 2,786,080 | 43,112 |
+| YBrowse `snps_hg19.csv` (no longer downloaded) | YBrowse | frozen 2017-12-17 | 307,564 | 261,050 | 22,741 |
+
+YBrowse stopped exporting hg19 positions in 2017, so `yallhap download` builds the GRCh37 file by lifting the current GRCh38 file with UCSC's [hg38ToHg19 chain](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/) (hg19 and GRCh37 chrY are identical). Only sites with a single plus-strand hit are kept: on 2026-10-28, 52,728 sites fell outside the chain and 2,693 hit the minus strand. Where the 2017 file and the lift both place a SNP, they agree on 320,588 of 320,684 names (99.97%). The `MANIFEST.json` entry records the sha256 of both inputs and these counts.
+
+Lifted rows carry `source` = `liftover:hg38ToHg19`. Loading a GRCh37 file without it (an older download of the 2017 export) prints a warning.
 
 **Format:** GFF-style CSV with columns for position, ancestral/derived alleles, and aliases.
+
+### ISOGG SNP list
+
+`--isogg` uses pathPhynder's curated ISOGG list, `211108.snps_isogg_curated[.b38].txt`, dated 2021-11-08. ISOGG names newer than that are not available.
 
 ### T2T Liftover Chains
 
@@ -246,7 +254,7 @@ echo "Download complete!"
 
 **Expected file sizes:**
 - YFull tree: ~14 MB
-- YBrowse SNPs: ~400 MB (GRCh38) + ~48 MB (GRCh37)
+- YBrowse SNPs: ~450 MB (GRCh38) + ~500 MB (GRCh37, built by liftover)
 - Phase 3 chrY VCF: ~5 MB
 - AADR VCF: ~97 MB
 - gnomAD chrY VCF: ~9 GB

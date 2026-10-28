@@ -451,7 +451,7 @@ Options:
 Downloads:
 - `yfull_tree.json` - YFull phylogenetic tree (~14 MB)
 - `ybrowse_snps_grch38.csv` - SNP positions for GRCh38/hg38 (~430 MB)
-- `ybrowse_snps_grch37.csv` - SNP positions for GRCh37/hg19 (~50 MB)
+- `ybrowse_snps_grch37.csv` - SNP positions for GRCh37/hg19, lifted from the GRCh38 file at download (~500 MB; see REFERENCE_DATA.md)
 
 ## Pipeline Integration
 
