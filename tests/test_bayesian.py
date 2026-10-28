@@ -158,6 +158,53 @@ class TestComputeBranchLikelihood:
         assert bl.derived_count == 0
         assert bl.ancestral_count == 0
 
+    def test_no_call_record_is_neutral(self) -> None:
+        """A `./.` record carries no evidence, exactly like an absent record."""
+        snps = [SNP(name="SNP1", position_grch38=1000, ancestral="C", derived="T")]
+        variants = {
+            1000: Variant(chrom="Y", position=1000, ref="C", alt=("T",), genotype=None),
+        }
+
+        bl = compute_branch_likelihood("A", snps, variants)
+
+        assert bl.ancestral_count == 0
+        assert bl.derived_count == 0
+        assert bl.log_likelihood == 0.0
+
+    def test_third_allele_is_neutral(self) -> None:
+        """A call that is neither ancestral nor derived is not ancestral evidence."""
+        snps = [SNP(name="SNP1", position_grch38=1000, ancestral="C", derived="T")]
+        variants = {
+            1000: Variant(
+                chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99
+            ),
+        }
+
+        bl = compute_branch_likelihood("A", snps, variants)
+
+        assert bl.ancestral_count == 0
+        assert bl.derived_count == 0
+        assert bl.log_likelihood == 0.0
+
+    def test_synonyms_at_one_position_count_once(self) -> None:
+        """Synonymous SNP names at one site are one observation, not several."""
+        snps = [
+            SNP(name="L21", position_grch38=1000, ancestral="C", derived="G"),
+            SNP(name="M529", position_grch38=1000, ancestral="C", derived="G"),
+            SNP(name="S145", position_grch38=1000, ancestral="C", derived="G"),
+        ]
+        variants = {
+            1000: Variant(
+                chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=99
+            ),
+        }
+
+        single = compute_branch_likelihood("A", snps[:1], variants)
+        triple = compute_branch_likelihood("A", snps, variants)
+
+        assert triple.derived_count == 1
+        assert triple.log_likelihood == pytest.approx(single.log_likelihood)
+
 
 class TestComputePathLikelihood:
     """Tests for compute_path_likelihood function."""

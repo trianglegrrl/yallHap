@@ -165,14 +165,23 @@ def compute_branch_likelihood(
     log_ratio_derived = math.log((1.0 - effective_error_rate) / effective_error_rate)
     log_ratio_ancestral = -log_ratio_derived
 
+    seen_positions: set[int] = set()
+
     for snp in snps:
         position = snp.get_position(reference)
-        if position is None:
+        if position is None or position in seen_positions:
+            # Synonymous SNP names share a site: one observation, not several
             continue
+        seen_positions.add(position)
 
         variant = variants.get(position)
         if variant is None:
             # No data at this position - neutral (ratio = 1, log = 0)
+            continue
+
+        called = variant.called_allele
+        if called is None or called not in (snp.ancestral, snp.derived):
+            # No-call or third allele: no evidence for or against the branch
             continue
 
         # Score this variant
