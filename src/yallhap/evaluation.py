@@ -107,6 +107,25 @@ def score(tree: Tree, true_node: str | None, called: str | None) -> Outcome:
     return Outcome(INCOMPATIBLE, depth)
 
 
+def attainable_node(tree: Tree, true_node: str, informative: set[str]) -> str:
+    """
+    The deepest node on the label's path that the data can show.
+
+    A call can only reach a node whose branch has a site with data. Scoring
+    against this node instead of the label separates what the data allows
+    from what the label claims (labels are often made from fuller data).
+
+    Args:
+        tree: The tree
+        true_node: The label's node
+        informative: Nodes with at least one site called in this sample
+    """
+    for name in tree.path_to_root(true_node):
+        if name in informative:
+            return name
+    return tree.root.name
+
+
 def summarize(outcomes: Iterable[Outcome]) -> dict:
     """
     Counts, rates and 95% Wilson intervals of each relation.

@@ -99,3 +99,19 @@ class TestSummarize:
 
         assert summary["n"] == 1
         assert summary["excluded_unmapped"] == 1
+
+
+class TestAttainable:
+    """The deepest node on the label's path that the man's data can show at all."""
+
+    def test_deepest_informative_node_on_the_path(self, tree) -> None:
+        from yallhap.evaluation import attainable_node
+
+        # sites called only up to R: the data can't show R-L21
+        assert attainable_node(tree, "R-L21", {"R", "CT"}) == "R"
+        assert attainable_node(tree, "R-L21", {"R-L21", "R"}) == "R-L21"
+
+    def test_nothing_informative_leaves_the_root(self, tree) -> None:
+        from yallhap.evaluation import attainable_node
+
+        assert attainable_node(tree, "R-L21", set()) == ROOT
