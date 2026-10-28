@@ -312,3 +312,43 @@ class TestBuildMismatch:
             clf.classify(vcf)
         with pytest.raises(ValueError, match="GRCh37"):
             clf.classify_batch(vcf, ["S1"])
+
+
+class TestMalformedAndConflictingSNPs:
+    """Task A18: same-allele rows are dropped; polarity-conflicting synonyms are not evidence."""
+
+    def test_same_allele_rows_are_dropped_and_counted(self, tmp_path: Path) -> None:
+        from yallhap.snps import SNPDatabase
+
+        bad = _ybrowse_row("chrY", 300, "S3").replace('"G","C"', '"G","G"')
+        csv_path = tmp_path / "db.csv"
+        csv_path.write_text(YBROWSE_HEADER + _ybrowse_row("chrY", 100, "S1") + bad)
+
+        db = SNPDatabase.from_ybrowse_gff_csv(csv_path)
+
+        assert "S3" not in db
+        assert db.skipped["same_alleles"] == 1
+
+    def _conflict_setup(self):
+        from yallhap.snps import SNP, SNPDatabase
+        from yallhap.tree import Tree
+
+        tree = Tree.from_dict(
+            {"id": "", "snps": "", "children": [{"id": "A", "snps": "S1/S2, S3", "children": []}]}
+        )
+        db = SNPDatabase()
+        db._add_snp(SNP(name="S1", position_grch38=100, ancestral="C", derived="T"))
+        db._add_snp(SNP(name="S2", position_grch38=100, ancestral="T", derived="C"))
+        db._add_snp(SNP(name="S3", position_grch38=200, ancestral="G", derived="A"))
+        return tree, db
+
+    def test_conflicting_site_is_not_used_by_either_engine(self) -> None:
+        tree, db = self._conflict_setup()
+        clf = HaplogroupClassifier(tree, db, reference="grch38", bayesian=True)
+
+        assert [pos for pos, _ in clf._node_to_snp_info["A"]] == [200]
+        assert clf.polarity_conflicts == {"A": [100]}
+        bayes_positions = {
+            s.position_grch38 for s in clf._bayesian_classifier._haplogroup_snps["A"]
+        }
+        assert bayes_positions == {200}

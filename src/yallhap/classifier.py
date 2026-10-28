@@ -12,7 +12,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
-from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, check_chry_length
+from yallhap.snps import (
+    SNP,
+    ReferenceGenome,
+    SNPDatabase,
+    check_chry_length,
+    consistent_sites,
+)
 from yallhap.tree import Tree
 from yallhap.vcf import Variant, VCFReader
 
@@ -339,23 +345,23 @@ class HaplogroupClassifier:
                     self._snp_name_to_snp[alias] = snp
 
         # Build node → (position, snp_name) index from tree, one entry per site:
-        # synonymous names (e.g. L21/M529/S145) are one observation, not three
+        # synonymous names (e.g. L21/M529/S145) are one observation, not three,
+        # and a site whose synonyms disagree on polarity is not used at all
+        self.polarity_conflicts: dict[str, list[int]] = {}
         for node in self.tree.iter_depth_first():
-            snp_info: list[tuple[int, str]] = []
-            positions: list[int] = []
-            for snp_group in node.snps:
+            named = [
+                (snp_name, self._snp_name_to_snp[snp_name])
+                for snp_group in node.snps
                 # SNPs in tree can be comma-separated
-                for snp_name in snp_group.split(","):
-                    snp_name = snp_name.strip()
-                    if snp_name and snp_name in self._snp_name_to_pos:
-                        pos = self._snp_name_to_pos[snp_name]
-                        if pos in positions:
-                            continue
-                        snp_info.append((pos, snp_name))
-                        positions.append(pos)
-            if snp_info:
-                self._node_to_snp_info[node.name] = snp_info
-                self._node_to_positions[node.name] = positions
+                for snp_name in (part.strip() for part in snp_group.split(","))
+                if snp_name in self._snp_name_to_snp
+            ]
+            sites, conflicts = consistent_sites(named, self.reference)
+            if conflicts:
+                self.polarity_conflicts[node.name] = conflicts
+            if sites:
+                self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
+                self._node_to_positions[node.name] = [pos for pos, _, _ in sites]
 
         if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
             raise ValueError(

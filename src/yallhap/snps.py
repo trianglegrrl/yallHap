@@ -8,7 +8,8 @@ across multiple reference genomes (GRCh37, GRCh38, T2T).
 from __future__ import annotations
 
 import csv
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -83,6 +84,8 @@ class SNPDatabase:
         self._by_position_t2t: dict[int, list[SNP]] = {}
         self._alias_map: dict[str, str] = {}  # alias -> primary name
         self.last_lift_failures = 0
+        # Rows not loaded, by reason (other_assembly, invalid, same_alleles, duplicate_name)
+        self.skipped: Counter[str] = Counter()
 
     @classmethod
     def from_csv(cls, path: Path | str) -> SNPDatabase:
@@ -160,9 +163,14 @@ class SNPDatabase:
         with open(path, newline="") as f:
             reader = csv.DictReader(f)
             for row in reader:
+                if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
+                    db.skipped["other_assembly"] += 1
+                    continue
                 snp = cls._parse_ybrowse_gff_row(row)
                 if snp:
                     db._add_snp(snp)
+                else:
+                    db.skipped["invalid"] += 1
 
         return db
 
@@ -279,8 +287,17 @@ class SNPDatabase:
         )
 
     def _add_snp(self, snp: SNP) -> None:
-        """Add SNP to database with all indexes; a repeated name keeps the first row."""
+        """
+        Add SNP to database with all indexes.
+
+        A repeated name keeps the first row, and a SNP whose ancestral and
+        derived alleles are equal (it would always read as derived) is dropped.
+        """
+        if snp.ancestral == snp.derived:
+            self.skipped["same_alleles"] += 1
+            return
         if snp.name in self._snps:
+            self.skipped["duplicate_name"] += 1
             return
         self._snps[snp.name] = snp
 
@@ -467,6 +484,39 @@ class SNPDatabase:
         stats["total_with_t2t"] = sum(1 for s in self._snps.values() if s.position_t2t)
 
         return stats
+
+
+def consistent_sites(
+    named_snps: Iterable[tuple[str, SNP]], reference: ReferenceGenome
+) -> tuple[list[tuple[int, str, SNP]], list[int]]:
+    """
+    One evidence site per position for a tree node's SNPs.
+
+    Synonyms at a position count once (the first listed is kept). A position
+    whose synonyms disagree on the alleles (e.g. T>C and C>T) can't say which
+    allele is derived, so it is left out and returned as a conflict.
+
+    Args:
+        named_snps: (name as listed in the tree, SNP) pairs for one node
+        reference: Build whose positions to use
+
+    Returns:
+        ([(position, name, SNP)] in listing order, [conflicting positions])
+    """
+    by_position: dict[int, list[tuple[str, SNP]]] = {}
+    for name, snp in named_snps:
+        pos = snp.get_position(reference)
+        if pos is not None:
+            by_position.setdefault(pos, []).append((name, snp))
+    sites: list[tuple[int, str, SNP]] = []
+    conflicts: list[int] = []
+    for pos, entries in by_position.items():
+        if len({(snp.ancestral, snp.derived) for _, snp in entries}) > 1:
+            conflicts.append(pos)
+        else:
+            name, snp = entries[0]
+            sites.append((pos, name, snp))
+    return sites, conflicts
 
 
 # chrY length in each supported assembly (also a chain's tName size)

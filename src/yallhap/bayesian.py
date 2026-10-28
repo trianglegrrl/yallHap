@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from yallhap.scoring import score_variant_with_ad
-from yallhap.snps import SNP, ReferenceGenome, SNPDatabase
+from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites
 from yallhap.tree import Tree
 from yallhap.vcf import Variant
 
@@ -287,19 +287,21 @@ class BayesianClassifier:
             for alias in snp.aliases:
                 snp_name_to_snp[alias] = snp
 
-        # Map each tree node's SNPs to actual SNP objects
+        # Map each tree node's SNPs to SNP objects, one per site; sites whose
+        # synonyms disagree on polarity are left out (see consistent_sites)
         tree_has_snps = False
         for node in tree.iter_depth_first():
-            snps_for_node: list[SNP] = []
+            named: list[tuple[str, SNP]] = []
             for snp_name in node.snps:
                 tree_has_snps = True
                 # Handle comma-separated SNP names (e.g., "MF48436, PF6419")
                 for name_part in snp_name.split(","):
                     name_part = name_part.strip()
                     if name_part in snp_name_to_snp:
-                        snps_for_node.append(snp_name_to_snp[name_part])
-            if snps_for_node:
-                self._haplogroup_snps[node.name] = snps_for_node
+                        named.append((name_part, snp_name_to_snp[name_part]))
+            sites, _ = consistent_sites(named, reference)
+            if sites:
+                self._haplogroup_snps[node.name] = [snp for _, _, snp in sites]
 
         # Fallback: if tree has no SNPs defined, use SNP database haplogroup field
         # This supports test fixtures and simple databases
