@@ -305,6 +305,11 @@ class Tree:
         return self._release
 
     @property
+    def source_path(self) -> Path | None:
+        """File the tree was loaded from, or None for a tree built in memory."""
+        return self._source_path
+
+    @property
     def sha256(self) -> str | None:
         """sha256 of the tree file, or None for a tree built in memory."""
         return self._sha256

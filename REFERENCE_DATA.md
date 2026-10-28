@@ -186,6 +186,20 @@ Lifted rows carry `source` = `liftover:hg38ToHg19`. Loading a GRCh37 file withou
 
 **Format:** GFF-style CSV with columns for position, ancestral/derived alleles, and aliases.
 
+### Reference bundles
+
+The upstream files change (YBrowse daily, YFull monthly), so a result is reproducible only from the exact files that made it. A reference bundle pins them: a manifest listing each file with its sha256, size and source.
+
+```bash
+# Snapshot a data directory (after 'yallhap download')
+yallhap bundle create --data-dir data/ --name 2026.10 --base-url https://zenodo.org/records/<id>/files/
+
+# Fetch and verify the same snapshot elsewhere
+yallhap download --data-dir data/ --bundle https://zenodo.org/records/<id>/files/yallhap-reference-2026.10.json
+```
+
+`bundle create` refuses a file that changed since it was downloaded, and a GRCh37 file lifted from a different GRCh38 file than the one beside it. `download --bundle` deletes any file whose checksum doesn't match. The manifest is kept as `BUNDLE.json`, and every result made from those files carries `"bundle": "2026.10"` in `reference_data`. Classification refuses a file in a bundle directory that no longer matches the manifest, and a tree and SNP database from two different bundles.
+
 ### ISOGG SNP list
 
 `--isogg` uses pathPhynder's curated ISOGG list, `211108.snps_isogg_curated[.b38].txt`, dated 2021-11-08. ISOGG names newer than that are not available.

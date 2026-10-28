@@ -23,6 +23,7 @@ from pathlib import Path
 import click
 import requests
 
+from yallhap.bundle import BUNDLE_FILE, validate_manifest
 from yallhap.checksum import file_sha256
 from yallhap.tree import release_path
 
@@ -169,6 +170,72 @@ def fetch_yfull_tree(release: str, dest: Path, progress: bool = True) -> FetchRe
     os.replace(part, dest)
     release_path(dest).write_text(release + "\n")
     return FetchResult(url, dest, len(content), file_sha256(dest), {"release": release})
+
+
+def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
+    """
+    Download and verify every file of a reference bundle into `data_dir`.
+
+    Files already present with the right sha256 are kept. Each file is tried
+    from each mirror in turn; one whose checksum doesn't match is deleted.
+    BUNDLE.json and MANIFEST.json are written only when every file verified.
+
+    Args:
+        source: Path or https:// URL of the bundle manifest
+        data_dir: Directory to fill
+
+    Returns:
+        The manifest
+
+    Raises:
+        ValueError: If the manifest is invalid
+        OSError: If a file can't be fetched from any mirror or fails its checksum
+    """
+    manifest = validate_manifest(_load_manifest(source))
+    for rel, entry in manifest["files"].items():
+        dest = data_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if is_present(dest) and file_sha256(dest) == entry["sha256"]:
+            click.echo(f"Skipping {rel} (verified)", err=True)
+            continue
+        _fetch_member(manifest["base_urls"], rel, entry, dest, progress)
+
+    text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    (data_dir / MANIFEST_NAME).write_text(json.dumps(manifest["files"], indent=2) + "\n")
+    (data_dir / BUNDLE_FILE).write_text(text)
+    return manifest
+
+
+def _load_manifest(source: str) -> object:
+    if source.startswith("https://"):
+        response = requests.get(source, timeout=60)
+        response.raise_for_status()
+        return json.loads(response.text)
+    if "://" in source:
+        raise ValueError(f"bundle manifest must be a file or an https:// URL, not {source}")
+    return json.loads(Path(source).read_text())
+
+
+def _fetch_member(
+    base_urls: list[str], rel: str, entry: dict[str, object], dest: Path, progress: bool
+) -> None:
+    """Fetch one bundle file from the first mirror that serves it intact."""
+    errors: list[str] = []
+    for base in base_urls:
+        url = base.rstrip("/") + "/" + Path(rel).name
+        try:
+            result = fetch(url, dest, rel, progress=progress)
+        except OSError as e:
+            errors.append(str(e))
+            continue
+        if result.sha256 == entry["sha256"] and result.size == entry["size"]:
+            return
+        dest.unlink()
+        errors.append(
+            f"{rel} from {url}: sha256 {result.sha256[:12]}... does not match the bundle's "
+            f"{str(entry['sha256'])[:12]}..."
+        )
+    raise OSError("; ".join(errors))
 
 
 def is_present(path: Path) -> bool:

@@ -92,6 +92,7 @@ class SNPDatabase:
         # Chain a YBrowse file's positions were lifted with ("hg38ToHg19"), or None
         self.lifted_from: str | None = None
         # File the database was loaded from, and T2T chains applied (name -> sha256)
+        self.source_path: Path | None = None
         self.source_name: str | None = None
         self.source_sha256: str | None = None
         self.lift_chains: dict[str, str] = {}
@@ -190,6 +191,7 @@ class SNPDatabase:
         return db
 
     def _record_source(self, path: Path) -> None:
+        self.source_path = path
         self.source_name = path.name
         self.source_sha256 = file_sha256(path)
 

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
+from yallhap.bundle import bundle_of
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -199,6 +200,10 @@ class HaplogroupClassifier:
         """
         self.tree = tree
         self.snp_db = snp_db
+        # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
+        self.bundle = bundle_of(
+            [(tree.source_path, tree.sha256), (snp_db.source_path, snp_db.source_sha256)]
+        )
         self.reference = reference
         self.min_depth = min_depth
         self.min_quality = min_quality
@@ -341,6 +346,7 @@ class HaplogroupClassifier:
     def reference_data(self) -> dict[str, object]:
         """Which reference files this classifier uses, for the record in each result."""
         return {
+            "bundle": self.bundle,
             "yfull_release": self.tree.release,
             "tree_sha256": self.tree.sha256,
             "snp_db": self.snp_db.source_name,

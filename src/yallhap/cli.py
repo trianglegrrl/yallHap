@@ -19,6 +19,7 @@ import click
 import requests
 
 from yallhap import __version__
+from yallhap.bundle import create_bundle
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
 from yallhap.contamination import ContaminationResult
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
@@ -26,6 +27,7 @@ from yallhap.download import (
     YFULL_RELEASE,
     FetchResult,
     fetch,
+    fetch_bundle,
     fetch_yfull_tree,
     file_sha256,
     is_present,
@@ -972,6 +974,19 @@ def _write_batch_tsv(
             f.write("\t".join(row) + "\n")
 
 
+def _download_bundle(source: str, output_dir: Path) -> None:
+    try:
+        manifest = fetch_bundle(source, output_dir)
+    except (OSError, ValueError, requests.RequestException) as e:
+        click.echo(f"Bundle download failed: {e}", err=True)
+        sys.exit(EXIT_FILES_FAILED)
+    click.echo(
+        f"\nReference bundle {manifest['bundle']}: {len(manifest['files'])} files verified "
+        f"in {output_dir}/",
+        err=True,
+    )
+
+
 def _build_grch37(output_dir: Path, dest: Path) -> FetchResult:
     """Lift the downloaded GRCh38 SNP file to GRCh37 (see yallhap.liftover)."""
     hg38 = output_dir / "ybrowse_snps_grch38.csv"
@@ -1026,12 +1041,25 @@ def _check_yfull_release(
     help="YFull tree release to fetch, e.g. 14.06.0 [default: the current release]",
 )
 @click.option(
+    "--bundle",
+    "bundle_source",
+    metavar="MANIFEST",
+    help="Fetch and verify the reference bundle described by MANIFEST (a file or https:// URL) "
+    "instead of the current upstream files",
+)
+@click.option(
     "--force",
     "-f",
     is_flag=True,
     help="Force re-download even if files exist",
 )
-def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool) -> None:
+def download(
+    output_dir: Path,
+    t2t: bool,
+    yfull_release: str | None,
+    bundle_source: str | None,
+    force: bool,
+) -> None:
     """
     Download YFull tree and SNP databases for all reference genomes.
 
@@ -1051,8 +1079,14 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
     For ISOGG mode, add --isogg and the database is auto-detected.
 
     Skips files that already exist unless --force is specified.
+
+    With --bundle, fetches exactly the files a reference bundle lists and
+    checks each one's sha256, so results can be reproduced on another machine.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    if bundle_source is not None:
+        _download_bundle(bundle_source, output_dir)
+        return
 
     # Define files to download
     tree_path = output_dir / "yfull_tree.json"
@@ -1164,6 +1198,43 @@ def download(output_dir: Path, t2t: bool, yfull_release: str | None, force: bool
     click.echo("\nISOGG mode (for standardized haplogroup nomenclature):", err=True)
     click.echo("  Add --isogg to classification commands", err=True)
     click.echo("  ISOGG databases: isogg_snps_grch37.txt, isogg_snps_grch38.txt", err=True)
+
+
+@main.group(name="bundle")
+def bundle_group() -> None:
+    """Make versioned, checksummed reference bundles."""
+
+
+@bundle_group.command(name="create")
+@data_dir_option
+@click.option("--name", required=True, help="Bundle name, e.g. 2026.10")
+@click.option(
+    "--base-url",
+    "base_urls",
+    multiple=True,
+    required=True,
+    help="https:// URL of a mirror that will serve the files (repeatable), e.g. a Zenodo record",
+)
+def bundle_create(data_dir: Path, name: str, base_urls: tuple[str, ...]) -> None:
+    """
+    Write a manifest for the reference files in the data directory.
+
+    The manifest lists each file with its sha256, size and source. Upload the
+    files and the manifest to each mirror; 'yallhap download --bundle
+    <manifest>' then fetches and verifies the same snapshot anywhere.
+    """
+    if not all(url.startswith("https://") for url in base_urls):
+        raise click.BadParameter("mirrors must be https:// URLs", param_hint="--base-url")
+    try:
+        path = create_bundle(data_dir, name, base_urls)
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+    click.echo(f"Wrote {path}", err=True)
+    click.echo(
+        "Upload the files it lists, under their base names, and the manifest itself to: "
+        + ", ".join(base_urls),
+        err=True,
+    )
 
 
 if __name__ == "__main__":
