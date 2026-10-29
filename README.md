@@ -16,35 +16,39 @@ Modern, pipeline-friendly Y-chromosome haplogroup inference.
 - **Pipeline-friendly**: Proper exit codes, JSON/TSV output, Nextflow/Snakemake examples
 - **Bioconda/Docker**: Easy installation and containerized execution
 
-## Accuracy
+## Concordance
 
-Validated against established datasets:
+yallHap's calls were compared with published haplogroup labels for two datasets. The
+labels come from other tools run on the same data, so these numbers measure agreement
+with those tools, not accuracy against an independent truth. Each call is scored by
+where it sits in the tree relative to the label: the same node (exact), above it on the
+same lineage (ancestor), below it (descendant), or on another lineage.
 
-| Dataset | Samples | Same Major Lineage | Reference | Notes |
-|---------|---------|-------------------|-----------|-------|
-| 1000 Genomes Phase 3 | 1,233 | **99.8%** (95% CI: 99.3-100%) | GRCh37 | Modern WGS, heuristic mode |
-| AADR Ancient DNA | 7,333 | **90.7%** Bayesian / **88.3%** Heuristic | GRCh37 | Full dataset, stratified by variant density |
-| gnomAD HGDP/1KG | 1,231 | **99.9%** (95% CI: 99.5-100%) | GRCh38 | High-coverage WGS |
+| Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
+|---|---:|---|---:|---:|---:|---:|
+| 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
+| | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
+| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
+| | | Bayesian, ancient | 31.9% | 62.4% | 95.9% | 4.1% |
 
-**1000 Genomes details:**
-- Only 3 misclassified samples (2 rare A0 haplogroups, 1 NO/K confusion)
-- Mean confidence: 0.994
-- Mean derived SNPs: 15.4
+- **1000 Genomes.** Both engines stay on yhaplo's lineage for almost every man, and
+  usually call deeper than yhaplo does (74% heuristic, 86% Bayesian), so exact matches
+  are rare. The two engines don't differ significantly.
+- **AADR.** AADR's labels were called from whole BAMs; the 1240K VCF has only its chrY
+  capture sites, so for 4,218 of the 10,993 men no call from this data can reach the
+  label. Scored instead against the deepest node on the label's path that each man has a
+  called site at (the attainable node), Bayesian ancient mode reaches it for 62.4% of men
+  and heuristic ancient mode for 22.3%; the heuristic stops a median of 5 levels short.
+  The Bayesian engine's deeper calls leave the label's lineage more often: 4.1% of men
+  against 0.6%.
+- **Priors.** The edge-length prior gives the same calls as the uniform prior (46 vs 47
+  discordant men on AADR, McNemar p = 1).
 
-**AADR Ancient DNA details (7,333 samples):**
-- Overall: 90.7% accuracy with Bayesian ancient mode vs 88.3% with heuristic transversions-only
-- Stratified by variant density: <1% (33.7%), 1-4% (37.9%), 4-10% (71.7%), 10-50% (97.8%), ≥50% (99.0%)
-- At ≥10% variant density, both modes achieve 97-99% accuracy, comparable to modern WGS
-- **Bayesian mode recommended for 4-10% variant density** (+12-24 pp improvement)
-- Variant density = (called variants / total variants in chrY VCF) × 100%
-
-**gnomAD High-Coverage details:**
-- 200 samples randomly selected from 1,231 overlapping with 1000 Genomes
-- 30× high-coverage whole-genome sequencing
-- Mean derived SNPs: 26.7
-- 95% confidence interval: 98.17-100%
-
-See [VALIDATION_TESTING.md](VALIDATION_TESTING.md) for reproducible validation protocols.
+The full tables, with 95% intervals, results by call density and paired McNemar tests
+with Holm adjustment, are in [docs/validation/](docs/validation/). They are rendered from
+the JSON in [results/](results/); VALIDATION_TESTING.md has the commands that produce it.
+Results on gnomAD high-coverage genomes from earlier releases are withdrawn until they
+are re-run with the current code.
 
 ## Installation
 
@@ -208,7 +212,7 @@ yallHap includes specialized handling for ancient DNA samples with post-mortem d
 
 ### Recommended: Bayesian Ancient Mode
 
-For ancient DNA samples with moderate variant density (4–10%), **Bayesian ancient mode is recommended**, achieving +12–24 percentage point improvement over heuristic mode in this range:
+For ancient DNA, Bayesian ancient mode is recommended. On AADR v66.p1 it reached the deepest node each man's data could show for 62.4% of men, against 22.3% for heuristic ancient mode, while leaving the label's lineage for 4.1% of men against 0.6% (see [Concordance](#concordance)):
 
 ```bash
 yallhap classify ancient.vcf.gz \
@@ -219,7 +223,7 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-**Variant density** is calculated as `(called variants / total variants in chrY VCF) × 100%`. You can estimate this from your VCF or calculate it directly. At ≥10% variant density, both modes achieve comparable accuracy (97–99%); below 4%, classification is unreliable regardless of mode.
+Below about 4% of chrY sites called, both engines leave the label's lineage noticeably more often (2–8% of men; above 10%, under 1% for the heuristic and 3–4% for Bayesian ancient mode); [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) has the figures by share of sites called.
 
 ### Basic Ancient Mode
 
@@ -307,13 +311,13 @@ for result in results:
 ### Ancient DNA Mode
 
 ```python
-# Recommended: Bayesian ancient mode for moderate variant density (4-10%)
+# Recommended: Bayesian ancient mode
 classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
     reference="grch37",
     ancient_mode=True,
-    bayesian=True,  # Recommended for 4-10% variant density
+    bayesian=True,
 )
 
 # Alternative: Transversions-only mode (strictest filtering)
@@ -516,7 +520,7 @@ yallhap classify sample.vcf.gz \
     --bayesian \
     --output result.json
 
-# For ancient DNA (recommended for 4-10% variant density)
+# For ancient DNA (recommended)
 yallhap classify ancient.vcf.gz \
     --tree data/yfull_tree.json \
     --snp-db data/ybrowse_snps_grch38.csv \
@@ -525,9 +529,9 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-**Performance:** On modern high-coverage samples (1000 Genomes, gnomAD), Bayesian mode produces identical results to heuristic mode—no accuracy improvement. However, **for ancient DNA with moderate variant density (4–10%)**, Bayesian ancient mode achieves +12–24 percentage point improvement over heuristic mode (71.7% vs 52.4% accuracy). On the full AADR ancient DNA dataset (7,333 samples), Bayesian ancient mode achieves 90.7% accuracy vs 88.3% for heuristic transversions-only mode.
+**Concordance:** On 1000 Genomes Phase 3 the two engines agree with yhaplo's labels equally well. On AADR v66.p1, Bayesian ancient mode reaches the deepest node the data can show far more often than heuristic ancient mode (62.4% vs 22.3%), and leaves the label's lineage more often (4.1% vs 0.6%). The edge-length prior gives the same calls as the uniform prior. See [Concordance](#concordance).
 
-This mode incorporates allelic depth (AD) information when available and uses adjusted error rates for ancient DNA damage modeling. For modern samples, heuristic mode is recommended for speed; for ancient DNA at 4–10% variant density, Bayesian mode is recommended for improved accuracy.
+This mode incorporates allelic depth (AD) information when available and uses adjusted error rates for ancient DNA damage modeling. For modern samples, heuristic mode is faster and agrees with the labels as well; for ancient DNA, Bayesian ancient mode is recommended.
 
 ## Development
 

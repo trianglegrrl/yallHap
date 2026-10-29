@@ -4,39 +4,76 @@ This document describes how to reproduce yallHap's validation results and run va
 
 ## Overview
 
-yallHap is validated against three primary datasets:
+yallHap's calls are compared with published haplogroup labels. The labels come from
+other tools run on the same data, so the results measure concordance with those tools,
+not accuracy against an independent truth.
 
-| Dataset | Samples | Reference | Type | Same Major Lineage |
-|---------|---------|-----------|------|-------------------|
-| 1000 Genomes Phase 3 | 1,233 males | GRCh37 | Modern WGS | **99.8%** (95% CI: 99.2-99.9%) |
-| gnomAD HGDP/1000G | 1,231 | GRCh38 | High-coverage WGS | **99.9%** (95% CI: 99.5-100%) |
-| AADR v54 (full) | 7,333 | GRCh37 | Ancient DNA | **90.7%** Bayesian / **88.3%** Heuristic |
+| Dataset | Men | Labels | Reference | Results |
+|---|---:|---|---|---|
+| 1000 Genomes Phase 3 chrY | 1,201 | yhaplo's calls for the 1000Y men (Poznik et al. 2016) | GRCh37 | [docs/validation/1kg_phase3.md](docs/validation/1kg_phase3.md) |
+| AADR v66.p1 1240K | 10,993 | AADR annotation, Y haplogroup in terminal mutation notation | GRCh37 | [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) |
 
-Notes:
-- AADR accuracy is stratified by **variant density** (% of called variants in chrY VCF):
-  - <1%: 33.7% Bayesian / 28.7% Heuristic (n=101)
-  - 1-10%: 58.4% Bayesian / 46.3% Heuristic (n=1,204)
-  - 10-50%: 97.8% Bayesian / 97.0% Heuristic (n=4,101)
-  - ≥50%: 99.0% Bayesian / 99.1% Heuristic (n=1,927)
-- Full AADR dataset used (no subsampling)
-- gnomAD samples are selected from the overlap with 1000 Genomes Phase 3 ground truth
-- **For ancient DNA, Bayesian mode is recommended for 4-10% variant density** (+12-24 pp improvement in that range)
-- **ISOGG nomenclature output**: 96.3% compatible rate on 6,750 AADR samples with ≥4% variant density (see ISOGG Validation section below)
+Each call is scored by its relation to the label's node in the tree: exact, ancestor
+(with how many levels short), descendant, other lineage, or no call, with 95% Wilson
+intervals. Configurations are compared on the same men with exact McNemar tests,
+Holm-adjusted. For AADR, whose labels were called from whole BAMs, calls are also scored
+against the attainable node: the deepest node on the label's path that the man has a
+called site at.
 
-## Benchmark Results Summary
+Summary (from the tables linked above):
 
-The following results were generated on 2025-12-27 using yallHap v0.2.0 on Apple M3 Max (16 cores, 64GB RAM):
+| Dataset | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
+|---|---|---:|---:|---:|---:|
+| 1000 Genomes | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
+| 1000 Genomes | Bayesian, uniform prior | 13.2% | 13.2% | 99.7% | 0.3% |
+| AADR | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
+| AADR | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
+| AADR | Bayesian, uniform prior | 36.5% | 70.0% | 97.3% | 2.7% |
+| AADR | Bayesian, ancient | 31.9% | 62.4% | 95.9% | 4.1% |
 
-| Dataset | Tool | Samples | Major Match | Confidence | Runtime |
-|---------|------|---------|-------------|------------|---------|
-| 1000G Phase 3 | yallHap | 1,233 | 99.8% | 0.994 | 314s |
-| 1000G Phase 3 | yallHap-Bayes | 1,233 | 99.8% | 0.994 | 314s |
-| gnomAD High-Cov | yallHap | 1,231 | 99.9% | 0.991 | 1,508s |
-| gnomAD High-Cov | yallHap-Bayes | 1,231 | 99.9% | 0.991 | 1,508s |
-| AADR v54 (full) | yallHap-Heuristic-TV | 7,333 | 88.3% | 0.983 | 1,367s |
-| AADR v54 (full) | yallHap-Bayesian-Ancient | 7,333 | 90.7% | 0.962 | 1,367s |
+- On 1000 Genomes the engines don't differ significantly; both usually call deeper than
+  yhaplo (74% of men heuristic, 86% Bayesian).
+- On AADR the Bayesian engine reaches the attainable node far more often than the
+  heuristic, which stops a median of 4 to 6 levels short, but leaves the label's
+  lineage more often (p < 10^-20 for both differences).
+- The edge-length prior gives the same calls as the uniform prior (AADR exact: 46 vs 47
+  discordant men, p = 1).
+- Results on gnomAD high-coverage genomes and the ISOGG comparison below predate these
+  runs and have not been re-run with the current code.
 
-**Key Finding**: For modern high-coverage samples, both modes produce identical results. For ancient DNA, **Bayesian ancient mode is recommended for samples with 4-10% variant density** (+12-24 pp improvement in that range). At very low (<4%) or high (>10%) densities, mode choice matters less.
+### Reproducing the concordance results
+
+The tables are rendered from `results/<dataset>/summary.json`, which records the yallHap
+version, git commit, tree and SNP database hashes, arguments, exclusions and per-man calls
+(`calls.tsv`). The 2.0 runs used reference bundle 2026.10.
+
+```bash
+# AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
+python scripts/eigenstrat_to_vcf.py v66.p1_1240K.aadr.PUB aadr_v66p1_1240K.males.chrY.vcf.gz
+python scripts/validate_concordance.py --vcf aadr_v66p1_1240K.males.chrY.vcf.gz \
+    --anno v66.p1_1240K.aadr.PUB.anno --bundle bundle-2026.10 --out results/aadr_v66p1
+python scripts/score_attainable.py results/aadr_v66p1 \
+    --vcf aadr_v66p1_1240K.males.chrY.vcf.gz --bundle bundle-2026.10 --reference grch37
+
+# 1000 Genomes Phase 3 chrY, labelled with yhaplo's test fixture for the 1000Y men
+awk '{print $1"\t"$2}' yhaplo/tests/fixtures/output/haplogroups.1000Y.all.txt > 1kg_yhaplo.tsv
+python scripts/validate_concordance.py \
+    --vcf ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz --labels 1kg_yhaplo.tsv \
+    --dataset "1000 Genomes Phase 3 chrY (labels: yhaplo 1000Y output)" --reference grch37 \
+    --bundle bundle-2026.10 --out results/1kg_phase3
+python scripts/score_attainable.py results/1kg_phase3 \
+    --vcf ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz \
+    --bundle bundle-2026.10 --reference grch37
+
+# Tables
+python scripts/render_validation.py results/aadr_v66p1/summary.json \
+    --attainable results/aadr_v66p1/summary_attainable.json > docs/validation/aadr_v66p1.md
+python scripts/render_validation.py results/1kg_phase3/summary.json \
+    --attainable results/1kg_phase3/summary_attainable.json > docs/validation/1kg_phase3.md
+```
+
+`validate_concordance.py` takes `--workers` and `--chunk`. Each worker holds about 2 GB;
+the AADR run took 72 minutes with 6 workers.
 
 ## Quick Start
 
@@ -137,9 +174,9 @@ data/
 
 ## Running Validations
 
-### All-in-One Benchmark (Reproducing Published Results)
+### All-in-One Benchmark (older scripts)
 
-Run the comprehensive benchmark suite exactly as used for the paper:
+These scripts predate the concordance runs above and did not produce the published numbers:
 
 ```bash
 # Full benchmark with 12 threads (recommended)
@@ -200,17 +237,9 @@ python scripts/validate_aadr_stratified.py \
   -o results/aadr_density_stratified.md
 ```
 
-**Expected results (full dataset, by variant density):**
-
-| Density Bin | Samples | Heuristic TV | Bayesian Ancient | Δ |
-|-------------|---------|--------------|------------------|---|
-| <1% | 101 | 28.7% | 33.7% | +5.0 pp |
-| 1-10% | 1,204 | 46.3% | 58.4% | +12.1 pp |
-| 10-50% | 4,101 | 97.0% | 97.8% | +0.8 pp |
-| ≥50% | 1,927 | 99.1% | 99.0% | −0.1 pp |
-| **Overall** | **7,333** | **88.3%** | **90.7%** | **+2.4 pp** |
-
-Fine-grained analysis of the 1-10% range (see `results/aadr_1_10_pct_stratified_full.md`) shows Bayesian gains concentrated at 4-10% density (+12 to +24 pp).
+This older script scores first-letter matches on AADR v54 and its published figures are
+withdrawn; [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) has the current
+results by share of chrY sites called.
 
 #### Decile Analysis
 
@@ -349,12 +378,16 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 
 ### Heuristic vs Bayesian Mode
 
-| Mode | Use Case | AD Required | Modern Accuracy | Ancient Accuracy |
-|------|----------|-------------|-----------------|------------------|
-| Heuristic | General use | No | 99.8% (1KG) | 88.3% (AADR) |
-| Bayesian | Research, ancient DNA | Optional | 99.8% (1KG) | **90.7%** (AADR) |
+| Mode | Use case | AD required | 1000 Genomes on lineage | AADR exact, attainable node | AADR other lineage |
+|------|----------|-------------|---:|---:|---:|
+| Heuristic | General use | No | 99.9% | 32.1% | 0.8% |
+| Heuristic, ancient | Ancient DNA | No | 99.9% | 22.3% | 0.6% |
+| Bayesian | General use | Optional | 99.7% | 70.0% | 2.7% |
+| Bayesian, ancient | Ancient DNA | Optional | 99.7% | 62.4% | 4.1% |
 
-**Key finding:** For modern samples, both modes produce identical results. For ancient DNA, Bayesian mode provides +2.4 pp improvement overall, with the largest gains at 4-10% variant density (+12-24 pp). At <4% or >10% density, mode choice matters less.
+On modern genomes the two engines agree with the labels equally well. On ancient DNA the
+Bayesian engine calls much closer to what the data supports, and leaves the label's
+lineage somewhat more often.
 
 ### Variant Density Metric
 
@@ -431,29 +464,6 @@ If you see warnings about outdated index, rebuild locally:
 tabix -f data/validation_highcov/vcf/gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz
 ```
 
-## Reproducing Paper Results
+## Reproducing Published Results
 
-To exactly reproduce the benchmark results from the yallHap paper:
-
-```bash
-# 1. Ensure all data is downloaded
-python scripts/download_1kg_validation.py
-python scripts/download_ancient_test_data.py
-python scripts/download_gnomad_highcov.py
-
-# 2. Run full benchmarks with 12 threads
-python scripts/run_benchmarks.py --threads 12
-
-# 3. Run AADR stratified validation
-python scripts/validate_aadr_stratified.py \
-  --samples-per-bin 500 \
-  --threads 12 \
-  -o results/aadr_density_stratified.md
-
-# 4. Check results match paper
-cat results/benchmark_results.json
-```
-
-Expected file outputs:
-- `results/benchmark_results.json` - Full machine-readable results
-- `results/aadr_density_stratified.md` - Stratified AADR results matching Table 3
+See [Reproducing the concordance results](#reproducing-the-concordance-results).
