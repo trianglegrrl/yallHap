@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Render a validation summary.json (scripts/validate_concordance.py) as Markdown.
+Render a validation summary.json (scripts/validate_concordance.py) as Markdown,
+or a summary_attainable.json (scripts/score_attainable.py) as its own table.
 
 Published tables are generated from the results, not edited by hand (C8).
 
@@ -112,11 +113,42 @@ def render(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_attainable(summary: dict) -> str:
+    n = summary["label_equals_attainable"] + summary["label_deeper_than_attainable"]
+    lines = [
+        "## Against the deepest node the data can show",
+        "",
+        f"For {summary['label_deeper_than_attainable']:,} of {n:,} men the label is deeper than",
+        "any node with a called site on its path, so no call from this data could match it.",
+        "Here each call is scored against that attainable node instead. The last column is",
+        "the median number of levels an ancestor call stops short.",
+        "",
+        "| Configuration | " + " | ".join(LABELS[r] for r in RELATIONS) + " | Short by |",
+        "|---|" + "---:|" * (len(RELATIONS) + 1),
+    ]
+    for config, result in summary["results_by_config"].items():
+        rates, ci = result["rates"], result["ci95"]
+        cells = [
+            _pct(rates[r]) + (_ci(ci[r]) if r in ("exact", "on_lineage") else "") for r in RELATIONS
+        ]
+        cells.append(str(result["median_ancestor_depth_deficit"]))
+        lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 @click.command()
 @click.argument("summary", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-def main(summary: Path) -> None:
+@click.option(
+    "--attainable",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="summary_attainable.json to append as a further table.",
+)
+def main(summary: Path, attainable: Path | None) -> None:
     """Print SUMMARY as Markdown tables."""
-    click.echo(render(json.loads(summary.read_text())), nl=False)
+    text = render(json.loads(summary.read_text()))
+    if attainable:
+        text += "\n" + render_attainable(json.loads(attainable.read_text()))
+    click.echo(text, nl=False)
 
 
 if __name__ == "__main__":
