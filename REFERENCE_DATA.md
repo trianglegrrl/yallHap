@@ -4,13 +4,14 @@ This document describes the reference datasets used for yallHap validation and h
 
 ## Summary of Validation Datasets
 
-| Dataset | Males | Coverage | Reference | Haplogroup Calls | yallHap Accuracy |
-|---------|-------|----------|-----------|------------------|------------------|
-| 1KG Phase 3 | 1,233 | ~4x | GRCh37 | Poznik 2016 | **99.76%** |
-| AADR v54 | 1,991 | Variable | GRCh37 | AADR annotations | **88.65%** |
-| gnomAD HGDP/1KG | 10* | 30x | GRCh38 | Poznik 2016 cross-ref | **100.00%** |
+| Dataset | Men scored | Coverage | Reference | Labels | Results |
+|---------|-----------:|----------|-----------|--------|---------|
+| 1KG Phase 3 | 1,201 | ~4x | GRCh37 | yhaplo's 1000Y calls (Poznik et al. 2016) | [docs/validation/1kg_phase3.md](docs/validation/1kg_phase3.md) |
+| AADR v66.p1 1240K | 10,993 | Variable | GRCh37 | AADR annotation | [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) |
+| gnomAD HGDP/1KG | not re-run | 30x | GRCh38 | Poznik 2016 cross-ref | withdrawn until re-run |
 
-*gnomAD validation uses 10 samples balanced by superpopulation that overlap with 1KG Phase 3.
+The labels come from other tools run on the same data, so the results measure
+concordance with those tools; VALIDATION_TESTING.md has the summary and the commands.
 
 ## 1000 Genomes Phase 3 (Primary Validation)
 
@@ -56,7 +57,7 @@ pip install --editable .[vcf]
 yhaplo --example_text
 ```
 
-**Important note on naming convention:** Poznik 2016 uses the **ISOGG tree from January 2016**. The ISOGG tree has been updated substantially since then—yallHap uses the YFull 2024 tree with different nomenclature. This explains the low "exact match" rate (8.84%) despite high major lineage accuracy (99.76%).
+**Important note on naming convention:** Poznik 2016 uses the **ISOGG tree from January 2016**. The ISOGG tree has been updated substantially since then—yallHap uses the YFull 2024 tree with different nomenclature. This is one reason exact matches are rare even when yallHap stays on the label's lineage.
 
 ### Automated Download
 
@@ -75,10 +76,10 @@ The AADR provides ancient DNA samples with haplogroup annotations for archaeogen
 
 ### Dataset Details
 
-- **Version:** v54 (2024)
+- **Version:** v66.p1 1240K (doi:10.7910/DVN/FFIDCW); earlier releases used v54
 - **Total samples:** ~15,000+ (Y-chr annotations for subset)
 - **Reference:** GRCh37
-- **Format:** EIGENSTRAT (converted to VCF for yallHap)
+- **Format:** packed EIGENSTRAT (converted with `scripts/eigenstrat_to_vcf.py`)
 
 ### Ground Truth Quality
 
@@ -86,7 +87,10 @@ AADR ground truth uses mixed nomenclature:
 - Some samples have proper haplogroup names (e.g., "R-L21") ✓
 - Others have SNP-only names (e.g., "M458") - cannot compare directly
 
-The benchmark script filters to samples with proper X-YYYY format, yielding **1,991 samples** for validation.
+`scripts/validate_concordance.py` places each label on the tree by node name, or by the SNP
+in its terminal mutation name when that SNP sits on a single node under the right clade. Of
+the v66.p1 males, 10,993 were scored; 1,132 had no Y label, 192 had only a manual label in
+ISOGG notation, which isn't placed, and 51 had labels that can't be placed unambiguously.
 
 ### Automated Download
 
@@ -299,7 +303,7 @@ echo "Download complete!"
 The Y-chromosome phylogeny evolves continuously:
 - Poznik 2016 used ISOGG January 2016
 - yallHap uses YFull 2024 (185K+ SNPs)
-- This explains low "exact match" rates (8.84%) with high accuracy (99.76%)
+- This is one reason exact matches are rare
 
 ### No Authentication Required
 
