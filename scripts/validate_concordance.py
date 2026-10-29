@@ -161,8 +161,9 @@ def call_density(vcf: Path) -> dict[str, float]:
         called = np.zeros(len(samples), dtype=np.int64)
         sites = 0
         for line in f:
-            calls = np.array(line.rstrip("\n").split("\t")[9:])
-            called += calls != "."
+            # GT is the first FORMAT field; missing is "." or "./." (gnomAD)
+            gts = (c.split(":", 1)[0] for c in line.rstrip("\n").split("\t")[9:])
+            called += np.fromiter((not g.startswith(".") for g in gts), dtype=bool)
             sites += 1
     return {s: float(c) / sites for s, c in zip(samples, called, strict=True)}
 
