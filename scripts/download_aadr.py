@@ -18,7 +18,6 @@ we primarily need the annotation file which contains haplogroup calls.
 
 from __future__ import annotations
 
-import gzip
 import sys
 from pathlib import Path
 
@@ -78,9 +77,7 @@ def download_file(url: str, output_path: Path, label: str) -> bool:
                     if total_bytes:
                         pct = (downloaded / total_bytes) * 100
                         mb = downloaded / (1024 * 1024)
-                        click.echo(
-                            f"\r  {pct:.1f}% ({mb:.1f} MB)", nl=False, err=True
-                        )
+                        click.echo(f"\r  {pct:.1f}% ({mb:.1f} MB)", nl=False, err=True)
 
         click.echo(f"\n  Saved to {output_path}", err=True)
         return True
@@ -99,7 +96,7 @@ def extract_y_haplogroups(anno_path: Path, output_path: Path) -> int:
     click.echo(f"Extracting Y-haplogroups from {anno_path}...", err=True)
 
     count = 0
-    with open(anno_path, "r") as f_in, open(output_path, "w") as f_out:
+    with open(anno_path) as f_in, open(output_path, "w") as f_out:
         # Write header
         f_out.write("sample_id\thaplogroup\tpublication\tdate_bp\tlocation\tsex\n")
 
@@ -108,7 +105,11 @@ def extract_y_haplogroups(anno_path: Path, output_path: Path) -> int:
                 # Parse header to find column indices
                 headers = line.strip().split("\t")
                 try:
-                    idx_id = headers.index("Genetic_ID") if "Genetic_ID" in headers else headers.index("Instance_ID")
+                    idx_id = (
+                        headers.index("Genetic_ID")
+                        if "Genetic_ID" in headers
+                        else headers.index("Instance_ID")
+                    )
                     idx_yhg = headers.index("Y_haplogroup") if "Y_haplogroup" in headers else -1
                     idx_pub = headers.index("Publication") if "Publication" in headers else -1
                     idx_date = headers.index("Date_mean") if "Date_mean" in headers else -1
@@ -228,4 +229,3 @@ def main(output_dir: Path, full: bool, force: bool) -> None:
 
 if __name__ == "__main__":
     main()
-

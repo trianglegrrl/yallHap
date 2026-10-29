@@ -29,7 +29,6 @@ from yallhap.classifier import HaplogroupClassifier
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
-
 # Density bins matching the paper
 DENSITY_BINS = {
     "<1%": (0.0, 1.0),
@@ -200,7 +199,9 @@ def main() -> None:
     print(f"  Density cache: {len(density_cache)} samples")
 
     if not density_cache:
-        print("Error: No density cache found. Run validate_aadr_stratified.py first.")
+        print(
+            f"Error: No density cache at {density_cache_path}; it ships in the validation bundle."
+        )
         sys.exit(1)
 
     # Create classifier (Bayesian ancient mode)
@@ -270,9 +271,7 @@ def main() -> None:
 
     for analysis in bin_analyses:
         print(f"\n{analysis.bin_name} (n={analysis.total_samples}):")
-        print(
-            f"  {'Threshold':<10} {'Passing':<10} {'Accuracy':<12} {'FDR':<10} {'Retention'}"
-        )
+        print(f"  {'Threshold':<10} {'Passing':<10} {'Accuracy':<12} {'FDR':<10} {'Retention'}")
         print(f"  {'-' * 55}")
         for t in analysis.thresholds:
             print(
@@ -342,4 +341,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

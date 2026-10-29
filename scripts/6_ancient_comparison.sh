@@ -1,5 +1,6 @@
 #!/bin/bash
 # Comprehensive ancient DNA haplogroup comparison: yallHap vs Yleaf vs pathPhynder
+# Paths below can be overridden from the environment.
 # Usage: ./6_ancient_comparison.sh
 #
 # This script runs yallHap in multiple modes on ancient samples and compares
@@ -10,17 +11,17 @@ set -uo pipefail
 # ============================================================================
 # Configuration
 # ============================================================================
-BASE_DIR="/20tb/yallHapTesting"
-VCF_DIR="$BASE_DIR/vcf"
-OUTPUT_DIR="$BASE_DIR/yallhap_comparison"
-YLEAF_DIR="$BASE_DIR/yleaf_results"
-PATHPHYNDER_DIR="$BASE_DIR/pathPhynder"
+: "${BASE_DIR:=/20tb/yallHapTesting}"
+: "${VCF_DIR:=$BASE_DIR/vcf}"
+: "${OUTPUT_DIR:=$BASE_DIR/yallhap_comparison}"
+: "${YLEAF_DIR:=$BASE_DIR/yleaf_results}"
+: "${PATHPHYNDER_DIR:=$BASE_DIR/pathPhynder}"
 
 # yallHap paths (adjust if needed)
-YALLHAP="/home/a/.local/bin/yallhap"
-TREE="$BASE_DIR/data/yfull_tree.json"
-SNP_DB="$BASE_DIR/data/ybrowse_snps_hg19.csv"
-ISOGG_DB="$PATHPHYNDER_DIR/data/211108.snps_isogg_curated.b38.txt"
+: "${YALLHAP:=yallhap}"
+: "${TREE:=$BASE_DIR/data/yfull_tree.json}"
+: "${SNP_DB:=$BASE_DIR/data/ybrowse_snps_hg19.csv}"
+: "${ISOGG_DB:=$PATHPHYNDER_DIR/data/211108.snps_isogg_curated.b38.txt}"
 
 # Create output directory
 mkdir -p "$OUTPUT_DIR"

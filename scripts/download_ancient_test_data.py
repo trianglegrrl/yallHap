@@ -17,7 +17,6 @@ This script provides the framework for validation once data is obtained.
 from __future__ import annotations
 
 import csv
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,40 +39,20 @@ class AncientSample:
 # From various publications using ancient DNA
 KNOWN_ANCIENT_SAMPLES = [
     # Mathieson et al. 2015 - Nature
-    AncientSample(
-        "I0585", "R1b1a2a1a2", "Mathieson 2015", 4950, "Hungary", "Bell Beaker"
-    ),
-    AncientSample(
-        "I0807", "R1b1a2a1a2", "Mathieson 2015", 4150, "Germany", "Bell Beaker"
-    ),
+    AncientSample("I0585", "R1b1a2a1a2", "Mathieson 2015", 4950, "Hungary", "Bell Beaker"),
+    AncientSample("I0807", "R1b1a2a1a2", "Mathieson 2015", 4150, "Germany", "Bell Beaker"),
     # Haak et al. 2015 - Nature
-    AncientSample(
-        "RISE509", "R1a1a1", "Haak 2015", 4000, "Russia", "Sintashta culture"
-    ),
-    AncientSample(
-        "RISE511", "R1a1a1", "Haak 2015", 4000, "Russia", "Sintashta culture"
-    ),
+    AncientSample("RISE509", "R1a1a1", "Haak 2015", 4000, "Russia", "Sintashta culture"),
+    AncientSample("RISE511", "R1a1a1", "Haak 2015", 4000, "Russia", "Sintashta culture"),
     # Olalde et al. 2018 - Nature
-    AncientSample(
-        "I2457", "R1b1a1a2a1a2", "Olalde 2018", 4400, "Britain", "Bell Beaker"
-    ),
-    AncientSample(
-        "I2565", "R1b1a1a2a1a2", "Olalde 2018", 4200, "Britain", "Bell Beaker"
-    ),
+    AncientSample("I2457", "R1b1a1a2a1a2", "Olalde 2018", 4400, "Britain", "Bell Beaker"),
+    AncientSample("I2565", "R1b1a1a2a1a2", "Olalde 2018", 4200, "Britain", "Bell Beaker"),
     # Fu et al. 2016 - Nature (early modern humans)
-    AncientSample(
-        "Ust_Ishim", "K2a", "Fu 2016", 45000, "Siberia", "Oldest sequenced modern human"
-    ),
-    AncientSample(
-        "Oase1", "K", "Fu 2016", 40000, "Romania", "With Neanderthal ancestry"
-    ),
+    AncientSample("Ust_Ishim", "K2a", "Fu 2016", 45000, "Siberia", "Oldest sequenced modern human"),
+    AncientSample("Oase1", "K", "Fu 2016", 40000, "Romania", "With Neanderthal ancestry"),
     # Lazaridis et al. 2014 - Nature
-    AncientSample(
-        "Loschbour", "I2a1b", "Lazaridis 2014", 8000, "Luxembourg", "Mesolithic HG"
-    ),
-    AncientSample(
-        "Stuttgart", "G2a2a", "Lazaridis 2014", 7000, "Germany", "Early Neolithic"
-    ),
+    AncientSample("Loschbour", "I2a1b", "Lazaridis 2014", 8000, "Luxembourg", "Mesolithic HG"),
+    AncientSample("Stuttgart", "G2a2a", "Lazaridis 2014", 7000, "Germany", "Early Neolithic"),
 ]
 
 
@@ -81,9 +60,7 @@ def create_ground_truth_file(output_path: Path) -> None:
     """Create ground truth TSV file from known samples."""
     with open(output_path, "w", newline="") as f:
         writer = csv.writer(f, delimiter="\t")
-        writer.writerow(
-            ["sample_id", "haplogroup", "publication", "date_bp", "location", "notes"]
-        )
+        writer.writerow(["sample_id", "haplogroup", "publication", "date_bp", "location", "notes"])
         for sample in KNOWN_ANCIENT_SAMPLES:
             writer.writerow(
                 [
@@ -140,4 +117,3 @@ def main(output_dir: Path) -> None:
 
 if __name__ == "__main__":
     main()
-

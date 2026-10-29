@@ -309,26 +309,7 @@ All datasets are fully open access:
 - gnomAD: Broad Institute open access
 - YFull/YBrowse: Public access
 
-## Reproducing Benchmark Results
+## Reproducing Published Results
 
-To exactly reproduce the published benchmark results:
-
-```bash
-# 1. Download all data
-python scripts/download_1kg_validation.py
-python scripts/download_ancient_test_data.py
-python scripts/download_gnomad_highcov.py
-
-# 2. Run benchmarks with 16 threads
-python scripts/run_benchmarks.py --threads 16
-
-# 3. Compare results
-cat results/benchmark_results.json
-```
-
-Expected results:
-| Dataset | Accuracy | Samples |
-|---------|----------|---------|
-| 1KG Phase 3 | 99.76% | 1,233 |
-| AADR v54 | 88.65% | 1,991 |
-| gnomAD | 100.00% | 10 |
+The published concordance results and the commands that produce them are in
+VALIDATION_TESTING.md, under "Reproducing the concordance results".

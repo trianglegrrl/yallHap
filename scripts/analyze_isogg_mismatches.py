@@ -22,14 +22,13 @@ import argparse
 import json
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from yallhap.classifier import HaplogroupClassifier
-from yallhap.isogg import ISOGGDatabase, ISOGGMapper
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
@@ -68,7 +67,6 @@ def analyze_mismatch(
     isogg_predicted: str,
     isogg_ground_truth: str,
     classifier: HaplogroupClassifier,
-    tree: Tree,
     vcf_path: Path,
 ) -> MismatchAnalysis:
     """Analyze a single mismatch and categorize it."""
@@ -127,7 +125,6 @@ def main() -> None:
     vcf_path = data_dir / "ancient" / "aadr_chrY_v2.vcf.gz"
     tree_path = data_dir / "yfull_tree.json"
     snp_db_path = data_dir / "validation" / "ybrowse_snps_hg19.csv"
-    isogg_path = data_dir / "isogg_snps_grch38.txt"
     validation_results_path = results_dir / "isogg_validation_full.json"
 
     print("=" * 70)
@@ -169,7 +166,6 @@ def main() -> None:
                 isogg_predicted=mm["isogg_predicted"],
                 isogg_ground_truth=mm["isogg_ground_truth"],
                 classifier=classifier,
-                tree=tree,
                 vcf_path=vcf_path,
             )
             analyses.append(analysis)
@@ -199,11 +195,15 @@ def main() -> None:
     total_validated = validation_data["total_samples"]
     extrapolated_errors = true_errors * (len(mismatches) / len(analyses)) if analyses else 0
 
-    print(f"\n=== INTERPRETATION ===")
+    print("\n=== INTERPRETATION ===")
     print(f"Original validation: {validation_data['compatible_rate']:.1f}% compatible")
     print(f"Mismatches analyzed: {len(analyses)}")
-    print(f"True classification errors: ~{true_errors} ({100*true_errors/len(analyses):.1f}% of mismatches)")
-    print(f"Extrapolated to full dataset: ~{extrapolated_errors:.0f} errors out of {total_validated}")
+    print(
+        f"True classification errors: ~{true_errors} ({100*true_errors/len(analyses):.1f}% of mismatches)"
+    )
+    print(
+        f"Extrapolated to full dataset: ~{extrapolated_errors:.0f} errors out of {total_validated}"
+    )
     corrected_rate = 100 * (total_validated - extrapolated_errors) / total_validated
     print(f"Corrected compatible rate: ~{corrected_rate:.1f}%")
 
@@ -249,8 +249,8 @@ def main() -> None:
         "",
         "## Summary",
         "",
-        f"| Metric | Value |",
-        f"|--------|-------|",
+        "| Metric | Value |",
+        "|--------|-------|",
         f"| Mismatches analyzed | {len(analyses)} |",
         f"| Total mismatches | {len(mismatches)} |",
         f"| Original compatible rate | {validation_data['compatible_rate']:.1f}% |",
@@ -311,5 +311,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-

@@ -1,14 +1,15 @@
 #!/bin/bash
 # Run Yleaf on ancient DNA samples for tool comparison
+# Paths below can be overridden from the environment.
 # Usage: ./5_yleaf.sh
 
 set -uo pipefail
 
 # Paths
-YLEAF="/home/a/.local/bin/Yleaf"
-VCF_DIR="/20tb/yallHapTesting/vcf"
-OUTPUT_DIR="/20tb/yallHapTesting/yleaf_results"
-FILTERED_DIR="/20tb/yallHapTesting/vcf_filtered"
+: "${YLEAF:=Yleaf}"
+: "${VCF_DIR:=/20tb/yallHapTesting/vcf}"
+: "${OUTPUT_DIR:=/20tb/yallHapTesting/yleaf_results}"
+: "${FILTERED_DIR:=/20tb/yallHapTesting/vcf_filtered}"
 
 # Create output directories
 mkdir -p "$OUTPUT_DIR"

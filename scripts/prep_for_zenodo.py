@@ -51,9 +51,9 @@ Files included:
 
     Validation scripts (for reproducibility):
     - scripts/download_*.py (data download helpers)
-    - scripts/run_benchmarks.py (main benchmark runner)
-    - scripts/validate_1kg.py (1000 Genomes validation)
-    - scripts/validate_aadr_stratified.py (stratified ancient DNA validation)
+    - scripts/eigenstrat_to_vcf.py (AADR genotypes to a chrY VCF)
+    - scripts/validate_concordance.py, score_attainable.py, render_validation.py
+      (concordance runs and the published tables)
 
     Documentation:
     - ZENODO_MANIFEST.md (this file manifest with descriptions)
@@ -61,6 +61,7 @@ Files included:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import sys
 import tarfile
@@ -110,12 +111,14 @@ VALIDATION_FILES = [
 # Ancient genome files (BAM + VCF for each sample) - built dynamically
 ANCIENT_GENOME_FILES: list[str] = []
 for sample in ANCIENT_SAMPLES:
-    ANCIENT_GENOME_FILES.extend([
-        f"ancient_genomes/{sample}.bam",
-        f"ancient_genomes/{sample}.bam.bai",
-        f"ancient_genomes/{sample}.vcf.gz",
-        f"ancient_genomes/{sample}.vcf.gz.tbi",
-    ])
+    ANCIENT_GENOME_FILES.extend(
+        [
+            f"ancient_genomes/{sample}.bam",
+            f"ancient_genomes/{sample}.bam.bai",
+            f"ancient_genomes/{sample}.vcf.gz",
+            f"ancient_genomes/{sample}.vcf.gz.tbi",
+        ]
+    )
 
 # Results files to include (relative to project root)
 # Note: All results/*.md files are included dynamically
@@ -140,21 +143,17 @@ VALIDATION_SCRIPTS = [
     "scripts/download_gnomad_highcov.py",
     "scripts/download_liftover_chains.py",
     "scripts/download_yfull_tree.py",
-    # Core validation runners
-    "scripts/run_benchmarks.py",
-    "scripts/validate_1kg.py",
-    "scripts/validate_aadr_stratified.py",
-    "scripts/gather_validation_and_comparative_data.py",
+    "scripts/download_aadr.py",
+    # Concordance runs
+    "scripts/eigenstrat_to_vcf.py",
+    "scripts/validate_concordance.py",
+    "scripts/score_attainable.py",
+    "scripts/render_validation.py",
     # ISOGG validation
     "scripts/validate_isogg.py",
     "scripts/analyze_isogg_mismatches.py",
-    "scripts/generate_isogg_mismatch_table.py",
     # Statistical analysis
     "scripts/power_analysis_ancient.py",
-    "scripts/calculate_significance.py",
-    "scripts/test_coalescent_priors.py",
-    # Asset generation
-    "scripts/generate_assets.py",
     # Bundle creation (this script)
     "scripts/prep_for_zenodo.py",
 ]
@@ -196,6 +195,10 @@ def format_size(size_mb: float) -> str:
 
 def main() -> int:
     """Create validation data bundle for Zenodo."""
+    argparse.ArgumentParser(
+        description=f"Bundle data/ into yallhap-validation-{VERSION}.tar.gz and .md5 "
+        "in the project root."
+    ).parse_args()
     # Determine paths
     script_dir = Path(__file__).parent
     project_root = script_dir.parent
@@ -320,16 +323,19 @@ def main() -> int:
         if any("aadr" in f for f in missing_files):
             print("  python scripts/download_ancient_test_data.py")
         if any("ancient_genomes" in f for f in missing_files):
-            print("  # Ancient genome BAMs/VCFs - see scripts/download_ancient_genomes.py")
-        if any("gnomad" in f or "validation_highcov" in f or "diagnostic" in f for f in missing_files):
-            print("  python scripts/download_gnomad_highcov.py")
-            print("  # Then run: python scripts/run_benchmarks.py --threads 16")
-            print("  # (creates gnomad_1kg_shared_diagnostic.vcf.gz)")
+            print(
+                "  # Ancient genome BAMs/VCFs: no download script; take them from the Zenodo bundle"
+            )
+        if any(
+            "gnomad" in f or "validation_highcov" in f or "diagnostic" in f for f in missing_files
+        ):
+            print(
+                "  # gnomAD diagnostic subset: no script makes it now; take it from the Zenodo bundle"
+            )
         if any("liftover" in f or "chain" in f for f in missing_files):
             print("  python scripts/download_liftover_chains.py")
         if any("benchmark" in f or "results/" in f for f in missing_files):
-            print("  python scripts/run_benchmarks.py --threads 16")
-            print("  python scripts/validate_aadr_stratified.py -o results/aadr_density_stratified.md")
+            print("  # Results: the concordance runs in VALIDATION_TESTING.md")
         print()
         return 1
 

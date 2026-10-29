@@ -100,13 +100,12 @@ def get_male_samples(panel_path: Path) -> list[dict[str, str]]:
     return males
 
 
-def parse_yhaplo_output(output_dir: Path, vcf_name: str | None = None) -> dict[str, str]:
+def parse_yhaplo_output(output_dir: Path) -> dict[str, str]:
     """
     Parse existing yhaplo output files.
 
     Args:
         output_dir: Directory containing yhaplo output
-        vcf_name: Optional VCF filename stem to match specific output
 
     Returns:
         Dictionary mapping sample_id -> haplogroup
@@ -163,7 +162,7 @@ def run_yhaplo(vcf_path: Path, output_dir: Path) -> dict[str, str]:
         subprocess.CalledProcessError: If yhaplo fails
     """
     # First check if yhaplo output already exists
-    existing = parse_yhaplo_output(output_dir, vcf_path.stem)
+    existing = parse_yhaplo_output(output_dir)
     if existing:
         print(f"  Using existing yhaplo output ({len(existing)} samples)")
         return existing
@@ -176,8 +175,10 @@ def run_yhaplo(vcf_path: Path, output_dir: Path) -> dict[str, str]:
 
     cmd = [
         "yhaplo",
-        "-i", str(vcf_path),
-        "-o", str(yhaplo_dir),
+        "-i",
+        str(vcf_path),
+        "-o",
+        str(yhaplo_dir),
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True)
@@ -221,7 +222,7 @@ def create_ground_truth_from_yhaplo(
         haplogroups = existing
         # When we have yhaplo output, use ALL samples that have assignments
         # (ignore max_samples limit since haplogroups are already computed)
-        sample_ids = [s for s in haplogroups.keys() if s in all_sample_to_pop]
+        sample_ids = [s for s in haplogroups if s in all_sample_to_pop]
         sample_to_pop = {s: all_sample_to_pop[s] for s in sample_ids}
     else:
         # Apply max_samples limit when we need to compute haplogroups
@@ -410,17 +411,16 @@ def main() -> int:
     if yhaplo_available and vcf_path.exists():
         print("\nGround truth haplogroups have been generated with yhaplo.")
         print("You can now run benchmarks:")
-        print("  python scripts/run_benchmarks.py")
+        print("  python scripts/validate_concordance.py (see VALIDATION_TESTING.md)")
     else:
         print("\nNext steps:")
         if not yhaplo_available:
             print("1. Install yhaplo: pip install yhaplo")
             print("2. Re-run this script to generate ground truth haplogroups")
-        print("3. Run: python scripts/run_benchmarks.py")
+        print("3. Run: python scripts/validate_concordance.py (see VALIDATION_TESTING.md)")
 
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
-

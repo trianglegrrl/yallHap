@@ -266,8 +266,8 @@ def generate_report(result: ISOGGValidationResult, output_path: Path) -> None:
         "",
         "## Summary",
         "",
-        f"| Metric | Count | Percentage |",
-        f"|--------|-------|------------|",
+        "| Metric | Count | Percentage |",
+        "|--------|-------|------------|",
         f"| Total samples | {result.total_samples} | 100.0% |",
         f"| Exact match | {result.exact_matches} | {result.exact_rate:.1f}% |",
         f"| Prefix match | {result.prefix_matches} | {result.prefix_rate:.1f}% |",
@@ -369,7 +369,7 @@ def calculate_variant_density(
     vcf_samples = set(vcf.header.samples)
     target_samples = [s for s in sample_ids if s in vcf_samples]
 
-    called_counts: dict[str, int] = {s: 0 for s in target_samples}
+    called_counts: dict[str, int] = dict.fromkeys(target_samples, 0)
     total_variants = 0
 
     for rec in vcf.fetch():
@@ -488,7 +488,7 @@ def main() -> None:
     vcf.close()
 
     # Filter to samples in VCF with ISOGG ground truth
-    valid_samples = [s for s in ground_truth.keys() if s in vcf_samples]
+    valid_samples = [s for s in ground_truth if s in vcf_samples]
     print(f"  Valid samples in VCF: {len(valid_samples)}")
 
     # Calculate variant density and filter
@@ -499,8 +499,10 @@ def main() -> None:
         # Filter by minimum density
         before_count = len(valid_samples)
         valid_samples = [s for s in valid_samples if density_map.get(s, 0) >= args.min_density]
-        print(f"  After density filter (>={args.min_density}%): {len(valid_samples)} "
-              f"(removed {before_count - len(valid_samples)} low-coverage samples)")
+        print(
+            f"  After density filter (>={args.min_density}%): {len(valid_samples)} "
+            f"(removed {before_count - len(valid_samples)} low-coverage samples)"
+        )
 
     # Subsample if requested
     if args.samples and len(valid_samples) > args.samples:
@@ -528,10 +530,12 @@ def main() -> None:
     print("RESULTS")
     print("=" * 70)
     print(f"\nTotal samples: {result.total_samples}")
-    print(f"\nMatch breakdown:")
+    print("\nMatch breakdown:")
     print(f"  Exact match:       {result.exact_matches:>5} ({result.exact_rate:>5.1f}%)")
     print(f"  Prefix match:      {result.prefix_matches:>5} ({result.prefix_rate:>5.1f}%)")
-    print(f"  Major clade match: {result.major_clade_matches:>5} ({result.major_clade_rate:>5.1f}%)")
+    print(
+        f"  Major clade match: {result.major_clade_matches:>5} ({result.major_clade_rate:>5.1f}%)"
+    )
     print(f"  Mismatch:          {result.mismatches:>5} ({result.mismatch_rate:>5.1f}%)")
     print(f"\nCompatible (exact + prefix): {result.compatible_rate:.1f}%")
     print(f"Runtime: {result.runtime_seconds:.1f} seconds")
@@ -577,4 +581,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -174,84 +174,11 @@ data/
 
 ## Running Validations
 
-### All-in-One Benchmark (older scripts)
+### 1000 Genomes and AADR
 
-These scripts predate the concordance runs above and did not produce the published numbers:
-
-```bash
-# Full benchmark with 12 threads (recommended)
-python scripts/run_benchmarks.py --threads 12
-
-# Quick development benchmark with subsampling
-python scripts/run_benchmarks.py --subsample 50 --threads 12
-```
-
-This runs validation against all available datasets and generates:
-- Console summary table
-- `results/benchmark_results.json` - Machine-readable results
-
-**Expected runtime:** ~53 minutes with 12 threads for full benchmark on Apple M3 Max.
-
-### 1000 Genomes Validation
-
-This validates yallHap against 1,233 male samples from 1000 Genomes Phase 3.
-
-```bash
-python scripts/validate_1kg.py
-```
-
-**Expected output:**
-
-```
-Classifying 1233 samples...
-
-Results:
-  Same major lineage: 1230/1233 (99.8%)
-  Wrong lineage: 3/1233 (0.2%)
-  Exact match: 109/1233 (8.84%)
-
-Mean confidence: 0.994
-Mean derived SNPs: 15.4
-
-Notes:
-- "Exact match" requires identical haplogroup names
-- Low exact match rate is expected due to different tree versions
-  (yallHap uses YFull 2025, ground truth uses ISOGG 2016)
-- "Same major lineage" means the first letter matches (R, J, I, etc.)
-- 3 wrong samples: 2 rare A0 haplogroups (YBrowse database issue), 1 NO/K confusion
-```
-
-### Ancient DNA Validation
-
-This validates yallHap against ancient samples from the Allen Ancient DNA Resource (AADR).
-
-**Important:** AADR samples are stratified by **variant density** (percentage of called variants in the chrY VCF), not by sequencing coverage metadata. This provides a more accurate measure of data quality directly from the VCF.
-
-#### Stratified Validation
-
-```bash
-# Run stratified validation with up to 500 samples per density bin
-python scripts/validate_aadr_stratified.py \
-  --samples-per-bin 500 \
-  --threads 12 \
-  -o results/aadr_density_stratified.md
-```
-
-This older script scores first-letter matches on AADR v54 and its published figures are
-withdrawn; [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) has the current
-results by share of chrY sites called.
-
-#### Decile Analysis
-
-For finer-grained analysis:
-
-```bash
-python scripts/validate_aadr_stratified.py \
-  --deciles \
-  --samples-per-bin 200 \
-  --threads 12 \
-  -o results/aadr_deciles.md
-```
+See [Reproducing the concordance results](#reproducing-the-concordance-results). The
+earlier runners (`run_benchmarks.py`, `validate_1kg.py`, `validate_aadr_stratified.py`)
+scored first-letter matches and were removed in 2.0; their results are withdrawn.
 
 ### gnomAD High-Coverage Validation
 
@@ -273,20 +200,17 @@ python scripts/download_gnomad_highcov.py --sample-only
 - Samples: 4,151 (HGDP + 1000 Genomes high-coverage)
 - Key feature: AD (allelic depth) fields for Bayesian classification
 
-**Expected results:**
-- Same major lineage: 99.9% (1,231 samples with ground truth overlap)
-- 1 A0 misclassification (YBrowse database issue, same as 1KG)
-- High confidence (>0.99) with 20-30 derived SNPs per sample on average
+The gnomAD results from earlier releases are withdrawn until they are re-run with the
+current code.
 
 ### Ancient Tool Comparison
 
-Compare yallHap against yhaplo, Yleaf, and pathPhynder on the 9 ancient samples:
-
-```bash
-python scripts/gather_validation_and_comparative_data.py \
-  -o results/validation_report_ancient_local.md \
-  --threads 12
-```
+`scripts/run_yallhap_ancient_comparison.sh`, `scripts/5_yleaf.sh` and
+`scripts/6_ancient_comparison.sh` run yallHap, Yleaf and pathPhynder on the 9 ancient
+samples. Their paths default to the machine they were written on; set `BASE_DIR`,
+`VCF_DIR`, `OUTPUT_DIR`, `TREE`, `SNP_DB` and the like in the environment to override
+them. The findings below come from the earlier `gather_validation_and_comparative_data.py`
+run and have not been repeated with the current code.
 
 **Key findings from tool comparison:**
 - yhaplo misclassifies Kennewick Man (calls CT instead of Q)
@@ -407,9 +331,10 @@ This is computed directly from the chrY VCF and cached in `data/ancient/aadr_var
 | `scripts/download_ancient_test_data.py` | Creates ancient DNA ground truth TSV |
 | `scripts/download_gnomad_highcov.py` | Downloads gnomAD HGDP/1KG high-coverage VCF |
 | `scripts/download_liftover_chains.py` | Downloads T2T liftover chain files |
-| `scripts/run_benchmarks.py` | Runs comprehensive benchmark suite |
-| `scripts/validate_aadr_stratified.py` | AADR validation with variant density stratification |
-| `scripts/gather_validation_and_comparative_data.py` | Multi-tool comparison on ancient samples |
+| `scripts/eigenstrat_to_vcf.py` | Writes AADR's chrY genotypes as a haploid VCF |
+| `scripts/validate_concordance.py` | Runs the seven configurations and scores them against labels |
+| `scripts/score_attainable.py` | Re-scores calls against the deepest node the data can show |
+| `scripts/render_validation.py` | Renders the published tables from the results JSON |
 | `scripts/prep_for_zenodo.py` | Packages validation data for Zenodo upload |
 
 ## Troubleshooting

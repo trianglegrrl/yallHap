@@ -1,16 +1,17 @@
 #!/bin/bash
 # Run yallHap on ancient DNA samples for pathPhynder comparison
+# Paths below can be overridden from the environment.
 # Usage: ./run_yallhap_ancient_comparison.sh
 
-# Note: Don't use -e because yallHap exits with code 2 for low-confidence calls
+# Note: no -e, so one failed sample doesn't stop the rest
 set -uo pipefail
 
 # Paths
-YALLHAP="/home/a/.local/bin/yallhap"
-TREE="/references/human-y/yfull_tree.json"
-SNPDB="/references/human-y/ybrowse_snps_hg19.csv"
-VCF_DIR="/20tb/yallHapTesting/vcf"
-OUTPUT_DIR="/20tb/yallHapTesting/yallhap_results"
+: "${YALLHAP:=yallhap}"
+: "${TREE:=/references/human-y/yfull_tree.json}"
+: "${SNPDB:=/references/human-y/ybrowse_snps_hg19.csv}"
+: "${VCF_DIR:=/20tb/yallHapTesting/vcf}"
+: "${OUTPUT_DIR:=/20tb/yallHapTesting/yallhap_results}"
 
 # Create output directory
 mkdir -p "$OUTPUT_DIR"

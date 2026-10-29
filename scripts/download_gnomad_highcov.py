@@ -75,7 +75,7 @@ def download_with_curl(url: str, output_path: Path, timeout: int = 7200) -> bool
     """
     print(f"Downloading {output_path.name}...")
     print(f"  Source: {url}")
-    print(f"  This is a large file (~9GB), please be patient...")
+    print("  This is a large file (~9GB), please be patient...")
 
     cmd = [
         "curl",
@@ -185,7 +185,7 @@ def create_ground_truth(output_path: Path, samples: dict[str, str]) -> None:
         output_path: Path to save ground truth TSV
         samples: Dict of sample_id -> haplogroup
     """
-    print(f"Creating ground truth file...")
+    print("Creating ground truth file...")
 
     with open(output_path, "w") as f:
         f.write("sample_id\thaplogroup\tsource\n")
@@ -248,20 +248,18 @@ def main() -> int:
                     return 1
 
             # Index the full VCF if needed
-            if not full_vcf.with_suffix(".bgz.tbi").exists():
-                if not index_vcf(full_vcf):
-                    return 1
+            if not full_vcf.with_suffix(".bgz.tbi").exists() and not index_vcf(full_vcf):
+                return 1
 
             # Extract subset
-            if not extract_sample_subset(
-                full_vcf, subset_vcf, list(VALIDATION_SAMPLES.keys())
-            ):
+            if not extract_sample_subset(full_vcf, subset_vcf, list(VALIDATION_SAMPLES.keys())):
                 return 1
         else:
             # Download full VCF
-            if not full_vcf.exists():
-                if not download_with_curl(GNOMAD_HGDP_1KG_CHRY, full_vcf, args.timeout):
-                    return 1
+            if not full_vcf.exists() and not download_with_curl(
+                GNOMAD_HGDP_1KG_CHRY, full_vcf, args.timeout
+            ):
+                return 1
 
             # Index the full VCF
             if not index_vcf(full_vcf):
@@ -269,7 +267,7 @@ def main() -> int:
 
     print("\n=== Download Complete ===")
     print(f"Output directory: {args.output_dir}")
-    print(f"\nFiles created:")
+    print("\nFiles created:")
     print(f"  Ground truth: {ground_truth_path}")
     if full_vcf.exists():
         print(f"  Full VCF: {full_vcf}")
@@ -277,7 +275,7 @@ def main() -> int:
         print(f"  Subset VCF: {subset_vcf}")
 
     print("\nNext steps:")
-    print("  1. Run validation: python scripts/run_benchmarks.py")
+    print("  1. Run validation: see VALIDATION_TESTING.md")
     print("  2. Or quick test:")
     print("     yallhap classify --vcf data/validation_highcov/vcf/gnomad_*.vcf.* \\")
     print("       --sample HG00096 --bayesian")
@@ -287,4 +285,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
