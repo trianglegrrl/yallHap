@@ -11,9 +11,10 @@ configuration, so configurations are compared with exact McNemar tests.
 
 The labels were called by other tools from the same data: AADR's by its
 own pipeline (Lazaridis et al. 2022, YFull 12.03) from the same captures;
-1000 Genomes' by yhaplo on the same Phase 3 genotypes. Agreement is
-concordance with those tools, not accuracy against an independent truth
-(see C5).
+1000 Genomes' by yhaplo on the same Phase 3 genotypes; gnomAD's HGDP men's
+by yhaplo on their gnomAD genotypes, lifted to GRCh37 (lift_vcf_grch37.py).
+Agreement is concordance with those tools, not accuracy against an
+independent truth (see C5).
 
 Outputs, in --out:
     calls.tsv     one row per sample: strata, label, and per configuration
@@ -30,6 +31,10 @@ Examples:
         --vcf work/1kg_phase3.chrY.vcf.gz --labels work/1kg_yhaplo.tsv \\
         --dataset "1000 Genomes Phase 3 (yhaplo labels)" \\
         --bundle /references/yallhap/bundle-2026.10 --out results/1kg_phase3
+    python scripts/validate_concordance.py \\
+        --vcf work/gnomad_v312_hgdp.chrY.vcf.gz --labels work/hgdp_yhaplo.tsv \\
+        --reference grch38 --dataset "gnomAD v3.1.2 HGDP men (yhaplo labels)" \\
+        --bundle /references/yallhap/bundle-2026.10 --out results/gnomad_v312_hgdp
 """
 
 from __future__ import annotations

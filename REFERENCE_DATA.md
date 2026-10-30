@@ -8,7 +8,8 @@ This document describes the reference datasets used for yallHap validation and h
 |---------|-----------:|----------|-----------|--------|---------|
 | 1KG Phase 3 | 1,201 | ~4x | GRCh37 | yhaplo's 1000Y calls (Poznik et al. 2016) | [docs/validation/1kg_phase3.md](docs/validation/1kg_phase3.md) |
 | AADR v66.p1 1240K | 10,993 | Variable | GRCh37 | AADR annotation | [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) |
-| gnomAD HGDP/1KG | not re-run | 30x | GRCh38 | Poznik 2016 cross-ref | withdrawn until re-run |
+| gnomAD v3.1.2, 1000 Genomes men | 1,199 | ~30x | GRCh38 | yhaplo's 1000Y calls, as for 1KG Phase 3 | [docs/validation/gnomad_v312_1kg.md](docs/validation/gnomad_v312_1kg.md) |
+| gnomAD v3.1.2, HGDP men | 545 | ~30x | GRCh38 | yhaplo on the same genotypes (below) | [docs/validation/gnomad_v312_hgdp.md](docs/validation/gnomad_v312_hgdp.md) |
 
 The labels come from other tools run on the same data, so the results measure
 concordance with those tools; VALIDATION_TESTING.md has the summary and the commands.
@@ -122,14 +123,6 @@ The gnomAD v3.1 release includes high-coverage resequencing of HGDP and 1000 Gen
 - **Coverage:** ~30x
 - **Key feature:** AD (allelic depth) fields
 
-### Sample Selection for Validation
-
-The benchmark uses **10 samples** (configurable) that:
-1. Exist in both gnomAD VCF AND 1000 Genomes Phase 3 ground truth
-2. Are balanced by superpopulation (AFR, AMR, EAS, EUR, SAS - 2 each)
-
-This allows cross-reference validation using Poznik 2016 haplogroup assignments.
-
 ### Automated Download
 
 ```bash
@@ -144,16 +137,36 @@ This creates:
 - `data/validation_highcov/vcf/gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz`
 - `data/validation_highcov/vcf/gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz.tbi`
 
-The benchmark script automatically creates filtered subsets for efficiency:
-- `data/validation_highcov/vcf/gnomad_subset_10_filtered.vcf.gz`
-- `data/validation_highcov/vcf/diagnostic_positions.tsv`
+### Men and labels
+
+The 2.0 runs use two groups from the VCF:
+
+- **1000 Genomes men (1,199).** The 1,201 men scored on Phase 3 (results/1kg_phase3),
+  less 2 not in gnomAD, with the same labels: yhaplo's 1000Y calls (Poznik et al. 2016).
+  The same men at ~4x and ~30x, scored against the same labels.
+- **HGDP men (545).** Labelled with yhaplo (2.1.14.dev5) on the same genotypes. Men are the 554 HGDP samples
+  with a call at 50% or more of the chrY sites (the women have under 1%; 3 samples in
+  between were left out); 9 of their labels name SNPs the YFull tree doesn't have.
+
+yhaplo places SNPs at their GRCh37 positions (ISOGG 2016), so the HGDP genotypes were
+lifted with UCSC's hg38ToHg19 chain (`scripts/lift_vcf_grch37.py`, keeping sites with one
+match on Y whose GRCh37 base is the REF allele) and then restricted to the 62,042 chrY
+sites of the 1000 Genomes Phase 3 VCF, the callable regions yhaplo's own 1000Y labels
+came from. Over the whole of chrY, gnomAD's reference calls in the X-transposed and
+other hard-to-map regions read as ancestral at early branches, and yhaplo stops at a
+node with three ancestral calls: 57 of the 554 men were labelled BT. Checked on the
+1000 Genomes men, the same route gives yhaplo's published 1000Y label for 1,116 of 1,199
+(93%), and mostly a neighbouring node for the rest; without the site restriction, 471
+(39%).
+
+Because these labels come from the genotypes yallHap reads, the HGDP results measure
+agreement with yhaplo on identical input, more so than any other dataset here.
 
 ### Benefits of gnomAD Validation
 
 - **GRCh38 reference**: Validates coordinate mapping
-- **High coverage**: More derived SNPs (mean 79.4 vs 15.4)
-- **AD fields**: Enables Bayesian allelic depth integration
-- **100% accuracy**: Perfect classification on all 10 samples
+- **High coverage**: about 30x, with AD (allelic depth) at variant sites; reference-block calls have none
+- **The same men at two coverages**: the 1000 Genomes men here and in Phase 3
 
 ## Reference Phylogeny and SNP Database
 

@@ -162,6 +162,8 @@ results/*
 # Concordance results behind the published tables (scripts/validate_concordance.py)
 !results/aadr_v66p1/
 !results/1kg_phase3/
+!results/gnomad_v312_1kg/
+!results/gnomad_v312_hgdp/
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz

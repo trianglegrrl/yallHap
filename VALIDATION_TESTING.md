@@ -12,6 +12,8 @@ not accuracy against an independent truth.
 |---|---:|---|---|---|
 | 1000 Genomes Phase 3 chrY | 1,201 | yhaplo's calls for the 1000Y men (Poznik et al. 2016) | GRCh37 | [docs/validation/1kg_phase3.md](docs/validation/1kg_phase3.md) |
 | AADR v66.p1 1240K | 10,993 | AADR annotation, Y haplogroup in terminal mutation notation | GRCh37 | [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) |
+| gnomAD v3.1.2 HGDP/1KG, 1000 Genomes men (~30x) | 1,199 | yhaplo's 1000Y calls, as for Phase 3 | GRCh38 | [docs/validation/gnomad_v312_1kg.md](docs/validation/gnomad_v312_1kg.md) |
+| gnomAD v3.1.2 HGDP/1KG, HGDP men (~30x) | 545 | yhaplo on the same genotypes (REFERENCE_DATA.md) | GRCh38 | [docs/validation/gnomad_v312_hgdp.md](docs/validation/gnomad_v312_hgdp.md) |
 
 Each call is scored by its relation to the label's node in the tree: exact, ancestor
 (with how many levels short), descendant, other lineage, or no call, with 95% Wilson
@@ -30,6 +32,10 @@ Summary (from the tables linked above):
 | AADR | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
 | AADR | Bayesian, uniform prior | 36.5% | 70.0% | 97.3% | 2.7% |
 | AADR | Bayesian, ancient | 31.9% | 62.4% | 95.9% | 4.1% |
+| gnomAD, 1000 Genomes men | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
+| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 9.0% | 9.0% | 99.9% | 0.1% |
+| gnomAD, HGDP men | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
+| gnomAD, HGDP men | Bayesian, uniform prior | 3.1% | 3.1% | 99.4% | 0.6% |
 
 - On 1000 Genomes the engines don't differ significantly; both usually call deeper than
   yhaplo (74% of men heuristic, 86% Bayesian).
@@ -38,8 +44,18 @@ Summary (from the tables linked above):
   lineage more often (p < 10^-20 for both differences).
 - The edge-length prior gives the same calls as the uniform prior (AADR exact: 46 vs 47
   discordant men, p = 1).
-- Results on gnomAD high-coverage genomes and the ISOGG comparison below predate these
-  runs and have not been re-run with the current code.
+- On gnomAD's ~30x genomes of the same 1000 Genomes men, both engines stay on yhaplo's
+  lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
+  heuristic, 91% Bayesian); the engines don't differ significantly (exact: 31 vs 56
+  discordant men, Holm p = 0.097). Heuristic ancient mode stops above the label for 72%
+  of these men, against 25% on the Phase 3 genotypes; Bayesian ancient mode gives the
+  uniform prior's calls.
+- On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
+  on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
+  8 vs 7 discordant men, Holm p = 1). With whole-genome data no label is deeper than the
+  data can show, so on gnomAD the attainable node is the label.
+- The ISOGG comparison below predates these runs and has not been re-run with the
+  current code.
 
 ### Reproducing the concordance results
 
@@ -65,15 +81,72 @@ python scripts/score_attainable.py results/1kg_phase3 \
     --vcf ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz \
     --bundle bundle-2026.10 --reference grch37
 
+# gnomAD v3.1.2 HGDP/1KG chrY (GRCh38, 9.0 GB; URL in the gnomAD section below).
+# Sites: every chrY position in the bundle's GRCh38 SNP database. Samples: the 1000
+# Genomes men scored above, and every HGDP sample. FORMAT is cut to GT/GQ/DP/AD.
+python -c 'import csv; rows = csv.DictReader(open("bundle-2026.10/ybrowse_snps_grch38.csv")); \
+    sites = sorted({int(r["start"]) for r in rows if r["seqid"] == "chrY"}); \
+    print("".join(f"chrY\t{p}\n" for p in sites), end="")' > grch38_sites.tsv
+G=gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz
+tail -n +2 results/1kg_phase3/calls.tsv | cut -f1,5 > gnomad_1kg_labels.tsv
+bcftools query -l $G | sort | comm -12 <(cut -f1 gnomad_1kg_labels.tsv | sort) - > gnomad_men.txt
+bcftools query -l $G | grep '^HGDP' > hgdp_samples.txt
+for S in gnomad_men hgdp_samples; do
+    bcftools view -T grch38_sites.tsv -S $S.txt -Ou $G \
+        | bcftools annotate -x '^FORMAT/GT,FORMAT/GQ,FORMAT/DP,FORMAT/AD' -Oz -o $S.chrY.vcf.gz
+    tabix -p vcf $S.chrY.vcf.gz
+done   # the runs split this by region with bcftools view -r to run it in parallel
+mv gnomad_men.chrY.vcf.gz gnomad_v312_1kg_men.chrY.vcf.gz
+mv gnomad_men.chrY.vcf.gz.tbi gnomad_v312_1kg_men.chrY.vcf.gz.tbi
+mv hgdp_samples.chrY.vcf.gz gnomad_v312_hgdp.chrY.vcf.gz
+mv hgdp_samples.chrY.vcf.gz.tbi gnomad_v312_hgdp.chrY.vcf.gz.tbi
+
+# HGDP labels: men are the samples with a call at >= 50% of the sites (call_density in
+# validate_concordance.py); lift them to GRCh37, keep the 1000 Genomes Phase 3 chrY
+# sites, and run yhaplo (2.1.14.dev5) on them
+python -c 'import importlib.util as u; s = u.spec_from_file_location("vc", "scripts/validate_concordance.py"); \
+    vc = u.module_from_spec(s); s.loader.exec_module(vc); \
+    d = vc.call_density("gnomad_v312_hgdp.chrY.vcf.gz"); \
+    print("".join(f"{k}\n" for k, v in sorted(d.items()) if v >= 0.5), end="")' > hgdp_men.txt
+python scripts/lift_vcf_grch37.py --vcf gnomad_v312_hgdp.chrY.vcf.gz --samples hgdp_men.txt \
+    --chain bundle-2026.10/liftover/hg38ToHg19.over.chain.gz --fasta hs37d5_Y.fa \
+    --out gnomad_v312_hgdp_men.grch37.vcf.gz
+bcftools query -f '%CHROM\t%POS\n' ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz \
+    > phase3_chrY_sites.tsv
+bcftools view -T phase3_chrY_sites.tsv -Oz -o gnomad_v312_hgdp_men.grch37.p3sites.vcf.gz \
+    gnomad_v312_hgdp_men.grch37.vcf.gz
+yhaplo -i gnomad_v312_hgdp_men.grch37.p3sites.vcf.gz -o yhaplo_hgdp
+awk '{print $1"\t"$2}' yhaplo_hgdp/haplogroups.*.txt > hgdp_yhaplo.tsv
+
+python scripts/validate_concordance.py --vcf gnomad_v312_1kg_men.chrY.vcf.gz \
+    --labels gnomad_1kg_labels.tsv --reference grch38 --bundle bundle-2026.10 \
+    --dataset "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, 1000 Genomes men (labels: yhaplo 1000Y output)" \
+    --out results/gnomad_v312_1kg --workers 56 --chunk 22
+python scripts/validate_concordance.py --vcf gnomad_v312_hgdp.chrY.vcf.gz \
+    --labels hgdp_yhaplo.tsv --reference grch38 --bundle bundle-2026.10 \
+    --dataset "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, HGDP men (labels: yhaplo on the same genotypes, lifted to GRCh37, at 1kG Phase 3 chrY sites)" \
+    --out results/gnomad_v312_hgdp --workers 56 --chunk 10
+python scripts/score_attainable.py results/gnomad_v312_1kg \
+    --vcf gnomad_v312_1kg_men.chrY.vcf.gz --bundle bundle-2026.10 --reference grch38
+python scripts/score_attainable.py results/gnomad_v312_hgdp \
+    --vcf gnomad_v312_hgdp.chrY.vcf.gz --bundle bundle-2026.10 --reference grch38
+
 # Tables
 python scripts/render_validation.py results/aadr_v66p1/summary.json \
     --attainable results/aadr_v66p1/summary_attainable.json > docs/validation/aadr_v66p1.md
 python scripts/render_validation.py results/1kg_phase3/summary.json \
     --attainable results/1kg_phase3/summary_attainable.json > docs/validation/1kg_phase3.md
+for D in gnomad_v312_1kg gnomad_v312_hgdp; do
+    python scripts/render_validation.py results/$D/summary.json \
+        --attainable results/$D/summary_attainable.json > docs/validation/$D.md
+done
 ```
 
-`validate_concordance.py` takes `--workers` and `--chunk`. Each worker holds about 2 GB;
-the AADR run took 72 minutes with 6 workers.
+`validate_concordance.py` takes `--workers` and `--chunk`. Each worker reads its chunk of
+men once and classifies it with all seven configurations, so it holds all seven
+classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 72 minutes
+with 6 workers (on the code before the single read); the two gnomAD runs took 14 and 9
+minutes with 56 workers on a 64-core, 512 GB machine.
 
 ## Quick Start
 
@@ -200,8 +273,9 @@ python scripts/download_gnomad_highcov.py --sample-only
 - Samples: 4,151 (HGDP + 1000 Genomes high-coverage)
 - Key feature: AD (allelic depth) fields for Bayesian classification
 
-The gnomAD results from earlier releases are withdrawn until they are re-run with the
-current code.
+The 2.0 results, how the men were chosen and how the HGDP men were labelled are in the
+concordance section above and in REFERENCE_DATA.md. The earlier releases' gnomAD results
+are withdrawn.
 
 ### Ancient Tool Comparison
 

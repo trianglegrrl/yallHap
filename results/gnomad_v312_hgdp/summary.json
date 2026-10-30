@@ -1,0 +1,893 @@
+{
+  "dataset": "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, HGDP men (labels: yhaplo on the same genotypes, lifted to GRCh37, at 1kG Phase 3 chrY sites)",
+  "label_source": "hgdp_yhaplo.tsv: yhaplo 2.1.14.dev5 on these genotypes, lifted to GRCh37 and restricted to the 1000 Genomes Phase 3 chrY sites",
+  "reference_build": "grch38",
+  "yallhap_version": "1.0.1",
+  "git_sha": "c16de5cb7617589bceaa0a1dca07f69a0517d1e3",
+  "python": "3.12.3",
+  "created": "2026-10-30T12:08:47+00:00",
+  "runtime_seconds": 545,
+  "args": [
+    "--vcf",
+    "work/gnomad_v312_hgdp.chrY.vcf.gz",
+    "--labels",
+    "work/hgdp_yhaplo.tsv",
+    "--dataset",
+    "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, HGDP men (labels: yhaplo on the same genotypes, lifted to GRCh37, at 1kG Phase 3 chrY sites)",
+    "--reference",
+    "grch38",
+    "--bundle",
+    "/home/alaina/bundle/bundle-2026.10",
+    "--out",
+    "results/gnomad_v312_hgdp",
+    "--workers",
+    "56",
+    "--chunk",
+    "10"
+  ],
+  "reference": {
+    "bundle": "2026.10",
+    "tree_sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d",
+    "snp_db_sha256": {
+      "ybrowse_snps_grch37.csv": "f66fad77c57795923b086a724e66674ead787302da70c48661ea4ca77ac5dd34",
+      "ybrowse_snps_grch38.csv": "38585b7d2c323cba4e1f3b7eec5e351c917c038a4f97b424e69e022f5a400df1"
+    }
+  },
+  "configs": {
+    "heuristic": {},
+    "heuristic_ancient": {
+      "ancient_mode": true
+    },
+    "heuristic_ancient_tv": {
+      "ancient_mode": true,
+      "transversions_only": true
+    },
+    "bayes_uniform": {
+      "bayesian": true,
+      "prior_type": "uniform"
+    },
+    "bayes_edge": {
+      "bayesian": true,
+      "prior_type": "edge-length"
+    },
+    "bayes_ancient": {
+      "bayesian": true,
+      "ancient_mode": true
+    },
+    "bayes_ancient_tv": {
+      "bayesian": true,
+      "ancient_mode": true,
+      "transversions_only": true
+    }
+  },
+  "n_samples": 545,
+  "exclusions": {
+    "not_in_vcf": 0,
+    "no_label": 0,
+    "manual_override": 0,
+    "label_unmapped": 9
+  },
+  "metric": "yallhap.evaluation: tree relation of the call to the label's node",
+  "results": {
+    "heuristic": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 16,
+          "ancestor": 11,
+          "descendant": 515,
+          "incompatible": 3,
+          "no_call": 0,
+          "on_lineage": 542
+        },
+        "rates": {
+          "exact": 0.029357798165137616,
+          "ancestor": 0.02018348623853211,
+          "descendant": 0.944954128440367,
+          "incompatible": 0.005504587155963303,
+          "no_call": 0.0,
+          "on_lineage": 0.9944954128440368
+        },
+        "ci95": {
+          "exact": [
+            0.018150189624152352,
+            0.047153657679415664
+          ],
+          "ancestor": [
+            0.01130680590019621,
+            0.03577684349505929
+          ],
+          "descendant": [
+            0.9225066948535302,
+            0.9611729036996267
+          ],
+          "incompatible": [
+            0.0018737855724787122,
+            0.01605754716947677
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.9839424528305233,
+            0.9981262144275213
+          ]
+        },
+        "median_ancestor_depth_deficit": -3
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 16,
+            "ancestor": 11,
+            "descendant": 515,
+            "incompatible": 3,
+            "no_call": 0,
+            "on_lineage": 542
+          },
+          "rates": {
+            "exact": 0.029357798165137616,
+            "ancestor": 0.02018348623853211,
+            "descendant": 0.944954128440367,
+            "incompatible": 0.005504587155963303,
+            "no_call": 0.0,
+            "on_lineage": 0.9944954128440368
+          },
+          "ci95": {
+            "exact": [
+              0.018150189624152352,
+              0.047153657679415664
+            ],
+            "ancestor": [
+              0.01130680590019621,
+              0.03577684349505929
+            ],
+            "descendant": [
+              0.9225066948535302,
+              0.9611729036996267
+            ],
+            "incompatible": [
+              0.0018737855724787122,
+              0.01605754716947677
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.9839424528305233,
+              0.9981262144275213
+            ]
+          },
+          "median_ancestor_depth_deficit": -3
+        }
+      }
+    },
+    "heuristic_ancient": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 25,
+          "ancestor": 379,
+          "descendant": 139,
+          "incompatible": 2,
+          "no_call": 0,
+          "on_lineage": 543
+        },
+        "rates": {
+          "exact": 0.045871559633027525,
+          "ancestor": 0.6954128440366972,
+          "descendant": 0.25504587155963304,
+          "incompatible": 0.003669724770642202,
+          "no_call": 0.0,
+          "on_lineage": 0.9963302752293578
+        },
+        "ci95": {
+          "exact": [
+            0.031261334347561245,
+            0.06683886919096929
+          ],
+          "ancestor": [
+            0.6555171833177711,
+            0.7325730321292854
+          ],
+          "descendant": [
+            0.22025320178139687,
+            0.2932675140666589
+          ],
+          "incompatible": [
+            0.0010069484334220558,
+            0.013280344726870926
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.986719655273129,
+            0.9989930515665779
+          ]
+        },
+        "median_ancestor_depth_deficit": -6
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 25,
+            "ancestor": 379,
+            "descendant": 139,
+            "incompatible": 2,
+            "no_call": 0,
+            "on_lineage": 543
+          },
+          "rates": {
+            "exact": 0.045871559633027525,
+            "ancestor": 0.6954128440366972,
+            "descendant": 0.25504587155963304,
+            "incompatible": 0.003669724770642202,
+            "no_call": 0.0,
+            "on_lineage": 0.9963302752293578
+          },
+          "ci95": {
+            "exact": [
+              0.031261334347561245,
+              0.06683886919096929
+            ],
+            "ancestor": [
+              0.6555171833177711,
+              0.7325730321292854
+            ],
+            "descendant": [
+              0.22025320178139687,
+              0.2932675140666589
+            ],
+            "incompatible": [
+              0.0010069484334220558,
+              0.013280344726870926
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.986719655273129,
+              0.9989930515665779
+            ]
+          },
+          "median_ancestor_depth_deficit": -6
+        }
+      }
+    },
+    "heuristic_ancient_tv": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 28,
+          "ancestor": 219,
+          "descendant": 296,
+          "incompatible": 2,
+          "no_call": 0,
+          "on_lineage": 543
+        },
+        "rates": {
+          "exact": 0.05137614678899083,
+          "ancestor": 0.4018348623853211,
+          "descendant": 0.5431192660550459,
+          "incompatible": 0.003669724770642202,
+          "no_call": 0.0,
+          "on_lineage": 0.9963302752293578
+        },
+        "ci95": {
+          "exact": [
+            0.03578175826093999,
+            0.07325056402257805
+          ],
+          "ancestor": [
+            0.36149964979839233,
+            0.44354423258266373
+          ],
+          "descendant": [
+            0.5011415590149042,
+            0.5844933711541647
+          ],
+          "incompatible": [
+            0.0010069484334220558,
+            0.013280344726870926
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.986719655273129,
+            0.9989930515665779
+          ]
+        },
+        "median_ancestor_depth_deficit": -5
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 28,
+            "ancestor": 219,
+            "descendant": 296,
+            "incompatible": 2,
+            "no_call": 0,
+            "on_lineage": 543
+          },
+          "rates": {
+            "exact": 0.05137614678899083,
+            "ancestor": 0.4018348623853211,
+            "descendant": 0.5431192660550459,
+            "incompatible": 0.003669724770642202,
+            "no_call": 0.0,
+            "on_lineage": 0.9963302752293578
+          },
+          "ci95": {
+            "exact": [
+              0.03578175826093999,
+              0.07325056402257805
+            ],
+            "ancestor": [
+              0.36149964979839233,
+              0.44354423258266373
+            ],
+            "descendant": [
+              0.5011415590149042,
+              0.5844933711541647
+            ],
+            "incompatible": [
+              0.0010069484334220558,
+              0.013280344726870926
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.986719655273129,
+              0.9989930515665779
+            ]
+          },
+          "median_ancestor_depth_deficit": -5
+        }
+      }
+    },
+    "bayes_uniform": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 17,
+          "ancestor": 0,
+          "descendant": 525,
+          "incompatible": 3,
+          "no_call": 0,
+          "on_lineage": 542
+        },
+        "rates": {
+          "exact": 0.031192660550458717,
+          "ancestor": 0.0,
+          "descendant": 0.963302752293578,
+          "incompatible": 0.005504587155963303,
+          "no_call": 0.0,
+          "on_lineage": 0.9944954128440368
+        },
+        "ci95": {
+          "exact": [
+            0.019564858493928885,
+            0.049383028391301625
+          ],
+          "ancestor": [
+            0.0,
+            0.006999213996967975
+          ],
+          "descendant": [
+            0.9439994370119654,
+            0.9761205573578166
+          ],
+          "incompatible": [
+            0.0018737855724787122,
+            0.01605754716947677
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.9839424528305233,
+            0.9981262144275213
+          ]
+        },
+        "median_ancestor_depth_deficit": null
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 17,
+            "ancestor": 0,
+            "descendant": 525,
+            "incompatible": 3,
+            "no_call": 0,
+            "on_lineage": 542
+          },
+          "rates": {
+            "exact": 0.031192660550458717,
+            "ancestor": 0.0,
+            "descendant": 0.963302752293578,
+            "incompatible": 0.005504587155963303,
+            "no_call": 0.0,
+            "on_lineage": 0.9944954128440368
+          },
+          "ci95": {
+            "exact": [
+              0.019564858493928885,
+              0.049383028391301625
+            ],
+            "ancestor": [
+              0.0,
+              0.006999213996967975
+            ],
+            "descendant": [
+              0.9439994370119654,
+              0.9761205573578166
+            ],
+            "incompatible": [
+              0.0018737855724787122,
+              0.01605754716947677
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.9839424528305233,
+              0.9981262144275213
+            ]
+          },
+          "median_ancestor_depth_deficit": null
+        }
+      }
+    },
+    "bayes_edge": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 17,
+          "ancestor": 0,
+          "descendant": 525,
+          "incompatible": 3,
+          "no_call": 0,
+          "on_lineage": 542
+        },
+        "rates": {
+          "exact": 0.031192660550458717,
+          "ancestor": 0.0,
+          "descendant": 0.963302752293578,
+          "incompatible": 0.005504587155963303,
+          "no_call": 0.0,
+          "on_lineage": 0.9944954128440368
+        },
+        "ci95": {
+          "exact": [
+            0.019564858493928885,
+            0.049383028391301625
+          ],
+          "ancestor": [
+            0.0,
+            0.006999213996967975
+          ],
+          "descendant": [
+            0.9439994370119654,
+            0.9761205573578166
+          ],
+          "incompatible": [
+            0.0018737855724787122,
+            0.01605754716947677
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.9839424528305233,
+            0.9981262144275213
+          ]
+        },
+        "median_ancestor_depth_deficit": null
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 17,
+            "ancestor": 0,
+            "descendant": 525,
+            "incompatible": 3,
+            "no_call": 0,
+            "on_lineage": 542
+          },
+          "rates": {
+            "exact": 0.031192660550458717,
+            "ancestor": 0.0,
+            "descendant": 0.963302752293578,
+            "incompatible": 0.005504587155963303,
+            "no_call": 0.0,
+            "on_lineage": 0.9944954128440368
+          },
+          "ci95": {
+            "exact": [
+              0.019564858493928885,
+              0.049383028391301625
+            ],
+            "ancestor": [
+              0.0,
+              0.006999213996967975
+            ],
+            "descendant": [
+              0.9439994370119654,
+              0.9761205573578166
+            ],
+            "incompatible": [
+              0.0018737855724787122,
+              0.01605754716947677
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.9839424528305233,
+              0.9981262144275213
+            ]
+          },
+          "median_ancestor_depth_deficit": null
+        }
+      }
+    },
+    "bayes_ancient": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 17,
+          "ancestor": 0,
+          "descendant": 525,
+          "incompatible": 3,
+          "no_call": 0,
+          "on_lineage": 542
+        },
+        "rates": {
+          "exact": 0.031192660550458717,
+          "ancestor": 0.0,
+          "descendant": 0.963302752293578,
+          "incompatible": 0.005504587155963303,
+          "no_call": 0.0,
+          "on_lineage": 0.9944954128440368
+        },
+        "ci95": {
+          "exact": [
+            0.019564858493928885,
+            0.049383028391301625
+          ],
+          "ancestor": [
+            0.0,
+            0.006999213996967975
+          ],
+          "descendant": [
+            0.9439994370119654,
+            0.9761205573578166
+          ],
+          "incompatible": [
+            0.0018737855724787122,
+            0.01605754716947677
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.9839424528305233,
+            0.9981262144275213
+          ]
+        },
+        "median_ancestor_depth_deficit": null
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 17,
+            "ancestor": 0,
+            "descendant": 525,
+            "incompatible": 3,
+            "no_call": 0,
+            "on_lineage": 542
+          },
+          "rates": {
+            "exact": 0.031192660550458717,
+            "ancestor": 0.0,
+            "descendant": 0.963302752293578,
+            "incompatible": 0.005504587155963303,
+            "no_call": 0.0,
+            "on_lineage": 0.9944954128440368
+          },
+          "ci95": {
+            "exact": [
+              0.019564858493928885,
+              0.049383028391301625
+            ],
+            "ancestor": [
+              0.0,
+              0.006999213996967975
+            ],
+            "descendant": [
+              0.9439994370119654,
+              0.9761205573578166
+            ],
+            "incompatible": [
+              0.0018737855724787122,
+              0.01605754716947677
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.9839424528305233,
+              0.9981262144275213
+            ]
+          },
+          "median_ancestor_depth_deficit": null
+        }
+      }
+    },
+    "bayes_ancient_tv": {
+      "all": {
+        "n": 545,
+        "excluded_unmapped": 0,
+        "counts": {
+          "exact": 24,
+          "ancestor": 7,
+          "descendant": 511,
+          "incompatible": 3,
+          "no_call": 0,
+          "on_lineage": 542
+        },
+        "rates": {
+          "exact": 0.044036697247706424,
+          "ancestor": 0.012844036697247707,
+          "descendant": 0.9376146788990826,
+          "incompatible": 0.005504587155963303,
+          "no_call": 0.0,
+          "on_lineage": 0.9944954128440368
+        },
+        "ci95": {
+          "exact": [
+            0.029768582742610572,
+            0.06468758121425747
+          ],
+          "ancestor": [
+            0.006235281555327266,
+            0.026272209513278223
+          ],
+          "descendant": [
+            0.9140873733065763,
+            0.9550160669199305
+          ],
+          "incompatible": [
+            0.0018737855724787122,
+            0.01605754716947677
+          ],
+          "no_call": [
+            0.0,
+            0.006999213996967975
+          ],
+          "on_lineage": [
+            0.9839424528305233,
+            0.9981262144275213
+          ]
+        },
+        "median_ancestor_depth_deficit": -1
+      },
+      "by_chrY_call_density": {
+        "50%-100%": {
+          "n": 545,
+          "excluded_unmapped": 0,
+          "counts": {
+            "exact": 24,
+            "ancestor": 7,
+            "descendant": 511,
+            "incompatible": 3,
+            "no_call": 0,
+            "on_lineage": 542
+          },
+          "rates": {
+            "exact": 0.044036697247706424,
+            "ancestor": 0.012844036697247707,
+            "descendant": 0.9376146788990826,
+            "incompatible": 0.005504587155963303,
+            "no_call": 0.0,
+            "on_lineage": 0.9944954128440368
+          },
+          "ci95": {
+            "exact": [
+              0.029768582742610572,
+              0.06468758121425747
+            ],
+            "ancestor": [
+              0.006235281555327266,
+              0.026272209513278223
+            ],
+            "descendant": [
+              0.9140873733065763,
+              0.9550160669199305
+            ],
+            "incompatible": [
+              0.0018737855724787122,
+              0.01605754716947677
+            ],
+            "no_call": [
+              0.0,
+              0.006999213996967975
+            ],
+            "on_lineage": [
+              0.9839424528305233,
+              0.9981262144275213
+            ]
+          },
+          "median_ancestor_depth_deficit": -1
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "first": "bayes_uniform",
+      "second": "heuristic",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 8,
+      "only_second": 7,
+      "difference": 0.001834862385321101,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_uniform",
+      "second": "heuristic",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 0,
+      "difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_edge",
+      "second": "bayes_uniform",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 0,
+      "difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_edge",
+      "second": "bayes_uniform",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 0,
+      "difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient",
+      "second": "heuristic_ancient",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 14,
+      "only_second": 22,
+      "difference": -0.014678899082568808,
+      "p_exact": 0.2429849540349096,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient",
+      "second": "heuristic_ancient",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 1,
+      "difference": -0.001834862385321101,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient_tv",
+      "second": "heuristic_ancient_tv",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 16,
+      "only_second": 20,
+      "difference": -0.007339449541284404,
+      "p_exact": 0.617719317029696,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient_tv",
+      "second": "heuristic_ancient_tv",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 1,
+      "difference": -0.001834862385321101,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "heuristic_ancient",
+      "second": "heuristic",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 21,
+      "only_second": 12,
+      "difference": 0.01651376146788991,
+      "p_exact": 0.16275565745308995,
+      "p_holm": 1.0
+    },
+    {
+      "first": "heuristic_ancient",
+      "second": "heuristic",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 1,
+      "only_second": 0,
+      "difference": 0.001834862385321101,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient",
+      "second": "bayes_uniform",
+      "measure": "exact",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 0,
+      "difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "first": "bayes_ancient",
+      "second": "bayes_uniform",
+      "measure": "on_lineage",
+      "n_pairs": 545,
+      "only_first": 0,
+      "only_second": 0,
+      "difference": 0.0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    }
+  ]
+}
