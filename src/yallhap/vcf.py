@@ -299,14 +299,15 @@ def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | Non
 
     sample_data = record.samples[sample]
 
-    # Extract allele depths (handle scalar or tuple)
+    # Extract allele depths (handle scalar or tuple); any missing value ("." in
+    # gnomAD reference blocks) makes the depths unknown
     ad = sample_data.get("AD")
     if ad is None:
         allele_depth = None
     elif isinstance(ad, int):
         allele_depth = (ad,)
     else:
-        allele_depth = tuple(ad)
+        allele_depth = None if any(d is None for d in ad) else tuple(ad)
 
     called = sorted({a for a in (sample_data.get("GT") or ()) if a is not None})
     heterozygous = len(called) > 1

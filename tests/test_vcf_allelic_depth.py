@@ -371,3 +371,32 @@ class TestHeterozygousHaploidCalls:
 
     def test_het_is_flagged(self, tmp_path) -> None:
         assert self._variant("0/1", "1,19", tmp_path).heterozygous is True
+
+
+class TestMissingAlleleDepthValues:
+    """gnomAD writes AD as "." on reference-block calls; pysam reads (None, None)."""
+
+    def _variant(self, gt: str, ad: str, tmp_path):
+        import pysam
+
+        plain = tmp_path / "ad.vcf"
+        plain.write_text(
+            "##fileformat=VCFv4.2\n##contig=<ID=chrY,length=57227415>\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+            '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="AD">\n'
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n"
+            f"chrY\t100\t.\tC\tT\t50\tPASS\t.\tGT:AD\t{gt}:{ad}\n"
+        )
+        path = pysam.tabix_index(str(plain), preset="vcf", force=True)
+        with VCFReader(path) as reader:
+            return next(reader.iter_variants())
+
+    def test_missing_ad_is_none(self, tmp_path) -> None:
+        variant = self._variant("0", ".", tmp_path)
+        assert variant.genotype == 0
+        assert variant.allele_depth is None
+        assert variant.support_ratio is None
+        assert variant.total_allelic_depth is None
+
+    def test_partly_missing_ad_is_none(self, tmp_path) -> None:
+        assert self._variant("1", "3,.", tmp_path).allele_depth is None
