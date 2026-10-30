@@ -95,13 +95,9 @@ def _init_worker(bundle: str, reference: str) -> None:
     _WORKER["classifiers"] = {}
 
 
-def _classify(config: str, vcf: str, samples: list[str]) -> tuple[str, list[dict[str, object]]]:
+def _classifier(config: str) -> HaplogroupClassifier:
     classifiers: dict[str, HaplogroupClassifier] = _WORKER["classifiers"]  # type: ignore[assignment]
     if config not in classifiers:
-        # One classifier per worker at a time: each holds its own indices over
-        # the whole SNP database, and seven per worker exhaust memory. Chunks
-        # are submitted config by config, so a worker rarely switches.
-        classifiers.clear()
         classifiers[config] = HaplogroupClassifier(
             _WORKER["tree"],  # type: ignore[arg-type]
             _WORKER["db"],  # type: ignore[arg-type]
@@ -109,17 +105,32 @@ def _classify(config: str, vcf: str, samples: list[str]) -> tuple[str, list[dict
             min_depth=1,
             **CONFIGS[config],  # type: ignore[arg-type]
         )
-    calls = classifiers[config].classify_batch(vcf, samples)
-    return config, [
-        {
-            "sample": s,
-            "haplogroup": c.haplogroup,
-            "posterior": c.posterior,
-            "derived": c.snp_stats.derived,
-            "ancestral": c.snp_stats.ancestral,
-        }
-        for s, c in zip(samples, calls, strict=True)
-    ]
+    return classifiers[config]
+
+
+def _classify(vcf: str, samples: list[str]) -> dict[str, list[dict[str, object]]]:
+    """Every configuration's calls for one chunk of men, reading the VCF once.
+
+    Reading and converting the genotypes is most of the cost on a dense VCF, and
+    the configurations share their depth and quality filters, so the chunk is
+    read by one of them and classified by all.
+    """
+    variants = _classifier(next(iter(CONFIGS))).read_batch(vcf, samples)
+    results: dict[str, list[dict[str, object]]] = {}
+    for config in CONFIGS:
+        classifier = _classifier(config)
+        calls = [classifier.classify_variants(variants[s], s) for s in samples]
+        results[config] = [
+            {
+                "sample": s,
+                "haplogroup": c.haplogroup,
+                "posterior": c.posterior,
+                "derived": c.snp_stats.derived,
+                "ancestral": c.snp_stats.ancestral,
+            }
+            for s, c in zip(samples, calls, strict=True)
+        ]
+    return results
 
 
 def read_anno(path: Path) -> dict[str, dict[str, str]]:
@@ -242,10 +253,10 @@ def main(
     chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
     init = (str(bundle), reference)
     with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=init) as pool:
-        futures = [pool.submit(_classify, c, str(vcf), part) for c in CONFIGS for part in chunks]
+        futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
         for done, future in enumerate(futures, 1):
-            config, results = future.result()
-            calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
+            for config, results in future.result().items():
+                calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
             click.echo(f"  {done}/{len(futures)} chunks", err=True)
 
     outcomes = {

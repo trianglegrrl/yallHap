@@ -250,6 +250,18 @@ Y	22739367	M269	T	C	.	PASS	.	GT	1/1	0/0	./.
         assert results[1].sample == "SAMPLE2"
         assert results[2].sample == "SAMPLE3"
 
+    def test_read_batch_then_classify_variants_matches_classify_batch(
+        self, batch_classifier: HaplogroupClassifier, multi_sample_vcf: str
+    ) -> None:
+        """A batch read once classifies the same as classify_batch."""
+        samples = ["SAMPLE1", "SAMPLE2", "SAMPLE3"]
+        variants = batch_classifier.read_batch(multi_sample_vcf, samples)
+        calls = [batch_classifier.classify_variants(variants[s], s) for s in samples]
+        expected = batch_classifier.classify_batch(multi_sample_vcf, samples)
+        assert [(c.sample, c.haplogroup) for c in calls] == [
+            (c.sample, c.haplogroup) for c in expected
+        ]
+
     def test_classify_batch_invalid_sample_raises(
         self, batch_classifier: HaplogroupClassifier, multi_sample_vcf: str
     ) -> None:

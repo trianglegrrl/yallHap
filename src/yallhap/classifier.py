@@ -322,13 +322,7 @@ class HaplogroupClassifier:
         Returns:
             List of HaplogroupCall results, one per sample (in input order)
         """
-        sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
-        with VCFReader(vcf_path) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            for by_sample in reader.iter_sample_variants(samples):
-                for name, variant in by_sample.items():
-                    if self._passes_filters(variant):
-                        sample_variants[name][variant.position] = variant
+        sample_variants = self.read_batch(vcf_path, samples)
 
         def classify_one(sample_name: str) -> HaplogroupCall:
             return self._classify_variants(sample_variants[sample_name], sample_name)
@@ -351,6 +345,26 @@ class HaplogroupClassifier:
                 if progress_callback:
                     progress_callback()
         return [results_dict[s] for s in samples]
+
+    def read_batch(self, vcf_path: Path | str, samples: list[str]) -> dict[str, dict[int, Variant]]:
+        """
+        Read several samples' filtered variants in one pass, by sample then position.
+
+        Classifiers that share depth and quality filters can classify the same
+        batch with classify_variants, so a VCF is read once for many engines.
+        """
+        sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
+        with VCFReader(vcf_path) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
+            for by_sample in reader.iter_sample_variants(samples):
+                for name, variant in by_sample.items():
+                    if self._passes_filters(variant):
+                        sample_variants[name][variant.position] = variant
+        return sample_variants
+
+    def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:
+        """Classify one sample's variants as read by read_batch."""
+        return self._classify_variants(variants, sample_name)
 
     @property
     def reference_data(self) -> dict[str, object]:
