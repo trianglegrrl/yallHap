@@ -46,7 +46,9 @@ def called_matrix(vcf: Path, samples: list[str]) -> tuple[dict[int, int], np.nda
         for i, line in enumerate(f):
             fields = line.rstrip("\n").split("\t")
             positions[int(fields[1])] = i
-            rows.append(np.array(fields[9:])[columns] != ".")
+            # GT is the first FORMAT field; missing is "." or "./." (gnomAD)
+            gts = [fields[9 + c].split(":", 1)[0] for c in columns]
+            rows.append(np.array([not g.startswith(".") for g in gts]))
     return positions, np.vstack(rows)
 
 
