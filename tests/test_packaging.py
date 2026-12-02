@@ -145,3 +145,18 @@ def test_sdist_ships_what_the_tests_read() -> None:
 
 def test_no_tool_state_is_tracked() -> None:
     assert [f for f in _tracked_files() if "/.omc/" in f or f.startswith(".omc/")] == []
+
+
+def test_release_workflow_publishes_by_trusted_publishing() -> None:
+    """A version tag publishes to PyPI from CI, with no stored token, and only if the
+    tag is the version in the package."""
+    workflow = REPO / ".github" / "workflows" / "release.yml"
+    if not workflow.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    text = workflow.read_text()
+
+    assert 'tags: ["v*"]' in text
+    assert "id-token: write" in text
+    assert "pypa/gh-action-pypi-publish@" in text
+    assert "secrets." not in text and "password:" not in text
+    assert "github.ref_name" in text and "yallhap.__version__" in text
