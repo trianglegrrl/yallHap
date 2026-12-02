@@ -280,24 +280,25 @@ def main(debug: bool) -> None:
     "--sample",
     type=str,
     default=None,
-    help="Sample name for multi-sample VCF [default: first sample]",
+    help="Sample name for multi-sample VCF [default: first sample]; ignored for BAM input",
 )
 @click.option(
     "--min-base-quality",
     type=int,
     default=20,
-    help="Minimum base quality for BAM pileup [default: 20]",
+    help="Minimum base quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
     "--min-mapping-quality",
     type=int,
     default=20,
-    help="Minimum mapping quality for BAM pileup [default: 20]",
+    help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
     "--ancient",
     is_flag=True,
-    help="Enable ancient DNA mode (filter C>T and G>A damage-like transitions)",
+    help="Ancient DNA mode: the heuristic sets aside calls deamination could have produced "
+    "(C>T, G>A); the Bayesian engine models damage in its likelihood",
 )
 @click.option(
     "--transversions-only",
@@ -320,12 +321,13 @@ def main(debug: bool) -> None:
     "--min-quality",
     type=int,
     default=20,
-    help="Minimum genotype quality [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
 @click.option(
     "--bayesian",
     is_flag=True,
-    help="Use Bayesian posterior calculation with allelic depth (AD) support",
+    help="Use the Bayesian engine: posteriors over the tree, using allelic depths (AD) "
+    "when present",
 )
 @click.option(
     "--prior",
@@ -357,7 +359,8 @@ def main(debug: bool) -> None:
     "--max-tolerance",
     type=int,
     default=3,
-    help="Maximum ancestral calls on the called path in ancient mode [default: 3]",
+    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
+    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
 )
 @click.option(
     "--isogg",
@@ -414,7 +417,9 @@ def classify(
     Classify Y-chromosome haplogroup from VCF or BAM.
 
     INPUT_FILE can be a VCF (indexed with .tbi/.csi) or BAM file (indexed with .bai).
-    For BAM files, pileup is performed directly at known SNP positions.
+    For BAM files, pileup is performed directly at the tree's SNP positions.
+
+    Use the SNP database (-s) and reference (-r) that match the input's build.
     """
     try:
         _check_writable(output)
@@ -471,9 +476,15 @@ def classify(
 
         # Run classification - detect input type
         is_bam = _is_bam_file(input_file)
-        click.echo(f"Classifying {input_file}{'(BAM)' if is_bam else ''}...", err=True)
+        click.echo(f"Classifying {input_file}{' (BAM)' if is_bam else ''}...", err=True)
 
         if is_bam:
+            if sample is not None:
+                click.echo(
+                    "Note: --sample is ignored for BAM input; the sample name comes from "
+                    "the BAM's read groups",
+                    err=True,
+                )
             result = classifier.classify_from_bam(
                 input_file,
                 min_base_quality=min_base_quality,
@@ -736,7 +747,8 @@ def _write_result(
 @click.option(
     "--ancient",
     is_flag=True,
-    help="Enable ancient DNA mode (filter C>T and G>A damage-like transitions)",
+    help="Ancient DNA mode: the heuristic sets aside calls deamination could have produced "
+    "(C>T, G>A); the Bayesian engine models damage in its likelihood",
 )
 @click.option(
     "--transversions-only",
@@ -752,7 +764,8 @@ def _write_result(
 @click.option(
     "--bayesian",
     is_flag=True,
-    help="Use Bayesian posterior calculation with allelic depth (AD) support",
+    help="Use the Bayesian engine: posteriors over the tree, using allelic depths (AD) "
+    "when present",
 )
 @click.option(
     "--prior",
@@ -783,7 +796,7 @@ def _write_result(
     "--min-quality",
     type=int,
     default=20,
-    help="Minimum genotype quality [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
 @click.option(
     "--output",
@@ -802,7 +815,8 @@ def _write_result(
     "--max-tolerance",
     type=int,
     default=3,
-    help="Maximum ancestral calls on the called path in ancient mode [default: 3]",
+    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
+    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
 )
 @data_dir_option
 def batch(
@@ -827,7 +841,9 @@ def batch(
     """
     Batch classify multiple VCF files.
 
-    Writes results to a single TSV file with one row per sample.
+    Writes one TSV with a row per input file, in input order. Each file's first
+    sample is classified. The status column is ok, no_call or error; a file that
+    fails is recorded in its row and the others still run.
     """
 
     try:
@@ -1059,20 +1075,27 @@ def download(
     """
     Download YFull tree and SNP databases for all reference genomes.
 
-    Downloads:
-    - YFull tree (a numbered release; the number is recorded in yfull_tree.version)
-    - YBrowse SNP database (GRCh38/hg38 positions)
-    - UCSC hg38ToHg19 chain, used to build the GRCh37 SNP database from the
-      GRCh38 one (YBrowse's own hg19 export stopped in 2017)
-    - ISOGG SNP database (GRCh37 - for --isogg mode)
-    - ISOGG SNP database (GRCh38 - for --isogg mode)
+    \b
+    Writes:
+      yfull_tree.json            YFull tree (a numbered release, recorded in
+                                 yfull_tree.version)
+      ybrowse_snps_grch38.csv    YBrowse SNP database, GRCh38 positions
+      ybrowse_snps_grch37.csv    the same SNPs lifted to GRCh37 (YBrowse's own
+                                 hg19 export stopped in 2017)
+      liftover/hg38ToHg19.over.chain.gz
+                                 UCSC chain used for that lift
+      isogg_snps_grch37.txt      ISOGG SNP lists, for --isogg
+      isogg_snps_grch38.txt
+      MANIFEST.json              source, size and sha256 of each file
+    With --t2t, also the T2T-CHM13v2 chains and ybrowse_snps_t2t.csv.
 
-    Use the appropriate SNP database for your VCF reference:
-    - GRCh37/hg19 VCFs: -s ybrowse_snps_grch37.csv -r grch37
-    - GRCh38/hg38 VCFs: -s ybrowse_snps_grch38.csv -r grch38
-    - T2T VCFs:         -s ybrowse_snps_t2t.csv -r t2t (built with --t2t)
+    \b
+    Use the SNP database that matches your input's reference:
+      GRCh37/hg19:  -s ybrowse_snps_grch37.csv -r grch37
+      GRCh38/hg38:  -s ybrowse_snps_grch38.csv -r grch38
+      T2T-CHM13v2:  -s ybrowse_snps_t2t.csv -r t2t
 
-    For ISOGG mode, add --isogg and the database is auto-detected.
+    For ISOGG names, add --isogg; the list is found in the data directory.
 
     Skips files that already exist unless --force is specified.
 

@@ -212,7 +212,8 @@ After downloading, your `data/` directory should contain:
 ```
 data/
 ├── yfull_tree.json              # YFull phylogenetic tree (~14 MB)
-├── ybrowse_snps.csv             # GRCh38 SNP database (~400 MB)
+├── ybrowse_snps_grch38.csv      # GRCh38 SNP database (~450 MB)
+├── ybrowse_snps_grch37.csv      # GRCh37 SNP database, lifted from GRCh38 (~500 MB)
 ├── isogg_snps_grch38.txt        # ISOGG SNP database (~3 MB)
 ├── validation/
 │   ├── 1kg_chrY_phase3.vcf.gz   # 1000 Genomes Y-chr VCF (5.4 MB)
@@ -421,11 +422,11 @@ The VCF must contain a Y chromosome contig. Check with:
 bcftools view -h sample.vcf.gz | grep "^##contig.*Y"
 ```
 
-### "Position index is empty"
+### "No tree SNP has a ... position in the SNP database"
 
-Ensure the SNP database matches your reference:
-- `ybrowse_snps.csv` for GRCh38
-- `ybrowse_snps_hg19.csv` for GRCh37
+The SNP database doesn't match `-r`. Use:
+- `ybrowse_snps_grch38.csv` for GRCh38
+- `ybrowse_snps_grch37.csv` for GRCh37
 
 ### "Sample not found in VCF"
 

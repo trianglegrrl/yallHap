@@ -7,14 +7,14 @@ Modern, pipeline-friendly Y-chromosome haplogroup inference.
 
 ## Features
 
-- **YFull tree**: Uses the most comprehensive Y-chromosome phylogeny (185,780+ SNPs)
-- **Probabilistic scoring**: Likelihood-based confidence scores, not just SNP counting
-- **Ancient DNA support**: Built-in damage filtering, transversions-only mode, quality rescaling
-- **Multiple references**: Supports GRCh37, GRCh38, and T2T-CHM13v2.0 with automatic liftover
-- **Multi-threaded**: Parallel sample processing with `--threads N` for population-scale studies
-- **Batch processing**: Classify thousands of samples efficiently with `classify_batch()`
-- **Pipeline-friendly**: Proper exit codes, JSON/TSV output, Nextflow/Snakemake examples
-- **Bioconda/Docker**: Easy installation and containerized execution
+- **YFull tree**: Calls on the YFull phylogeny (release 14.06.0 has about 70,000 haplogroups), and reports the release used
+- **Two engines**: A fast heuristic that scores branches by derived and ancestral calls, and a Bayesian engine that computes posteriors over the tree
+- **VCF or BAM input**: Reads called genotypes, or piles up a BAM directly at the tree's SNP positions
+- **Ancient DNA support**: Damage-aware likelihood, damage filtering, transversions-only mode, quality rescaling
+- **Multiple references**: GRCh37, GRCh38 and T2T-CHM13v2.0
+- **Reproducible**: Versioned, checksummed reference bundles; every result records the files it used
+- **Pipeline-friendly**: Distinct exit codes, JSON/TSV output, Nextflow and Snakemake workflows
+- **Batch processing**: `yallhap batch` with `--threads N`, and `classify_batch()` for multi-sample VCFs
 
 ## Concordance
 
@@ -60,7 +60,7 @@ the JSON in [results/](results/); VALIDATION_TESTING.md has the commands that pr
 
 ## Installation
 
-### pip (recommended)
+### pip
 
 ```bash
 pip install yallhap
@@ -72,10 +72,15 @@ pip install yallhap
 conda install -c bioconda yallhap
 ```
 
-### Docker
+### Container
+
+Each bioconda release is also built as a container image,
+`quay.io/biocontainers/yallhap:<version>--<build>`
+([tags](https://quay.io/repository/biocontainers/yallhap?tab=tags)). To build an image
+from this repository instead:
 
 ```bash
-docker pull trianglegrrl/yallhap
+docker build -f docker/Dockerfile -t yallhap .
 ```
 
 ### From source
@@ -91,13 +96,25 @@ pip install -e ".[dev]"
 ### 1. Download reference data
 
 ```bash
-yallhap download --output-dir data/
+yallhap download --data-dir data/
 ```
 
-This downloads:
-- YFull tree JSON (~14 MB)
-- YBrowse SNP database for GRCh38 (~430 MB)
-- YBrowse SNP database for GRCh37 (~50 MB)
+This writes, into `data/`:
+- `yfull_tree.json` - the current YFull tree (~15 MB); its release number goes in `yfull_tree.version`
+- `ybrowse_snps_grch38.csv` - YBrowse SNP positions for GRCh38 (~450 MB)
+- `ybrowse_snps_grch37.csv` - the same SNPs lifted to GRCh37 (~500 MB; see REFERENCE_DATA.md)
+- `liftover/hg38ToHg19.over.chain.gz` - the UCSC chain used for that lift
+- `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt` - ISOGG SNP lists, for `--isogg`
+- `MANIFEST.json` - the source, size and sha256 of each file
+
+Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
+
+YFull and YBrowse change continuously. To get the same files on every machine, download a
+published reference bundle instead, which is checked against its checksums:
+
+```bash
+yallhap download --data-dir data/ --bundle 2026.10
+```
 
 ### 2. Classify a sample
 
@@ -122,9 +139,10 @@ yallhap classify sample.vcf.gz \
 ### 3. View results
 
 ```bash
-cat result.json | jq '.haplogroup, .confidence'
+jq '.haplogroup, .confidence, .confidence_type' result.json
 # "R-L21"
 # 0.97
+# "support_score"
 ```
 
 ## Usage
@@ -141,7 +159,8 @@ yallhap classify sample.vcf.gz \
 
 ### Multi-Sample VCF
 
-For VCFs containing multiple samples, specify which sample to classify:
+`classify` reads one sample. For a VCF with several samples, name the one to classify
+(the default is the first):
 
 ```bash
 yallhap classify multi_sample.vcf.gz \
@@ -151,9 +170,33 @@ yallhap classify multi_sample.vcf.gz \
     --output result.json
 ```
 
+To classify every sample of a multi-sample VCF in one pass, use `classify_batch()` from
+the [Python API](#python-api).
+
+### BAM Input
+
+Give `classify` an indexed BAM in place of a VCF. yallHap piles up the reads at the tree's
+SNP positions itself, so no variant calling is needed, which helps with low-coverage and
+ancient samples where a caller would drop most sites:
+
+```bash
+yallhap classify sample.bam \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --reference grch38 \
+    --min-base-quality 20 \
+    --min-mapping-quality 20 \
+    --output result.json
+```
+
+The BAM needs a `.bai` index, and `--reference` must match the build it was aligned to.
+The sample name comes from the BAM's read groups; `--sample` is ignored. `--min-depth`
+applies to the reads counted at each site, so lower it for low-coverage BAMs (`--ancient`
+sets it to 1). `batch` reads VCFs only.
+
 ### Batch Processing
 
-Process multiple VCF files into a single TSV:
+Classify the first sample of each of several VCF files into one TSV:
 
 ```bash
 yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
@@ -162,9 +205,13 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
     --output results.tsv
 ```
 
+Rows are written in input order. A file that can't be read is recorded with `status`
+`error` and the reason, the other files still run, and the command exits 1. See
+[TSV](#tsv) for the columns.
+
 ### Parallel Processing
 
-Use multiple threads for faster batch processing:
+Use several worker processes for faster batch processing:
 
 ```bash
 yallhap batch samples/*.vcf.gz \
@@ -174,11 +221,12 @@ yallhap batch samples/*.vcf.gz \
     --output results.tsv
 ```
 
-With 16 threads, processing 1,000+ samples takes approximately 10 minutes.
+Each worker loads its own copy of the tree and SNP database (roughly 3 GB with the full
+YBrowse file), so choose `--threads` to fit the machine's memory.
 
 ### TSV Output Format
 
-Use `--format tsv` for tab-separated output (useful for pipelines):
+Use `--format tsv` for a one-row table instead of JSON:
 
 ```bash
 yallhap classify sample.vcf.gz \
@@ -216,11 +264,16 @@ yallhap classify sample.vcf.gz \
 
 ## Ancient DNA Mode
 
-yallHap includes specialized handling for ancient DNA samples with post-mortem damage.
+yallHap has three ways of handling post-mortem damage (deamination, which reads as C>T
+and G>A). They can be combined.
 
 ### Recommended: Bayesian Ancient Mode
 
-For ancient DNA, Bayesian ancient mode is recommended. On AADR v66.p1 it reached the deepest node each man's data could show for 62.4% of men, against 22.3% for heuristic ancient mode, while leaving the label's lineage for 4.1% of men against 0.6% (see [Concordance](#concordance)):
+With `--ancient --bayesian`, damage is part of the likelihood: a call that deamination
+could have produced counts for less, at a rate set by `--damage-rate`. On AADR v66.p1 this
+reached the deepest node each man's data could show for 62.4% of men, against 22.3% for
+heuristic ancient mode, while leaving the label's lineage for 4.1% of men against 0.6%
+(see [Concordance](#concordance)):
 
 ```bash
 yallhap classify ancient.vcf.gz \
@@ -233,88 +286,119 @@ yallhap classify ancient.vcf.gz \
 
 Below about 4% of chrY sites called, both engines leave the label's lineage noticeably more often (2–8% of men; above 10%, under 1% for the heuristic and 3–4% for Bayesian ancient mode); [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) has the figures by share of sites called.
 
-### Basic Ancient Mode
+### Heuristic Ancient Mode
 
-Filters C>T and G>A transitions at read termini:
+With `--ancient` alone, the heuristic sets aside every call that deamination could have
+produced from the site's other allele, and allows at most `--max-tolerance` (default 3)
+ancestral calls on the called path:
 
 ```bash
 yallhap classify ancient.vcf.gz \
     --tree data/yfull_tree.json \
     --snp-db data/ybrowse_snps_grch38.csv \
     --ancient \
-    --min-depth 1 \
     --output result.json
 ```
 
+`--ancient` also relaxes the filters to `--min-depth 1` and `--min-quality 0`, since most
+ancient samples have one to three reads per site. Values given explicitly are kept.
+
 ### Transversions-Only Mode
 
-Strictest mode for heavily damaged samples (ignores all transitions):
+Strictest: ignores every transition, in either engine. Transitions are about 60% of the
+markers, so this costs resolution:
 
 ```bash
 yallhap classify ancient.vcf.gz \
     --tree data/yfull_tree.json \
     --snp-db data/ybrowse_snps_grch38.csv \
+    --ancient \
     --transversions-only \
     --output result.json
 ```
 
 ### Damage Rescaling
 
-Downweight potentially damaged variants without excluding them:
+Lowers the genotype quality of calls that could be damage, so that weak ones fall below
+`--min-quality`, without excluding the rest:
 
 ```bash
 yallhap classify ancient.vcf.gz \
     --tree data/yfull_tree.json \
     --snp-db data/ybrowse_snps_grch38.csv \
     --ancient \
+    --min-quality 20 \
     --damage-rescale moderate \
     --output result.json
 ```
 
 Options for `--damage-rescale`:
 - `none` (default): No rescaling
-- `moderate`: 50% weight reduction for damage-like transitions
-- `aggressive`: 80% weight reduction
+- `moderate`: quality reduced by 50% for C>T and G>A calls, 25% for other transitions
+- `aggressive`: reduced by 75% for C>T and G>A calls, 50% for other transitions
+
+It only has an effect when `--min-quality` is above 0. `--ancient` lowers that default to 0, so set it explicitly, as above.
 
 ## Python API
 
 ### Single Sample
 
 ```python
-from yallhap.tree import Tree
-from yallhap.snps import SNPDatabase
+import yallhap
+
+result = yallhap.classify(
+    "sample.vcf.gz",                    # or an indexed .bam
+    "data/yfull_tree.json",
+    "data/ybrowse_snps_grch38.csv",
+    reference="grch38",
+)
+print(f"{result.sample}: {result.haplogroup} ({result.confidence_type} {result.confidence:.2f})")
+```
+
+`yallhap.classify` uses the same defaults as `yallhap classify` and takes its options by
+keyword (`sample`, `ancient`, `bayesian`, `prior`, `transversions_only`, `min_depth`, ...).
+
+### Many Samples
+
+Loading the tree and SNP database takes far longer than a classification, so load them
+once and reuse the classifier:
+
+```python
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.snps import SNPDatabase
+from yallhap.tree import Tree
 
-# Load resources
 tree = Tree.from_json("data/yfull_tree.json")
-snp_db = SNPDatabase.from_csv("data/ybrowse_snps_grch38.csv")
+snp_db = SNPDatabase.load("data/ybrowse_snps_grch38.csv")
 
-# Create classifier
 classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
     reference="grch38",
+    min_depth=10,
+    min_quality=20,
 )
 
-# Classify
 result = classifier.classify("sample.vcf.gz")
-print(f"{result.sample}: {result.haplogroup} (confidence: {result.confidence:.2f})")
 ```
+
+Unlike the command line, `HaplogroupClassifier` itself defaults to `min_depth=1`; pass the
+filters you want.
 
 ### Batch Classification (Multi-Sample VCF)
 
-For multi-sample VCFs, `classify_batch()` is 10x faster than calling `classify()` repeatedly:
+`classify_batch()` reads a multi-sample VCF once for all the samples named and gives the
+same calls as `classify()` on each:
 
 ```python
-# Get list of sample names to classify
 samples = ["NA12878", "NA12891", "NA12892"]
-
-# Classify all samples in one pass
 results = classifier.classify_batch("multi_sample.vcf.gz", samples)
 
 for result in results:
     print(f"{result.sample}: {result.haplogroup}")
 ```
+
+It holds every sample's calls in memory, so pass large cohorts in chunks of samples.
 
 ### Ancient DNA Mode
 
@@ -328,14 +412,13 @@ classifier = HaplogroupClassifier(
     bayesian=True,
 )
 
-# Alternative: Transversions-only mode (strictest filtering)
+# Alternative: transversions only (strictest filtering)
 classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
     reference="grch37",
     ancient_mode=True,
     transversions_only=True,
-    damage_rescale="moderate",
 )
 ```
 
@@ -345,28 +428,64 @@ classifier = HaplogroupClassifier(
 
 ```json
 {
+  "yallhap_version": "2.0.0",
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
   "confidence": 0.97,
+  "confidence_type": "support_score",
   "reference": "grch38",
   "tree_version": "YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)",
+  "reference_data": {
+    "bundle": "2026.10",
+    "yfull_release": "14.06.0",
+    "tree_sha256": "98c6d8e0...",
+    "snp_db": "ybrowse_snps_grch38.csv",
+    "snp_db_sha256": "5f1c02ab...",
+    "snp_db_lifted_from": null,
+    "t2t_chains": {}
+  },
   "snp_stats": {
-    "informative_tested": 1247,
-    "derived": 145,
-    "ancestral": 1089,
-    "missing": 13,
+    "informative_tested": 3,
+    "derived": 3,
+    "ancestral": 0,
+    "missing": 0,
+    "path_tested": 1247,
+    "path_derived": 1145,
+    "path_ancestral": 13,
+    "path_missing": 89,
     "filtered_damage": 0
   },
   "quality_scores": {
     "qc1_backbone": 0.98,
     "qc2_terminal": 1.0,
-    "qc3_path": 0.95,
-    "qc4_posterior": 0.97
+    "qc3_path": 0.95
   },
-  "path": ["ROOT", "A0-T", "A1", "...", "R-L21"],
-  "defining_snps": ["L21"]
+  "path": ["ROOT (Y-Chromosome \"Adam\")", "A0-T", "A1", "...", "R-L21"],
+  "defining_snps": ["L21", "M529", "S145, L459"],
+  "alternative_calls": [],
+  "max_tolerance": 3
 }
 ```
+
+The values above are illustrative (and the checksums shortened).
+
+| Field | Meaning |
+|-------|---------|
+| `haplogroup` | The call, as a YFull node name, or `NA` when no branch had a derived call |
+| `confidence`, `confidence_type` | See [Confidence and Quality Scores](#confidence-and-quality-scores) |
+| `snp_stats` | `derived`, `ancestral` and `missing` count the SNP sites of the called haplogroup's own branch, and `informative_tested` is their total. The `path_*` fields count the sites of every branch from the root down to the call. `filtered_damage` is how many path calls heuristic ancient mode set aside as possible damage (they count as missing). The counts mean the same in both engines. |
+| `path` | Nodes from the root to the call |
+| `defining_snps` | The called node's SNPs, as the tree names them |
+| `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
+| `max_tolerance` | The `--max-tolerance` in force (it affects heuristic ancient mode only) |
+
+Bayesian results add `posterior`, and `credible_set_95`, the smallest set of haplogroups
+holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_status`
+(`mapped`, `approximate` for a name ISOGG itself places approximately, or `unmapped`).
+`--estimate-contamination` adds `contamination_rate`, its 95% interval
+(`contamination_ci_low`, `contamination_ci_high`), and the `contamination_sites` and
+`contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
+lineage is invisible.
 
 ### Reproducibility
 
@@ -382,104 +501,94 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 
 JSON results also carry `reference_data`, the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
 
-### TSV (for batch processing)
+### TSV
+
+`classify --format tsv` writes one header line and one row:
 
 ```
-sample	haplogroup	confidence	qc1	qc2	qc3	qc4	derived	ancestral	missing
-SAMPLE1	R-L21	0.9700	0.9800	1.0000	0.9500	0.9700	145	1089	13
+sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing
+SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89
 ```
+
+Bayesian calls have `NA` in `qc1`-`qc3` and two more columns, `posterior` and
+`credible_set_95` (names separated by `;`). `--isogg` and `--estimate-contamination` add
+their fields as further columns.
+
+`batch` writes the same call columns between `input`, `status` and `error`:
+
+```
+input	status	sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
+s1.vcf.gz	ok	SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
+s2.vcf.gz	no_call	SAMPLE2	NA	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
+s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
+```
+
+`status` is `ok`, `no_call` (classified as `NA`) or `error`.
 
 ## Exit Codes
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success (high confidence, ≥0.95) |
-| 1 | Classification failed (no haplogroup) |
-| 2 | Low confidence (<0.95) |
-| 10 | File not found |
-| 11 | Invalid input |
-| 99 | Unexpected error |
+| 0 | Success. The call may still be weak: check `confidence` |
+| 1 | `classify`: no call (`NA`). `batch`: at least one file failed (a no-call there is a row with status `no_call`, not a failure) |
+| 2 | Usage error, including an output path that can't be written |
+| 10 | An input file was not found |
+| 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
+| 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |
+| 130 | Interrupted (Ctrl-C) |
 
-## Quality Scores
+## Confidence and Quality Scores
+
+`confidence` is a number from 0 to 1 whose meaning depends on the engine;
+`confidence_type` says which it is.
+
+- **`support_score`** (heuristic). The geometric mean of the three ratios below. It
+  measures how consistent the calls on the path are, **not** the probability that the call
+  is right: a sample with a handful of called sites can score 1.0. Read it with
+  `snp_stats`, which shows how much evidence there was.
+- **`posterior`** (`--bayesian`). The posterior probability of the called haplogroup
+  given the calls, the error and damage rates and the prior. It has not been calibrated
+  against known truth, and can be over-confident for sparse, noisy samples.
 
 | Score | Name | Description |
 |-------|------|-------------|
-| QC1 | Backbone | Intermediate markers on path to haplogroup match expected states |
-| QC2 | Terminal | Defining markers for called haplogroup are present |
-| QC3 | Path | Consistency within the called haplogroup branch |
-| QC4 | Posterior | Overall posterior probability from likelihood calculation |
+| QC1 | Backbone | Share of the branches on the path with any call that have a derived call |
+| QC2 | Terminal | Share of the called branch's called sites that are derived |
+| QC3 | Path | Share of the call's ancestors within the same major haplogroup whose calls are mostly derived |
+
+The QC ratios belong to the heuristic. For Bayesian calls and no-calls they are `null`
+(`NA` in TSV).
 
 ## CLI Reference
 
-### `yallhap classify`
+[docs/cli.md](docs/cli.md) lists every command and option. It is generated from the
+commands' own `--help`, and a test fails if it falls out of date.
 
-Classify a single VCF file.
+| Command | Purpose |
+|---------|---------|
+| `yallhap classify` | Classify one sample from a VCF or BAM, as JSON or TSV |
+| `yallhap batch` | Classify the first sample of each of many VCF files into one TSV |
+| `yallhap download` | Download the YFull tree, the SNP databases and the ISOGG lists, or a versioned reference bundle |
+| `yallhap bundle create` | Write a checksummed manifest for a set of reference files |
 
-```
-Usage: yallhap classify [OPTIONS] VCF
-
-Options:
-  -t, --tree PATH          Path to YFull tree JSON [required]
-  -s, --snp-db PATH        Path to SNP database CSV [required]
-  -r, --reference TEXT     Reference genome: grch37, grch38, t2t [default: grch38]
-  --sample TEXT            Sample name (for multi-sample VCFs)
-  --ancient                Enable ancient DNA mode
-  --transversions-only     Only use transversions (strictest aDNA mode)
-  --damage-rescale TEXT    Rescale quality: none, moderate, aggressive
-  --min-depth INTEGER      Minimum read depth [default: 1]
-  --min-quality INTEGER    Minimum base quality [default: 20]
-  -o, --output PATH        Output file (stdout if omitted)
-  --format TEXT            Output format: json, tsv [default: json]
-```
-
-### `yallhap batch`
-
-Batch process multiple VCF files.
-
-```
-Usage: yallhap batch [OPTIONS] VCF_FILES...
-
-Options:
-  -t, --tree PATH          Path to YFull tree JSON [required]
-  -s, --snp-db PATH        Path to SNP database CSV [required]
-  -r, --reference TEXT     Reference genome: grch37, grch38, t2t [default: grch38]
-  --ancient                Enable ancient DNA mode
-  --transversions-only     Only use transversions
-  --damage-rescale TEXT    Rescale quality: none, moderate, aggressive
-  -o, --output PATH        Output TSV file [required]
-  --threads INTEGER        Parallel threads [default: 1]
-```
-
-### `yallhap download`
-
-Download reference data (YFull tree + SNP databases for all reference genomes).
-
-```
-Usage: yallhap download [OPTIONS]
-
-Options:
-  -o, --output-dir PATH    Output directory [default: data/]
-  -f, --force              Overwrite existing files
-```
-
-Downloads:
-- `yfull_tree.json` - YFull phylogenetic tree (~14 MB)
-- `ybrowse_snps_grch38.csv` - SNP positions for GRCh38/hg38 (~430 MB)
-- `ybrowse_snps_grch37.csv` - SNP positions for GRCh37/hg19, lifted from the GRCh38 file at download (~500 MB; see REFERENCE_DATA.md)
+`--data-dir` (or the `YALLHAP_DATA` environment variable) tells `classify` and `batch`
+where `download` put the ISOGG lists and liftover chains; the default is `./data`.
 
 ## Pipeline Integration
 
-### Nextflow
+[pipelines/nextflow/](pipelines/nextflow/) and [pipelines/snakemake/](pipelines/snakemake/)
+hold a workflow each. Both take a sample sheet (`sample_id,vcf_path`), classify each
+sample, and merge the results into one TSV; their READMEs list the parameters.
 
-See [pipelines/nextflow/](pipelines/nextflow/) for a complete example.
+To call yallHap from your own workflow, one `classify` per sample is enough:
 
 ```nextflow
 process YALLHAP {
     input:
-    path vcf
+    tuple val(sample_id), path(vcf), path(index)
 
     output:
-    path "*.json"
+    path "${sample_id}.json"
 
     script:
     """
@@ -487,59 +596,38 @@ process YALLHAP {
         --tree ${params.tree} \
         --snp-db ${params.snp_db} \
         --reference ${params.reference} \
-        --output ${vcf.baseName}.json
+        --output ${sample_id}.json || [ \$? -eq 1 ]
     """
 }
 ```
 
-### Snakemake
+Stage the VCF's index with it, and decide what a no-call means for the run: `classify`
+exits 1 for `NA` after writing the result, which a workflow engine treats as a failed job
+unless the exit code is accepted as above.
 
-See [pipelines/snakemake/](pipelines/snakemake/) for a complete example.
+## Bayesian Mode
 
-```python
-rule yallhap:
-    input:
-        vcf="{sample}.vcf.gz"
-    output:
-        json="{sample}.haplogroup.json"
-    params:
-        tree=config["yallhap_tree"],
-        snp_db=config["yallhap_snps"]
-    shell:
-        """
-        yallhap classify {input.vcf} \
-            --tree {params.tree} \
-            --snp-db {params.snp_db} \
-            --output {output.json}
-        """
-```
-
-## Experimental Features
-
-### Bayesian Mode
-
-A Bayesian classification mode is available that computes posterior probabilities over tree paths using log-likelihood ratios:
+`--bayesian` computes a posterior probability for every haplogroup from per-site
+likelihoods, using allelic depths (AD) when the VCF has them, and calls the most probable
+one:
 
 ```bash
-# For modern samples
 yallhap classify sample.vcf.gz \
     --tree data/yfull_tree.json \
     --snp-db data/ybrowse_snps_grch38.csv \
     --bayesian \
     --output result.json
-
-# For ancient DNA (recommended)
-yallhap classify ancient.vcf.gz \
-    --tree data/yfull_tree.json \
-    --snp-db data/ybrowse_snps_grch38.csv \
-    --ancient \
-    --bayesian \
-    --output result.json
 ```
 
-**Concordance:** On 1000 Genomes Phase 3 the two engines agree with yhaplo's labels equally well. On AADR v66.p1, Bayesian ancient mode reaches the deepest node the data can show far more often than heuristic ancient mode (62.4% vs 22.3%), and leaves the label's lineage more often (4.1% vs 0.6%). The edge-length prior gives the same calls as the uniform prior. See [Concordance](#concordance).
+`--error-rate` (default 0.001) and, with `--ancient`, `--damage-rate` (default 0.1) set
+the likelihood. `--prior` chooses between `uniform` and `edge-length`, which weights each
+haplogroup by the length of its branch; the two gave the same calls on AADR v66.p1.
 
-This mode incorporates allelic depth (AD) information when available and uses adjusted error rates for ancient DNA damage modeling. For modern samples, heuristic mode is faster and agrees with the labels as well; for ancient DNA, Bayesian ancient mode is recommended.
+**When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
+labels as well (1000 Genomes Phase 3 and gnomAD). For ancient DNA, Bayesian ancient mode
+reaches the deepest node the data can show far more often (62.4% vs 22.3% on AADR
+v66.p1) and leaves the label's lineage more often (4.1% vs 0.6%). See
+[Concordance](#concordance).
 
 ## Development
 
@@ -555,19 +643,26 @@ pip install -e ".[dev]"
 pytest tests/ -v
 
 # Run linters
-black src/ tests/
-ruff check src/ tests/
+black src/ tests/ scripts/
+ruff check src/ tests/ scripts/
 mypy src/
+
+# Regenerate docs/cli.md after changing a command or option
+python scripts/render_cli_reference.py
 ```
 
 ## Citation
 
-If you use yallHap in your research, please cite:
+If you use yallHap in your research, please cite the version you used
+([CITATION.cff](CITATION.cff) has the same details), and report the `tree_version` and
+reference bundle your results name:
 
 ```bibtex
 @software{yallhap,
-  title = {yallHap: Modern Y-chromosome haplogroup inference},
-  year = {2025},
+  author = {Hardie, Alaina},
+  title = {yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference},
+  version = {2.0.0},
+  year = {2026},
   url = {https://github.com/trianglegrrl/yallhap}
 }
 ```

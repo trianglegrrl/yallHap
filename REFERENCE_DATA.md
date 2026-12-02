@@ -307,9 +307,9 @@ echo "Download complete!"
 
 | Dataset | Reference | Naming | SNP Database |
 |---------|-----------|--------|--------------|
-| 1KG Phase 3 | GRCh37 | "Y" | ybrowse_snps_hg19.csv |
-| AADR | GRCh37 | "Y" | ybrowse_snps_hg19.csv |
-| gnomAD | GRCh38 | "chrY" | ybrowse_snps.csv |
+| 1KG Phase 3 | GRCh37 | "Y" | ybrowse_snps_grch37.csv |
+| AADR | GRCh37 | "Y" | ybrowse_snps_grch37.csv |
+| gnomAD | GRCh38 | "chrY" | ybrowse_snps_grch38.csv |
 
 ### Tree Version Compatibility
 
