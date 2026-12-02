@@ -58,3 +58,17 @@ def test_eigenstrat_reader_says_how_to_get_numpy() -> None:
     done = subprocess.run([sys.executable, "-c", blocked], capture_output=True, text=True)
     assert done.returncode != 0
     assert "pip install 'yallhap[analysis]'" in done.stderr
+
+
+def test_licence_is_mit_everywhere_it_is_stated() -> None:
+    """2.0.0 is MIT; releases up to 1.0.1 were PolyForm Noncommercial."""
+    project = _pyproject()["project"]
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
+    assert not [c for c in project["classifiers"] if c.startswith("License ::")]
+    assert (REPO / "LICENSE").read_text().startswith("MIT License\n")
+    assert "| **yallHap software** | MIT" in (REPO / "ZENODO_MANIFEST.md").read_text()
+    assert "PolyForm" not in (REPO / "scripts" / "prep_for_zenodo.py").read_text()
+    readme = (REPO / "README.md").read_text()
+    assert "License-MIT" in readme
+    assert "up to 1.0.1 were released under the PolyForm Noncommercial" in readme

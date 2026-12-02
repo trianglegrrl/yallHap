@@ -2,7 +2,7 @@
 
 Modern, pipeline-friendly Y-chromosome haplogroup inference.
 
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue.svg)](https://polyformproject.org/licenses/noncommercial/1.0.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
 ## Features
@@ -574,9 +574,9 @@ If you use yallHap in your research, please cite:
 
 ## License
 
-PolyForm Noncommercial License 1.0.0 - see [LICENSE](LICENSE) for details.
+MIT - see [LICENSE](LICENSE). This covers the code and the Nextflow and Snakemake workflows in `pipelines/`.
 
-This license allows use for noncommercial purposes, including research, education, and personal projects. For commercial use, please contact the maintainers.
+Versions up to 1.0.1 were released under the PolyForm Noncommercial License 1.0.0, and that licence still applies to those releases. The reference data yallHap downloads (YFull, YBrowse, ISOGG) is not part of yallHap and keeps its own terms; see REFERENCE_DATA.md.
 
 ## Acknowledgments
 

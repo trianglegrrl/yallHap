@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "yallhap"
 version = "1.0.1"
 description = "Modern, pipeline-friendly Y-chromosome haplogroup inference"
 readme = "README.md"
-license = {text = "PolyForm Noncommercial 1.0.0"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     {name = "yallHap Contributors"}
 ]
@@ -16,7 +17,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Science/Research",
-    "License :: Other/Proprietary License",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
