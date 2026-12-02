@@ -54,8 +54,8 @@ class TestBundleContents:
 
     def test_leaves_out_untracked_files(self, prep: ModuleType) -> None:
         stray = REPO / "results" / "1kg_phase3" / "scratch.tmp"
-        if not (REPO / ".git").exists():
-            pytest.skip("not a git checkout")
+        if prep._tracked(REPO) is None:
+            pytest.skip("not a git checkout, or no git")
         stray.write_text("x")
         try:
             assert "results/1kg_phase3/scratch.tmp" not in prep.bundle_files(REPO)

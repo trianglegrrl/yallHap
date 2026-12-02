@@ -109,9 +109,13 @@ class TestOneVersion:
 
 
 def _tracked_files() -> list[str]:
-    listing = subprocess.run(
-        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=False
-    )
+    """Files git tracks; none outside a checkout or where git isn't installed."""
+    try:
+        listing = subprocess.run(
+            ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=False
+        )
+    except OSError:
+        return []
     return listing.stdout.split() if listing.returncode == 0 else []
 
 
