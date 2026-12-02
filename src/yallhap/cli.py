@@ -652,6 +652,48 @@ def _tsv_value(value: object) -> str:
     return str(value)
 
 
+# One call's columns, shared by `classify --format tsv` and `batch`. qc1-qc3 are
+# the heuristic's consistency ratios (NA for Bayesian calls); derived, ancestral
+# and missing count the called branch's sites and path_* the whole called path.
+CALL_COLUMNS = [
+    "sample",
+    "haplogroup",
+    "confidence",
+    "confidence_type",
+    "qc1",
+    "qc2",
+    "qc3",
+    "derived",
+    "ancestral",
+    "missing",
+    "path_derived",
+    "path_ancestral",
+    "path_missing",
+]
+
+
+def _call_row(result: HaplogroupCall) -> list[str]:
+    """A call's values for CALL_COLUMNS."""
+    qc = result.qc_scores
+    stats = result.snp_stats
+    values: list[object] = [
+        result.sample,
+        result.haplogroup,
+        result.confidence,
+        result.confidence_type,
+        qc.qc1_backbone,
+        qc.qc2_terminal,
+        qc.qc3_path,
+        stats.derived,
+        stats.ancestral,
+        stats.missing,
+        stats.path_derived,
+        stats.path_ancestral,
+        stats.path_missing,
+    ]
+    return [_tsv_value(value) for value in values]
+
+
 def _write_result(
     result: HaplogroupCall,
     file: TextIO,
@@ -667,25 +709,15 @@ def _write_result(
         json.dump(output_dict, file, indent=2)
         file.write("\n")
     elif format == "tsv":
-        # Header - include Bayesian fields if present
-        header = [
-            "sample",
-            "haplogroup",
-            "confidence",
-            "qc1",
-            "qc2",
-            "qc3",
-            "qc4",
-            "derived",
-            "ancestral",
-            "missing",
-        ]
+        header = list(CALL_COLUMNS)
+        row = _call_row(result)
 
         # Add Bayesian columns if present
         if result.posterior is not None:
             header.extend(["posterior", "credible_set_95"])
+            row.extend([f"{result.posterior:.4f}", ";".join(result.credible_set_95)])
 
-        # Add ISOGG column if present
+        # Add ISOGG and contamination columns if present
         extra = extra_data or {}
         extra_columns = [
             key
@@ -693,34 +725,9 @@ def _write_result(
             if key in extra
         ]
         header.extend(extra_columns)
-
-        file.write("\t".join(header) + "\n")
-
-        # Data
-        row = [
-            result.sample,
-            result.haplogroup,
-            f"{result.confidence:.4f}",
-            f"{result.qc_scores.qc1_backbone:.4f}",
-            f"{result.qc_scores.qc2_terminal:.4f}",
-            f"{result.qc_scores.qc3_path:.4f}",
-            f"{result.qc_scores.qc4_posterior:.4f}",
-            str(result.snp_stats.derived),
-            str(result.snp_stats.ancestral),
-            str(result.snp_stats.missing),
-        ]
-
-        # Add Bayesian values if present
-        if result.posterior is not None:
-            row.extend(
-                [
-                    f"{result.posterior:.4f}",
-                    ";".join(result.credible_set_95),
-                ]
-            )
-
         row.extend(_tsv_value(extra[key]) for key in extra_columns)
 
+        file.write("\t".join(header) + "\n")
         file.write("\t".join(row) + "\n")
 
 
@@ -922,21 +929,7 @@ def batch(
         _exit_on_error(e)
 
 
-BATCH_COLUMNS = [
-    "input",
-    "status",
-    "sample",
-    "haplogroup",
-    "confidence",
-    "qc1",
-    "qc2",
-    "qc3",
-    "qc4",
-    "derived",
-    "ancestral",
-    "missing",
-    "error",
-]
+BATCH_COLUMNS = ["input", "status", *CALL_COLUMNS, "error"]
 
 
 def _echo_outcome(vcf: Path, outcome: HaplogroupCall | Exception) -> None:
@@ -961,23 +954,8 @@ def _write_batch_tsv(
                 message = " ".join(str(outcome).split()) or type(outcome).__name__
                 row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
             else:
-                qc = outcome.qc_scores
-                stats = outcome.snp_stats
-                row = [
-                    str(vcf),
-                    "no_call" if outcome.haplogroup == "NA" else "ok",
-                    outcome.sample,
-                    outcome.haplogroup,
-                    f"{outcome.confidence:.4f}",
-                    f"{qc.qc1_backbone:.4f}",
-                    f"{qc.qc2_terminal:.4f}",
-                    f"{qc.qc3_path:.4f}",
-                    f"{qc.qc4_posterior:.4f}",
-                    str(stats.derived),
-                    str(stats.ancestral),
-                    str(stats.missing),
-                    "",
-                ]
+                status = "no_call" if outcome.haplogroup == "NA" else "ok"
+                row = [str(vcf), status, *_call_row(outcome), ""]
             f.write("\t".join(row) + "\n")
 
 

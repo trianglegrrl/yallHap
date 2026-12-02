@@ -16,42 +16,6 @@ from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
 
-class TestQCScores:
-    """Tests for QCScores dataclass."""
-
-    def test_qc_scores_combined(self) -> None:
-        """Test combined score calculation."""
-        scores = QCScores(
-            qc1_backbone=1.0,
-            qc2_terminal=1.0,
-            qc3_path=1.0,
-            qc4_posterior=1.0,
-        )
-        assert scores.combined == 1.0
-
-    def test_qc_scores_combined_partial(self) -> None:
-        """Test combined score with partial values."""
-        scores = QCScores(
-            qc1_backbone=0.8,
-            qc2_terminal=0.9,
-            qc3_path=0.85,
-            qc4_posterior=0.95,
-        )
-        # Geometric mean
-        expected = (0.8 * 0.9 * 0.85 * 0.95) ** 0.25
-        assert abs(scores.combined - expected) < 0.001
-
-    def test_qc_scores_combined_zero(self) -> None:
-        """Test combined score with zero value."""
-        scores = QCScores(
-            qc1_backbone=0.0,
-            qc2_terminal=1.0,
-            qc3_path=1.0,
-            qc4_posterior=1.0,
-        )
-        assert scores.combined == 0.0
-
-
 class TestSNPStats:
     """Tests for SNPStats dataclass."""
 
@@ -75,7 +39,7 @@ class TestHaplogroupCall:
             sample="TEST",
             haplogroup="R-L21",
             confidence=0.95,
-            qc_scores=QCScores(0.9, 1.0, 0.95, 0.95),
+            qc_scores=QCScores(0.9, 1.0, 0.95),
             path=["ROOT", "R", "R-L21"],
             defining_snps=["L21"],
             alternatives=[("R1b", 0.8)],
@@ -98,7 +62,7 @@ class TestHaplogroupCall:
             sample="TEST",
             haplogroup="R-L21",
             confidence=0.95,
-            qc_scores=QCScores(0.9, 1.0, 0.95, 0.95),
+            qc_scores=QCScores(0.9, 1.0, 0.95),
             path=["ROOT", "R", "R-L21"],
             defining_snps=["L21"],
             alternatives=[],

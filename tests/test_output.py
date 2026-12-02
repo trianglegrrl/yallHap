@@ -21,7 +21,6 @@ class TestTSVOutput:
                 qc1_backbone=0.98,
                 qc2_terminal=0.95,
                 qc3_path=0.92,
-                qc4_posterior=0.90,
             ),
             path=["ROOT", "R", "R-M343"],
             defining_snps=["M343"],
@@ -48,13 +47,16 @@ class TestTSVOutput:
             "sample",
             "haplogroup",
             "confidence",
+            "confidence_type",
             "qc1",
             "qc2",
             "qc3",
-            "qc4",
             "derived",
             "ancestral",
             "missing",
+            "path_derived",
+            "path_ancestral",
+            "path_missing",
         ]
 
         # Check data
@@ -62,10 +64,10 @@ class TestTSVOutput:
         assert data[0] == "TEST001"
         assert data[1] == "R-M343"
         assert data[2] == "0.9500"
-        assert data[3] == "0.9800"  # qc1
-        assert data[4] == "0.9500"  # qc2
-        assert data[5] == "0.9200"  # qc3
-        assert data[6] == "0.9000"  # qc4
+        assert data[3] == "support_score"
+        assert data[4] == "0.9800"  # qc1
+        assert data[5] == "0.9500"  # qc2
+        assert data[6] == "0.9200"  # qc3
         assert data[7] == "50"  # derived
         assert data[8] == "40"  # ancestral
         assert data[9] == "10"  # missing

@@ -441,7 +441,7 @@ def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
     """Reference scoring: visit every indexed tree site, as the engine first did."""
     scores = {}
     for node, snp_info in clf._node_to_snp_info.items():
-        counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0}
+        counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
         for pos, name in snp_info:
             snp = clf._snp_name_to_snp[name]
             variant = variants.get(pos)
@@ -449,9 +449,12 @@ def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
             if (
                 called is None
                 or not clf._site_usable(snp, variant)
-                or (clf.ancient_mode and clf._is_damage_like(snp, called))
+                or called not in (snp.derived, snp.ancestral)
             ):
                 counts["missing"] += 1
+            elif clf.ancient_mode and clf._is_damage_like(snp, called):
+                counts["missing"] += 1
+                counts["damage"] += 1
             elif called == snp.derived:
                 counts["derived"] += 1
             elif called == snp.ancestral:
@@ -494,7 +497,7 @@ class TestScoringVisitsOnlyCalledSites:
         scores = clf._score_haplogroups({})
 
         assert scores == {
-            node: {"derived": 0, "ancestral": 0, "missing": len(info)}
+            node: {"derived": 0, "ancestral": 0, "missing": len(info), "damage": 0}
             for node, info in clf._node_to_snp_info.items()
         }
 
@@ -541,24 +544,3 @@ class TestBayesianVisitsOnlyCalledSites:
         }
 
         assert bayes._compute_all_branch_likelihoods(variants, ancient) == expected
-
-    def test_snp_stats_count_every_database_site(self, tree, snp_db, tmp_path) -> None:
-        clf = _classifier(tree, snp_db, bayesian=True)
-        variants = _sparse_variants(clf, tmp_path)
-        derived = ancestral = missing = 0
-        for snp in snp_db:
-            pos = snp.get_position("grch38")
-            if pos is None:
-                continue
-            called = variants[pos].called_allele if pos in variants else None
-            if called is not None and called == snp.derived:
-                derived += 1
-            elif called is not None and called == snp.ancestral:
-                ancestral += 1
-            else:
-                missing += 1
-
-        stats = clf._classify_variants(variants, "S1").snp_stats
-
-        assert (stats.derived, stats.ancestral, stats.missing) == (derived, ancestral, missing)
-        assert stats.informative_tested == derived + ancestral + missing

@@ -1,8 +1,10 @@
 """
 Y-chromosome haplogroup classification.
 
-Implements likelihood-based haplogroup inference with QC scoring
-inspired by Yleaf and pathPhynder approaches.
+Two engines share one reader and one site filter: a heuristic that scores
+branches by counts of derived and ancestral calls (after Yleaf and
+pathPhynder), and a Bayesian engine (yallhap.bayesian) that computes
+posteriors over the tree.
 """
 
 from __future__ import annotations
@@ -34,15 +36,34 @@ BRANCH_MIN_DERIVED = 2
 BRANCH_MIN_DERIVED_RATIO = 0.9
 
 
+# What HaplogroupCall.confidence is: the heuristic's support score (a geometric
+# mean of consistency ratios, not a probability) or the Bayesian posterior
+SUPPORT_SCORE = "support_score"
+POSTERIOR = "posterior"
+
+
 @dataclass
 class SNPStats:
-    """Statistics about SNP calls used in classification."""
+    """
+    Counts of the tree's sites behind a call, the same in both engines.
+
+    informative_tested, derived, ancestral, missing: sites of the called
+        haplogroup's own branch
+    path_tested, path_derived, path_ancestral, path_missing: sites of every
+        branch from the root down to the called haplogroup, its own included
+    filtered_damage: calls on that path the ancient-mode damage filter set
+        aside (heuristic engine only; they are counted as missing)
+    """
 
     informative_tested: int = 0
     derived: int = 0
     ancestral: int = 0
     missing: int = 0
     filtered_damage: int = 0
+    path_tested: int = 0
+    path_derived: int = 0
+    path_ancestral: int = 0
+    path_missing: int = 0
 
     @property
     def total_called(self) -> int:
@@ -52,29 +73,18 @@ class SNPStats:
 @dataclass
 class QCScores:
     """
-    Quality control scores for haplogroup classification.
+    The heuristic engine's consistency ratios; None when they don't apply
+    (Bayesian calls and no-calls).
 
-    qc1_backbone: Backbone consistency (intermediate markers match expected)
-    qc2_terminal: Terminal marker consistency (defining markers for haplogroup)
-    qc3_path: Within-haplogroup consistency (path from major to terminal)
-    qc4_posterior: Posterior probability from likelihood calculation
+    qc1_backbone: share of called branches on the path with a derived call
+    qc2_terminal: share of the called branch's called sites that are derived
+    qc3_path: share of called ancestors in the same major haplogroup that are
+        mostly derived
     """
 
-    qc1_backbone: float = 0.0
-    qc2_terminal: float = 0.0
-    qc3_path: float = 0.0
-    qc4_posterior: float = 0.0
-
-    @property
-    def combined(self) -> float:
-        """Combined QC score (geometric mean)."""
-        scores = [self.qc1_backbone, self.qc2_terminal, self.qc3_path, self.qc4_posterior]
-        if any(s <= 0 for s in scores):
-            return 0.0
-        product = 1.0
-        for s in scores:
-            product *= s
-        return float(product ** (1 / len(scores)))
+    qc1_backbone: float | None = None
+    qc2_terminal: float | None = None
+    qc3_path: float | None = None
 
 
 @dataclass
@@ -85,12 +95,15 @@ class HaplogroupCall:
     Attributes:
         sample: Sample identifier
         haplogroup: Called haplogroup name
-        confidence: Overall confidence score [0-1]
-        qc_scores: Detailed QC scores
+        confidence: Confidence in the call [0-1]: see confidence_type
+        confidence_type: "support_score" (heuristic: the geometric mean of the
+            three QC ratios, not a probability) or "posterior" (Bayesian)
+        qc_scores: The heuristic's consistency ratios
         path: Path from root to called haplogroup
         defining_snps: SNPs that define the called haplogroup
-        alternatives: Alternative calls with posterior probabilities
-        snp_stats: Statistics about SNPs used
+        alternatives: Other candidates, with their posterior (Bayesian) or the
+            share of their called sites that are derived (heuristic)
+        snp_stats: Site counts for the called branch and the called path
         reference: Reference genome used
         tree_version: Version of phylogenetic tree used
         posterior: True Bayesian posterior probability (when using --bayesian)
@@ -102,6 +115,7 @@ class HaplogroupCall:
     sample: str
     haplogroup: str
     confidence: float
+    confidence_type: str = SUPPORT_SCORE
     qc_scores: QCScores = field(default_factory=QCScores)
     path: list[str] = field(default_factory=list)
     defining_snps: list[str] = field(default_factory=list)
@@ -116,10 +130,12 @@ class HaplogroupCall:
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
+        alternative_score = "posterior" if self.confidence_type == POSTERIOR else "derived_ratio"
         result = {
             "sample": self.sample,
             "haplogroup": self.haplogroup,
             "confidence": self.confidence,
+            "confidence_type": self.confidence_type,
             "reference": self.reference,
             "tree_version": self.tree_version,
             "reference_data": self.reference_data,
@@ -128,18 +144,21 @@ class HaplogroupCall:
                 "derived": self.snp_stats.derived,
                 "ancestral": self.snp_stats.ancestral,
                 "missing": self.snp_stats.missing,
+                "path_tested": self.snp_stats.path_tested,
+                "path_derived": self.snp_stats.path_derived,
+                "path_ancestral": self.snp_stats.path_ancestral,
+                "path_missing": self.snp_stats.path_missing,
                 "filtered_damage": self.snp_stats.filtered_damage,
             },
             "quality_scores": {
                 "qc1_backbone": self.qc_scores.qc1_backbone,
                 "qc2_terminal": self.qc_scores.qc2_terminal,
                 "qc3_path": self.qc_scores.qc3_path,
-                "qc4_posterior": self.qc_scores.qc4_posterior,
             },
             "path": self.path,
             "defining_snps": self.defining_snps,
             "alternative_calls": [
-                {"haplogroup": hg, "posterior": p} for hg, p in self.alternatives
+                {"haplogroup": hg, alternative_score: score} for hg, score in self.alternatives
             ],
         }
 
@@ -218,7 +237,6 @@ class HaplogroupClassifier:
 
         # Build position -> haplogroup mapping
         self._build_position_index()
-        self._db_site_count: int | None = None
 
         # Initialize Bayesian classifier if enabled
         self._bayesian_classifier = None
@@ -492,9 +510,7 @@ class HaplogroupClassifier:
             return self._classify_bayesian(variants, sample_name)
 
         haplogroup_scores = self._score_haplogroups(variants)
-        best_hg, confidence, qc_scores, stats = self._find_best_haplogroup(
-            haplogroup_scores, variants
-        )
+        best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
 
         path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
         defining_snps: list[str] = []
@@ -509,7 +525,7 @@ class HaplogroupClassifier:
             path=path,
             defining_snps=defining_snps,
             alternatives=self._get_alternatives(haplogroup_scores, best_hg),
-            snp_stats=stats,
+            snp_stats=self._snp_stats(best_hg, haplogroup_scores),
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
@@ -546,6 +562,7 @@ class HaplogroupClassifier:
                 sample=sample_name,
                 haplogroup="NA",
                 confidence=0.0,
+                confidence_type=POSTERIOR,
                 reference=self.reference,
                 tree_version=self.tree.version_string,
                 reference_data=self.reference_data,
@@ -566,41 +583,15 @@ class HaplogroupClassifier:
         # Get alternatives (top 5)
         alternatives = posteriors[1:6]
 
-        # SNP stats over every database site: only called positions can be
-        # derived or ancestral, every other site is missing
-        derived_count = 0
-        ancestral_count = 0
-        for pos, variant in variants.items():
-            called = variant.called_allele
-            if called is None:
-                continue
-            for snp in self.snp_db.get_by_position(pos, self.reference):
-                if called == snp.derived:
-                    derived_count += 1
-                elif called == snp.ancestral:
-                    ancestral_count += 1
-        n_sites = self._database_site_count()
-
-        stats = SNPStats(
-            informative_tested=n_sites,
-            derived=derived_count,
-            ancestral=ancestral_count,
-            missing=n_sites - derived_count - ancestral_count,
-        )
-
-        # QC scores from Bayesian perspective
-        qc_scores = QCScores(
-            qc1_backbone=best_prob,  # Use posterior as backbone score
-            qc2_terminal=best_prob,  # Use posterior as terminal score
-            qc3_path=best_prob,  # Use posterior as path score
-            qc4_posterior=best_prob,
-        )
+        # The same branch and path counts as the heuristic reports, without its
+        # ancient damage filter: this engine models damage in the likelihood
+        stats = self._snp_stats(best_hg, self._score_haplogroups(variants, damage_filter=False))
 
         return HaplogroupCall(
             sample=sample_name,
             haplogroup=best_hg,
             confidence=best_prob,
-            qc_scores=qc_scores,
+            confidence_type=POSTERIOR,
             path=path,
             defining_snps=defining_snps,
             alternatives=alternatives,
@@ -612,14 +603,6 @@ class HaplogroupClassifier:
             credible_set_95=credible_set,
             log_likelihood=None,  # Could add if needed
         )
-
-    def _database_site_count(self) -> int:
-        """Database SNPs with a position on this reference, counted on first use."""
-        if self._db_site_count is None:
-            self._db_site_count = sum(
-                1 for snp in self.snp_db if snp.get_position(self.reference) is not None
-            )
-        return self._db_site_count
 
     def _passes_filters(self, variant: Variant) -> bool:
         """Apply the depth, quality and SNP-only filters shared by every entry point."""
@@ -635,18 +618,26 @@ class HaplogroupClassifier:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             return {v.position: v for v in reader.iter_variants() if self._passes_filters(v)}
 
-    def _score_haplogroups(self, variants: dict[int, Variant]) -> dict[str, dict[str, int]]:
+    def _score_haplogroups(
+        self, variants: dict[int, Variant], damage_filter: bool | None = None
+    ) -> dict[str, dict[str, int]]:
         """
-        Score each haplogroup based on observed variants.
+        Count each branch's derived, ancestral and missing sites for a sample.
 
         Every tree site starts as missing; only the positions the sample has
         calls at are visited, each moving its sites to derived or ancestral.
         Sites are matched to SNPs by name, so several SNPs can share a position.
 
-        Returns dict of {haplogroup: {"derived": n, "ancestral": n, "missing": n}}
+        With damage_filter (by default, in ancient mode), a call deamination
+        could have produced stays missing and is counted under "damage". The
+        Bayesian engine's counts turn it off: it models damage in its likelihood.
+
+        Returns {haplogroup: {"derived": n, "ancestral": n, "missing": n, "damage": n}}
         """
+        if damage_filter is None:
+            damage_filter = self.ancient_mode
         scores = {
-            node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info)}
+            node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info), "damage": 0}
             for node_name, snp_info in self._node_to_snp_info.items()
         }
 
@@ -658,22 +649,40 @@ class HaplogroupClassifier:
             for node_name, snp in sites:
                 if not self._site_usable(snp, variant):
                     continue
-                # Ancient DNA filter: a call that deamination (C>T, G>A) could
-                # have produced from the other allele is treated as missing
-                if self.ancient_mode and self._is_damage_like(snp, called):
-                    continue
-                if called == snp.derived:
-                    kind = "derived"
-                elif called == snp.ancestral:
-                    kind = "ancestral"
-                else:
+                if called not in (snp.derived, snp.ancestral):
                     # Discordant genotype - neither ancestral nor derived
                     continue
+                # Ancient DNA filter: a call that deamination (C>T, G>A) could
+                # have produced from the other allele is treated as missing
+                if damage_filter and self._is_damage_like(snp, called):
+                    scores[node_name]["damage"] += 1
+                    continue
+                kind = "derived" if called == snp.derived else "ancestral"
                 counts = scores[node_name]
                 counts[kind] += 1
                 counts["missing"] -= 1
 
         return scores
+
+    def _snp_stats(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> SNPStats:
+        """Site counts for a called haplogroup's own branch and for its whole path."""
+        if haplogroup not in self.tree:
+            return SNPStats()
+        empty = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
+        branch = scores.get(haplogroup, empty)
+        on_path = [scores.get(name, empty) for name in self.tree.path_to_root(haplogroup)]
+        path = {key: sum(counts[key] for counts in on_path) for key in empty}
+        return SNPStats(
+            informative_tested=branch["derived"] + branch["ancestral"] + branch["missing"],
+            derived=branch["derived"],
+            ancestral=branch["ancestral"],
+            missing=branch["missing"],
+            filtered_damage=path["damage"],
+            path_tested=path["derived"] + path["ancestral"] + path["missing"],
+            path_derived=path["derived"],
+            path_ancestral=path["ancestral"],
+            path_missing=path["missing"],
+        )
 
     def _site_usable(self, snp: SNP, variant: Variant) -> bool:
         """
@@ -749,12 +758,7 @@ class HaplogroupClassifier:
             confidence = (qc1 * qc2 * qc3) ** (1 / 3) if qc1 > 0 and qc2 > 0 and qc3 > 0 else 0
 
             if confidence > 0:
-                qc = QCScores(
-                    qc1_backbone=qc1,
-                    qc2_terminal=qc2,
-                    qc3_path=qc3,
-                    qc4_posterior=confidence,
-                )
+                qc = QCScores(qc1_backbone=qc1, qc2_terminal=qc2, qc3_path=qc3)
                 stats = SNPStats(
                     informative_tested=total + scores["missing"],
                     derived=scores["derived"],
@@ -789,7 +793,7 @@ class HaplogroupClassifier:
             return [
                 c
                 for c in cands
-                if c[2].qc1_backbone >= min_backbone and c[3].derived >= min_derived
+                if (c[2].qc1_backbone or 0.0) >= min_backbone and c[3].derived >= min_derived
             ]
 
         # A branch is fully supported when it has as many derived calls as it can
@@ -799,9 +803,9 @@ class HaplogroupClassifier:
             n_positions = len(self._node_to_snp_info.get(c[0], ()))
             needed = max(BRANCH_MIN_DERIVED, min(BRANCH_SUPPORT_K, n_positions))
             return (
-                c[2].qc1_backbone >= 0.9
+                (c[2].qc1_backbone or 0.0) >= 0.9
                 and c[3].derived >= needed
-                and c[2].qc2_terminal >= BRANCH_MIN_DERIVED_RATIO
+                and (c[2].qc2_terminal or 0.0) >= BRANCH_MIN_DERIVED_RATIO
             )
 
         # Try strict thresholds first, then relax
@@ -912,23 +916,27 @@ class HaplogroupClassifier:
     def _get_alternatives(
         self, scores: dict[str, dict[str, int]], best_hg: str
     ) -> list[tuple[str, float]]:
-        """Get alternative haplogroup calls with posterior probabilities."""
+        """
+        Other branches most of whose called sites are derived, with that share.
+
+        The call's own ancestors are left out: they are part of the call, not
+        alternatives to it.
+        """
+        on_path = set(self.tree.path_to_root(best_hg)) if best_hg in self.tree else {best_hg}
         alternatives: list[tuple[str, float]] = []
 
         for hg, hg_scores in scores.items():
-            if hg == best_hg:
+            if hg in on_path:
                 continue
 
             total = hg_scores["derived"] + hg_scores["ancestral"]
             if total == 0:
                 continue
 
-            # Simple posterior approximation
-            posterior = hg_scores["derived"] / total
-            if posterior > 0.5:  # Only include reasonable alternatives
-                alternatives.append((hg, round(posterior, 3)))
+            derived_ratio = hg_scores["derived"] / total
+            if derived_ratio > 0.5:  # Only include reasonable alternatives
+                alternatives.append((hg, round(derived_ratio, 3)))
 
-        # Sort by posterior probability
         alternatives.sort(key=lambda x: x[1], reverse=True)
 
         return alternatives[:5]  # Return top 5 alternatives
