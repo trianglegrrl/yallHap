@@ -554,21 +554,17 @@ class HaplogroupClassifier:
         if self._bayesian_classifier is None:
             raise RuntimeError("Bayesian classifier not initialized")
 
-        # Compute posteriors
+        # With no call at any tree site the likelihood is flat and the posterior
+        # is just the prior, which would put the sample on the root at ~1.0
+        scores = self._score_haplogroups(variants, damage_filter=False)
+        if not any(counts["derived"] or counts["ancestral"] for counts in scores.values()):
+            return self._no_call(sample_name, POSTERIOR)
+
         posteriors = self._bayesian_classifier.compute_posteriors(
             variants, is_ancient=self.ancient_mode
         )
-
         if not posteriors:
-            return HaplogroupCall(
-                sample=sample_name,
-                haplogroup="NA",
-                confidence=0.0,
-                confidence_type=POSTERIOR,
-                reference=self.reference,
-                tree_version=self.tree.version_string,
-                reference_data=self.reference_data,
-            )
+            return self._no_call(sample_name, POSTERIOR)
 
         # Get best haplogroup and credible set
         best_hg, best_prob = posteriors[0]
@@ -587,7 +583,7 @@ class HaplogroupClassifier:
 
         # The same branch and path counts as the heuristic reports, without its
         # ancient damage filter: this engine models damage in the likelihood
-        stats = self._snp_stats(best_hg, self._score_haplogroups(variants, damage_filter=False))
+        stats = self._snp_stats(best_hg, scores)
 
         return HaplogroupCall(
             sample=sample_name,
@@ -604,6 +600,18 @@ class HaplogroupClassifier:
             posterior=best_prob,
             credible_set_95=credible_set,
             log_likelihood=None,  # Could add if needed
+        )
+
+    def _no_call(self, sample_name: str, confidence_type: str) -> HaplogroupCall:
+        """The result for a sample the engine has nothing to call from."""
+        return HaplogroupCall(
+            sample=sample_name,
+            haplogroup="NA",
+            confidence=0.0,
+            confidence_type=confidence_type,
+            reference=self.reference,
+            tree_version=self.tree.version_string,
+            reference_data=self.reference_data,
         )
 
     def _passes_filters(self, variant: Variant) -> bool:

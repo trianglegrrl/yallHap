@@ -232,3 +232,44 @@ def test_no_call_has_no_qc_ratios(tree, snp_db, tmp_path: Path) -> None:
 
     assert call.haplogroup == "NA"
     assert call.to_dict()["quality_scores"]["qc1_backbone"] is None
+
+
+class TestNoEvidenceIsNoCall:
+    """A sample with no call at any tree site is NA in both engines, never ROOT at 1.0."""
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    @pytest.mark.parametrize("ancient", [False, True])
+    def test_empty_sample(
+        self, tree, snp_db, tmp_path: Path, bayesian: bool, ancient: bool
+    ) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian, ancient_mode=ancient)
+        vcf = write_vcf(tmp_path / "empty.vcf.gz", site_alleles(clf), {"S1": {}})
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.confidence) == ("NA", 0.0)
+        assert call.posterior is None
+        assert call.path == []
+
+    def test_sample_with_only_no_calls(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db, bayesian=True)
+        no_calls = dict.fromkeys(true_calls(clf, TARGET), None)
+        vcf = write_vcf(tmp_path / "nocalls.vcf.gz", site_alleles(clf), {"S1": no_calls})
+
+        assert clf.classify(vcf).haplogroup == "NA"
+
+    def test_sample_with_calls_only_off_the_tree(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db, bayesian=True)
+        alleles = site_alleles(clf)
+        off_tree = next(pos for pos in range(3_000_000, 3_001_000) if pos not in alleles)
+        vcf = write_vcf(tmp_path / "off.vcf.gz", {off_tree: ("A", "C")}, {"S1": {off_tree: 1}})
+
+        assert clf.classify(vcf).haplogroup == "NA"
+
+    def test_one_ancestral_call_is_still_evidence(self, tree, snp_db, tmp_path: Path) -> None:
+        """Ancestral everywhere it was looked at is information, so the root stays callable."""
+        clf = _classifier(tree, snp_db, bayesian=True)
+        calls = dict.fromkeys(true_calls(clf, TARGET), 0)
+        vcf = write_vcf(tmp_path / "anc.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        assert clf.classify(vcf).haplogroup != "NA"
