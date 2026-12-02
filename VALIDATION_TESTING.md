@@ -150,46 +150,32 @@ minutes with 56 workers on a 64-core, 512 GB machine.
 
 ## Quick Start
 
-### Option 1: Download from Zenodo (Recommended)
+### Option 1: Read the published results
 
-Download the pre-packaged validation data:
+The validation record on Zenodo (`yallhap-validation-v5.tar.gz`; contents in
+[ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) holds the per-man calls, summaries, tables and
+scripts of the runs above. The same files are in this repository under `results/`,
+`docs/validation/` and `scripts/`. It holds no genotype or reference data. Earlier
+versions of the record (v4 and before) are withdrawn.
 
-```bash
-# Download validation bundle (~700 MB, excludes full gnomAD VCF)
-wget https://zenodo.org/record/XXXXXX/files/yallhap-validation-v3.tar.gz
-
-# Verify checksum
-wget https://zenodo.org/record/XXXXXX/files/yallhap-validation-v3.md5
-md5sum -c yallhap-validation-v3.md5
-
-# Extract to data directory
-tar -xzf yallhap-validation-v3.tar.gz -C data/
-```
-
-The Zenodo bundle includes:
-- Core reference data (YFull tree, YBrowse SNPs, ISOGG SNPs)
-- 1000 Genomes Phase 3 validation data
-- AADR v54 ancient DNA validation data
-- gnomAD pre-extracted diagnostic subset (not full 9GB VCF)
-- 9 ancient genome BAM/VCF files for tool comparison
-- T2T liftover chain files
-- Benchmark results and validation reports
-
-### Option 2: Download from Original Sources
+### Option 2: Re-run from the original sources
 
 ```bash
-# 1000 Genomes Phase 3 data (GRCh37)
+# Reference files, pinned
+yallhap download --data-dir data/ --bundle 2026.10
+
+# 1000 Genomes Phase 3 chrY (GRCh37)
 python scripts/download_1kg_validation.py
 
-# Ancient DNA data (requires AADR access)
-python scripts/download_ancient_test_data.py
+# AADR v66.p1 1240K: download the .geno, .snp, .ind and .anno files from
+# Dataverse (doi:10.7910/DVN/FFIDCW). scripts/download_aadr.py fetches v54.1,
+# which is not the release these results use.
 
-# gnomAD high-coverage data (GRCh38, ~9GB full VCF)
+# gnomAD v3.1.2 HGDP/1KG chrY (GRCh38, ~9 GB)
 python scripts/download_gnomad_highcov.py
-
-# T2T liftover chains (optional)
-python scripts/download_liftover_chains.py
 ```
+
+Then follow [Reproducing the concordance results](#reproducing-the-concordance-results).
 
 ## Prerequisites
 
@@ -203,47 +189,6 @@ yallhap --version
 # Required external tools
 bcftools --version  # For VCF manipulation
 tabix --version     # For VCF indexing
-```
-
-## Validation Data Contents
-
-After downloading, your `data/` directory should contain:
-
-```
-data/
-├── yfull_tree.json              # YFull phylogenetic tree (~14 MB)
-├── ybrowse_snps_grch38.csv      # GRCh38 SNP database (~450 MB)
-├── ybrowse_snps_grch37.csv      # GRCh37 SNP database, lifted from GRCh38 (~500 MB)
-├── isogg_snps_grch38.txt        # ISOGG SNP database (~3 MB)
-├── validation/
-│   ├── 1kg_chrY_phase3.vcf.gz   # 1000 Genomes Y-chr VCF (5.4 MB)
-│   ├── 1kg_chrY_phase3.vcf.gz.tbi
-│   ├── 1kg_sample_panel.txt     # Sample population mappings
-│   ├── poznik2016_haplogroups.tsv  # Ground truth (24 KB)
-│   └── ybrowse_snps_hg19.csv    # GRCh37 SNP positions (48 MB)
-├── ancient/
-│   ├── aadr_chrY_v2.vcf.gz      # Ancient DNA VCF (97 MB)
-│   ├── aadr_chrY_v2.vcf.gz.tbi
-│   ├── aadr_1240k_ground_truth.tsv  # Ancient ground truth
-│   └── aadr_variant_density.json    # Cached variant density
-├── ancient_genomes/             # Individual ancient samples for tool comparison
-│   ├── I0231.390k.chrY.{bam,vcf.gz}      # Yamnaya
-│   ├── I0443.390k.chrY.{bam,vcf.gz}      # Yamnaya
-│   ├── Kennewick_*.chrY.{bam,vcf.gz}     # Paleoamerican
-│   ├── SB524A_*.chrY.{bam,vcf.gz}        # Cheddar Man (lib 1)
-│   ├── SB524A2_*.chrY.{bam,vcf.gz}       # Cheddar Man (lib 2)
-│   ├── VK287.final.chrY.{bam,vcf.gz}     # Viking
-│   ├── VK292.final.chrY.{bam,vcf.gz}     # Viking
-│   ├── VK296.final.chrY.{bam,vcf.gz}     # Viking
-│   └── VK582.final.chrY.{bam,vcf.gz}     # Viking
-├── validation_highcov/
-│   └── vcf/
-│       ├── gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz  # Full VCF (~9 GB)
-│       ├── gnomad_1kg_shared_diagnostic.vcf.gz  # Pre-extracted subset
-│       └── diagnostic_positions.tsv  # SNP positions for filtering
-└── liftover/
-    ├── grch38-chm13v2.chain     # T2T liftover (6 MB)
-    └── hg19-chm13v2.chain       # T2T liftover (6 MB)
 ```
 
 ## Running Validations
@@ -410,7 +355,9 @@ This is computed directly from the chrY VCF and cached in `data/ancient/aadr_var
 | `scripts/validate_concordance.py` | Runs the seven configurations and scores them against labels |
 | `scripts/score_attainable.py` | Re-scores calls against the deepest node the data can show |
 | `scripts/render_validation.py` | Renders the published tables from the results JSON |
-| `scripts/prep_for_zenodo.py` | Packages validation data for Zenodo upload |
+| `scripts/download_aadr.py` | Downloads the v54.1 release of AADR, older than the one the results use |
+| `scripts/lift_vcf_grch37.py` | Lifts a GRCh38 chrY VCF to GRCh37 |
+| `scripts/prep_for_zenodo.py` | Builds the validation record for Zenodo (results, tables, scripts) |
 
 ## Troubleshooting
 

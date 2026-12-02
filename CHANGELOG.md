@@ -101,6 +101,9 @@ should be re-run.
   the root, which the tables count as an ancestor of the label (on its lineage). They are
   no-calls now, which lowers the Bayesian "on the label's lineage" figures by about 0.2
   percentage points. The tables will be corrected at the next re-run.
+- The Zenodo validation record is rebuilt as v5 (`scripts/prep_for_zenodo.py`,
+  ZENODO_MANIFEST.md): the results, tables and scripts of these runs, and no genotype or
+  reference data. v4 and earlier are withdrawn.
 
 ### Pipelines
 

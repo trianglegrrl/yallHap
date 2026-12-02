@@ -1,193 +1,102 @@
-# yallHap Validation Data Bundle
+# yallHap Validation Record
 
-**Version:** v4
-**DOI:** [To be assigned upon Zenodo upload]
+**Version:** v5
+**Archive:** `yallhap-validation-v5.tar.gz`, with `yallhap-validation-v5.sha256`
+**DOI:** to be assigned on upload
 
-This archive contains all data required to reproduce yallHap validation benchmarks and results published in the accompanying paper.
-
-## Quick Start
+The results of yallHap's concordance runs, the tables rendered from them, and the scripts
+that made them. Build it with:
 
 ```bash
-# Extract archive
-tar -xzf yallhap-validation-v4.tar.gz
-
-# Copy data to yallHap data directory
-cp -r yfull_tree.json ybrowse_snps.csv isogg_snps_grch38.txt /path/to/yallhap/data/
-cp -r validation ancient ancient_genomes liftover /path/to/yallhap/data/
-
-# Run benchmarks
-python scripts/run_benchmarks.py --threads 16
+python scripts/prep_for_zenodo.py --output-dir dist/
 ```
 
----
+The archive is the same, byte for byte, whenever it is built from the same files.
+`BUNDLE.json` inside it lists every file with its sha256 and size.
 
-## File Manifest
+## What changed from v4
 
-### Core Reference Data
+v4 and earlier are withdrawn. They held:
 
-| File | Size | Description |
-|------|------|-------------|
-| `yfull_tree.json` | 13.9 MB | YFull phylogenetic tree (Dec 2025, commit `7a6dc24`) |
-| `ybrowse_snps.csv` | 410.8 MB | YBrowse SNP database (GRCh38 coordinates) |
-| `isogg_snps_grch38.txt` | 2.7 MB | ISOGG SNP database (GRCh38 coordinates) |
+- results from runners that scored a call as correct when its first letter matched the
+  label, and a prior comparison that compared the uniform prior with itself;
+- T2T chain files in the wrong direction;
+- a copy of YBrowse's SNP database, which states no licence;
+- a manifest naming scripts that were never in the repository.
 
-### 1000 Genomes Phase 3 Validation
+v5 holds no genotype or reference data. The inputs are public and listed below with
+their sources; the reference files are pinned by the separate reference bundle
+(`2026.10`, [10.5281/zenodo.23737214](https://doi.org/10.5281/zenodo.23737214)).
 
-Ground truth from Poznik et al. 2016, 1,233 male samples with Y haplogroup calls.
+## Contents
 
-| File | Size | Description |
-|------|------|-------------|
-| `validation/1kg_chrY_phase3.vcf.gz` | 5.4 MB | 1000 Genomes Phase 3 Y-chromosome VCF (GRCh37) |
-| `validation/1kg_chrY_phase3.vcf.gz.tbi` | 0.0 MB | Tabix index |
-| `validation/poznik2016_haplogroups.tsv` | 0.0 MB | Ground truth haplogroups from Poznik 2016 |
-| `validation/1kg_sample_panel.txt` | 0.1 MB | Sample population/superpopulation metadata |
-| `validation/ybrowse_snps_hg19.csv` | 48.0 MB | YBrowse SNP database (GRCh37 coordinates) |
+### Results
 
-### AADR Ancient DNA Validation
-
-Allen Ancient DNA Resource v54, 7,333 ancient samples with published haplogroup assignments.
-
-| File | Size | Description |
-|------|------|-------------|
-| `ancient/aadr_chrY_v2.vcf.gz` | 90.8 MB | AADR v54 Y-chromosome multi-sample VCF (GRCh37) |
-| `ancient/aadr_chrY_v2.vcf.gz.tbi` | 0.0 MB | Tabix index |
-| `ancient/aadr_1240k_ground_truth.tsv` | 0.2 MB | Ground truth haplogroups from AADR annotations |
-
-### gnomAD High-Coverage Validation
-
-Pre-extracted subset of gnomAD v3.1 HGDP/1KG high-coverage data for samples overlapping 1000 Genomes.
-
-| File | Size | Description |
-|------|------|-------------|
-| `validation_highcov/vcf/gnomad_1kg_shared_diagnostic.vcf.gz` | 2.22 GB | Diagnostic SNP positions for shared samples (GRCh38) |
-| `validation_highcov/vcf/gnomad_1kg_shared_diagnostic.vcf.gz.tbi` | 0.0 MB | Tabix index |
-| `validation_highcov/vcf/diagnostic_positions.tsv` | 35.3 MB | List of diagnostic SNP positions used |
-
-### T2T Liftover Chain Files
-
-Chain files for lifting coordinates to T2T-CHM13v2 reference genome.
-
-| File | Size | Description |
-|------|------|-------------|
-| `liftover/grch38-chm13v2.chain` | 6.0 MB | GRCh38 → T2T-CHM13v2 liftover chain |
-| `liftover/hg19-chm13v2.chain` | 6.0 MB | hg19/GRCh37 → T2T-CHM13v2 liftover chain |
-
-### Ancient Genome Test Cases
-
-9 published ancient genomes for cross-tool comparison (BAM + VCF pairs).
-
-| Sample | BAM Size | VCF Size | Description |
-|--------|----------|----------|-------------|
-| `I0231` | 2.6 MB | 6.2 MB | Bronze Age sample (390k capture) |
-| `I0443` | 1.5 MB | 3.8 MB | Bronze Age sample (390k capture) |
-| `Kennewick` | 6.3 MB | 17.1 MB | Kennewick Man (whole genome) |
-| `SB524A` | 1.5 MB | 3.8 MB | Srubnaya sample |
-| `SB524A2` | 2.2 MB | 3.2 MB | Srubnaya sample (replicate) |
-| `VK287` | 4.1 MB | 11.4 MB | Viking Age sample |
-| `VK292` | 0.8 MB | 2.4 MB | Viking Age sample |
-| `VK296` | 3.7 MB | 10.0 MB | Viking Age sample |
-| `VK582` | 1.0 MB | 2.8 MB | Viking Age sample |
-
-Each sample includes:
-- `ancient_genomes/{sample}.bam` - Aligned reads (Y chromosome only)
-- `ancient_genomes/{sample}.bam.bai` - BAM index
-- `ancient_genomes/{sample}.vcf.gz` - Variant calls
-- `ancient_genomes/{sample}.vcf.gz.tbi` - VCF index
-
-### Benchmark Results
-
-Pre-computed results from running validation scripts.
+One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
+`gnomad_v312_hgdp`.
 
 | File | Description |
 |------|-------------|
-| `results/benchmark_results.json` | Machine-readable benchmark results |
-| `results/coalescent_prior_comparison.json` | Uniform vs coalescent prior comparison (200 samples) |
-| `results/isogg_validation.json` | ISOGG mapping validation summary |
-| `results/isogg_validation_full.json` | Detailed ISOGG validation per-sample results |
-| `results/isogg_mismatch_analysis.json` | Categorized ISOGG mismatch analysis |
-| `results/isogg_mismatches_detailed.json` | Complete list of 148 ISOGG mismatches with sample details |
-| `results/power_analysis_ancient.json` | Power analysis by variant density |
-| `results/significance_tests.json` | Two-proportion z-test p-values for Tables S3/S4 |
-| `results/validation_report_*.md` | Validation reports in Markdown format |
-| `results/aadr_*.md` | AADR stratified analysis reports |
-| `results/isogg_*.md` | ISOGG validation reports |
+| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior |
+| `results/<dataset>/summary.json` | Counts, Wilson intervals and McNemar tests, with the yallHap version, git commit, reference file hashes, arguments and exclusions of the run |
+| `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
+| `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries |
 
-### Validation Scripts
+The runs were made from the development branch that became 2.0.0; each summary records
+its commit. One later fix changes them: the Bayesian engine now returns no call for a man
+with no evidence, where it returned the root (see CHANGELOG.md). In `aadr_v66p1`, 21 men
+have no called chrY site, and the Bayesian configurations' "on the label's lineage"
+figures count them. The other three datasets have no such man.
 
-Scripts for reproducing validation analyses from scratch.
+### Scripts
 
 | File | Description |
 |------|-------------|
-| `scripts/download_1kg_validation.py` | Download 1000 Genomes Phase 3 chrY data |
-| `scripts/download_ancient_test_data.py` | Download AADR ancient DNA data |
-| `scripts/download_gnomad_highcov.py` | Download gnomAD high-coverage data |
-| `scripts/download_liftover_chains.py` | Download T2T liftover chain files |
-| `scripts/download_yfull_tree.py` | Download YFull phylogenetic tree |
-| `scripts/run_benchmarks.py` | Run comprehensive benchmark suite |
-| `scripts/validate_1kg.py` | Validate against 1000 Genomes |
-| `scripts/validate_aadr_stratified.py` | Stratified ancient DNA validation by variant density |
-| `scripts/gather_validation_and_comparative_data.py` | Comprehensive validation and tool comparison |
-| `scripts/validate_isogg.py` | ISOGG nomenclature mapping validation |
-| `scripts/analyze_isogg_mismatches.py` | Categorize and analyze ISOGG mismatches |
-| `scripts/generate_isogg_mismatch_table.py` | Generate Supplementary Table S5 (mismatch details) |
-| `scripts/power_analysis_ancient.py` | Power analysis by variant density threshold |
-| `scripts/calculate_significance.py` | Two-proportion z-tests for statistical significance |
-| `scripts/test_coalescent_priors.py` | Compare uniform vs coalescent prior performance |
-| `scripts/generate_assets.py` | Generate publication figures |
-| `scripts/prep_for_zenodo.py` | Script used to create this bundle |
+| `scripts/download_1kg_validation.py` | Download the 1000 Genomes Phase 3 chrY VCF and panel |
+| `scripts/download_gnomad_highcov.py` | Download the gnomAD v3.1.2 HGDP/1KG chrY VCF |
+| `scripts/eigenstrat_to_vcf.py` | Write AADR's chrY genotypes as a haploid VCF |
+| `scripts/lift_vcf_grch37.py` | Lift a GRCh38 chrY VCF to GRCh37 (for labelling the HGDP men with yhaplo) |
+| `scripts/validate_concordance.py` | Classify every man with the seven configurations and score the calls against the labels |
+| `scripts/score_attainable.py` | Re-score the calls against the attainable node |
+| `scripts/render_validation.py` | Render the tables from the summaries |
+| `scripts/prep_for_zenodo.py` | Build this archive |
 
----
+### Documents
 
-## Data Provenance
+`VALIDATION_TESTING.md` (method, and the commands that reproduce each run),
+`REFERENCE_DATA.md` (reference files, bundles, and how the HGDP men were labelled),
+`CHANGELOG.md`, `CITATION.cff`, `LICENSE`.
 
-### YFull Tree
-- **Source:** https://github.com/YFullTeam/YTree
-- **Commit:** `7a6dc243a5535e239f2400d1d308760069f7d103`
-- **Date:** December 25, 2025
+## Inputs (not included)
 
-### YBrowse SNP Database
-- **Source:** https://ybrowse.org/
-- **Format:** CSV export with GRCh37/GRCh38 coordinates
+| Input | Source |
+|-------|--------|
+| 1000 Genomes Phase 3 chrY (GRCh37) | https://www.internationalgenome.org/; labels: yhaplo's calls for the 1000Y men (Poznik et al. 2016, doi:10.1038/ng.3559) |
+| AADR v66.p1 1240K | doi:10.7910/DVN/FFIDCW (the `.geno`, `.snp`, `.ind` and `.anno` files, downloaded from Dataverse) |
+| gnomAD v3.1.2 HGDP/1KG chrY (GRCh38) | https://gnomad.broadinstitute.org/downloads |
+| YFull tree, YBrowse SNPs, ISOGG lists, chains | reference bundle `2026.10`: `yallhap download --bundle 2026.10` |
 
-### 1000 Genomes Phase 3
-- **Source:** https://www.internationalgenome.org/
-- **Reference:** Poznik et al. 2016 (DOI: 10.1038/ng.3559)
+## Uploading
 
-### AADR (Allen Ancient DNA Resource)
-- **Source:** https://reich.hms.harvard.edu/allen-ancient-dna-resource-aadr-downloadable-genotypes-present-day-and-ancient-dna-data
-- **Version:** v54.1
-
-### gnomAD High-Coverage
-- **Source:** https://gnomad.broadinstitute.org/
-- **Version:** v3.1 HGDP/1KG subset
-
-### Ancient Genomes
-- Various published studies; see individual sample publications
-
----
+1. Build the archive and check it: `shasum -a 256 -c yallhap-validation-v5.sha256`.
+2. On Zenodo, open the validation record and choose **New version** (or create a record
+   if v4 was never published). Remove the v4 files; upload the archive, the `.sha256`
+   file and this manifest.
+3. Metadata: type Dataset; version `v5`; licence CC-BY-4.0; related identifiers: the
+   yallHap repository (is supplement to), the reference bundle DOI above (requires), and
+   the preprint (is cited by).
+4. In the description, say that v5 replaces v4 and why (the section above).
+5. After publishing, put the DOI at the top of this file, in `VALIDATION_TESTING.md` and
+   in `CITATION.cff`.
 
 ## License
 
 | Component | License |
 |-----------|---------|
 | **yallHap software** | MIT (releases up to 1.0.1: PolyForm Noncommercial 1.0.0) |
-| **Derived data/results** (benchmark outputs, validation reports) | CC-BY-4.0 |
-| **Original consortium data** | See respective provider terms |
-
-### Original Data Terms
-
-- **1000 Genomes:** Fort Lauderdale principles
-- **AADR:** Reich Lab data access policies
-- **gnomAD:** gnomAD terms of use
-- **YFull/YBrowse:** See provider terms
-
----
+| **Results and tables** | CC-BY-4.0 |
+| **Input data** | Not included; see each provider's terms |
 
 ## Citation
 
-If you use this data bundle, please cite:
-
-1. The yallHap paper (bioRxiv preprint / publication)
-2. This Zenodo record (DOI to be assigned)
-3. Original data sources as appropriate
-
+Cite the yallHap paper, this record's DOI, and the sources of the inputs.
