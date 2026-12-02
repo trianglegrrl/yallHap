@@ -26,6 +26,7 @@ import gzip
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
@@ -58,14 +59,34 @@ DOCUMENTS = (
 
 def bundle_files(repo: Path) -> list[str]:
     """Paths, relative to the repository, of every file in the record, sorted."""
-    results = [
-        path.relative_to(repo).as_posix()
-        for directory in RESULT_DIRS
-        for path in (repo / directory).rglob("*")
-        if path.is_file() and not path.name.startswith(".")
-    ]
+    results = _tracked(repo)
+    if results is None:
+        # Not a git checkout (an unpacked sdist): everything there was tracked
+        results = [
+            path.relative_to(repo).as_posix()
+            for directory in RESULT_DIRS
+            for path in (repo / directory).rglob("*")
+            if path.is_file()
+        ]
     scripts = [f"scripts/{name}" for name in SCRIPTS]
     return sorted([*results, *scripts, *DOCUMENTS])
+
+
+def _tracked(repo: Path) -> list[str] | None:
+    """The result files git tracks, so a stray file in the checkout can't get in."""
+    try:
+        listing = subprocess.run(
+            ["git", "ls-files", "-z", "--", *RESULT_DIRS],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if listing.returncode != 0:
+        return None
+    return [name for name in listing.stdout.split("\0") if name]
 
 
 def sha256(path: Path) -> str:

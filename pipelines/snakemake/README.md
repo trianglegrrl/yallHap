@@ -65,7 +65,8 @@ SAMPLE2,/path/to/cohort.vcf.gz,NA12878
 SAMPLE3,/path/to/sample3.bam,
 ```
 
-- `sample_id` names the output files and must be unique.
+- `sample_id` names the output files. It must be unique and use only letters, digits,
+  `.`, `_` and `-`.
 - `vcf_path` is an indexed VCF (`.tbi` or `.csi` beside it) or an indexed BAM (`.bai`).
 - `sample_name` is optional: the sample to read from a multi-sample VCF. Without it the
   first sample is read. It is ignored for BAMs.

@@ -98,7 +98,20 @@ class TestWorkflowsMatchTheCli:
         """classify exits 1 for NA after writing the result; one NA must not stop a cohort."""
         for path in (WORKFLOW_FILES[1], WORKFLOW_FILES[3]):
             (call,) = _invocations(path.read_text(), "classify")
-            assert re.search(r"\|\| \[ \\?\$\? -eq 1 \]", call), path.name
+            # ... and only when the result was written: other things can exit 1
+            assert re.search(r"\|\| \{+ \[ \\?\$\? -eq 1 \] && \[ -s ", call), path.name
+
+    @pytest.mark.parametrize("path", [WORKFLOW_FILES[0], WORKFLOW_FILES[3]], ids=lambda p: p.name)
+    def test_sample_ids_are_held_to_safe_characters(self, path: Path) -> None:
+        """sample_id names files and reaches the shell."""
+        assert "[A-Za-z0-9._-]+" in path.read_text()
+
+    def test_nextflow_quotes_what_it_passes_to_the_shell(self) -> None:
+        (call,) = _invocations(WORKFLOW_FILES[1].read_text(), "classify")
+
+        for value in ("input_file", "tree", "snp_db"):
+            assert f"${{q({value})}}" in call
+        assert "q(sample_name)" in WORKFLOW_FILES[1].read_text()
 
     def test_snakemake_config_keys_are_all_read(self) -> None:
         keys = re.findall(r"^([a-z_]+):", WORKFLOW_FILES[4].read_text(), re.M)

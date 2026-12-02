@@ -52,6 +52,16 @@ class TestBundleContents:
             assert f"scripts/{script}.py" in files
         assert {"ZENODO_MANIFEST.md", "VALIDATION_TESTING.md", "LICENSE"} <= files
 
+    def test_leaves_out_untracked_files(self, prep: ModuleType) -> None:
+        stray = REPO / "results" / "1kg_phase3" / "scratch.tmp"
+        if not (REPO / ".git").exists():
+            pytest.skip("not a git checkout")
+        stray.write_text("x")
+        try:
+            assert "results/1kg_phase3/scratch.tmp" not in prep.bundle_files(REPO)
+        finally:
+            stray.unlink()
+
     def test_redistributes_no_reference_or_genotype_data(self, prep: ModuleType) -> None:
         """Inputs are named with their sources; the reference files have their own record."""
         suffixes = (".chain", ".chain.gz", ".vcf.gz", ".bam", ".csv", ".geno")

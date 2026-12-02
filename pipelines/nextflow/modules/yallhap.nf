@@ -4,6 +4,11 @@
  * Classifies one sample, writing its result as JSON and as a TSV row.
  */
 
+// Single-quote a value for the shell
+def q(value) {
+    return "'" + value.toString().replace("'", "'\\''") + "'"
+}
+
 process YALLHAP_CLASSIFY {
     tag "$sample_id"
 
@@ -28,25 +33,26 @@ process YALLHAP_CLASSIFY {
     script:
     def args = [
         "--reference ${params.reference}",
-        sample_name ? "--sample '${sample_name}'" : '',
+        sample_name ? "--sample ${q(sample_name)}" : '',
         params.ancient ? '--ancient' : '',
         params.bayesian ? '--bayesian' : '',
         params.min_depth != null ? "--min-depth ${params.min_depth}" : '',
         params.min_quality != null ? "--min-quality ${params.min_quality}" : '',
-        data_dir ? "--data-dir ${data_dir}" : '',
+        data_dir ? "--data-dir ${q(data_dir)}" : '',
         params.extra_args ?: '',
     ].findAll().join(' ')
     // Exit code 1 means no call (NA): the result is still written, and one
-    // uncallable sample must not stop the run. Any other failure does.
+    // uncallable sample must not stop the run. Any other failure does, and so
+    // does an exit 1 that left no result.
     """
     yallhap classify \\
-        ${input_file} \\
-        --tree ${tree} \\
-        --snp-db ${snp_db} \\
+        ${q(input_file)} \\
+        --tree ${q(tree)} \\
+        --snp-db ${q(snp_db)} \\
         ${args} \\
         --format json \\
         --output ${sample_id}.json \\
-        --tsv-out ${sample_id}.tsv || [ \$? -eq 1 ]
+        --tsv-out ${sample_id}.tsv || { [ \$? -eq 1 ] && [ -s ${sample_id}.tsv ]; }
     """
 
     stub:

@@ -132,7 +132,7 @@ def test_sdist_ships_what_the_tests_read() -> None:
             included |= set(args)
     shipped = {f for f in tracked if f.startswith(grafted) or f in included}
 
-    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "docker/")
+    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "docker/", "results/")
     needed_files = {"CHANGELOG.md", "CITATION.cff", "ZENODO_MANIFEST.md", "REFERENCE_DATA.md"}
     needed = {f for f in tracked if f.startswith(needed_dirs) or f in needed_files}
 

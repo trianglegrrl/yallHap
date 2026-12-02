@@ -11,6 +11,7 @@ License: MIT
 """
 
 import csv
+import re
 import shlex
 from pathlib import Path
 
@@ -26,6 +27,9 @@ def read_samples(path):
         if not rows or column not in rows[0]:
             raise ValueError(f"{path} needs a header with sample_id and vcf_path, and at least one row")
     samples = {row["sample_id"]: row for row in rows}
+    unsafe = [name for name in samples if not re.fullmatch(r"[A-Za-z0-9._-]+", name)]
+    if unsafe:
+        raise ValueError(f"{path}: sample_id {unsafe[0]!r}: use only letters, digits, '.', '_' and '-'")
     if len(samples) != len(rows):
         raise ValueError(f"{path} has a repeated sample_id")
     return samples
@@ -106,7 +110,8 @@ rule classify_sample:
     conda:
         "envs/yallhap.yaml"
     # Exit code 1 means no call (NA): the result is still written, and one
-    # uncallable sample must not stop the run. Any other failure does.
+    # uncallable sample must not stop the run. Any other failure does, and so
+    # does an exit 1 that left no result.
     shell:
         """
         yallhap classify \
@@ -118,7 +123,7 @@ rule classify_sample:
             --format json \
             --output {output.json:q} \
             --tsv-out {output.tsv:q} \
-            2> {log:q} || [ $? -eq 1 ]
+            2> {log:q} || {{ [ $? -eq 1 ] && [ -s {output.tsv:q} ]; }}
         """
 
 

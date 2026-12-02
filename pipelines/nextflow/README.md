@@ -43,7 +43,8 @@ SAMPLE2,/path/to/cohort.vcf.gz,NA12878
 SAMPLE3,/path/to/sample3.bam,
 ```
 
-- `sample_id` names the output files and must be unique.
+- `sample_id` names the output files. It must be unique and use only letters, digits,
+  `.`, `_` and `-`.
 - `vcf_path` is an indexed VCF (`.tbi` or `.csi` beside it) or an indexed BAM (`.bai`).
   The index is staged with the file; the run stops at the start if one is missing.
 - `sample_name` is optional: the sample to read from a multi-sample VCF. Without it the
@@ -73,10 +74,12 @@ Written by `yallhap download`:
 | `--extra_args` | Further `yallhap classify` options, passed as they are | none |
 | `--outdir` | Output directory | ./results |
 
-Any `yallhap classify` option without a parameter of its own goes through `--extra_args`:
+Any `yallhap classify` option without a parameter of its own goes through `--extra_args`.
+Write it with `=`: Nextflow reads a separate value that starts with `--` as another
+parameter.
 
 ```bash
-nextflow run main.nf ... --data_dir data --extra_args '--isogg --transversions-only'
+nextflow run main.nf ... --data_dir data --extra_args='--isogg --transversions-only'
 ```
 
 ## Profiles
