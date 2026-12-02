@@ -44,9 +44,10 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 
 The runs were made from the development branch that became 2.0.0; each summary records
 its commit. One later fix changes them: the Bayesian engine now returns no call for a man
-with no evidence, where it returned the root (see CHANGELOG.md). In `aadr_v66p1`, 21 men
-have no called chrY site, and the Bayesian configurations' "on the label's lineage"
-figures count them. The other three datasets have no such man.
+with no derived call at any tree site, where it returned the root (see CHANGELOG.md). In
+`aadr_v66p1` the Bayesian configurations put 26 to 28 men on the root (96 with
+transversions only), 21 of whom have no called chrY site; the "on the label's lineage"
+figures count them. The other three datasets have no call on the root.
 
 ### Scripts
 

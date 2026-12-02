@@ -92,3 +92,18 @@ class TestClassify:
     def test_rejects_unknown_options(self, vcf: Path) -> None:
         with pytest.raises(TypeError):
             yallhap.classify(vcf, TREE, SNPS, ancient_level="high")  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    "option",
+    [{"prior": "unifrom"}, {"damage_rescale": "hard"}, {"reference": "hg19"}],
+    ids=lambda o: next(iter(o)),
+)
+def test_classify_rejects_unknown_option_values(option: dict[str, str], tmp_path: Path) -> None:
+    """A misspelt prior used to run the edge-length prior without a word."""
+    from minitree import load_snp_db, load_tree
+
+    import yallhap
+
+    with pytest.raises(ValueError, match=next(iter(option.values()))):
+        yallhap.classify(tmp_path / "x.vcf.gz", load_tree(), load_snp_db(), **option)

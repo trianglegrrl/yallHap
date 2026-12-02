@@ -67,8 +67,10 @@ should be re-run.
 - SNPs with identical alleles, and sites whose synonyms disagree on polarity, are dropped.
 - `--max-tolerance` did nothing; it now limits contradicting calls in heuristic ancient
   mode.
-- The Bayesian engine called `ROOT` at posterior 1.0 for a sample with no call at any
-  tree site (an empty VCF, or only `./.`); it now returns NA, as the heuristic does.
+- The Bayesian engine called `ROOT` at posterior 1.0 for a sample with no derived call at
+  any tree site (an empty VCF, only `./.`, or only ancestral calls); it now returns NA, as
+  the heuristic does. A Bayesian NA keeps the `posterior` and `credible_set_95` fields
+  (null and empty in JSON, `NA` in TSV).
 - `--estimate-contamination` always crashed. It now estimates from the called lineage's
   sites with a 95% interval, for VCF and BAM.
 
@@ -97,10 +99,12 @@ should be re-run.
   `results/`).
 
 - The AADR v66.p1 tables were produced before the fix for Bayesian calls with no evidence.
-  21 of the 10,993 men have no called chrY site; the Bayesian configurations put them on
-  the root, which the tables count as an ancestor of the label (on its lineage). They are
-  no-calls now, which lowers the Bayesian "on the label's lineage" figures by about 0.2
-  percentage points. The tables will be corrected at the next re-run.
+  The Bayesian configurations put 26 to 28 of the 10,993 men on the root (96 with
+  transversions only), which the tables count as an ancestor of the label (on its
+  lineage). 21 of them have no called chrY site and are no-calls now; so are any of the
+  rest with no derived call. That lowers the Bayesian "on the label's lineage" figures by
+  0.2 to 0.3 percentage points (up to 0.9 with transversions only). The tables will be
+  corrected at the next re-run.
 - The Zenodo validation record is rebuilt as v5 (`scripts/prep_for_zenodo.py`,
   ZENODO_MANIFEST.md): the results, tables and scripts of these runs, and no genotype or
   reference data. v4 and earlier are withdrawn.

@@ -21,7 +21,7 @@ import requests
 from yallhap import __version__
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.bundle import create_bundle
-from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
+from yallhap.classifier import POSTERIOR, HaplogroupCall, HaplogroupClassifier
 from yallhap.contamination import ContaminationResult
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
 from yallhap.download import (
@@ -232,6 +232,8 @@ def _check_writable(output: Path | None, option: str = "--output") -> None:
     if output is None:
         return
     hint = f"'{option}'"
+    if output.is_dir():
+        raise click.BadParameter(f"{output} is a directory", param_hint=hint)
     parent = output.parent if str(output.parent) else Path(".")
     if not parent.is_dir():
         raise click.BadParameter(f"directory {parent} does not exist", param_hint=hint)
@@ -433,6 +435,11 @@ def classify(
     try:
         _check_writable(output)
         _check_writable(tsv_out, "--tsv-out")
+        if tsv_out is not None and output is not None and tsv_out.resolve() == output.resolve():
+            raise click.BadParameter(
+                "is the same file as --output; give the TSV its own path",
+                param_hint="'--tsv-out'",
+            )
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Load tree
@@ -716,10 +723,15 @@ def _write_result(
         header = list(CALL_COLUMNS)
         row = _call_row(result)
 
-        # Add Bayesian columns if present
-        if result.posterior is not None:
+        # Bayesian columns, on every Bayesian row: a no-call has NA in both
+        if result.posterior is not None or result.confidence_type == POSTERIOR:
             header.extend(["posterior", "credible_set_95"])
-            row.extend([f"{result.posterior:.4f}", ";".join(result.credible_set_95)])
+            row.extend(
+                [
+                    "NA" if result.posterior is None else f"{result.posterior:.4f}",
+                    ";".join(result.credible_set_95) or "NA",
+                ]
+            )
 
         # Add ISOGG and contamination columns if present
         extra = extra_data or {}

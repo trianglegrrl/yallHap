@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import get_args
 
 from yallhap import __version__
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
@@ -41,6 +42,8 @@ BRANCH_MIN_DERIVED_RATIO = 0.9
 # mean of consistency ratios, not a probability) or the Bayesian posterior
 SUPPORT_SCORE = "support_score"
 POSTERIOR = "posterior"
+# "coalescent" is the old name of the edge-length prior
+PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
 
 @dataclass
@@ -164,10 +167,10 @@ class HaplogroupCall:
             ],
         }
 
-        # Add Bayesian fields if present
-        if self.posterior is not None:
+        # Bayesian results always carry both fields, a no-call as null and []
+        if self.posterior is not None or self.confidence_type == POSTERIOR:
             result["posterior"] = self.posterior
-        if self.credible_set_95:
+        if self.credible_set_95 or self.confidence_type == POSTERIOR:
             result["credible_set_95"] = self.credible_set_95
         if self.log_likelihood is not None:
             result["log_likelihood"] = self.log_likelihood
@@ -554,10 +557,12 @@ class HaplogroupClassifier:
         if self._bayesian_classifier is None:
             raise RuntimeError("Bayesian classifier not initialized")
 
-        # With no call at any tree site the likelihood is flat and the posterior
-        # is just the prior, which would put the sample on the root at ~1.0
+        # Without a derived call at any tree site nothing places the sample: the
+        # posterior is the prior, or sits on the root at ~1.0 once some site is
+        # ancestral. Neither is a call. (A tree with no SNP names has no sites
+        # here; the Bayesian engine then takes them from the database.)
         scores = self._score_haplogroups(variants, damage_filter=False)
-        if not any(counts["derived"] or counts["ancestral"] for counts in scores.values()):
+        if self._sites_at_pos and not any(counts["derived"] for counts in scores.values()):
             return self._no_call(sample_name, POSTERIOR)
 
         posteriors = self._bayesian_classifier.compute_posteriors(
@@ -999,6 +1004,13 @@ def classify(
     Returns:
         HaplogroupCall with classification result
     """
+    for name, value, allowed in (
+        ("reference", reference, get_args(ReferenceGenome)),
+        ("damage_rescale", damage_rescale, get_args(DamageRescaleMode)),
+        ("prior", prior, PRIOR_TYPES),
+    ):
+        if value not in allowed:
+            raise ValueError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
     if min_depth is None:
         min_depth = 1 if ancient else 10
     if min_quality is None:

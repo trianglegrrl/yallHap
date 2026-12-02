@@ -266,10 +266,77 @@ class TestNoEvidenceIsNoCall:
 
         assert clf.classify(vcf).haplogroup == "NA"
 
-    def test_one_ancestral_call_is_still_evidence(self, tree, snp_db, tmp_path: Path) -> None:
-        """Ancestral everywhere it was looked at is information, so the root stays callable."""
-        clf = _classifier(tree, snp_db, bayesian=True)
-        calls = dict.fromkeys(true_calls(clf, TARGET), 0)
-        vcf = write_vcf(tmp_path / "anc.vcf.gz", site_alleles(clf), {"S1": calls})
+    def test_only_ancestral_calls_is_no_call(self, tree, snp_db, tmp_path: Path) -> None:
+        """Ancestral calls alone put all the posterior on the root, which says nothing
+        about the man; the heuristic returns NA for the same sample."""
+        calls = dict.fromkeys(true_calls(_classifier(tree, snp_db), TARGET), 0)
+        for bayesian in (False, True):
+            clf = _classifier(tree, snp_db, bayesian=bayesian)
+            vcf = write_vcf(tmp_path / f"anc{bayesian}.vcf.gz", site_alleles(clf), {"S1": calls})
 
-        assert clf.classify(vcf).haplogroup != "NA"
+            assert clf.classify(vcf).haplogroup == "NA"
+
+    def test_tree_without_snps_still_gets_a_bayesian_call(self) -> None:
+        """A tree with no SNP names takes its sites from the database's haplogroup
+        column; the evidence check must not turn every such call into NA."""
+        from yallhap.snps import SNP, SNPDatabase
+        from yallhap.tree import Tree
+        from yallhap.vcf import Variant
+
+        flat = Tree.from_dict(
+            {'ROOT (Y-Chromosome "Adam")': ["A", "B"], "A": ["A-a", "A-b"], "B": ["B-a", "B-b"]}
+        )
+        db = SNPDatabase()
+        db._add_snp(
+            SNP(name="A1", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
+        )
+        db._add_snp(
+            SNP(name="A-a1", position_grch38=2000, ancestral="G", derived="A", haplogroup="A-a")
+        )
+        variants = {
+            pos: Variant(
+                chrom="Y",
+                position=pos,
+                ref=ref,
+                alt=(alt,),
+                genotype=1,
+                quality=99,
+                allele_depth=(0, 30),
+                depth=30,
+            )
+            for pos, ref, alt in ((1000, "C", "T"), (2000, "G", "A"))
+        }
+
+        call = HaplogroupClassifier(flat, db, bayesian=True).classify_variants(variants, "s")
+
+        assert call.haplogroup == "A-a"
+
+    def test_bayesian_no_call_keeps_the_bayesian_columns(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        """Rows of one run are merged by position, so a no-call can't have fewer columns."""
+        clf = _classifier(tree, snp_db, bayesian=True)
+        alleles = site_alleles(clf)
+        called = clf.classify(
+            write_vcf(tmp_path / "c.vcf.gz", alleles, {"S1": true_calls(clf, TARGET)})
+        )
+        no_call = clf.classify(write_vcf(tmp_path / "n.vcf.gz", alleles, {"S2": {}}))
+
+        lines = []
+        for result in (called, no_call):
+            buffer = io.StringIO()
+            _write_result(result, buffer, "tsv")
+            lines.append([line.split("\t") for line in buffer.getvalue().splitlines()])
+        (called_header, _), (na_header, na_row) = lines
+
+        assert na_header == called_header
+        assert dict(zip(na_header, na_row, strict=True))["posterior"] == "NA"
+        assert dict(zip(na_header, na_row, strict=True))["credible_set_95"] == "NA"
+        assert no_call.to_dict()["posterior"] is None
+        assert no_call.to_dict()["credible_set_95"] == []
+        assert (
+            "posterior"
+            not in _classifier(tree, snp_db)
+            .classify(write_vcf(tmp_path / "h.vcf.gz", alleles, {"S3": {}}))
+            .to_dict()
+        )

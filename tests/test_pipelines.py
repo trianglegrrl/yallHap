@@ -165,3 +165,18 @@ class TestTsvOut:
 
         assert result.exit_code == 2
         assert "Loading tree" not in result.output
+
+    def test_refuses_the_same_file_for_both_outputs(self, vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "s.json"
+
+        result = self._run(str(vcf), "-o", str(out), "--tsv-out", str(out))
+
+        assert result.exit_code == 2
+        assert "--tsv-out" in result.output
+        assert not out.exists()
+
+    def test_refuses_a_directory(self, vcf: Path, tmp_path: Path) -> None:
+        result = self._run(str(vcf), "--tsv-out", str(tmp_path))
+
+        assert result.exit_code == 2
+        assert "directory" in result.output
