@@ -2,7 +2,14 @@
 
 **Version:** v5
 **Archive:** `yallhap-validation-v5.tar.gz`, with `yallhap-validation-v5.sha256`
-**DOI:** [10.5281/zenodo.24760528](https://doi.org/10.5281/zenodo.24760528)
+**DOI:** [10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579)
+**All versions:** [10.5281/zenodo.24760578](https://doi.org/10.5281/zenodo.24760578)
+
+The copy of this file inside the published archive, and the archive's copies of
+`VALIDATION_TESTING.md` and `CITATION.cff`, give the DOI as 10.5281/zenodo.24760528. That
+DOI was reserved on a draft that was never published and does not resolve; the DOI above
+is the record's. Nothing else in the archive differs from this repository at the commit
+it was built from.
 
 The results of yallHap's concordance runs, the tables rendered from them, and the scripts
 that made them. Build it with:
@@ -85,8 +92,9 @@ have no such call. Re-running `1kg_phase3` at 2.0.0 gave the same call for every
    yallHap repository (is supplement to), the reference bundle DOI above (requires), and
    the preprint (is cited by).
 4. In the description, say that v5 replaces v4 and why (the section above).
-5. The DOI is reserved before publishing (**Get a DOI now**) so that this file,
-   `VALIDATION_TESTING.md` and `CITATION.cff` carry it inside the archive.
+5. Reserve the DOI in the same draft you will publish (**Get a DOI now**) and put it in
+   this file, `VALIDATION_TESTING.md` and `CITATION.cff` before building the archive. A
+   DOI reserved on a draft that is then discarded is lost.
 
 ## License
 

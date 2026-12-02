@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-02)
 
 2.0.0 follows an external-style review of 1.0.1 by five reviewers (reports in
 `docs/review/2026-10-28/`). It fixes results that were wrong, withdraws and re-runs the
