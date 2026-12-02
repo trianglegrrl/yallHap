@@ -16,9 +16,15 @@ keywords:
   - phylogenetics
   - ancient DNA
 references:
-  - type: dataset
+  - type: data
     title: "yallHap reference bundle 2026.10"
     doi: 10.5281/zenodo.23737214
+    authors:
+      - family-names: Hardie
+        given-names: Alaina
+  - type: data
+    title: "yallHap validation record v5"
+    doi: 10.5281/zenodo.24760528
     authors:
       - family-names: Hardie
         given-names: Alaina

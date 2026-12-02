@@ -157,7 +157,8 @@ every configuration.
 
 ### Option 1: Read the published results
 
-The validation record on Zenodo (`yallhap-validation-v5.tar.gz`; contents in
+The validation record on Zenodo ([10.5281/zenodo.24760528](https://doi.org/10.5281/zenodo.24760528),
+`yallhap-validation-v5.tar.gz`; contents in
 [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) holds the per-man calls, summaries, tables and
 scripts of the runs above. The same files are in this repository under `results/`,
 `docs/validation/` and `scripts/`. It holds no genotype or reference data. Earlier

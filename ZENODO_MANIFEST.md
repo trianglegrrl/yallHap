@@ -2,7 +2,7 @@
 
 **Version:** v5
 **Archive:** `yallhap-validation-v5.tar.gz`, with `yallhap-validation-v5.sha256`
-**DOI:** to be assigned on upload
+**DOI:** [10.5281/zenodo.24760528](https://doi.org/10.5281/zenodo.24760528)
 
 The results of yallHap's concordance runs, the tables rendered from them, and the scripts
 that made them. Build it with:
@@ -85,8 +85,8 @@ have no such call. Re-running `1kg_phase3` at 2.0.0 gave the same call for every
    yallHap repository (is supplement to), the reference bundle DOI above (requires), and
    the preprint (is cited by).
 4. In the description, say that v5 replaces v4 and why (the section above).
-5. After publishing, put the DOI at the top of this file, in `VALIDATION_TESTING.md` and
-   in `CITATION.cff`.
+5. The DOI is reserved before publishing (**Get a DOI now**) so that this file,
+   `VALIDATION_TESTING.md` and `CITATION.cff` carry it inside the archive.
 
 ## License
 
