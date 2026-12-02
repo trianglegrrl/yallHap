@@ -98,13 +98,12 @@ should be re-run.
   concordance with other tools' labels rather than accuracy (`docs/validation/`,
   `results/`).
 
-- The AADR v66.p1 tables were produced before the fix for Bayesian calls with no evidence.
-  The Bayesian configurations put 26 to 28 of the 10,993 men on the root (96 with
-  transversions only), which the tables count as an ancestor of the label (on its
-  lineage). 21 of them have no called chrY site and are no-calls now; so are any of the
-  rest with no derived call. That lowers the Bayesian "on the label's lineage" figures by
-  0.2 to 0.3 percentage points (up to 0.9 with transversions only). The tables will be
-  corrected at the next re-run.
+- AADR v66.p1 was re-run with 2.0.0 after the fix for Bayesian calls with no evidence. No
+  heuristic call changed. In the Bayesian configurations 24 of the 10,993 men went from
+  the root to no call (73 with transversions only), which lowers "on the label's lineage"
+  by 0.2 to 0.3 percentage points (0.6 with transversions only) and "exact, attainable
+  node" by 0.2. Re-running 1000 Genomes gave the same call for every man; the gnomAD
+  tables are from the earlier code and contain no root call.
 - The Zenodo validation record is rebuilt as v5 (`scripts/prep_for_zenodo.py`,
   ZENODO_MANIFEST.md): the results, tables and scripts of these runs, and no genotype or
   reference data. v4 and earlier are withdrawn.

@@ -30,8 +30,8 @@ Summary (from the tables linked above):
 | 1000 Genomes | Bayesian, uniform prior | 13.2% | 13.2% | 99.7% | 0.3% |
 | AADR | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
 | AADR | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| AADR | Bayesian, uniform prior | 36.5% | 70.0% | 97.3% | 2.7% |
-| AADR | Bayesian, ancient | 31.9% | 62.4% | 95.9% | 4.1% |
+| AADR | Bayesian, uniform prior | 36.5% | 69.8% | 97.1% | 2.7% |
+| AADR | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
 | gnomAD, 1000 Genomes men | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
 | gnomAD, 1000 Genomes men | Bayesian, uniform prior | 9.0% | 9.0% | 99.9% | 0.1% |
 | gnomAD, HGDP men | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
@@ -144,9 +144,14 @@ done
 
 `validate_concordance.py` takes `--workers` and `--chunk`. Each worker reads its chunk of
 men once and classifies it with all seven configurations, so it holds all seven
-classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 72 minutes
-with 6 workers (on the code before the single read); the two gnomAD runs took 14 and 9
-minutes with 56 workers on a 64-core, 512 GB machine.
+classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 25 minutes and the
+two gnomAD runs 14 and 9 minutes, with 56 workers on a 64-core, 512 GB machine.
+
+The AADR results are from yallHap 2.0.0 (run 2026-12-02). The 1000 Genomes and gnomAD
+results are from the development branch a month earlier; the one change to calls since
+then turns a Bayesian call with no derived site into a no-call, and those three datasets
+have no such call. Re-running 1000 Genomes at 2.0.0 gave the same call for every man in
+every configuration.
 
 ## Quick Start
 
@@ -326,8 +331,8 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 |------|----------|-------------|---:|---:|---:|
 | Heuristic | General use | No | 99.9% | 32.1% | 0.8% |
 | Heuristic, ancient | Ancient DNA | No | 99.9% | 22.3% | 0.6% |
-| Bayesian | General use | Optional | 99.7% | 70.0% | 2.7% |
-| Bayesian, ancient | Ancient DNA | Optional | 99.7% | 62.4% | 4.1% |
+| Bayesian | General use | Optional | 99.7% | 69.8% | 2.7% |
+| Bayesian, ancient | Ancient DNA | Optional | 99.7% | 62.2% | 4.1% |
 
 On modern genomes the two engines agree with the labels equally well. On ancient DNA the
 Bayesian engine calls much closer to what the data supports, and leaves the label's

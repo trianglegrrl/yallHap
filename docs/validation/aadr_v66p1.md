@@ -2,7 +2,7 @@
 
 - Labels: anno column 35, Y haplogroup in terminal mutation notation (YFull 12.03)
 - Reference bundle: 2026.10 (tree sha256 `98c6d8e06425`)
-- yallHap 1.0.1, commit `f0761aef462a`, run 2026-10-28T23:24:33+00:00 in 4,334 s
+- yallHap 2.0.0, commit `056fbd2cb564`, run 2026-12-02T19:45:43+00:00 in 1,502 s
 - Men scored: 10,993; excluded: not in vcf 0, no label 1,132, manual override 192, label unmapped 51
 - Metric: yallhap.evaluation: tree relation of the call to the label's node. 95% Wilson intervals in brackets.
 
@@ -16,10 +16,10 @@ agreement with that tool, not accuracy against an independent truth.
 | Heuristic | 22.3% (21.6–23.1) | 71.7% | 4.9% | 0.8% | 0.2% | 99.0% (98.8–99.2) |
 | Heuristic, ancient | 15.6% (14.9–16.3) | 80.0% | 3.4% | 0.6% | 0.4% | 99.0% (98.8–99.2) |
 | Heuristic, ancient, transversions only | 11.8% (11.2–12.4) | 83.9% | 3.0% | 0.7% | 0.7% | 98.6% (98.4–98.8) |
-| Bayesian, uniform prior | 36.5% (35.6–37.4) | 35.3% | 25.4% | 2.7% | 0.0% | 97.3% (97.0–97.6) |
-| Bayesian, edge-length prior | 36.5% (35.6–37.4) | 35.4% | 25.4% | 2.6% | 0.0% | 97.4% (97.0–97.6) |
-| Bayesian, ancient | 31.9% (31.0–32.8) | 38.4% | 25.5% | 4.1% | 0.0% | 95.9% (95.5–96.2) |
-| Bayesian, ancient, transversions only | 23.1% (22.3–23.9) | 58.2% | 15.5% | 3.2% | 0.0% | 96.8% (96.4–97.1) |
+| Bayesian, uniform prior | 36.5% (35.6–37.4) | 35.1% | 25.4% | 2.7% | 0.2% | 97.1% (96.7–97.4) |
+| Bayesian, edge-length prior | 36.5% (35.6–37.4) | 35.2% | 25.4% | 2.6% | 0.2% | 97.1% (96.8–97.4) |
+| Bayesian, ancient | 31.9% (31.0–32.8) | 38.2% | 25.5% | 4.1% | 0.2% | 95.6% (95.2–96.0) |
+| Bayesian, ancient, transversions only | 23.1% (22.3–23.9) | 57.6% | 15.5% | 3.2% | 0.7% | 96.2% (95.8–96.5) |
 
 ## Exact by share of chrY sites called
 
@@ -45,7 +45,7 @@ agreement with that tool, not accuracy against an independent truth.
 | Bayesian, uniform prior | 6.3% | 4.4% | 3.5% | 3.6% | 2.0% | 1.8% |
 | Bayesian, edge-length prior | 5.3% | 4.4% | 3.3% | 3.6% | 1.9% | 1.9% |
 | Bayesian, ancient | 7.5% | 7.2% | 4.7% | 4.2% | 2.9% | 4.0% |
-| Bayesian, ancient, transversions only | 4.1% | 5.0% | 6.0% | 4.0% | 2.0% | 2.6% |
+| Bayesian, ancient, transversions only | 3.4% | 4.9% | 6.0% | 4.0% | 2.0% | 2.6% |
 
 ## Paired comparisons
 
@@ -54,16 +54,16 @@ Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.
 | First | Second | Measure | Only first | Only second | Difference | p (Holm) |
 |---|---|---|---:|---:|---:|---:|
 | Bayesian, uniform prior | Heuristic | Exact | 2,643 | 1,082 | +14.2 pp | 1.4e-147 |
-| Bayesian, uniform prior | Heuristic | On lineage | 48 | 234 | -1.7 pp | 9.2e-30 |
+| Bayesian, uniform prior | Heuristic | On lineage | 24 | 234 | -1.9 pp | 9.7e-44 |
 | Bayesian, edge-length prior | Bayesian, uniform prior | Exact | 46 | 47 | -0.0 pp | 1 |
 | Bayesian, edge-length prior | Bayesian, uniform prior | On lineage | 15 | 9 | +0.1 pp | 0.92 |
 | Bayesian, ancient | Heuristic, ancient | Exact | 2,666 | 876 | +16.3 pp | 9.1e-207 |
-| Bayesian, ancient | Heuristic, ancient | On lineage | 52 | 396 | -3.1 pp | 9.3e-66 |
+| Bayesian, ancient | Heuristic, ancient | On lineage | 28 | 396 | -3.3 pp | 1.9e-83 |
 | Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | Exact | 1,662 | 415 | +11.3 pp | 5.1e-175 |
-| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | On lineage | 98 | 301 | -1.8 pp | 2.1e-24 |
+| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | On lineage | 28 | 301 | -2.5 pp | 3.7e-58 |
 | Heuristic, ancient | Heuristic | Exact | 153 | 891 | -6.7 pp | 3.4e-126 |
 | Heuristic, ancient | Heuristic | On lineage | 25 | 26 | -0.0 pp | 1 |
-| Bayesian, ancient | Bayesian, uniform prior | Exact | 158 | 667 | -4.6 pp | 3.3e-74 |
+| Bayesian, ancient | Bayesian, uniform prior | Exact | 158 | 667 | -4.6 pp | 2.9e-74 |
 | Bayesian, ancient | Bayesian, uniform prior | On lineage | 59 | 218 | -1.4 pp | 5.3e-22 |
 
 ## Against the deepest node the data can show
@@ -78,7 +78,7 @@ the median number of levels an ancestor call stops short.
 | Heuristic | 32.1% (31.3–33.0) | 61.9% | 5.0% | 0.7% | 0.2% | 99.1% (98.9–99.3) | -4 |
 | Heuristic, ancient | 22.3% (21.5–23.1) | 73.3% | 3.4% | 0.6% | 0.4% | 99.1% (98.9–99.2) | -5 |
 | Heuristic, ancient, transversions only | 16.5% (15.8–17.2) | 79.2% | 3.1% | 0.6% | 0.7% | 98.7% (98.5–98.9) | -6 |
-| Bayesian, uniform prior | 70.0% (69.1–70.8) | 1.9% | 26.6% | 1.5% | 0.0% | 98.5% (98.2–98.7) | -4 |
-| Bayesian, edge-length prior | 70.0% (69.1–70.9) | 1.9% | 26.5% | 1.5% | 0.0% | 98.5% (98.2–98.7) | -4 |
-| Bayesian, ancient | 62.4% (61.5–63.3) | 7.9% | 27.7% | 2.0% | 0.0% | 98.0% (97.7–98.2) | -3 |
-| Bayesian, ancient, transversions only | 39.4% (38.5–40.3) | 41.9% | 16.6% | 2.1% | 0.0% | 97.9% (97.6–98.2) | -3 |
+| Bayesian, uniform prior | 69.8% (68.9–70.6) | 1.9% | 26.6% | 1.5% | 0.2% | 98.3% (98.0–98.5) | -4 |
+| Bayesian, edge-length prior | 69.8% (68.9–70.6) | 1.9% | 26.5% | 1.5% | 0.2% | 98.3% (98.0–98.5) | -4 |
+| Bayesian, ancient | 62.2% (61.3–63.1) | 7.9% | 27.7% | 2.0% | 0.2% | 97.8% (97.5–98.0) | -3 |
+| Bayesian, ancient, transversions only | 39.2% (38.3–40.1) | 41.5% | 16.6% | 2.1% | 0.7% | 97.3% (96.9–97.6) | -3 |

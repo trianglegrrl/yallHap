@@ -42,12 +42,10 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 | `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
 | `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries |
 
-The runs were made from the development branch that became 2.0.0; each summary records
-its commit. One later fix changes them: the Bayesian engine now returns no call for a man
-with no derived call at any tree site, where it returned the root (see CHANGELOG.md). In
-`aadr_v66p1` the Bayesian configurations put 26 to 28 men on the root (96 with
-transversions only), 21 of whom have no called chrY site; the "on the label's lineage"
-figures count them. The other three datasets have no call on the root.
+Each summary records the commit it was made from. `aadr_v66p1` is from yallHap 2.0.0. The
+other three are from the development branch a month earlier; the one change to calls
+since then turns a Bayesian call with no derived site into a no-call, and those datasets
+have no such call. Re-running `1kg_phase3` at 2.0.0 gave the same call for every man.
 
 ### Scripts
 

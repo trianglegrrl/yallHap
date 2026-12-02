@@ -29,7 +29,7 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 | 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
 | | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
 | AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| | | Bayesian, ancient | 31.9% | 62.4% | 95.9% | 4.1% |
+| | | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
 | gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
 | | | Bayesian | 9.0% | 9.0% | 99.9% | 0.1% |
 | gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
@@ -41,7 +41,7 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 - **AADR.** AADR's labels were called from whole BAMs; the 1240K VCF has only its chrY
   capture sites, so for 4,218 of the 10,993 men no call from this data can reach the
   label. Scored instead against the deepest node on the label's path that each man has a
-  called site at (the attainable node), Bayesian ancient mode reaches it for 62.4% of men
+  called site at (the attainable node), Bayesian ancient mode reaches it for 62.2% of men
   and heuristic ancient mode for 22.3%; the heuristic stops a median of 5 levels short.
   The Bayesian engine's deeper calls leave the label's lineage more often: 4.1% of men
   against 0.6%.
@@ -271,7 +271,7 @@ and G>A). They can be combined.
 
 With `--ancient --bayesian`, damage is part of the likelihood: a call that deamination
 could have produced counts for less, at a rate set by `--damage-rate`. On AADR v66.p1 this
-reached the deepest node each man's data could show for 62.4% of men, against 22.3% for
+reached the deepest node each man's data could show for 62.2% of men, against 22.3% for
 heuristic ancient mode, while leaving the label's lineage for 4.1% of men against 0.6%
 (see [Concordance](#concordance)):
 
@@ -625,7 +625,7 @@ haplogroup by the length of its branch; the two gave the same calls on AADR v66.
 
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels as well (1000 Genomes Phase 3 and gnomAD). For ancient DNA, Bayesian ancient mode
-reaches the deepest node the data can show far more often (62.4% vs 22.3% on AADR
+reaches the deepest node the data can show far more often (62.2% vs 22.3% on AADR
 v66.p1) and leaves the label's lineage more often (4.1% vs 0.6%). See
 [Concordance](#concordance).
 

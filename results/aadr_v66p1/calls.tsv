@@ -4,7 +4,7 @@ sample	data_type	date_bp	chrY_call_density	label	label_node	heuristic.call	heuri
 0LS10.SG	SG	2609	0.1488	N-CTS6967	N-CTS6967	N-TAT	ancestor	-7		N-Z4762	ancestor	-10		N-Z4762	ancestor	-10		N-CTS6967	exact	0	0.9554	N-CTS6967	exact	0	0.9644	N-CTS6967	exact	0	0.7890	N-L708	ancestor	-5	0.8722
 0LS11.SG	SG	2918	0.1007	R-M417	R-M417	R-M417	exact	0		R1a	ancestor	-4		P-P337	ancestor	-10		R-Z283	descendant	2	0.9495	R-Z283	descendant	2	0.9447	R-Z283	descendant	2	0.6742	R-Z283	descendant	2	0.8874
 11KBM1.SG	SG	3693	0.0614	R1	R1	P-P226	ancestor	-3		F	ancestor	-15		F	ancestor	-15		R1	exact	0	0.5805	R1	exact	0	0.7585	R-L151	descendant	11	0.3017	R-M269	descendant	6	0.7669
-18R21265.EC	EC	5050	0.0028	F	F	F	exact	0		F	exact	0		NA	no_call			F	exact	0	0.9887	F	exact	0	0.9881	F	exact	0	0.9048	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.8719
+18R21265.EC	EC	5050	0.0028	F	F	F	exact	0		F	exact	0		NA	no_call			F	exact	0	0.9887	F	exact	0	0.9881	F	exact	0	0.9048	NA	no_call		
 1H07.SG	SG	5166	0.1182	I-Y52134	I-Y52134	I2	ancestor	-8		I	ancestor	-9		I	ancestor	-9		I-Y3259	ancestor	-3	0.8508	I-Y3259	ancestor	-3	0.9148	I-Y3259	ancestor	-3	0.4053	I2	ancestor	-8	0.4882
 1H13.SG	SG	4950	0.3590	I-Y52134	I-Y52134	I-Y3259	ancestor	-3		I-Y3259	ancestor	-3		I-Y3259	ancestor	-3		I-Y3259	ancestor	-3	0.9992	I-Y3259	ancestor	-3	0.9986	I-Y3259	ancestor	-3	0.9734	I-Y3259	ancestor	-3	0.7978
 2417Q.SG	SG	1175	0.7227	Q-Z35841	Q-Z35841	Q-M848	ancestor	-1		Q-M3	ancestor	-2		Q-M3	ancestor	-2		Q-M848	ancestor	-1	0.9702	Q-M848	ancestor	-1	0.9338	Q-M848	ancestor	-1	0.7343	Q-M848	ancestor	-1	0.8511
@@ -247,15 +247,15 @@ ATP3.SG	SG	5397	0.0111	R-M269	R-M269	CT	ancestor	-23		BT	ancestor	-24		BT	ancest
 ATT3.SG	SG	2225	0.1228	R-L52	R-L52	R-M269	ancestor	-3		R-M269	ancestor	-3		R-M269	ancestor	-3		R-L151	descendant	2	0.7468	R-L151	descendant	2	0.7071	R-L151	descendant	2	0.7927	R-M269	ancestor	-3	0.9750
 AYIM22BY.AG	AG	4546	0.3070	Q-F1213	Q-F1213	Q-F1213	exact	0		Q-F1213	exact	0		Q-F1213	exact	0		Q-M378	descendant	1	0.9767	Q-M378	descendant	1	0.7549	Q-M378	descendant	1	0.7702	Q-F1213	exact	0	0.5396
 AYIM22BY.SG	SG	4546	0.2438	Q-F1213	Q-F1213	Q-L275	ancestor	-1		Q-F1213	exact	0		Q-L275	ancestor	-1		Q-M378	descendant	1	0.9767	Q-M378	descendant	1	0.7549	Q-M378	descendant	1	0.8526	Q-M378	descendant	1	0.5212
-A_Dai-5.DG	DG	0	0.0000	O-F2760	O-F2760	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-26	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-26	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-26	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-26	1.0000
-A_Dinka-4.DG	DG	0	0.0000	E-Y25335	E-Y25335	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	1.0000
-A_French-4.DG	DG	0	0.0000	I-Y18311	I-Y18311	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000
-A_Han-4.DG	DG	0	0.0000	O-Z26030	O-Z26030	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000
-A_Ju_hoan_North-5.DG	DG	0	0.0000	A-P28	A-P28	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000
-A_Mbuti-5.DG	DG	0	0.0000	E-Y201976	E-Y201976	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-35	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-35	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-35	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-35	1.0000
-A_Papuan-16.DG	DG	0	0.0000	M-M83	M-M83	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000
-A_Sardinian-4.DG	DG	0	0.0000	I-PF4223	I-PF4223	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-29	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-29	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-29	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-29	1.0000
-A_Yoruba-4.DG	DG	0	0.0000	E-Z5976	E-Z5976	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-28	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-28	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-28	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-28	1.0000
+A_Dai-5.DG	DG	0	0.0000	O-F2760	O-F2760	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Dinka-4.DG	DG	0	0.0000	E-Y25335	E-Y25335	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_French-4.DG	DG	0	0.0000	I-Y18311	I-Y18311	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Han-4.DG	DG	0	0.0000	O-Z26030	O-Z26030	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Ju_hoan_North-5.DG	DG	0	0.0000	A-P28	A-P28	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Mbuti-5.DG	DG	0	0.0000	E-Y201976	E-Y201976	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Papuan-16.DG	DG	0	0.0000	M-M83	M-M83	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Sardinian-4.DG	DG	0	0.0000	I-PF4223	I-PF4223	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+A_Yoruba-4.DG	DG	0	0.0000	E-Z5976	E-Z5976	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 Aconcagua.SG	SG	500	0.7122	Q-Y166185	Q-Y166185	Q-M3	ancestor	-5		Q-M3	ancestor	-5		Q-M3	ancestor	-5		Q-M3	ancestor	-5	0.9809	Q-M3	ancestor	-5	0.9643	Q-M3	ancestor	-5	0.8395	Q-M3	ancestor	-5	0.9095
 Aes1.AG	AG	4939	0.2518	G-PF3239	G-PF3239	G-PF3239	exact	0		G-Y238	ancestor	-13		G-Y238	ancestor	-13		G-PF3239	exact	0	0.9998	G-PF3239	exact	0	0.9999	G-PF3239	exact	0	0.7134	G-PF3147	ancestor	-10	0.9382
 Aes12.AG	AG	4864	0.2431	G-PF3239	G-PF3239	G-PF3239	exact	0		G-PF3147	ancestor	-10		G-PF3147	ancestor	-10		G-PF3239	exact	0	0.9893	G-PF3239	exact	0	0.9914	G-PF3239	exact	0	0.8109	G-L91	ancestor	-6	0.7055
@@ -322,14 +322,14 @@ BFT228.SG	SG	2275	0.0586	I-Y7240	I-Y7240	I	ancestor	-10		I	ancestor	-10		F	ances
 BG72.SG	SG	5467	0.5219	H-Y19962	H-Y19962	H-Y19962	exact	0		H-Y19962	exact	0		H	ancestor	-5		H-Y19962	exact	0	0.9994	H-Y19962	exact	0	0.9992	H-Y19962	exact	0	0.8887	H-Y19962	exact	0	0.6222
 BGD002.AG	AG	2051	0.1396	R-M417	R-M417	R-M417	exact	0		R-M198	ancestor	-1		R-M198	ancestor	-1		R-Z645	descendant	1	0.9778	R-Z645	descendant	1	0.9811	R-Z645	descendant	1	0.8194	R-Z645	descendant	1	0.9162
 BGD004.AG	AG	2051	0.0198	IJK	IJK	F	ancestor	-3		F	ancestor	-3		N-L708	descendant	12		P-P337	descendant	7	0.9624	P-P337	descendant	7	0.9334	P-P337	descendant	7	0.7913	F	ancestor	-3	0.6279
-BI16.SG	SG	0	0.0182	CT	CT	E-CTS2633	descendant	27		NA	no_call			NA	no_call			BT	ancestor	-1	0.7024	BT	ancestor	-1	0.7738	F	descendant	2	0.5582	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9861
+BI16.SG	SG	0	0.0182	CT	CT	E-CTS2633	descendant	27		NA	no_call			NA	no_call			BT	ancestor	-1	0.7024	BT	ancestor	-1	0.7738	F	descendant	2	0.5582	NA	no_call		
 BIM37b.SG	SG	1350	0.0641	G-Z1815	G-Z1815	G	ancestor	-15		G	ancestor	-15		G	ancestor	-15		G-Z1815	exact	0	0.9986	G-Z1815	exact	0	0.9971	G-Z1815	exact	0	0.9250	G-CTS796	ancestor	-6	0.8850
 BIR-08.SG	SG	0	0.0397	B-M150	B-M150	S-M230	incompatible	11		S-M230	incompatible	11		S-M230	incompatible	11		CT	incompatible	-3	0.8354	CT	incompatible	-3	0.7169	CT	incompatible	-3	0.5694	CT	incompatible	-3	0.7720
 BIR-11.SG	SG	0	0.9721	H-Z5889	H-Z5889	H-Z5889	exact	0		H-Z4361	ancestor	-7		H-Z4361	ancestor	-7		H-Z5889	exact	0	0.9941	H-Z5889	exact	0	0.9784	H-Z5889	exact	0	0.9339	H-Z5889	exact	0	0.7235
 BIR-12.SG	SG	0	0.9740	H-Z5889	H-Z5889	H-Z5889	exact	0		H-Z4361	ancestor	-7		H-Z4361	ancestor	-7		H-Z5889	exact	0	0.9941	H-Z5889	exact	0	0.9784	H-Z5889	exact	0	0.9385	H-Z5889	exact	0	0.7385
 BIR-13.SG	SG	0	0.9686	H-Z5889	H-Z5889	H-Z5889	exact	0		H-Z4361	ancestor	-7		H-Z4361	ancestor	-7		H-Z5889	exact	0	0.9999	H-Z5889	exact	0	0.9999	H-Z5889	exact	0	0.9486	H-Z5889	exact	0	0.7383
 BIR-14.SG	SG	0	0.0351	A00	A00	R-L51	incompatible	29		S-M230	incompatible	18		S-M230	incompatible	18		"ROOT (Y-Chromosome ""Adam"")"	ancestor	-1	0.7552	A00	exact	0	0.5918	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-1	0.4219	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-1	0.6429
-BIR-15.SG	SG	0	0.0375	J-PF5008	J-PF5008	J-Y947	incompatible	13		BT	ancestor	-11		NA	no_call			C-Y125863	incompatible	-2	0.8314	C-Y125863	incompatible	-2	0.7299	E	incompatible	-8	0.4836	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-15	0.8315
+BIR-15.SG	SG	0	0.0375	J-PF5008	J-PF5008	J-Y947	incompatible	13		BT	ancestor	-11		NA	no_call			C-Y125863	incompatible	-2	0.8314	C-Y125863	incompatible	-2	0.7299	E	incompatible	-8	0.4836	NA	no_call		
 BIR-16.SG	SG	0	0.0319	I-M436	I-M436	R-L51	incompatible	14		I-M436	exact	0		I-M436	exact	0		I-M436	exact	0	0.9240	I-M436	exact	0	0.6988	I-M436	exact	0	0.4329	CT	ancestor	-11	0.6879
 BIR-18.SG	SG	0	0.0388	G-M3115	G-M3115	CT	ancestor	-7		CT	ancestor	-7		CT	ancestor	-7		CT	ancestor	-7	0.3466	CT	ancestor	-7	0.6550	R-M269	incompatible	16	0.5088	CT	ancestor	-7	0.3672
 BIR-22.SG	SG	0	0.9374	H-Z5889	H-Z5889	H-Z5889	exact	0		H-Z4361	ancestor	-7		H-Z4361	ancestor	-7		H-Z5889	exact	0	0.9941	H-Z5889	exact	0	0.9784	H-Z5889	exact	0	0.9385	H-Z5889	exact	0	0.7383
@@ -418,7 +418,7 @@ BRM001.AG	AG	5789	0.0526	I	I	I	exact	0		CT	ancestor	-7		CT	ancestor	-7		I-M423	d
 BRM001_d.AG	AG	5789	0.0066	I	I	I-P37	descendant	4		I	exact	0		I	exact	0		I-P37	descendant	4	0.9885	I-P37	descendant	4	0.9819	I-P37	descendant	4	0.4703	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-12	0.5769
 BRU001.AG	AG	2000	0.2441	J-Y2919	J-Y2919	J-P58	ancestor	-11		J-P58	ancestor	-11		J-P58	ancestor	-11		J-Y2919	exact	0	0.7387	J-Y2919	exact	0	0.7735	J-Z1884	ancestor	-1	0.3088	J-Z2331	ancestor	-6	0.7753
 BRZ001.AG	AG	5820	0.0299	I-Y6098	I-Y6098	I	ancestor	-7		F	ancestor	-12		F	ancestor	-12		I	ancestor	-7	0.9217	I	ancestor	-7	0.9444	I	ancestor	-7	0.5102	IJK	ancestor	-9	0.7807
-BS.AG	AG	9125	0.0000	N-Z4784	N-Z4784	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000
+BS.AG	AG	9125	0.0000	N-Z4784	N-Z4784	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 BSB001.AG	AG	2592	0.3053	R-KMS133	R-KMS133	R-M417	ancestor	-6		R-M198	ancestor	-7		R-M198	ancestor	-7		R-Z93	ancestor	-4	0.7593	R-Z93	ancestor	-4	0.8012	R-Z645	ancestor	-5	0.3855	R-Z645	ancestor	-5	0.4618
 BSB004.AG	AG	2300	0.0307	C-L1373	C-L1373	BT	ancestor	-5		BT	ancestor	-5		C-L1373	exact	0		C-L1373	exact	0	0.9715	C-L1373	exact	0	0.9393	C-L1373	exact	0	0.7167	F	incompatible	-2	0.4027
 BSK002.AG	AG	612	0.3772	Q-BZ180	Q-BZ180	Q-L53	ancestor	-4		Q-L53	ancestor	-4		Q-L53	ancestor	-4		Q-L330	ancestor	-2	0.9918	Q-L330	ancestor	-2	0.9922	Q-L330	ancestor	-2	0.8038	Q-L54	ancestor	-3	0.5531
@@ -465,7 +465,7 @@ BandaKD15.AG	AG	1426	0.0162	C	C	CT	ancestor	-2		CT	ancestor	-2		CT	ancestor	-2		
 Bar25.SG	SG	8316	0.9561	G-L140	G-L140	G-L140	exact	0		G-L140	exact	0		G-CTS796	ancestor	-1		G-L140	exact	0	0.9742	G-L140	exact	0	0.9801	G-L140	exact	0	0.7298	G-L140	exact	0	0.8906
 Bar31.SG	SG	8272	0.6554	G-CTS574	G-CTS574	G-L30	ancestor	-1		G-L30	ancestor	-1		G-L30	ancestor	-1		G-L30	ancestor	-1	0.9844	G-L30	ancestor	-1	0.9914	G-L30	ancestor	-1	0.8892	G-L30	ancestor	-1	0.7910
 BerryAuBac.AG	AG	7237	0.0211	I	I	CT	ancestor	-7		I	exact	0		I	exact	0		I	exact	0	0.8823	I	exact	0	0.9217	I	exact	0	0.3901	F	ancestor	-5	0.7056
-Bianbian.AG	AG	9709	0.0000	N-Z4784	N-Z4784	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000
+Bianbian.AG	AG	9709	0.0000	N-Z4784	N-Z4784	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 Bichon.SG	SG	13698	0.9415	I-Y28222	I-Y28222	I-P37	ancestor	-5		I-P37	ancestor	-5		I-P37	ancestor	-5		I-P37	ancestor	-5	0.9909	I-P37	ancestor	-5	0.9838	I-P37	ancestor	-5	0.7282	I-P37	ancestor	-5	0.7769
 Bon001.WGC.SG	SG	10032	0.0828	G-PF3359	G-PF3359	G-PF3359	exact	0		G	ancestor	-8		G	ancestor	-8		G-PF3359	exact	0	0.9671	G-PF3359	exact	0	0.9766	G-PF3359	exact	0	0.7236	G-L30	ancestor	-3	0.4780
 Bon004.WGC.SG	SG	10075	0.1114	G-PF3359	G-PF3359	G-PF3359	exact	0		G	ancestor	-8		F	ancestor	-10		G-PF3359	exact	0	0.9935	G-PF3359	exact	0	0.9944	G-PF3359	exact	0	0.8480	G-L30	ancestor	-3	0.6451
@@ -1267,7 +1267,7 @@ CabecoArruda117B.SG	SG	5050	0.1762	I-Y3104	I-Y3104	I-Y3104	exact	0		I-M423	ances
 CenxunKP07.AG	AG	1327	0.0587	O-PK4	O-PK4	O-PK4	exact	0		CT	ancestor	-16		CT	ancestor	-16		O-PK4	exact	0	0.9978	O-PK4	exact	0	0.9971	O-PK4	exact	0	0.9295	O-PK4	exact	0	0.9316
 Chaudardes1.AG	AG	8193	0.1073	I-Y3259	I-Y3259	I2	ancestor	-5		I	ancestor	-6		I	ancestor	-6		I-Y3259	exact	0	0.9950	I-Y3259	exact	0	0.9915	I-Y3259	exact	0	0.8997	I-M223	ancestor	-1	0.5214
 Chaudardes1_d.AG	AG	8193	0.0326	I-Y3259	I-Y3259	F	ancestor	-11		F	ancestor	-11		F	ancestor	-11		I2	ancestor	-5	0.9998	I2	ancestor	-5	0.9994	I2	ancestor	-5	0.9815	I	ancestor	-6	0.7529
-Chinchorroi15.SG	SG	6242	0.0018	CT	CT	CT	exact	0		NA	no_call			NA	no_call			CT	exact	0	0.9936	CT	exact	0	0.9916	CT	exact	0	0.9239	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9795
+Chinchorroi15.SG	SG	6242	0.0018	CT	CT	CT	exact	0		NA	no_call			NA	no_call			CT	exact	0	0.9936	CT	exact	0	0.9916	CT	exact	0	0.9239	NA	no_call		
 CovaMoura364.SG	SG	4850	0.3350	I-L161	I-L161	I-Y3104	ancestor	-1		I-Y3104	ancestor	-1		I-Y3104	ancestor	-1		I-Y3104	ancestor	-1	0.9975	I-Y3104	ancestor	-1	0.9950	I-Y3104	ancestor	-1	0.9804	I-Y3104	ancestor	-1	0.9982
 CpM12.SG	SG	1350	0.1315	Q-M3	Q-M3	Q-M3	exact	0		Q-L56	ancestor	-5		P-P337	ancestor	-10		Q-M848	descendant	1	0.9627	Q-M848	descendant	1	0.9545	Q-M848	descendant	1	0.7211	Q-M3	exact	0	0.8965
 CpM13.SG	SG	1467	0.0363	Q-L56	Q-L56	P-P337	ancestor	-5		F	ancestor	-15		F	ancestor	-15		Q-L53	descendant	1	0.9618	Q-L53	descendant	1	0.9573	Q-L53	descendant	1	0.7260	Q-L53	descendant	1	0.3629
@@ -1432,7 +1432,7 @@ DRU012.AG	AG	1200	0.2868	R-U106	R-U106	R-M269	ancestor	-6		R-M269	ancestor	-6		R
 DRU014.AG	AG	1200	0.4942	I-Z141	I-Z141	I-L121	ancestor	-9		I-L121	ancestor	-9		I-L121	ancestor	-9		I-L121	ancestor	-9	0.9548	I-L121	ancestor	-9	0.9592	I-L121	ancestor	-9	0.6885	I-L121	ancestor	-9	0.8789
 DUN001.AG	AG	1050	0.2475	R-P297	R-P297	R-M269	descendant	1		R-M269	descendant	1		R-M269	descendant	1		R-DF19	descendant	8	0.6829	R-DF19	descendant	8	0.6363	R-P312	descendant	7	0.6217	R-P312	descendant	7	0.6288
 DUN002.AG	AG	1050	0.3450	R-L151	R-L151	R-M269	ancestor	-5		R-M269	ancestor	-5		R-M269	ancestor	-5		R-L151	exact	0	0.5741	R-L151	exact	0	0.6142	R-P312	descendant	1	0.4814	R-L52	ancestor	-2	0.5021
-DUN003.AG	AG	1050	0.0036	BT	BT	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.8154	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.9044	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.2973	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.8202
+DUN003.AG	AG	1050	0.0036	BT	BT	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 DUN005.AG	AG	1050	0.1974	IJ	IJ	I-L121	descendant	3		I-L121	descendant	3		I-L121	descendant	3		I-L22	descendant	10	0.9430	I-L22	descendant	10	0.9412	I-L22	descendant	10	0.6458	I-L22	descendant	10	0.6060
 DUN006.AG	AG	1050	0.2500	R-L259	R-L259	R-M269	ancestor	-11		R-M269	ancestor	-11		R-M269	ancestor	-11		R-L52	ancestor	-8	0.6010	R-L52	ancestor	-8	0.6592	R-L52	ancestor	-8	0.5962	R-L52	ancestor	-8	0.6411
 DUN008.AG	AG	1050	0.0114	I-S21825	I-S21825	I2	ancestor	-5		I2	ancestor	-5		BT	ancestor	-14		I-P37	ancestor	-2	0.8307	I-P37	ancestor	-2	0.8762	I-P37	ancestor	-2	0.3881	BT	ancestor	-14	0.7717
@@ -1449,7 +1449,7 @@ DadunziM26.AG	AG	2056	0.3795	O-CTS1642	O-CTS1642	O-CTS1642	exact	0		O-M1706	ance
 Dadunzi_sg.SG	SG	145	0.4408	O-CTS12877	O-CTS12877	O-F11	ancestor	-1		O-F11	ancestor	-1		O-F11	ancestor	-1		O-F11	ancestor	-1	0.9543	O-F11	ancestor	-1	0.9579	O-F11	ancestor	-1	0.7306	O-F11	ancestor	-1	0.9895
 Dil16_new.SG	SG	7085	0.9717	C-V20	C-V20	C-V86	descendant	1		C-F3393	ancestor	-3		C-F3393	ancestor	-3		C-Y83490	descendant	2	0.9832	C-Y83490	descendant	2	0.9787	C-Y83490	descendant	2	0.8430	C-CTS11043	ancestor	-2	0.9416
 DolmenAnsiao96B.SG	SG	5450	0.6038	I-L160	I-L160	I-L158	ancestor	-4		I-P37	ancestor	-6		I-P37	ancestor	-6		I-L160	exact	0	0.9781	I-L160	exact	0	0.9707	I-L160	exact	0	0.8471	I-L158	ancestor	-4	0.8174
-Donkalnis4.AG	AG	7823	0.0086	I	I	I	exact	0		I	exact	0		NA	no_call			I	exact	0	0.9591	I	exact	0	0.9600	I	exact	0	0.6442	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-12	0.8182
+Donkalnis4.AG	AG	7823	0.0086	I	I	I	exact	0		I	exact	0		NA	no_call			I	exact	0	0.9591	I	exact	0	0.9600	I	exact	0	0.6442	NA	no_call		
 Donkalnis7.AG	AG	7110	0.2412	R-Y13202	R-Y13202	R-P297	ancestor	-2		R-P297	ancestor	-2		R-P297	ancestor	-2		R-P297	ancestor	-2	1.0000	R-P297	ancestor	-2	1.0000	R-P297	ancestor	-2	0.9992	R-P297	ancestor	-2	0.9704
 DuiziM20_LowCov.AG	AG	2875	0.0179	D-M174	D-M174	BT	ancestor	-4		BT	ancestor	-4		BT	ancestor	-4		D-M174	exact	0	0.9133	D-M174	exact	0	0.9339	IJ	incompatible	3	0.3572	CT	ancestor	-3	0.5608
 DuiziM77_2_Com.AG	AG	2875	0.0015	C-L1373	C-L1373	C-L1373	exact	0		C-L1373	exact	0		C-L1373	exact	0		BT	ancestor	-5	0.8659	BT	ancestor	-5	0.8283	BT	ancestor	-5	0.9592	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-9	0.9726
@@ -1642,7 +1642,7 @@ GLN308.AG	AG	6550	0.7168	G-PF3346	G-PF3346	G-L140	ancestor	-1		G-L140	ancestor	-
 GLN309.AG	AG	6575	0.7396	G-PF3346	G-PF3346	G-CTS796	ancestor	-2		G-P303	ancestor	-3		G-P303	ancestor	-3		G-PF3346	exact	0	0.9694	G-PF3346	exact	0	0.9708	G-PF3346	exact	0	0.7504	G-L140	ancestor	-1	0.8118
 GLN310B.AG	AG	6550	0.6520	G-L140	G-L140	G-P303	ancestor	-2		G-P303	ancestor	-2		G-P303	ancestor	-2		G-L140	exact	0	0.9670	G-L140	exact	0	0.9524	G-L140	exact	0	0.6452	G-L140	exact	0	0.4615
 GLN311.AG	AG	6550	0.0134	F	F	CT	ancestor	-2		CT	ancestor	-2		CT	ancestor	-2		H	descendant	3	0.9598	H	descendant	3	0.9761	H	descendant	3	0.3520	CT	ancestor	-2	0.6876
-GLN314.AG	AG	6550	0.0061	BT	BT	G	descendant	5		G	descendant	5		NA	no_call			G	descendant	5	0.7304	G	descendant	5	0.7924	BT	exact	0	0.5598	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.9076
+GLN314.AG	AG	6550	0.0061	BT	BT	G	descendant	5		G	descendant	5		NA	no_call			G	descendant	5	0.7304	G	descendant	5	0.7924	BT	exact	0	0.5598	NA	no_call		
 GLN317.AG.SG	SG	6615	0.4644	G-Y18941	G-Y18941	G-P303	ancestor	-4		G-P303	ancestor	-4		G-P15	ancestor	-9		G-CTS796	ancestor	-3	0.9413	G-CTS796	ancestor	-3	0.9530	G-CTS796	ancestor	-3	0.6519	G-CTS796	ancestor	-3	0.8037
 GLN319.AG	AG	6615	0.6475	G-L140	G-L140	G-L140	exact	0		G-L140	exact	0		G-P303	ancestor	-2		G-L140	exact	0	0.9718	G-L140	exact	0	0.9561	G-L140	exact	0	0.7814	G-L140	exact	0	0.5640
 GLN320.AG	AG	6550	0.6619	G-PF3346	G-PF3346	G-CTS796	ancestor	-2		G-P303	ancestor	-3		G-P303	ancestor	-3		G-PF3346	exact	0	0.9678	G-PF3346	exact	0	0.9701	G-PF3346	exact	0	0.7265	G-CTS796	ancestor	-2	0.6506
@@ -1661,7 +1661,7 @@ GOS003.AG	AG	860	0.1015	N-Z1979	N-Z1979	N	ancestor	-10		N	ancestor	-10		N	ancest
 GOX287.SG	SG	2450	0.1877	I-S2293	I-S2293	I1	ancestor	-6		I1	ancestor	-6		I1	ancestor	-6		I-DF29	ancestor	-4	0.9565	I-DF29	ancestor	-4	0.9631	I-DF29	ancestor	-4	0.7258	I1	ancestor	-6	0.9440
 GOY001.AG	AG	27442	0.1244	R1b	R1b	P-P337	ancestor	-6		P-P337	ancestor	-6		P-P337	ancestor	-6		R-L52	descendant	8	0.8127	R-L52	descendant	8	0.8242	R-L52	descendant	8	0.6546	R-L52	descendant	8	0.4782
 GOY007.AG	AG	27792	0.1552	K2b	K2b	F	ancestor	-6		F	ancestor	-6		F	ancestor	-6		Q-L56	descendant	9	0.8668	Q-L56	descendant	9	0.8668	Q-L56	descendant	9	0.8032	Q-L54	descendant	11	0.5091
-GOY007_d.AG	AG	27792	0.0062	H-Z5867	H-Z5867	BT	ancestor	-9		NA	no_call			NA	no_call			BT	ancestor	-9	0.8142	BT	ancestor	-9	0.5333	BT	ancestor	-9	0.5899	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-13	0.7330
+GOY007_d.AG	AG	27792	0.0062	H-Z5867	H-Z5867	BT	ancestor	-9		NA	no_call			NA	no_call			BT	ancestor	-9	0.8142	BT	ancestor	-9	0.5333	BT	ancestor	-9	0.5899	NA	no_call		
 GRG003.AG	AG	6450	0.4470	G-L140	G-L140	G-L140	exact	0		G-L140	exact	0		G-P303	ancestor	-2		G-L140	exact	0	0.9849	G-L140	exact	0	0.9846	G-L140	exact	0	0.8193	G-L140	exact	0	0.5123
 GRG003.AG.SG	SG	6450	0.7357	G-L140	G-L140	G-L140	exact	0		G-L140	exact	0		G-P303	ancestor	-2		G-L140	exact	0	0.9911	G-L140	exact	0	0.9914	G-L140	exact	0	0.8870	G-L140	exact	0	0.8486
 GRG008.AG	AG	6500	0.3758	G-P303	G-P303	G-P303	exact	0		G-P303	exact	0		G-P303	exact	0		G-L140	descendant	2	0.9529	G-L140	descendant	2	0.9635	G-L140	descendant	2	0.6431	G-L140	descendant	2	0.4658
@@ -1712,7 +1712,7 @@ GUY003.AG	AG	1657	0.0530	Q	Q	Q-L56	descendant	2		Q-L56	descendant	2		K	ancestor	
 GW1001.AG	AG	4718	0.3099	R-M12149	R-M12149	R-M269	ancestor	-3		R-M269	ancestor	-3		R-M269	ancestor	-3		R-M12149	exact	0	0.9776	R-M12149	exact	0	0.9742	R-M12149	exact	0	0.8138	R-M12149	exact	0	0.6285
 GaofengNL23.AG	AG	227	0.0047	BT	BT	BT	exact	0		BT	exact	0		BT	exact	0		BT	exact	0	0.9884	BT	exact	0	0.9878	BT	exact	0	0.7690	F	descendant	3	0.4864
 GaozhaiM1_1_1.AG	AG	2262	0.0375	O-Y20	O-Y20	F	ancestor	-15		CT	ancestor	-17		CT	ancestor	-17		O-Y20	exact	0	0.9764	O-Y20	exact	0	0.9746	O-Y20	exact	0	0.6736	O-M324	ancestor	-4	0.9213
-GaozhaiM3_1_Com.AG	AG	2300	0.0055	O-P164	O-P164	R-Z208	incompatible	25		O-P164	exact	0		NA	no_call			O-P164	exact	0	0.9555	O-P164	exact	0	0.9668	CT	ancestor	-15	0.6824	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	0.9236
+GaozhaiM3_1_Com.AG	AG	2300	0.0055	O-P164	O-P164	R-Z208	incompatible	25		O-P164	exact	0		NA	no_call			O-P164	exact	0	0.9555	O-P164	exact	0	0.9668	CT	ancestor	-15	0.6824	NA	no_call		
 GaozhaiM4_11.AG	AG	2300	0.3582	O-CTS3776	O-CTS3776	O-CTS2643	ancestor	-2		O-CTS2643	ancestor	-2		O-CTS2643	ancestor	-2		O-CTS3776	exact	0	0.9946	O-CTS3776	exact	0	0.9938	O-CTS3776	exact	0	0.8942	O-CTS3776	exact	0	0.5696
 GaozhaiM4_15.AG	AG	2300	0.0310	C-F2613	C-F2613	C	ancestor	-3		CT	ancestor	-5		BT	ancestor	-6		C-F2613	exact	0	0.9165	C-F2613	exact	0	0.9570	C-F2613	exact	0	0.5204	C-F2613	exact	0	0.5276
 GaozhaiM4_17_LowCov.AG	AG	2300	0.0127	K2	K2	C-F2613	incompatible	-2		BT	ancestor	-8		BT	ancestor	-8		C-F2613	incompatible	-2	0.9997	C-F2613	incompatible	-2	0.9995	C-F2613	incompatible	-2	0.8848	BT	ancestor	-8	0.6900
@@ -1736,7 +1736,7 @@ HAD005.SG	SG	1200	0.6226	R-Y15995	R-Y15995	R-L52	ancestor	-8		R-M269	ancestor	-1
 HAD006.SG	SG	1200	0.0600	R-S1734	R-S1734	R-M269	ancestor	-18		R-M269	ancestor	-18		F	ancestor	-39		R-Z372	incompatible	-8	0.9485	R-Z372	incompatible	-8	0.9433	R-M269	ancestor	-18	0.5230	R-M269	ancestor	-18	0.9893
 HAD009.AG	AG	1200	0.4369	R-S16185	R-S16185	R-M269	ancestor	-7		R-M269	ancestor	-7		R-M269	ancestor	-7		R-S16185	exact	0	0.6321	R-S16185	exact	0	0.6288	R-U106	ancestor	-1	0.4497	R-L52	ancestor	-4	0.5959
 HAD011.AG	AG	1200	0.5212	R-L151	R-L151	R-L52	ancestor	-2		R-M269	ancestor	-5		R-M269	ancestor	-5		R-A294	descendant	16	0.9134	R-A294	descendant	16	0.8714	R-A294	descendant	16	0.4956	R-Z30	descendant	7	0.3461
-HAD015.SG	SG	1200	0.0000	I-A12774	I-A12774	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	1.0000
+HAD015.SG	SG	1200	0.0000	I-A12774	I-A12774	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 HAD016.AG	AG	1200	0.4263	I-Z58	I-Z58	I1	ancestor	-4		I1	ancestor	-4		I1	ancestor	-4		I-Z58	exact	0	0.9100	I-Z58	exact	0	0.9102	I-Z58	exact	0	0.4459	I-L121	ancestor	-3	0.9648
 HAD017.AG	AG	1200	0.5266	R-S1199	R-S1199	R-L52	ancestor	-7		R-M269	ancestor	-10		R-M269	ancestor	-10		R-L151	ancestor	-5	0.6996	R-L151	ancestor	-5	0.7325	R-P312	incompatible	-4	0.3556	R-L52	ancestor	-7	0.5950
 HAL001.SG	SG	4504	0.5007	R-Z93	R-Z93	R-Z93	exact	0		R-M417	ancestor	-2		R-M417	ancestor	-2		R-Z93	exact	0	0.9933	R-Z93	exact	0	0.9910	R-Z93	exact	0	0.9094	R-Z93	exact	0	0.7351
@@ -2740,7 +2740,7 @@ I0444.AG	AG	5003	0.2526	R-Y20993	R-Y20993	R-M269	ancestor	-8		R-M269	ancestor	-8
 I0449.AG	AG	6700	0.5919	I-BY33169	I-BY33169	I-P37	ancestor	-8		I-P37	ancestor	-8		I-CTS2257	ancestor	-10		I-P37	ancestor	-8	0.7939	I-P37	ancestor	-8	0.9317	I-L233	incompatible	-2	0.5817	I-P37	ancestor	-8	0.7666
 I0453.AG	AG	4239	0.1941	I-L160	I-L160	I2	ancestor	-9		I2	ancestor	-9		F	ancestor	-15		I-L160	exact	0	0.9810	I-L160	exact	0	0.9781	I-L160	exact	0	0.7703	I-P37	ancestor	-6	0.9636
 I0455.AG	AG	4737	0.0196	F	F	CT	ancestor	-2		CT	ancestor	-2		CT	ancestor	-2		I-Y3259	descendant	11	0.9856	I-Y3259	descendant	11	0.9778	I-Y3259	descendant	11	0.8049	I	descendant	5	0.8408
-I0457.AG	AG	4500	0.0067	CF	CF	BT	ancestor	-2		BT	ancestor	-2		NA	no_call			CF	exact	0	0.9908	CF	exact	0	0.9836	CF	exact	0	0.9037	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-6	0.9177
+I0457.AG	AG	4500	0.0067	CF	CF	BT	ancestor	-2		BT	ancestor	-2		NA	no_call			CF	exact	0	0.9908	CF	exact	0	0.9836	CF	exact	0	0.9037	NA	no_call		
 I0458.AG	AG	4270	0.0609	I-Y3259	I-Y3259	I-Y3259	exact	0		I	ancestor	-6		I	ancestor	-6		I-Y3259	exact	0	0.9775	I-Y3259	exact	0	0.9759	I-Y3259	exact	0	0.7078	I-Y3259	exact	0	0.5206
 I0460.AG	AG	4287	0.1440	I-Y182235	I-Y182235	I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5	0.8207	I-Y3259	ancestor	-5	0.9119	I-CTS616	incompatible	-4	0.5344	I-CTS616	incompatible	-4	0.8269
 I0507.AG	AG	3668	0.4951	R-Z645	R-Z645	R-Z645	exact	0		R-M417	ancestor	-1		R-M417	ancestor	-1		R-Z2123	descendant	5	0.9928	R-Z2123	descendant	5	0.9912	R-Z2123	descendant	5	0.8876	R-Z2124	descendant	3	0.9044
@@ -2795,7 +2795,7 @@ I0825.AG	AG	4346	0.0193	G-Y238	G-Y238	G	ancestor	-2		G	ancestor	-2		G	ancestor	-
 I0826.AG	AG	4522	0.0489	I-Y3259	I-Y3259	I	ancestor	-6		F	ancestor	-11		CT	ancestor	-13		I-Y3259	exact	0	0.9953	I-Y3259	exact	0	0.9927	I-Y3259	exact	0	0.9548	I-M436	ancestor	-2	0.9208
 I0843.AG	AG	7858	0.7057	C-Y11591	C-Y11591	C-F3393	ancestor	-2		C	ancestor	-3		C	ancestor	-3		C-V20	descendant	1	0.8981	C-V20	descendant	1	0.9224	C-CTS11043	ancestor	-1	0.5110	C-CTS11043	ancestor	-1	0.5658
 I0861.AG	AG	12700	0.0599	E-M5479	E-M5479	E	ancestor	-1		CT	ancestor	-3		CT	ancestor	-3		E-M35	descendant	5	0.9981	E-M35	descendant	5	0.9964	E-M35	descendant	5	0.9758	E-M35	descendant	5	0.9064
-I0861_d.AG	AG	12700	0.0073	E-M5479	E-M5479	L	incompatible	5		NA	no_call			NA	no_call			E	ancestor	-1	0.9888	E	ancestor	-1	0.9829	E	ancestor	-1	0.8087	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	0.9333
+I0861_d.AG	AG	12700	0.0073	E-M5479	E-M5479	L	incompatible	5		NA	no_call			NA	no_call			E	ancestor	-1	0.9888	E	ancestor	-1	0.9829	E	ancestor	-1	0.8087	NA	no_call		
 I0867.AG	AG	7700	0.4738	H-Z41291	H-Z41291	H-P96	ancestor	-3		H-P96	ancestor	-3		H-P96	ancestor	-3		H-Y19966	ancestor	-2	0.9874	H-Y19966	ancestor	-2	0.9808	H-Y19966	ancestor	-2	0.8708	H-P96	ancestor	-3	0.9188
 I0942.AG	AG	3825	0.0628	R1	R1	R-M198	descendant	4		P-P226	ancestor	-3		CT	ancestor	-17		R-M198	descendant	4	0.9556	R-M198	descendant	4	0.9685	R-M198	descendant	4	0.7280	R-M198	descendant	4	0.9644
 I0966.AG	AG	750	0.1193	Q-M3	Q-M3	Q-L53	ancestor	-4		Q	ancestor	-7		P-P337	ancestor	-10		Q-M3	exact	0	0.9497	Q-M3	exact	0	0.9597	Q-M3	exact	0	0.6917	Q-M3	exact	0	0.5709
@@ -2806,7 +2806,7 @@ I0972.AG	AG	750	0.0220	Q-L56	Q-L56	F	ancestor	-15		BT	ancestor	-18		Q-L56	exact	
 I0974.AG	AG	1500	0.0174	Q-L56	Q-L56	CT	ancestor	-17		BT	ancestor	-18		BT	ancestor	-18		Q-L53	descendant	1	0.9649	Q-L53	descendant	1	0.9596	Q-L53	descendant	1	0.5813	BT	ancestor	-18	0.9370
 I0976.AG	AG	900	0.0726	Q-L472	Q-L472	P-P226	ancestor	-2		F	ancestor	-14		CT	ancestor	-16		Q-M3	descendant	6	0.9944	Q-M3	descendant	6	0.9950	Q-M3	descendant	6	0.9157	Q-M3	descendant	6	0.9323
 I0978.AG	AG	865	0.1050	Q-M3	Q-M3	Q-M3	exact	0		Q-L56	ancestor	-5		F	ancestor	-20		Q-M3	exact	0	0.9967	Q-M3	exact	0	0.9932	Q-M3	exact	0	0.9657	Q-M3	exact	0	0.8106
-I0979.AG	AG	1125	0.0109	F	F	Q	descendant	13		F	exact	0		NA	no_call			Q	descendant	13	0.9780	Q	descendant	13	0.9762	R	descendant	13	0.4033	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.2589
+I0979.AG	AG	1125	0.0109	F	F	Q	descendant	13		F	exact	0		NA	no_call			Q	descendant	13	0.9780	Q	descendant	13	0.9762	R	descendant	13	0.4033	NA	no_call		
 I0980.AG	AG	3825	0.0149	R-M269	R-M269	P-P337	ancestor	-11		BT	ancestor	-24		CT	ancestor	-23		R-M269	exact	0	0.9859	R-M269	exact	0	0.9861	R-M269	exact	0	0.8931	P-P337	ancestor	-11	0.7690
 I0984.AG	AG	3870	0.3700	R-Z93	R-Z93	R-M417	ancestor	-2		R-M417	ancestor	-2		R-M417	ancestor	-2		R-Z2123	descendant	4	0.9876	R-Z2123	descendant	4	0.9853	R-Z2123	descendant	4	0.8090	R-Z2124	descendant	2	0.8547
 I0986.AG	AG	3825	0.0575	R1a	R1a	F	ancestor	-16		CT	ancestor	-18		BT	ancestor	-19		R-Z645	descendant	5	0.9921	R-Z645	descendant	5	0.9924	R-Z645	descendant	5	0.9391	R-Z645	descendant	5	0.9715
@@ -3313,7 +3313,7 @@ I12576.AG	AG	950	0.6213	Q-L54	Q-L54	Q-M3	descendant	3		Q-M3	descendant	3		Q-M3	d
 I12601.AG	AG	4157	0.2105	Q-L54	Q-L54	Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-M3	descendant	3	0.5448	Q-M3	descendant	3	0.6849	Q-L54	exact	0	0.5593	Q-L54	exact	0	0.6476
 I12602.AG	AG	802	0.3144	Q-L54	Q-L54	Q-L54	exact	0		Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-M3	descendant	3	0.9827	Q-M3	descendant	3	0.9720	Q-M3	descendant	3	0.8774	Q-M3	descendant	3	0.9704
 I12603.AG	AG	617	0.3283	Q-L54	Q-L54	Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-M3	descendant	3	0.9906	Q-M3	descendant	3	0.9847	Q-M3	descendant	3	0.9017	Q-M3	descendant	3	0.5894
-I12605.AG	AG	700	0.0101	Q-L53	Q-L53	CT	ancestor	-18		P-P337	ancestor	-6		NA	no_call			Q-L53	exact	0	0.9672	Q-L53	exact	0	0.9739	P-P337	ancestor	-6	0.5525	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	0.7544
+I12605.AG	AG	700	0.0101	Q-L53	Q-L53	CT	ancestor	-18		P-P337	ancestor	-6		NA	no_call			Q-L53	exact	0	0.9672	Q-L53	exact	0	0.9739	P-P337	ancestor	-6	0.5525	NA	no_call		
 I12606.AG	AG	1780	0.2794	Q-M3	Q-M3	Q-M3	exact	0		Q-L53	ancestor	-4		Q-L53	ancestor	-4		Q-M3	exact	0	0.9870	Q-M3	exact	0	0.9731	Q-M3	exact	0	0.8977	Q-M3	exact	0	0.8444
 I12610.AG	AG	2586	0.0320	R-M269	R-M269	CT	ancestor	-23		CT	ancestor	-23		R-M269	exact	0		R-M269	exact	0	0.9982	R-M269	exact	0	0.9983	R-M269	exact	0	0.9804	R-M269	exact	0	0.9897
 I12619.AG	AG	4565	0.4060	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-M12149	descendant	3	0.9910	R-M12149	descendant	3	0.9882	R-M12149	descendant	3	0.8826	R-Z2103	descendant	2	0.6536
@@ -3332,7 +3332,7 @@ I12686.AG.TW	TW	5175	0.8885	I-L699	I-L699	I-CTS616	ancestor	-4		I-Y3259	ancestor
 I12686.TW	TW	5175	0.8071	I-L699	I-L699	I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-L699	exact	0	0.9058	I-L699	exact	0	0.9073	I-L699	exact	0	0.5690	I-L801	incompatible	1	0.4736
 I12687.AG	AG	4775	0.5986	I-L699	I-L699	I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-L699	exact	0	0.9806	I-L699	exact	0	0.9872	I-CTS10057	ancestor	-3	0.4601	I-Y3259	ancestor	-5	0.8782
 I12695.AG	AG	8428	0.5804	N-Y6503	N-Y6503	N	ancestor	-1		N	ancestor	-1		N	ancestor	-1		N	ancestor	-1	0.9765	N	ancestor	-1	0.9947	N	ancestor	-1	0.7687	N-Y6467	descendant	2	0.5704
-I12704.AG	AG	6338	0.0026	E-M78	E-M78	E	ancestor	-8		NA	no_call			NA	no_call			E	ancestor	-8	0.8801	E	ancestor	-8	0.6272	E	ancestor	-8	0.6460	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-15	0.9451
+I12704.AG	AG	6338	0.0026	E-M78	E-M78	E	ancestor	-8		NA	no_call			NA	no_call			E	ancestor	-8	0.8801	E	ancestor	-8	0.6272	E	ancestor	-8	0.6460	NA	no_call		
 I12704.AG.TW	TW	6338	0.0359	E-M78	E-M78	E	ancestor	-8		CT	ancestor	-10		CT	ancestor	-10		E-M78	exact	0	0.6925	E-M78	exact	0	0.7875	E-CTS10912	descendant	3	0.5056	E-L539	ancestor	-1	0.7988
 I12704.TW	TW	6338	0.0333	E-M78	E-M78	E	ancestor	-8		CT	ancestor	-10		CT	ancestor	-10		E-M78	exact	0	0.6945	E-M78	exact	0	0.7928	E-CTS10912	descendant	3	0.5051	E-L539	ancestor	-1	0.7985
 I12712.AG	AG	2483	0.0143	K	K	CT	ancestor	-6		F	ancestor	-4		CT	ancestor	-6		K	exact	0	0.7892	K	exact	0	0.8637	R1a	descendant	12	0.2808	K	exact	0	0.5609
@@ -3341,7 +3341,7 @@ I12716.AG	AG	425	0.0687	Q-L56	Q-L56	Q-L56	exact	0		Q-L56	exact	0		CT	ancestor	-1
 I12718.AG	AG	826	0.4787	Q-L54	Q-L54	Q-L54	exact	0		Q-L54	exact	0		Q-L54	exact	0		Q-M3	descendant	3	0.9973	Q-M3	descendant	3	0.9945	Q-M3	descendant	3	0.9613	Q-M3	descendant	3	0.8653
 I12719.AG	AG	650	0.3133	Q-M3	Q-M3	Q-M3	exact	0		Q-L53	ancestor	-4		Q-L56	ancestor	-5		Q-M3	exact	0	0.9849	Q-M3	exact	0	0.9678	Q-M3	exact	0	0.8723	Q-M3	exact	0	0.8028
 I12720.AG	AG	1500	0.0698	Q-M3	Q-M3	Q-L56	ancestor	-5		P-P337	ancestor	-10		CT	ancestor	-22		Q-M3	exact	0	0.9891	Q-M3	exact	0	0.9907	Q-M3	exact	0	0.8448	Q-M3	exact	0	0.8760
-I12722.AG	AG	1684	0.0077	CT	CT	CT	exact	0		BT	ancestor	-1		NA	no_call			Q-L56	descendant	17	0.9540	Q-L56	descendant	17	0.9705	F	descendant	2	0.6595	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9376
+I12722.AG	AG	1684	0.0077	CT	CT	CT	exact	0		BT	ancestor	-1		NA	no_call			Q-L56	descendant	17	0.9540	Q-L56	descendant	17	0.9705	F	descendant	2	0.6595	NA	no_call		
 I12723.AG	AG	375	0.0687	Q-M3	Q-M3	Q-L56	ancestor	-5		Q-L56	ancestor	-5		F	ancestor	-20		Q-M3	exact	0	0.9626	Q-M3	exact	0	0.9716	Q-M3	exact	0	0.7567	Q-M3	exact	0	0.7504
 I12726.AG	AG	4553	0.2839	Q-M3	Q-M3	Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0	0.9879	Q-M3	exact	0	0.9771	Q-M3	exact	0	0.9080	Q-M3	exact	0	0.9137
 I12727.AG	AG	825	0.3604	Q-M3	Q-M3	Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0	0.9978	Q-M3	exact	0	0.9927	Q-M3	exact	0	0.9782	Q-M3	exact	0	0.9377
@@ -3383,7 +3383,7 @@ I12823.AG.TW	TW	4850	0.3069	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269
 I12823.TW	TW	4850	0.2682	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-L51	descendant	2	0.8855	R-L51	descendant	2	0.8881	R-L51	descendant	2	0.4388	R-M269	exact	0	0.6907
 I12825.AG	AG	4525	0.0810	R-BY49496	R-BY49496	R-M269	ancestor	-9		CT	ancestor	-32		CT	ancestor	-32		R-M269	ancestor	-9	0.9831	R-M269	ancestor	-9	0.9847	R-M269	ancestor	-9	0.8770	R-P297	ancestor	-10	0.9146
 I12828.AG	AG	3979	0.0047	I	I	N	incompatible	4		I	exact	0		I	exact	0		I	exact	0	0.9508	I	exact	0	0.9197	I	exact	0	0.6135	F	ancestor	-5	0.5455
-I12834.AG	AG	4950	0.0045	A0-T	A0-T	BT	descendant	3		I	descendant	11		NA	no_call			I-CTS616	descendant	18	0.8913	I-CTS616	descendant	18	0.8893	I	descendant	11	0.3841	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-1	0.9288
+I12834.AG	AG	4950	0.0045	A0-T	A0-T	BT	descendant	3		I	descendant	11		NA	no_call			I-CTS616	descendant	18	0.8913	I-CTS616	descendant	18	0.8893	I	descendant	11	0.3841	NA	no_call		
 I1284.AG	AG	4550	0.0594	I-M436	I-M436	I	ancestor	-4		I	ancestor	-4		F	ancestor	-9		I-M436	exact	0	0.9877	I-M436	exact	0	0.9858	I-M436	exact	0	0.9032	I-M436	exact	0	0.8709
 I12843.AG	AG	4628	0.5010	R-BY44400	R-BY44400	R-M269	ancestor	-6		R-M269	ancestor	-6		R-M269	ancestor	-6		R-M12149	ancestor	-3	0.9851	R-M12149	ancestor	-3	0.9814	R-M12149	ancestor	-3	0.8740	R-M12149	ancestor	-3	0.8106
 I12844.AG	AG	2086	0.5807	R-Z93	R-Z93	R-Z645	ancestor	-1		R-M417	ancestor	-2		R-M417	ancestor	-2		R-Z2123	descendant	4	0.9894	R-Z2123	descendant	4	0.9876	R-Z2123	descendant	4	0.8160	R-Z2124	descendant	2	0.8096
@@ -3683,7 +3683,7 @@ I14343_d.AG	AG	4325	0.0090	IJ	IJ	BT	ancestor	-7		BT	ancestor	-7		E-M35	incompati
 I14347.AG	AG	2224	0.4954	R-L21	R-L21	R-L21	exact	0		R-L21	exact	0		R-L21	exact	0		R-DF23	descendant	6	0.7353	R-DF23	descendant	6	0.7399	R-DF13	descendant	2	0.6459	R-L21	exact	0	0.8842
 I14353.AG	AG	2120	0.5111	R-L21	R-L21	R-L21	exact	0		R-L21	exact	0		R-L21	exact	0		R-L21	exact	0	0.9455	R-L21	exact	0	0.8391	R-L21	exact	0	0.7278	R-L21	exact	0	0.8221
 I14358.AG	AG	2808	0.4695	R-L21	R-L21	R-L21	exact	0		R-L21	exact	0		R-L21	exact	0		R-DF13	descendant	2	0.9822	R-DF13	descendant	2	0.9764	R-DF13	descendant	2	0.8577	R-L21	exact	0	0.9330
-I14359.AG	AG	1975	0.0083	F	F	F	exact	0		F	exact	0		NA	no_call			R-L151	descendant	26	0.9883	R-L151	descendant	26	0.9848	R-L151	descendant	26	0.7904	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9226
+I14359.AG	AG	1975	0.0083	F	F	F	exact	0		F	exact	0		NA	no_call			R-L151	descendant	26	0.9883	R-L151	descendant	26	0.9848	R-L151	descendant	26	0.7904	NA	no_call		
 I14380.AG	AG	2235	0.5338	R-L21	R-L21	R-L21	exact	0		R-L21	exact	0		R-L21	exact	0		R-L21	exact	0	0.9859	R-L21	exact	0	0.9863	R-L21	exact	0	0.4735	R-DF13	descendant	2	0.7058
 I14465.AG	AG	2525	0.0957	E-V13	E-V13	E-M78	ancestor	-4		E-M78	ancestor	-4		E-M78	ancestor	-4		E-V13	exact	0	0.9887	E-V13	exact	0	0.9891	E-V13	exact	0	0.9224	E-V13	exact	0	0.9136
 I14468.AG	AG	2525	0.0224	IJK	IJK	R-M269	descendant	18		CT	ancestor	-5		CT	ancestor	-5		R-M269	descendant	18	0.9851	R-M269	descendant	18	0.9701	R-M269	descendant	18	0.9602	R-M269	descendant	18	0.9545
@@ -3831,7 +3831,7 @@ I15170.AG	AG	1506	0.4786	Q-Y592325	Q-Y592325	Q-M3	ancestor	-2		Q-M3	ancestor	-2	
 I15173.AG	AG	604	0.4363	Q-Y592325	Q-Y592325	Q-M3	ancestor	-2		Q-M3	ancestor	-2		Q-M3	ancestor	-2		Q-M848	ancestor	-1	0.9708	Q-M848	ancestor	-1	0.9503	Q-M848	ancestor	-1	0.7397	Q-M3	ancestor	-2	0.9227
 I15174.AG	AG	600	0.4265	Q-M3	Q-M3	Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0		Q-M848	descendant	1	0.9768	Q-M848	descendant	1	0.9640	Q-M848	descendant	1	0.7672	Q-M3	exact	0	0.9302
 I15176.AG	AG	600	0.2987	Q-M3	Q-M3	Q-L53	ancestor	-4		Q-L472	ancestor	-6		Q-L472	ancestor	-6		Q-M3	exact	0	0.9462	Q-M3	exact	0	0.9527	Q-M3	exact	0	0.6960	Q-M3	exact	0	0.7403
-I15229.AG	AG	800	0.0039	BT	BT	CT	descendant	1		CT	descendant	1		NA	no_call			CT	descendant	1	0.9112	CT	descendant	1	0.9382	CT	descendant	1	0.5444	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.8403
+I15229.AG	AG	800	0.0039	BT	BT	CT	descendant	1		CT	descendant	1		NA	no_call			CT	descendant	1	0.9112	CT	descendant	1	0.9382	CT	descendant	1	0.5444	NA	no_call		
 I15232.TW	TW	1112	0.8241	R-YP870	R-YP870	R-PF6155	ancestor	-8		R-M417	ancestor	-12		R-M417	ancestor	-12		R-L260	ancestor	-4	0.9887	R-L260	ancestor	-4	0.9879	R-L260	ancestor	-4	0.8861	R-L260	ancestor	-4	0.9529
 I1524.AG	AG	905	0.6627	Q-Y4276	Q-Y4276	Q-M3	ancestor	-1		Q-M3	ancestor	-1		Q-M3	ancestor	-1		Q-M3	ancestor	-1	0.9807	Q-M3	ancestor	-1	0.9601	Q-M3	ancestor	-1	0.7593	Q-M3	ancestor	-1	0.9496
 I1526.AG	AG	4796	0.6585	Q-BZ2210	Q-BZ2210	Q-L53	ancestor	-5		Q-L53	ancestor	-5		Q-L53	ancestor	-5		Q-L53	ancestor	-5	0.9189	Q-L53	ancestor	-5	0.9779	Q-L53	ancestor	-5	0.5960	Q-L53	ancestor	-5	0.9960
@@ -3873,7 +3873,7 @@ I15517.AG	AG	1777	0.0707	J-Z387	J-Z387	J-L25	ancestor	-2		J-L25	ancestor	-2		J	a
 I15518.AG	AG	1688	0.1382	E-FGC33614	E-FGC33614	E-L618	ancestor	-9		E-M78	ancestor	-11		E-M78	ancestor	-11		E-CTS1273	ancestor	-5	0.9128	E-CTS1273	ancestor	-5	0.8089	E-CTS1273	ancestor	-5	0.9491	E-L618	ancestor	-9	0.8850
 I15520.AG	AG	1696	0.3037	R-BY29826	R-BY29826	R-M417	ancestor	-9		R-M417	ancestor	-9		R-M198	ancestor	-10		R-Z2123	incompatible	-3	0.8956	R-Z2123	incompatible	-3	0.9151	R-Z645	ancestor	-8	0.5277	R-M417	ancestor	-9	0.9289
 I15521.AG	AG	1756	0.1104	G-CTS342	G-CTS342	G-P303	ancestor	-6		G-P303	ancestor	-6		G	ancestor	-14		G-CTS342	exact	0	0.9896	G-CTS342	exact	0	0.9919	G-CTS342	exact	0	0.5713	G-P303	ancestor	-6	0.5238
-I15523.AG	AG	1700	0.0098	BT	BT	BT	exact	0		BT	exact	0		NA	no_call			BT	exact	0	0.8443	BT	exact	0	0.9028	BT	exact	0	0.3912	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.8256
+I15523.AG	AG	1700	0.0098	BT	BT	BT	exact	0		BT	exact	0		NA	no_call			BT	exact	0	0.8443	BT	exact	0	0.9028	BT	exact	0	0.3912	NA	no_call		
 I15524.AG	AG	1700	0.0927	I-Z26403	I-Z26403	I2	ancestor	-5		I	ancestor	-6		F	ancestor	-11		I-L596	ancestor	-3	0.9938	I-L596	ancestor	-3	0.9953	I-L596	ancestor	-3	0.7688	I2	ancestor	-5	0.4466
 I15525.AG	AG	1750	0.2339	E-V13	E-V13	E-V13	exact	0		E-L618	ancestor	-2		E-M78	ancestor	-4		E-CTS1273	descendant	2	0.9950	E-CTS1273	descendant	2	0.9937	E-CTS1273	descendant	2	0.9214	E-Z1057	descendant	1	0.9930
 I15526.AG	AG	1680	0.1554	E-L791	E-L791	E-Z830	ancestor	-7		E-M5557	ancestor	-11		E-M5557	ancestor	-11		E-L791	exact	0	0.8163	E-L791	exact	0	0.8189	E-M34	ancestor	-4	0.6194	E-M34	ancestor	-4	0.9801
@@ -4083,7 +4083,7 @@ I16599.AG	AG	2295	0.2226	R-S461	R-S461	R-M269	ancestor	-7		R-M269	ancestor	-7		R
 I16600.AG	AG	2396	0.1362	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-L52	descendant	3	0.9737	R-L52	descendant	3	0.9665	R-L52	descendant	3	0.8839	R-L52	descendant	3	0.9088
 I16609.AG	AG	2079	0.0097	F	F	R-M269	descendant	21		I-Y5359	descendant	21		I-Y5359	descendant	21		R-M269	descendant	21	0.9993	R-M269	descendant	21	0.9990	R-M269	descendant	21	0.8877	A0-T	ancestor	-6	0.8910
 I16611.AG	AG	2267	0.1499	R-Y2890	R-Y2890	R-M269	ancestor	-13		R-M269	ancestor	-13		R1	ancestor	-19		R-L21	ancestor	-5	0.9507	R-L21	ancestor	-5	0.9494	R-L21	ancestor	-5	0.6768	R-L21	ancestor	-5	0.6059
-I16613.AG	AG	2148	0.0086	F	F	F	exact	0		CT	ancestor	-2		NA	no_call			R-M269	descendant	21	0.9925	R-M269	descendant	21	0.9872	R-M269	descendant	21	0.8420	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.7837
+I16613.AG	AG	2148	0.0086	F	F	F	exact	0		CT	ancestor	-2		NA	no_call			R-M269	descendant	21	0.9925	R-M269	descendant	21	0.9872	R-M269	descendant	21	0.8420	NA	no_call		
 I16619.AG	AG	2198	0.0310	R1	R1	P-P337	ancestor	-5		P-P337	ancestor	-5		P-P337	ancestor	-5		R-M269	descendant	6	0.9955	R-M269	descendant	6	0.9952	R-M269	descendant	6	0.9558	R1	exact	0	0.9709
 I1662.AG	AG	6677	0.3372	J-MF10501	J-MF10501	J-PF5008	ancestor	-2		J-M410	ancestor	-3		J-M410	ancestor	-3		J-PF5008	ancestor	-2	0.9884	J-PF5008	ancestor	-2	0.9875	J-PF5008	ancestor	-2	0.9102	J-L26	incompatible	-1	0.4828
 I16639.AG	AG	1250	0.2007	C-F1756	C-F1756	C-L1373	ancestor	-6		C-L1373	ancestor	-6		C-L1373	ancestor	-6		C-F1756	exact	0	0.9940	C-F1756	exact	0	0.9867	C-F1756	exact	0	0.9394	C-L1373	ancestor	-6	0.8166
@@ -4147,7 +4147,7 @@ I1705.AG	AG	4029	0.4309	J-Z2331	J-Z2331	J-Z2331	exact	0		J-P58	ancestor	-5		J-L6
 I1705.AG.TW	TW	4029	0.6303	J-Z2331	J-Z2331	J-Z2331	exact	0		J-Z2331	exact	0		J-Z2331	exact	0		J-Z2324	descendant	1	0.8771	J-Z2324	descendant	1	0.9337	J-YSC0000234	descendant	4	0.3300	J-Z2331	exact	0	0.7647
 I1705.TW	TW	4029	0.5225	J-Z2331	J-Z2331	J-Z2331	exact	0		J-Z2331	exact	0		J-Z2331	exact	0		J-Z2324	descendant	1	0.7833	J-Z2324	descendant	1	0.8970	J-Z2317	descendant	2	0.5893	J-Z2331	exact	0	0.7641
 I1707.AG	AG	9569	0.0688	T-M70	T-M70	T-M70	exact	0		T	ancestor	-2		F	ancestor	-8		T-M70	exact	0	0.9966	T-M70	exact	0	0.9945	T-M70	exact	0	0.9537	T-M70	exact	0	0.6469
-I1709.AG	AG	10050	0.0104	H-P96	H-P96	H	ancestor	-1		NA	no_call			NA	no_call			H	ancestor	-1	0.8042	H	ancestor	-1	0.8898	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	0.2119	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	0.7258
+I1709.AG	AG	10050	0.0104	H-P96	H-P96	H	ancestor	-1		NA	no_call			NA	no_call			H	ancestor	-1	0.8042	H	ancestor	-1	0.8898	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	0.2119	NA	no_call		
 I17096.AG	AG	1000	0.0276	CT	CT	CT	exact	0		CT	exact	0		BT	ancestor	-1		Q-M925	descendant	24	0.9420	Q-M925	descendant	24	0.9566	Q-M925	descendant	24	0.4694	Q-M3	descendant	22	0.3774
 I1710.AG	AG	9565	0.0607	E-L539	E-L539	E-L539	exact	0		E	ancestor	-7		CT	ancestor	-9		E-M78	descendant	1	0.9859	E-M78	descendant	1	0.9809	E-V22	descendant	3	0.4309	E-M78	descendant	1	0.8090
 I1710.AG.TW	TW	9565	0.2852	E-M78	E-M78	E-M78	exact	0		E-M78	exact	0		E-M78	exact	0		E-M78	exact	0	0.6180	E-M78	exact	0	0.6744	E-M78	exact	0	0.9173	E-M78	exact	0	0.7745
@@ -4205,7 +4205,7 @@ I17432.TW	TW	2430	0.3043	G-PF3346	G-PF3346	G-P303	ancestor	-3		G-P303	ancestor	-
 I1744.AG	AG	605	0.4290	Q-M3	Q-M3	Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0	0.9975	Q-M3	exact	0	0.9954	Q-M3	exact	0	0.9724	Q-M3	exact	0	0.9635
 I17455.AG	AG	7200	0.4126	G-PF3359	G-PF3359	G-PF3359	exact	0		G-PF3359	exact	0		G-PF3359	exact	0		G-PH488	descendant	1	0.9187	G-PH488	descendant	1	0.9589	G-PH488	descendant	1	0.3428	G-PH488	descendant	1	0.7215
 I17475.AG	AG	1125	0.1281	J-M92	J-M92	J	ancestor	-13		IJ	ancestor	-14		J	ancestor	-13		J-M92	exact	0	0.8544	J-M92	exact	0	0.8533	J-M92	exact	0	0.3551	J-M92	exact	0	0.6541
-I1748.AG	AG	7200	0.0128	P-P337	P-P337	P-P337	exact	0		P-P337	exact	0		NA	no_call			P-P337	exact	0	0.8763	P-P337	exact	0	0.9226	P-P337	exact	0	0.3606	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	0.6503
+I1748.AG	AG	7200	0.0128	P-P337	P-P337	P-P337	exact	0		P-P337	exact	0		NA	no_call			P-P337	exact	0	0.8763	P-P337	exact	0	0.9226	P-P337	exact	0	0.3606	NA	no_call		
 I17481.AG	AG	1050	0.0760	E-V32	E-V32	E-M78	ancestor	-6		E-M78	ancestor	-6		E-M78	ancestor	-6		E-CTS2294	descendant	1	0.9994	E-CTS2294	descendant	1	0.9995	E-CTS2294	descendant	1	0.9159	E-M78	ancestor	-6	0.5908
 I17482.AG	AG	1100	0.0269	G	G	G	exact	0		G	exact	0		BT	ancestor	-5		G-P15	descendant	3	0.9908	G-P15	descendant	3	0.9920	G-P15	descendant	3	0.9115	G-P15	descendant	3	0.9633
 I17497.AG	AG	603	0.0792	Q-Z19528	Q-Z19528	Q-L472	ancestor	-10		F	ancestor	-24		F	ancestor	-24		Q-M3	ancestor	-4	0.9604	Q-M3	ancestor	-4	0.9528	Q-M3	ancestor	-4	0.7151	Q-M3	ancestor	-4	0.8074
@@ -4614,7 +4614,7 @@ I20069.AG	AG	5058	0.4485	I-L699	I-L699	I-Y3259	ancestor	-5		I-Y3259	ancestor	-5	
 I20072.AG	AG	6168	0.0057	Q	Q	BT	ancestor	-16		BT	ancestor	-16		BT	ancestor	-16		F	ancestor	-13	0.5419	F	ancestor	-13	0.5609	F	ancestor	-13	0.6177	F	ancestor	-13	0.7945
 I20072.AG.TW	TW	6168	0.0156	Q	Q	F	ancestor	-13		BT	ancestor	-16		BT	ancestor	-16		Q	exact	0	0.9935	Q	exact	0	0.9945	Q	exact	0	0.5258	F	ancestor	-13	0.8098
 I20072.TW	TW	6168	0.0102	Q	Q	BT	ancestor	-16		BT	ancestor	-16		BT	ancestor	-16		Q	exact	0	0.9842	Q	exact	0	0.9840	Q	exact	0	0.5407	BT	ancestor	-16	0.8695
-I20073.AG	AG	6353	0.0054	CF	CF	CF	exact	0		NA	no_call			NA	no_call			CF	exact	0	0.9279	CF	exact	0	0.9324	CF	exact	0	0.5927	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-6	0.9428
+I20073.AG	AG	6353	0.0054	CF	CF	CF	exact	0		NA	no_call			NA	no_call			CF	exact	0	0.9279	CF	exact	0	0.9324	CF	exact	0	0.5927	NA	no_call		
 I20077.AG	AG	4450	0.2839	R-BY44400	R-BY44400	R-M269	ancestor	-6		R-M269	ancestor	-6		R-M269	ancestor	-6		R-M12149	ancestor	-3	0.9978	R-M12149	ancestor	-3	0.9968	R-M12149	ancestor	-3	0.9324	R-M12149	ancestor	-3	0.6402
 I20078.AG	AG	5160	0.5583	Q-BZ1466	Q-BZ1466	Q-L56	ancestor	-7		Q-L56	ancestor	-7		Q-L56	ancestor	-7		Q-L933	ancestor	-1	0.9887	Q-L933	ancestor	-1	0.9858	Q-L933	ancestor	-1	0.8235	Q-L940	ancestor	-4	0.7769
 I20079.AG	AG	4449	0.0264	P-P226	P-P226	CT	ancestor	-14		BT	ancestor	-15		BT	ancestor	-15		R-M269	descendant	9	0.8740	R-M269	descendant	9	0.8955	R-M269	descendant	9	0.3824	R-M269	descendant	9	0.8905
@@ -4652,7 +4652,7 @@ I20187.AG	AG	660	0.6163	J-Z43041	J-Z43041	J-L25	ancestor	-9		J-L25	ancestor	-9		
 I20188.AG	AG	6697	0.5967	Q-YP1669	Q-YP1669	Q-M25	ancestor	-1		Q-M25	ancestor	-1		Q-F1096	ancestor	-2		Q-M25	ancestor	-1	0.8009	Q-M25	ancestor	-1	0.9378	Q-L712	incompatible	0	0.6401	Q-M25	ancestor	-1	0.9973
 I20188.SG	SG	6697	0.6949	Q-YP1669	Q-YP1669	Q-M25	ancestor	-1		Q-F1096	ancestor	-2		Q-F1096	ancestor	-2		Q-M25	ancestor	-1	0.8850	Q-M25	ancestor	-1	0.9580	Q-L712	incompatible	0	0.5398	Q-M25	ancestor	-1	0.9973
 I2020.AG	AG	7125	0.0279	G-PF3147	G-PF3147	G-Y238	ancestor	-3		G	ancestor	-5		G-Y238	ancestor	-3		G-PF3147	exact	0	0.9947	G-PF3147	exact	0	0.9949	G-PF3147	exact	0	0.8313	G-PF3147	exact	0	0.6071
-I2021.AG	AG	7125	0.0063	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			G-PF3147	descendant	9	0.5079	G-PF3147	descendant	9	0.6409	CT	exact	0	0.6044	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.5466
+I2021.AG	AG	7125	0.0063	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			G-PF3147	descendant	9	0.5079	G-PF3147	descendant	9	0.6409	CT	exact	0	0.6044	NA	no_call		
 I20224.AG	AG	2550	0.5815	G-Z2022	G-Z2022	G-L13	ancestor	-1		G-L13	ancestor	-1		G-P303	ancestor	-9		G-L13	ancestor	-1	0.9926	G-L13	ancestor	-1	0.9933	G-L13	ancestor	-1	0.9456	G-L13	ancestor	-1	0.7787
 I20225.AG	AG	2550	0.5468	G-Z2022	G-Z2022	G-L13	ancestor	-1		G-L13	ancestor	-1		G-L30	ancestor	-12		G-L13	ancestor	-1	0.9926	G-L13	ancestor	-1	0.9933	G-L13	ancestor	-1	0.9456	G-L13	ancestor	-1	0.9541
 I20230.AG	AG	2550	0.6006	G-L13	G-L13	G-L13	exact	0		G-L13	exact	0		G-L13	exact	0		G-L13	exact	0	0.9907	G-L13	exact	0	0.9919	G-L13	exact	0	0.9340	G-L13	exact	0	0.9698
@@ -4840,9 +4840,9 @@ I21388.TW	TW	5657	0.7280	I-Y3709	I-Y3709	I-Y3709	exact	0		I-L1195	ancestor	-1		I
 I21389.AG	AG	5585	0.0849	I-Y3709	I-Y3709	I-M436	ancestor	-7		I-M436	ancestor	-7		I-M436	ancestor	-7		I-Y3709	exact	0	0.7959	I-Y3709	exact	0	0.8003	I-Y3259	ancestor	-5	0.6276	I-M436	ancestor	-7	0.8501
 I21389.AG.TW	TW	5585	0.4777	I-Y3709	I-Y3709	I-Y3709	exact	0		I-L1195	ancestor	-1		I-Y3259	ancestor	-5		I-Y3709	exact	0	0.9011	I-Y3709	exact	0	0.9185	I-Y3709	exact	0	0.5156	I-L1195	ancestor	-1	0.6798
 I21389.TW	TW	5585	0.4408	I-Y3709	I-Y3709	I-L1195	ancestor	-1		I-L1195	ancestor	-1		I-Y3259	ancestor	-5		I-Y3709	exact	0	0.8983	I-Y3709	exact	0	0.9130	I-Y3709	exact	0	0.4644	I-L1195	ancestor	-1	0.6804
-I21392.AG	AG	5680	0.0007	I-M284	I-M284	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.9828	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.9860	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.8867	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.9073
-I21392.AG.TW	TW	5680	0.0074	I-M284	I-M284	CT	ancestor	-16		CT	ancestor	-16		NA	no_call			CT	ancestor	-16	0.9723	CT	ancestor	-16	0.9722	CT	ancestor	-16	0.8074	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.8144
-I21392.TW	TW	5680	0.0067	I-M284	I-M284	CT	ancestor	-16		CT	ancestor	-16		NA	no_call			CT	ancestor	-16	0.9910	CT	ancestor	-16	0.9897	CT	ancestor	-16	0.9133	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-21	0.9488
+I21392.AG	AG	5680	0.0007	I-M284	I-M284	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
+I21392.AG.TW	TW	5680	0.0074	I-M284	I-M284	CT	ancestor	-16		CT	ancestor	-16		NA	no_call			CT	ancestor	-16	0.9723	CT	ancestor	-16	0.9722	CT	ancestor	-16	0.8074	NA	no_call		
+I21392.TW	TW	5680	0.0067	I-M284	I-M284	CT	ancestor	-16		CT	ancestor	-16		NA	no_call			CT	ancestor	-16	0.9910	CT	ancestor	-16	0.9897	CT	ancestor	-16	0.9133	NA	no_call		
 I21393.AG	AG	5600	0.1641	I-L1195	I-L1195	I-Y3259	ancestor	-4		I2	ancestor	-9		I	ancestor	-10		I-M284	ancestor	-1	0.9803	I-M284	ancestor	-1	0.9742	I-M284	ancestor	-1	0.6982	I-M436	ancestor	-6	0.9239
 I21393.AG.TW	TW	5600	0.6661	I-L1195	I-L1195	I-L1195	exact	0		I-L1195	exact	0		I-L1195	exact	0		I-L1195	exact	0	0.9901	I-L1195	exact	0	0.9894	I-L1195	exact	0	0.6701	I-L1195	exact	0	0.9830
 I21393.TW	TW	5600	0.6245	I-L1195	I-L1195	I-L1195	exact	0		I-L1195	exact	0		I-L1195	exact	0		I-L1195	exact	0	0.9901	I-L1195	exact	0	0.9894	I-L1195	exact	0	0.6700	I-L1195	exact	0	0.9830
@@ -5024,7 +5024,7 @@ I2403.AG	AG	4667	0.1364	I-CTS4348	I-CTS4348	I-Y3259	ancestor	-5		I-M436	ancestor
 I24032.AG	AG	2357	0.5264	J-L283	J-L283	J-L283	exact	0		J-L283	exact	0		J-L283	exact	0		J-Z2507	descendant	7	0.9550	J-Z2507	descendant	7	0.9685	J-Z2507	descendant	7	0.6721	J-Z597	descendant	6	0.8319
 I24047.AG	AG	2500	0.4622	J-Y14434	J-Y14434	J-Z6055	ancestor	-5		J-Z6055	ancestor	-5		J-Z6055	ancestor	-5		J-Y13128	ancestor	-1	0.9992	J-Y13128	ancestor	-1	0.9980	J-Y13128	ancestor	-1	0.9557	J-Y7010	ancestor	-2	0.9168
 I2405.AG	AG	5132	0.0551	IJK	IJK	I	descendant	2		F	ancestor	-3		F	ancestor	-3		I-Y3259	descendant	8	0.9934	I-Y3259	descendant	8	0.9904	I-Y3259	descendant	8	0.9341	I-Y3259	descendant	8	0.8203
-I2407.AG	AG	4955	0.0068	F	F	BT	ancestor	-3		NA	no_call			NA	no_call			BT	ancestor	-3	0.8906	BT	ancestor	-3	0.9131	BT	ancestor	-3	0.4527	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9368
+I2407.AG	AG	4955	0.0068	F	F	BT	ancestor	-3		NA	no_call			NA	no_call			BT	ancestor	-3	0.8906	BT	ancestor	-3	0.9131	BT	ancestor	-3	0.4527	NA	no_call		
 I24085.AG	AG	4715	0.3048	I-L699	I-L699	I-Y3259	ancestor	-5		I-M223	ancestor	-6		I-M223	ancestor	-6		I-L701	ancestor	-2	0.8629	I-L701	ancestor	-2	0.9001	I-CTS616	ancestor	-4	0.6302	I-Y3259	ancestor	-5	0.9424
 I24085.AG.TW	TW	4715	0.8540	I-L699	I-L699	I-CTS616	ancestor	-4		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-L699	exact	0	0.9058	I-L699	exact	0	0.9073	I-L699	exact	0	0.5694	I-L801	incompatible	1	0.4736
 I24085.TW	TW	4715	0.8246	I-L699	I-L699	I-CTS616	ancestor	-4		I-Y3259	ancestor	-5		I-Y3259	ancestor	-5		I-L699	exact	0	0.9058	I-L699	exact	0	0.9073	I-L699	exact	0	0.5694	I-L801	incompatible	1	0.4736
@@ -5216,7 +5216,7 @@ I25349.AG	AG	6981	0.0355	IJ	IJ	CT	ancestor	-6		CT	ancestor	-6		BT	ancestor	-7		G
 I25350.AG	AG	7150	0.0451	C-Y83490	C-Y83490	C	ancestor	-6		C	ancestor	-6		CT	ancestor	-8		C	ancestor	-6	0.9775	C	ancestor	-6	0.9723	C	ancestor	-6	0.8223	C	ancestor	-6	0.6310
 I2537.AG	AG	645	0.2797	Q-Z5910	Q-Z5910	Q-Z5908	ancestor	-1		Q-Z5908	ancestor	-1		Q-M3	ancestor	-5		Q-Z5910	exact	0	0.9937	Q-Z5910	exact	0	0.9832	Q-Z5910	exact	0	0.9476	Q-Z5908	ancestor	-1	0.6130
 I2540.AG	AG	1000	0.2130	Q-M3	Q-M3	Q-L53	ancestor	-4		Q-L53	ancestor	-4		F	ancestor	-20		Q-M3	exact	0	0.9816	Q-M3	exact	0	0.9820	Q-M3	exact	0	0.8465	Q-M3	exact	0	0.7463
-I2543.AG	AG	945	0.0058	F	F	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9809	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9810	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.7981	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9476
+I2543.AG	AG	945	0.0058	F	F	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9809	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9810	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.7981	NA	no_call		
 I2545.AG	AG	450	0.0957	Q-M3	Q-M3	Q-M3	exact	0		Q-L472	ancestor	-6		Q-L472	ancestor	-6		Q-M3	exact	0	0.9952	Q-M3	exact	0	0.9933	Q-M3	exact	0	0.8400	Q-L56	ancestor	-5	0.9553
 I25489.AG	AG	1050	0.4537	R-SK2040	R-SK2040	R-M417	ancestor	-6		R-M417	ancestor	-6		R-M417	ancestor	-6		R-Y3	ancestor	-2	0.5078	R-Z93	ancestor	-4	0.5094	R-Z93	ancestor	-4	0.4845	R-M417	ancestor	-6	0.4673
 I2549.AG	AG	540	0.2676	Q-L53	Q-L53	Q-M3	descendant	4		Q-M3	descendant	4		Q-M3	descendant	4		Q-M848	descendant	5	0.9716	Q-M848	descendant	5	0.9627	Q-M848	descendant	5	0.7523	Q-M3	descendant	4	0.9233
@@ -5372,7 +5372,7 @@ I27930.AG	AG	6150	0.0170	R-PF6287	R-PF6287	CT	ancestor	-23		CT	ancestor	-23		CT	
 I27930.AG.TW	TW	6150	0.0310	R-PF6287	R-PF6287	P-P337	ancestor	-11		P-P337	ancestor	-11		CT	ancestor	-23		R-PF6287	exact	0	0.7196	R-PF6287	exact	0	0.8375	R-Y7777	descendant	1	0.3173	R-L761	ancestor	-3	0.9368
 I27930.TW	TW	6150	0.0152	R-PF6287	R-PF6287	P-P337	ancestor	-11		P-P337	ancestor	-11		BT	ancestor	-24		R	ancestor	-8	0.9362	R	ancestor	-8	0.9316	R-M269	incompatible	0	0.4317	CT	ancestor	-23	0.8570
 I2796.AG	AG	5571	0.0320	I	I	F	ancestor	-5		CT	ancestor	-7		CT	ancestor	-7		I-Y3104	descendant	8	0.9923	I-Y3104	descendant	8	0.9884	I-Y3104	descendant	8	0.6984	I	exact	0	0.5634
-I27982.AG	AG	7250	0.0116	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			Q-L56	descendant	17	0.4876	Q-L56	descendant	17	0.6963	P-P337	descendant	12	0.6982	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.6758
+I27982.AG	AG	7250	0.0116	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			Q-L56	descendant	17	0.4876	Q-L56	descendant	17	0.6963	P-P337	descendant	12	0.6982	NA	no_call		
 I27983.AG	AG	7125	0.0764	R-CTS4466	R-CTS4466	R-M269	ancestor	-14		R-M269	ancestor	-14		R-M269	ancestor	-14		R-DF13	ancestor	-4	0.9169	R-DF13	ancestor	-4	0.9198	R-L52	ancestor	-11	0.4687	R-M269	ancestor	-14	0.9683
 I27983.AG.TW	TW	7125	0.1265	R-CTS4466	R-CTS4466	R-M269	ancestor	-14		R-M269	ancestor	-14		R-M269	ancestor	-14		R-DF13	ancestor	-4	0.9322	R-DF13	ancestor	-4	0.9314	R-DF13	ancestor	-4	0.5035	R-M269	ancestor	-14	0.9007
 I27983.TW	TW	7125	0.0562	R-CTS4466	R-CTS4466	R-M269	ancestor	-14		F	ancestor	-35		CT	ancestor	-37		R-L151	ancestor	-9	0.9913	R-L151	ancestor	-9	0.9923	R-L151	ancestor	-9	0.9192	R-M269	ancestor	-14	0.9250
@@ -5741,7 +5741,7 @@ I3875.AG	AG	3985	0.5249	R-L2	R-L2	R-M269	ancestor	-8		R-M269	ancestor	-8		R-M269
 I3876.AG	AG	2928	0.4919	G-Z1903	G-Z1903	G-Z1903	exact	0		G-Z1903	exact	0		G-Z1903	exact	0		G-Z1903	exact	0	0.9947	G-Z1903	exact	0	0.9952	G-Z1903	exact	0	0.9612	G-Z1903	exact	0	0.9961
 I3879.AG	AG	7550	0.0718	G-Y238	G-Y238	G-Y238	exact	0		G	ancestor	-2		G	ancestor	-2		G-P303	descendant	6	0.9800	G-P303	descendant	6	0.9801	G-P303	descendant	6	0.7707	G	ancestor	-2	0.9562
 I3882.AG	AG	10125	0.0291	G-P15	G-P15	G	ancestor	-3		G	ancestor	-3		CT	ancestor	-7		G-P15	exact	0	0.6558	G-Z6552	descendant	1	0.5747	G-P15	exact	0	0.7402	G-P15	exact	0	0.7587
-I3883_alt.AG	AG	10281	0.0111	F	F	CT	ancestor	-2		R	descendant	13		NA	no_call			R-M269	descendant	21	0.9501	R-M269	descendant	21	0.9232	R-M269	descendant	21	0.8544	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.3574
+I3883_alt.AG	AG	10281	0.0111	F	F	CT	ancestor	-2		R	descendant	13		NA	no_call			R-M269	descendant	21	0.9501	R-M269	descendant	21	0.9232	R-M269	descendant	21	0.8544	NA	no_call		
 I3892.AG	AG	2749	0.0186	G-Y238	G-Y238	CT	ancestor	-6		BT	ancestor	-7		G	ancestor	-2		G-Y238	exact	0	0.9909	G-Y238	exact	0	0.9869	G-Y238	exact	0	0.7971	G-Y238	exact	0	0.6358
 I3911.AG	AG	3450	0.6904	J-ZS1711	J-ZS1711	J-Z2331	ancestor	-8		J-Z2331	ancestor	-8		J-P58	ancestor	-13		J-Y2919	ancestor	-2	0.9719	J-Y2919	ancestor	-2	0.9780	J-Y2919	ancestor	-2	0.6939	J-Y2919	ancestor	-2	0.6801
 I3911.SG	SG	3450	0.7626	J-ZS1711	J-ZS1711	J-Z2331	ancestor	-8		J-Z2331	ancestor	-8		J-Z2331	ancestor	-8		J-Y2919	ancestor	-2	0.7982	J-Y2919	ancestor	-2	0.8263	J-Z1884	ancestor	-3	0.5717	J-Z2331	ancestor	-8	0.7761
@@ -6171,7 +6171,7 @@ I5890.SG	SG	6711	0.3384	R-V88	R-V88	R-PF6287	descendant	1		R-V88	exact	0		R-V88	
 I5891.AG	AG	7297	0.0426	P-P226	P-P226	P-P226	exact	0		F	ancestor	-12		BT	ancestor	-15		R	descendant	1	0.3969	R-V88	descendant	8	0.3644	R-M269	descendant	9	0.4384	R-M269	descendant	9	0.3649
 I5892.AG	AG	7069	0.0561	R-L754	R-L754	P-P337	ancestor	-7		P-P337	ancestor	-7		CT	ancestor	-19		R-L761	descendant	1	0.6974	R-L761	descendant	1	0.8014	R1	ancestor	-2	0.4457	R1	ancestor	-2	0.7361
 I5893.AG	AG	7249	0.1207	R-BY17643	R-BY17643	R1b	ancestor	-6		R	ancestor	-9		F	ancestor	-22		R-PF6287	ancestor	-1	0.7313	R-PF6287	ancestor	-1	0.8249	R-Y8451	incompatible	1	0.3608	R-PF6287	ancestor	-1	0.5234
-I5894.AG	AG	6561	0.0093	I-L699	I-L699	R1	incompatible	-1		I2	ancestor	-10		NA	no_call			I2	ancestor	-10	0.9318	I2	ancestor	-10	0.9100	I2	ancestor	-10	0.7060	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	0.5436
+I5894.AG	AG	6561	0.0093	I-L699	I-L699	R1	incompatible	-1		I2	ancestor	-10		NA	no_call			I2	ancestor	-10	0.9318	I2	ancestor	-10	0.9100	I2	ancestor	-10	0.7060	NA	no_call		
 I5894.AG.TW	TW	6561	0.0253	I-L699	I-L699	F	ancestor	-16		BT	ancestor	-19		BT	ancestor	-19		I-M436	ancestor	-7	0.9871	I-M436	ancestor	-7	0.9821	I-M436	ancestor	-7	0.8503	CT	ancestor	-18	0.5190
 I5894.TW	TW	6561	0.0165	I-L699	I-L699	CT	ancestor	-18		BT	ancestor	-19		BT	ancestor	-19		I-M436	ancestor	-7	0.9885	I-M436	ancestor	-7	0.9828	I-M436	ancestor	-7	0.8041	CT	ancestor	-18	0.8001
 I5951.AG	AG	2820	0.0663	O-F140	O-F140	O-M307	ancestor	-3		O-M119	ancestor	-6		CT	ancestor	-19		O-F140	exact	0	0.5574	O-F140	exact	0	0.7147	O-K642	descendant	2	0.5710	O-K642	descendant	2	0.5568
@@ -6272,7 +6272,7 @@ I6470.AG	AG	3609	0.3863	R-L151	R-L151	R-M269	ancestor	-5		R-M269	ancestor	-5		R-
 I6471.AG	AG	4200	0.0170	F	F	CT	ancestor	-2		CT	ancestor	-2		CT	ancestor	-2		P-P226	descendant	12	0.9538	P-P226	descendant	12	0.9636	P-P226	descendant	12	0.7228	P-P226	descendant	12	0.7489
 I6472.AG	AG	4200	0.0890	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		P-P337	ancestor	-11		R-M269	exact	0	0.9914	R-M269	exact	0	0.9923	R-M269	exact	0	0.9262	R-M269	exact	0	0.9862
 I6480.AG	AG	4150	0.2219	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-L2	descendant	8	0.8093	R-L2	descendant	8	0.8236	R-P312	descendant	6	0.5118	R-P312	descendant	6	0.6656
-I6491.AG	AG	1600	0.0088	BT	BT	CT	descendant	1		BT	exact	0		NA	no_call			CT	descendant	1	0.9844	CT	descendant	1	0.9836	CT	descendant	1	0.8529	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.8326
+I6491.AG	AG	1600	0.0088	BT	BT	CT	descendant	1		BT	exact	0		NA	no_call			CT	descendant	1	0.9844	CT	descendant	1	0.9836	CT	descendant	1	0.8529	NA	no_call		
 I6531.AG	AG	4113	0.5111	R-M417	R-M417	R-M417	exact	0		R-M417	exact	0		R-M417	exact	0		R-Z645	descendant	1	0.8040	R-Z645	descendant	1	0.8627	R-Z645	descendant	1	0.2734	R-Z289	descendant	5	0.2566
 I6534.AG	AG	4237	0.0339	R-M269	R-M269	R-M269	exact	0		BT	ancestor	-24		BT	ancestor	-24		R-M269	exact	0	0.9969	R-M269	exact	0	0.9978	R-M269	exact	0	0.9734	R-M269	exact	0	0.9834
 I6537.AG	AG	4130	0.2782	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-L52	descendant	3	0.9645	R-L52	descendant	3	0.9682	R-L52	descendant	3	0.7286	R-L52	descendant	3	0.8693
@@ -7093,7 +7093,7 @@ KOS032.SG	SG	1250	0.5463	R-ZP139	R-ZP139	R-Z19	ancestor	-8		R-M269	ancestor	-15	
 KOV-A2.SG	SG	236	0.1342	R-Y5305	R-Y5305	R-M269	ancestor	-11		R-M269	ancestor	-11		R-M269	ancestor	-11		R-L151	ancestor	-6	0.9918	R-L151	ancestor	-6	0.9929	R-L151	ancestor	-6	0.9179	R-M269	ancestor	-11	0.9574
 KPL001.AG	AG	3887	0.3606	B-M8348	B-M8348	B-M8348	exact	0		B-M8348	exact	0		B-PAGES00005	ancestor	-1		B-M8348	exact	0	1.0000	B-M8348	exact	0	1.0000	B-M8348	exact	0	0.9328	B-PAGES00005	ancestor	-1	0.9844
 KPN002.AG	AG	900	0.3462	R-CTS4179	R-CTS4179	R-Z645	ancestor	-10		R-M417	ancestor	-11		R-M417	ancestor	-11		R-CTS4179	exact	0	0.9308	R-CTS4179	exact	0	0.9087	R-CTS4179	exact	0	0.5470	R-Z289	ancestor	-6	0.6379
-KPN010.AG	AG	900	0.0055	I	I	BT	ancestor	-8		NA	no_call			NA	no_call			BT	ancestor	-8	0.9891	BT	ancestor	-8	0.9870	BT	ancestor	-8	0.9168	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-12	0.9277
+KPN010.AG	AG	900	0.0055	I	I	BT	ancestor	-8		NA	no_call			NA	no_call			BT	ancestor	-8	0.9891	BT	ancestor	-8	0.9870	BT	ancestor	-8	0.9168	NA	no_call		
 KPN011.AG	AG	900	0.5536	G-Z1816	G-Z1816	G-L497	ancestor	-3		G-L497	ancestor	-3		G-L497	ancestor	-3		G-Y7538	ancestor	-1	0.9365	G-Y7538	ancestor	-1	0.9397	G-Y7538	ancestor	-1	0.5016	G-L497	ancestor	-3	0.8938
 KPT002.AG	AG	3931	0.3957	C-Y10418	C-Y10418	C-L1373	ancestor	-3		C-M217	ancestor	-4		C-L1373	ancestor	-3		C-F3918	descendant	1	0.9769	C-F3918	descendant	1	0.8383	C-F3918	descendant	1	0.5974	C-F1699	ancestor	-1	0.4238
 KPT002.AG.SG	SG	3931	0.6081	C-Y10418	C-Y10418	C-F1699	ancestor	-1		C-M217	ancestor	-4		C-L1373	ancestor	-3		C-F3918	descendant	1	0.9772	C-F3918	descendant	1	0.8386	C-F3918	descendant	1	0.6794	C-F1756	descendant	3	0.5170
@@ -7133,7 +7133,7 @@ KUP027.AG	AG	1325	0.6561	N-F4205	N-F4205	N-CTS6967	ancestor	-4		N-CTS6967	ancest
 KVH001.AG	AG	8373	0.0391	R1	R1	P-P337	ancestor	-5		BT	ancestor	-18		R1	exact	0		R1	exact	0	0.8871	R1	exact	0	0.8861	R1	exact	0	0.4940	R-L52	descendant	9	0.5324
 KVH001.SG	SG	8373	0.4357	R-Y13200	R-Y13200	R-P297	ancestor	-1		R-P297	ancestor	-1		R-P297	ancestor	-1		R-P297	ancestor	-1	0.9917	R-P297	ancestor	-1	0.9919	R-P297	ancestor	-1	0.8682	R-P297	ancestor	-1	0.9983
 KYZ001.AG	AG	2475	0.6319	R-YP1455	R-YP1455	R-Z93	ancestor	-7		R-M417	ancestor	-9		R-M417	ancestor	-9		R-YP1455	exact	0	0.9908	R-YP1455	exact	0	0.9912	R-YP1455	exact	0	0.5249	R-Z2124	ancestor	-5	0.6153
-Karitiana-4.DG	DG	0	0.0000	Q-FT332038	Q-FT332038	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-33	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-33	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-33	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-33	1.0000
+Karitiana-4.DG	DG	0	0.0000	Q-FT332038	Q-FT332038	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 KeF1-10936.SG	SG	975	0.7048	Q-Y647	Q-Y647	Q-F1626	descendant	1		Q-M120	ancestor	-1		Q-M120	ancestor	-1		Q-F1626	descendant	1	0.9943	Q-F1626	descendant	1	0.9933	Q-F1626	descendant	1	0.9404	Q-M120	ancestor	-1	0.9585
 KeF1-10936_d.SG	SG	975	0.0571	Q-F1626	Q-F1626	P-P337	ancestor	-10		P-P337	ancestor	-10		F	ancestor	-20		Q-F1626	exact	0	0.9918	Q-F1626	exact	0	0.9791	Q-F1626	exact	0	0.8921	R-M269	incompatible	1	0.3446
 Ker1.SG	SG	1604	0.2388	J-Y39561	J-Y39561	J-PF5119	ancestor	-8		J-PF4610	ancestor	-12		J-M410	ancestor	-13		J-Z500	ancestor	-3	0.8586	J-Z500	ancestor	-3	0.8734	J-M67	ancestor	-5	0.4606	J-L558	ancestor	-6	0.8752
@@ -7157,9 +7157,9 @@ L5138.AG	AG	2051	0.4355	R-BY29826	R-BY29826	R-Z645	ancestor	-8		R-M417	ancestor	
 L5139.AG	AG	2000	0.3868	CF	CF	R-Z645	descendant	22		R-M417	descendant	21		R-M417	descendant	21		R-Z2124	descendant	25	0.7470	R-Z2124	descendant	25	0.7620	R-Z2123	descendant	27	0.3473	R-Z2124	descendant	25	0.8133
 L5209.AG.SG	SG	3900	0.4316	R1	R1	R1b	descendant	1		R1b	descendant	1		R1	exact	0		R-PH491	descendant	2	0.9834	R-PH491	descendant	2	0.9891	R-PH491	descendant	2	0.6926	R1b	descendant	1	0.5504
 L5213.AG.SG	SG	3900	0.4494	R1b	R1b	R1b	exact	0		R1b	exact	0		R1b	exact	0		R-PH491	descendant	1	0.9863	R-PH491	descendant	1	0.9903	R-PH491	descendant	1	0.8980	R1b	exact	0	0.9836
-L5694.AG	AG	338	0.0000	O-F492	O-F492	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-32	1.0000
+L5694.AG	AG	338	0.0000	O-F492	O-F492	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 L6301.AG	AG	1934	0.0110	J-M410	J-M410	CT	ancestor	-9		BT	ancestor	-10		BT	ancestor	-10		IJK	ancestor	-4	0.9479	IJK	ancestor	-4	0.9532	IJK	ancestor	-4	0.4788	IJK	ancestor	-4	0.6902
-L7415.AG	AG	4325	0.0000	O-M110	O-M110	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-20	1.0000
+L7415.AG	AG	4325	0.0000	O-M110	O-M110	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 L8005.AG	AG	2000	0.0319	R-M417	R-M417	F	ancestor	-20		F	ancestor	-20		CT	ancestor	-22		R-M417	exact	0	0.9942	R-M417	exact	0	0.9903	R-M417	exact	0	0.9523	R-M417	exact	0	0.9215
 L8006.AG	AG	1800	0.0492	C-K98	C-K98	C	ancestor	-5		C	ancestor	-5		BT	ancestor	-8		C-Y28069	ancestor	-1	0.9744	C-Y28069	ancestor	-1	0.9622	C-Y28069	ancestor	-1	0.6929	F	incompatible	-5	0.2760
 L8619.AG	AG	1925	0.0346	IJK	IJK	F	ancestor	-3		F	ancestor	-3		BT	ancestor	-6		R-M417	descendant	17	0.9935	R-M417	descendant	17	0.9948	R-M417	descendant	17	0.9524	R-M417	descendant	17	0.8092
@@ -7200,7 +7200,7 @@ LBR001.AG	AG	6740	0.4110	I-Y7240	I-Y7240	I-Y3259	ancestor	-4		I-Y3259	ancestor	-
 LBR002.AG	AG	6991	0.3763	I-Y3670	I-Y3670	I-Y3259	ancestor	-3		I-Y3259	ancestor	-3		I-Y3259	ancestor	-3		I-CTS616	ancestor	-2	0.7544	I-CTS616	ancestor	-2	0.8085	I-CTS10057	incompatible	-1	0.5108	I-Y3259	ancestor	-3	0.8776
 LBR005.AG	AG	7051	0.4530	I-M223	I-M223	I-M223	exact	0		I-M223	exact	0		I-M436	ancestor	-1		I-M223	exact	0	0.9947	I-M223	exact	0	0.9691	I-M223	exact	0	0.9501	I-M223	exact	0	0.6747
 LBU010.AG	AG	1550	0.0110	I-Z63	I-Z63	CT	ancestor	-12		I1	ancestor	-4		I1	ancestor	-4		I-Z63	exact	0	0.7770	I-Z63	exact	0	0.7927	I1	ancestor	-4	0.4965	I1	ancestor	-4	0.5092
-LD1.AG	AG	8200	0.0000	O-Y14027	O-Y14027	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-19	1.0000
+LD1.AG	AG	8200	0.0000	O-Y14027	O-Y14027	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 LDC020.AG	AG	498	0.6182	Q-Z5915	Q-Z5915	Q-M3	ancestor	-3		Q-M3	ancestor	-3		Q-M3	ancestor	-3		Q-M848	ancestor	-2	0.9880	Q-M848	ancestor	-2	0.9793	Q-M848	ancestor	-2	0.8516	Q-M3	ancestor	-3	0.9411
 LEO008.AG	AG	1225	0.1968	C-F11330	C-F11330	C-L1373	ancestor	-13		C-L1373	ancestor	-13		C-L1373	ancestor	-13		C-Y10418	ancestor	-10	0.9902	C-Y10418	ancestor	-10	0.9929	C-Y10418	ancestor	-10	0.8395	C-Y10418	ancestor	-10	0.7822
 LEO009.AG	AG	1225	0.0261	F	F	N	descendant	9		BT	ancestor	-3		N	descendant	9		N-Z1979	descendant	19	0.5452	N-Z1979	descendant	19	0.5485	N-Z1979	descendant	19	0.8370	N-Z1979	descendant	19	0.9717
@@ -7806,7 +7806,7 @@ Ma554.WGC	WGC	432	0.1806	O-M110	O-M110	O-Y14027	ancestor	-1		O-Y14027	ancestor	-
 Ma555.SG	SG	378	0.2591	O-M7	O-M7	O-M188	ancestor	-3		O-M188	ancestor	-3		O-M188	ancestor	-3		O-M7	exact	0	0.6630	O-M7	exact	0	0.5280	O-CTS445	ancestor	-1	0.6007	O-CTS445	ancestor	-1	0.8736
 Ma911.WGC	WGC	4303	0.0713	D-M174	D-M174	D-M174	exact	0		D-M174	exact	0		D-M174	exact	0		D-M174	exact	0	0.9739	D-M174	exact	0	0.9700	D-M174	exact	0	0.8285	D-M174	exact	0	0.9687
 Ma912.SG	SG	2459	0.5763	O-M1368	O-M1368	O-M1368	exact	0		O-M1368	exact	0		O-M1368	exact	0		O-Y9322	descendant	2	0.9912	O-Y9322	descendant	2	0.9784	O-Y9322	descendant	2	0.9277	O-M1368	exact	0	0.9787
-Mandenka-4.DG	DG	0	0.0000	E-Y20285	E-Y20285	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000
+Mandenka-4.DG	DG	0	0.0000	E-Y20285	E-Y20285	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 Mandrin_1600.WGC.SG	SG	53950	0.6072	P-P284	P-P284	CT	ancestor	-13		A0-T	ancestor	-17		A0-T	ancestor	-17		A0-T	ancestor	-17	0.9655	A0-T	ancestor	-17	0.9995	A0-T	ancestor	-17	0.5196	A1	ancestor	-16	0.9580
 Mari.SG	SG	0	0.8683	N-Y182297	N-Y182297	N-Y9022	ancestor	-4		N-Y9022	ancestor	-4		N-Y9022	ancestor	-4		N-Y9022	ancestor	-4	0.9989	N-Y9022	ancestor	-4	0.9971	N-Y9022	ancestor	-4	0.9909	N-Y9022	ancestor	-4	0.9985
 Mezmaiskaya2_final.SG	SG	43449	0.3458	F3	F3	CT	ancestor	-3		NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	0.9988	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-8	0.9235
@@ -8769,7 +8769,7 @@ PCA0503.SG	SG	850	0.0112	P-P226	P-P226	F	ancestor	-12		F	ancestor	-12		F	ancesto
 PCA0510.SG	SG	850	0.0220	R-Y61261	R-Y61261	CT	ancestor	-28		BT	ancestor	-29		F	ancestor	-26		R-M459	ancestor	-9	0.9876	R-M459	ancestor	-9	0.9824	R-M459	ancestor	-9	0.8604	P-P337	ancestor	-16	0.5833
 PCA0513.SG	SG	850	0.0332	R1a	R1a	F	ancestor	-16		CT	ancestor	-18		CT	ancestor	-18		R-PF6155	descendant	8	0.8959	R-PF6155	descendant	8	0.8617	R-M417	descendant	4	0.5756	R-M417	descendant	4	0.9380
 PCA0516.SG	SG	850	0.0226	F	F	F	exact	0		F	exact	0		CT	ancestor	-2		P-P226	descendant	12	0.9775	P-P226	descendant	12	0.9774	P-P226	descendant	12	0.8163	F	exact	0	0.7243
-PCA0517.SG	SG	850	0.0062	P-P337	P-P337	R-Y1357	descendant	17		F	ancestor	-10		NA	no_call			F	ancestor	-10	0.9910	F	ancestor	-10	0.9858	F	ancestor	-10	0.9258	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	0.9440
+PCA0517.SG	SG	850	0.0062	P-P337	P-P337	R-Y1357	descendant	17		F	ancestor	-10		NA	no_call			F	ancestor	-10	0.9910	F	ancestor	-10	0.9858	F	ancestor	-10	0.9258	NA	no_call		
 PCA0520.SG	SG	850	0.0046	CT	CT	BT	ancestor	-1		CT	exact	0		CT	exact	0		P-P226	descendant	14	0.9906	P-P226	descendant	14	0.9839	P-P226	descendant	14	0.8604	CT	exact	0	0.9430
 PCA0521.SG	SG	850	0.0122	I	I	CT	ancestor	-7		CT	ancestor	-7		CT	ancestor	-7		I-P37	descendant	4	0.9656	I-P37	descendant	4	0.9541	I-P37	descendant	4	0.6262	CT	ancestor	-7	0.8494
 PCA0522.SG	SG	1750	0.0113	N-CTS6967	N-CTS6967	F	ancestor	-20		BT	ancestor	-23		N-Z4762	ancestor	-10		N-M2126	ancestor	-3	0.9944	N-M2126	ancestor	-3	0.9911	N-M2126	ancestor	-3	0.9158	N-Z4762	ancestor	-10	0.7468
@@ -8783,13 +8783,13 @@ PCA0550.SG	SG	850	0.0366	R-M198	R-M198	F	ancestor	-19		F	ancestor	-19		CT	ancest
 PCA0551.SG	SG	850	0.0657	R-CTS11962	R-CTS11962	P-P337	ancestor	-19		F	ancestor	-29		F	ancestor	-29		R-CTS11962	exact	0	0.8176	R-CTS11962	exact	0	0.7702	R-M417	ancestor	-9	0.6940	R-M198	ancestor	-10	0.9484
 PCA0553.SG	SG	850	0.0204	I-BY18705	I-BY18705	I	ancestor	-14		BT	ancestor	-22		BT	ancestor	-22		I2	ancestor	-13	0.9287	I2	ancestor	-13	0.9622	I2	ancestor	-13	0.6327	I2	ancestor	-13	0.6338
 PCA0554.SG	SG	936	0.0099	R-L1029	R-L1029	BT	ancestor	-33		BT	ancestor	-33		BT	ancestor	-33		R-CTS11962	ancestor	-1	0.7819	R-CTS11962	ancestor	-1	0.7292	R-Z645	ancestor	-9	0.6264	CT	ancestor	-32	0.8494
-PCA0557.SG	SG	850	0.0042	R-L260	R-L260	R-M198	ancestor	-9		NA	no_call			NA	no_call			R-M198	ancestor	-9	0.9993	R-M198	ancestor	-9	0.9980	R-M198	ancestor	-9	0.7887	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-35	0.8011
+PCA0557.SG	SG	850	0.0042	R-L260	R-L260	R-M198	ancestor	-9		NA	no_call			NA	no_call			R-M198	ancestor	-9	0.9993	R-M198	ancestor	-9	0.9980	R-M198	ancestor	-9	0.7887	NA	no_call		
 PCA0558.SG	SG	850	0.0092	E-M78	E-M78	CT	ancestor	-10		BT	ancestor	-11		BT	ancestor	-11		E-V13	descendant	4	0.9665	E-V13	descendant	4	0.9417	E-V13	descendant	4	0.7818	E-V13	descendant	4	0.4751
 PCA0559.SG	SG	850	0.0077	R1a	R1a	BT	ancestor	-19		R1a	exact	0		R1a	exact	0		R1a	exact	0	0.9985	R1a	exact	0	0.9980	R1a	exact	0	0.9367	R1a	exact	0	0.8808
 PCA0560.SG	SG	850	0.0043	R1a	R1a	BT	ancestor	-19		BT	ancestor	-19		R-M459	descendant	1		R-M459	descendant	1	0.9304	R-M459	descendant	1	0.9032	R-M459	descendant	1	0.6032	R-M459	descendant	1	0.5576
 PCA0562.SG	SG	850	0.0124	G-PF3147	G-PF3147	F	ancestor	-7		F	ancestor	-7		F	ancestor	-7		R-YP237	incompatible	22	0.7029	R-YP237	incompatible	22	0.6832	R-M198	incompatible	12	0.6593	R	incompatible	6	0.9008
 PCA0564.SG	SG	850	0.0173	F	F	F	exact	0		F	exact	0		CT	ancestor	-2		R-M198	descendant	19	0.9248	R-M198	descendant	19	0.9007	R-M198	descendant	19	0.6199	R-M198	descendant	19	0.6474
-PCA0565.SG	SG	850	0.0091	BT	BT	I-L621	descendant	17		I-L621	descendant	17		NA	no_call			I-L621	descendant	17	0.9640	I-L621	descendant	17	0.9040	I-L621	descendant	17	0.6126	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.5511
+PCA0565.SG	SG	850	0.0091	BT	BT	I-L621	descendant	17		I-L621	descendant	17		NA	no_call			I-L621	descendant	17	0.9640	I-L621	descendant	17	0.9040	I-L621	descendant	17	0.6126	NA	no_call		
 PCA0571.SG	SG	850	0.0167	R1	R1	BT	ancestor	-18		F	ancestor	-15		CT	ancestor	-17		R-Z282	descendant	8	0.9859	R-Z282	descendant	8	0.9771	R-Z282	descendant	8	0.8764	F	ancestor	-15	0.7421
 PCA0572.SG	SG	963	0.0067	R-M198	R-M198	CT	ancestor	-21		CT	ancestor	-21		CT	ancestor	-21		R-M198	exact	0	0.9922	R-M198	exact	0	0.9904	R-M198	exact	0	0.6688	CT	ancestor	-21	0.9548
 PCV003.AG	AG	883	0.1698	Q-L53	Q-L53	Q-L53	exact	0		Q-L53	exact	0		Q-L56	ancestor	-1		Q-L54	descendant	1	0.9721	Q-L54	descendant	1	0.9785	Q-L54	descendant	1	0.7574	Q-L54	descendant	1	0.8832
@@ -8876,9 +8876,9 @@ PN12.SG	SG	5383	0.3890	I-CTS616	I-CTS616	I-CTS616	exact	0		I-Y3259	ancestor	-1		
 PN13.SG	SG	5572	0.3492	I-Y3104	I-Y3104	I-Y3104	exact	0		I-Y3104	exact	0		I-M423	ancestor	-3		I-Y3104	exact	0	0.9989	I-Y3104	exact	0	0.9976	I-Y3104	exact	0	0.9919	I-Y3104	exact	0	0.9848
 PNL001.AG	AG	4843	0.3465	R-Y11281	R-Y11281	R-M269	ancestor	-14		R-M269	ancestor	-14		R-M269	ancestor	-14		R-U106	incompatible	-8	0.8625	R-U106	incompatible	-8	0.8806	R-P312	ancestor	-8	0.2714	R-L52	ancestor	-11	0.4887
 PNL002.AG	AG	4653	0.4738	R-M417	R-M417	R-M417	exact	0		R-M417	exact	0		R-M417	exact	0		R-M417	exact	0	0.5535	R-M417	exact	0	0.8038	R-L664	descendant	2	0.6597	R-Z645	descendant	1	0.6683
-POH001.SG	SG	1200	0.0000	I-Z141	I-Z141	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-23	1.0000
+POH001.SG	SG	1200	0.0000	I-Z141	I-Z141	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 POH003.AG	AG	1200	0.4146	R-Z209	R-Z209	R-L52	ancestor	-7		R-M269	ancestor	-10		R-M269	ancestor	-10		R-DF94	incompatible	3	0.7594	R-DF94	incompatible	3	0.7166	R-S263	incompatible	-2	0.3998	R-P312	ancestor	-4	0.4419
-POH006.SG	SG	1200	0.0000	R-P297	R-P297	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-27	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-27	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-27	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-27	1.0000
+POH006.SG	SG	1200	0.0000	R-P297	R-P297	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 POH008.AG	AG	1200	0.4429	R-L21	R-L21	R-M269	ancestor	-8		R-M269	ancestor	-8		R-M269	ancestor	-8		R-L48	incompatible	2	0.9418	R-L48	incompatible	2	0.9365	R-L48	incompatible	2	0.5780	R-L48	incompatible	2	0.4480
 POH009.AG	AG	1200	0.4190	I-Z161	I-Z161	R-Z8	incompatible	24		R-M269	incompatible	7		R-M269	incompatible	7		R-Z343	incompatible	28	0.8873	R-Z343	incompatible	28	0.8244	R-Z343	incompatible	28	0.4670	R-M269	incompatible	7	0.4215
 POP001.AG	AG	1089	0.4766	R-BY39291	R-BY39291	R-M269	ancestor	-11		R-M269	ancestor	-11		R-M269	ancestor	-11		R-L2	ancestor	-3	0.9047	R-L2	ancestor	-3	0.9090	R-P312	ancestor	-5	0.4611	R-P312	ancestor	-5	0.8031
@@ -9155,7 +9155,7 @@ RIA-45.SG	SG	0	0.0407	J	J	S-M230	incompatible	7		S-M230	incompatible	7		S-M230	i
 RIA-63.SG	SG	0	0.9208	O-Y34065	O-Y34065	O-CTS5308	ancestor	-1		O-CTS5308	ancestor	-1		O-M1706	ancestor	-6		O-Y34065	exact	0	0.7875	O-CTS5308	ancestor	-1	0.7659	O-CTS5308	ancestor	-1	0.5807	O-CTS5308	ancestor	-1	0.5197
 RIE002.AG	AG	20872	0.0605	J-L817	J-L817	F	ancestor	-16		F	ancestor	-16		F	ancestor	-16		J-L818	descendant	1	0.9906	J-L818	descendant	1	0.9817	J-L818	descendant	1	0.7257	J-Z2331	incompatible	1	0.5592
 RIP001.AG	AG	16736	0.3417	I-M223	I-M223	I-M223	exact	0		I-M223	exact	0		I-M223	exact	0		I-M223	exact	0	0.9998	I-M223	exact	0	0.9989	I-M223	exact	0	0.8864	I-Y3259	descendant	1	0.8287
-RIP001.SG	SG	16736	0.0000	I-M223	I-M223	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-17	1.0000
+RIP001.SG	SG	16736	0.0000	I-M223	I-M223	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 RISE1.SG	SG	4675	0.0051	R-L754	R-L754	BT	ancestor	-20		CT	ancestor	-19		CT	ancestor	-19		R-L761	descendant	1	0.9979	R-L761	descendant	1	0.9971	R-L761	descendant	1	0.9359	R-L761	descendant	1	0.7218
 RISE1160.SG	SG	4721	0.6408	I-FT384000	I-FT384000	I-Y3259	ancestor	-8		I-Y3259	ancestor	-8		I-Y3259	ancestor	-8		I-CTS10057	ancestor	-6	0.9706	I-CTS10057	ancestor	-6	0.9767	I-CTS10057	ancestor	-6	0.7379	I-Y3259	ancestor	-8	0.9299
 RISE1162.SG	SG	4765	0.7827	I-FT384000	I-FT384000	I-Y3259	ancestor	-8		I-Y3259	ancestor	-8		I-Y3259	ancestor	-8		I-L801	ancestor	-2	0.6485	I-L801	ancestor	-2	0.6850	I-CTS6433	incompatible	1	0.5518	I-L801	ancestor	-2	0.8949
@@ -9386,13 +9386,13 @@ RKF219.AG	AG	1175	0.2126	J-CTS11760	J-CTS11760	J-L283	ancestor	-19		J-L283	ances
 RKF220.AG	AG	1350	0.3069	J-Z2331	J-Z2331	J-P58	ancestor	-5		J1	ancestor	-11		J1	ancestor	-11		J-Z2331	exact	0	0.9460	J-Z2331	exact	0	0.9604	J-Z2331	exact	0	0.6018	J-Z1853	ancestor	-1	0.7084
 RKF223.AG	AG	1300	0.6387	E-CTS1273	E-CTS1273	E-V13	ancestor	-2		E-V13	ancestor	-2		E-V13	ancestor	-2		E-CTS1273	exact	0	0.9732	E-CTS1273	exact	0	0.9737	E-CTS1273	exact	0	0.7911	E-V13	ancestor	-2	0.7679
 RKF224.AG	AG	1300	0.5834	I-S12195	I-S12195	I-Y3259	ancestor	-6		I-Y3259	ancestor	-6		I-Y3259	ancestor	-6		I-L699	ancestor	-1	0.9906	I-L699	ancestor	-1	0.9920	I-L699	ancestor	-1	0.6624	I-Y3259	ancestor	-6	0.5422
-RKF225.AG	AG	1325	0.0033	J1	J1	O-M110	incompatible	7		NA	no_call			NA	no_call			J1	exact	0	0.9224	J1	exact	0	0.8592	J1	exact	0	0.4513	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-13	0.8904
+RKF225.AG	AG	1325	0.0033	J1	J1	O-M110	incompatible	7		NA	no_call			NA	no_call			J1	exact	0	0.9224	J1	exact	0	0.8592	J1	exact	0	0.4513	NA	no_call		
 RKF226.AG	AG	1275	0.6207	J-BY78446	J-BY78446	J-Z2331	ancestor	-4		J-Z2331	ancestor	-4		J-Z2331	ancestor	-4		J-Z2317	ancestor	-2	0.5733	J-Z2317	ancestor	-2	0.6941	J-YSC0000234	incompatible	0	0.6546	J-Z2331	ancestor	-4	0.8292
 RKF227.AG	AG	1325	0.0577	J-P58	J-P58	J1	ancestor	-6		J1	ancestor	-6		J1	ancestor	-6		J-Z2331	descendant	5	0.9981	J-Z2331	descendant	5	0.9975	J-Z2331	descendant	5	0.9792	J-Z2331	descendant	5	0.9729
 RKF230.AG	AG	1300	0.0577	J-P58	J-P58	J	ancestor	-7		J	ancestor	-7		J	ancestor	-7		J-Z2331	descendant	5	0.9696	J-Z2331	descendant	5	0.9815	J-Z2331	descendant	5	0.7147	J-Z1853	descendant	4	0.9779
 RKF231.AG	AG	1275	0.4065	J-CTS11760	J-CTS11760	J-L283	ancestor	-19		J-L283	ancestor	-19		J-L283	ancestor	-19		J-Z1297	ancestor	-10	0.9674	J-Z1297	ancestor	-10	0.9678	J-Z1297	ancestor	-10	0.7967	J-Z1297	ancestor	-10	0.8485
 RKF233.AG	AG	1300	0.0026	CT	CT	CT	exact	0		J	descendant	7		CT	exact	0		R-M269	descendant	23	0.9128	R-M269	descendant	23	0.9028	R-M269	descendant	23	0.3970	CT	exact	0	0.9912
-RKF236.AG	AG	1300	0.0039	F	F	F	exact	0		NA	no_call			NA	no_call			F	exact	0	0.9941	F	exact	0	0.9891	F	exact	0	0.9392	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.9686
+RKF236.AG	AG	1300	0.0039	F	F	F	exact	0		NA	no_call			NA	no_call			F	exact	0	0.9941	F	exact	0	0.9891	F	exact	0	0.9392	NA	no_call		
 RKF237.AG	AG	1275	0.6816	J-BY78446	J-BY78446	J-Z2331	ancestor	-4		J-Z2331	ancestor	-4		J-Z2331	ancestor	-4		J-Z2317	ancestor	-2	0.6098	J-Z2317	ancestor	-2	0.7428	J-YSC0000234	incompatible	0	0.6841	J-Z2331	ancestor	-4	0.7732
 RKF241.AG	AG	1350	0.6558	R-Z93	R-Z93	R-Z645	ancestor	-1		R-M417	ancestor	-2		R-M417	ancestor	-2		R-Z2122	descendant	3	0.9284	R-Z2122	descendant	3	0.9239	R-Z2122	descendant	3	0.3276	R-Z2124	descendant	2	0.8856
 RKF242.AG	AG	1350	0.3577	I-P78	I-P78	I-Y3259	ancestor	-4		I-Y3259	ancestor	-4		I-Y3259	ancestor	-4		I-L701	ancestor	-1	0.9380	I-L701	ancestor	-1	0.9316	I-L701	ancestor	-1	0.3751	I-Y3259	ancestor	-4	0.9704
@@ -9446,9 +9446,9 @@ ROUQHH.SG	SG	5163	0.2751	I-PF692	I-PF692	I-Y3259	ancestor	-3		I-M436	ancestor	-5
 ROUQW.SG	SG	5165	0.2152	I-Y6098	I-Y6098	I-Y3259	ancestor	-1		I-Y3259	ancestor	-1		I-Y3259	ancestor	-1		I-Y6098	exact	0	0.5164	I-Y6098	exact	0	0.7289	I-Y3259	ancestor	-1	0.7307	I-Y3259	ancestor	-1	0.7569
 Rochedane.AG	AG	13027	0.0683	I	I	I	exact	0		I	exact	0		CT	ancestor	-7		I-CTS2257	descendant	2	0.9377	I-CTS2257	descendant	2	0.9040	I-CTS2257	descendant	2	0.6799	I-CTS2257	descendant	2	0.6418
 S10_S13.AG	AG	1275	0.9115	O-MF10037	O-MF10037	O-CTS5308	ancestor	-2		O-CTS5308	ancestor	-2		O-CTS1642	ancestor	-4		O-CTS5308	ancestor	-2	0.9911	O-CTS5308	ancestor	-2	0.9988	O-CTS5308	ancestor	-2	0.9057	O-CTS5308	ancestor	-2	0.7021
-S120_18R21267.EC	EC	5050	0.0056	C	C	C	exact	0		A1	ancestor	-5		NA	no_call			C	exact	0	0.9768	C	exact	0	0.9889	CT	ancestor	-2	0.6348	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.7996
+S120_18R21267.EC	EC	5050	0.0056	C	C	C	exact	0		A1	ancestor	-5		NA	no_call			C	exact	0	0.9768	C	exact	0	0.9889	CT	ancestor	-2	0.6348	NA	no_call		
 S120_18R21267.WGC	WGC	5050	0.0288	C-K548	C-K548	C	ancestor	-5		BT	ancestor	-8		BT	ancestor	-8		C-K548	exact	0	0.9066	C-K548	exact	0	0.9273	C-K548	exact	0	0.5389	C	ancestor	-5	0.8011
-S120_18R21267_d.WGC	WGC	5050	0.0059	C	C	T	incompatible	6		A1	ancestor	-5		NA	no_call			C	exact	0	0.9956	C	exact	0	0.9971	C	exact	0	0.6087	F	incompatible	0	0.5489
+S120_18R21267_d.WGC	WGC	5050	0.0059	C	C	T	incompatible	6		A1	ancestor	-5		NA	no_call			C	exact	0	0.9956	C	exact	0	0.9971	C	exact	0	0.6087	NA	no_call		
 S143_S173.AG.SG	SG	1275	0.8290	O-MF10037	O-MF10037	O-CTS5308	ancestor	-2		O-CTS1642	ancestor	-4		O-CTS1642	ancestor	-4		O-CTS5308	ancestor	-2	0.9772	O-CTS5308	ancestor	-2	0.9908	O-CTS5308	ancestor	-2	0.8007	O-CTS5308	ancestor	-2	0.8181
 S153_S183.AG	AG	1275	0.7206	O-MF10037	O-MF10037	O-CTS5308	ancestor	-2		O-M1706	ancestor	-7		O-M1706	ancestor	-7		O-CTS5308	ancestor	-2	0.9956	O-CTS5308	ancestor	-2	0.9997	O-CTS5308	ancestor	-2	0.9529	O-CTS5308	ancestor	-2	0.6761
 S153_S183_d.AG	AG	1275	0.2331	O-CTS5308	O-CTS5308	O-M1706	ancestor	-5		O-PAGE23	ancestor	-7		O-P164	ancestor	-9		O-CTS5308	exact	0	0.9821	O-CTS5308	exact	0	0.9804	O-M1706	ancestor	-5	0.5190	O-M1706	ancestor	-5	0.7472
@@ -9481,7 +9481,7 @@ SDLG3.AG	AG	2150	0.0677	N-Y125475	N-Y125475	N-CTS12473	ancestor	-3		N-CTS12473	a
 SDLG9.AG	AG	2150	0.0451	N-CTS12473	N-CTS12473	F	ancestor	-12		CT	ancestor	-14		CT	ancestor	-14		N-M1845	descendant	1	0.9992	N-M1845	descendant	1	0.9944	N-M1845	descendant	1	0.9404	IJK	ancestor	-9	0.7919
 SEC001.AG	AG	4237	0.7196	G-Z6484	G-Z6484	G-PF3239	descendant	4		G-PF3147	ancestor	-6		G-PF3147	ancestor	-6		G-PF3239	descendant	4	0.9895	G-PF3239	descendant	4	0.9919	G-PF3239	descendant	4	0.9248	G-PF3239	descendant	4	0.5991
 SEC002.AG	AG	4352	0.7442	G-PF3239	G-PF3239	G-PF3239	exact	0		G-PF3239	exact	0		G-PF3239	exact	0		G-PF3239	exact	0	0.9895	G-PF3239	exact	0	0.9919	G-PF3239	exact	0	0.9251	G-PF3239	exact	0	0.8596
-SED005.SG	SG	1200	0.0000	R-BY50725	R-BY50725	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-38	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-38	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-38	1.0000	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-38	1.0000
+SED005.SG	SG	1200	0.0000	R-BY50725	R-BY50725	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 SEO-4.SG	SG	1000	0.4675	G-BY190162	G-BY190162	G-Z6679	ancestor	-4		G-Z6679	ancestor	-4		G-Z6700	ancestor	-6		G-Z6692	ancestor	-3	0.9104	G-Z6692	ancestor	-3	0.8940	G-Z6692	ancestor	-3	0.5531	G-Z6700	ancestor	-6	0.4418
 SF11.SG	SG	8892	0.0483	I-L596	I-L596	I1	incompatible	-2		I1	incompatible	-2		I1	incompatible	-2		I1	incompatible	-2	1.0000	I1	incompatible	-2	1.0000	I-L121	incompatible	-1	0.4766	I-L121	incompatible	-1	0.7672
 SGR001.SG	SG	1227	0.0185	T-L206	T-L206	F	ancestor	-7		BT	ancestor	-10		BT	ancestor	-10		T-L131	descendant	3	0.7914	T-L131	descendant	3	0.8135	F	ancestor	-7	0.2058	F	ancestor	-7	0.7833
@@ -9779,7 +9779,7 @@ S_Yoruba-2.DG	DG	0	0.8220	E-M4279	E-M4279	E-M4279	exact	0		E-M4279	exact	0		E-L5
 S_Zapotec-1.DG	DG	0	0.8292	Q-Y26467	Q-Y26467	Q-Y26467	exact	0		Q-Y26467	exact	0		Q-Y26467	exact	0		Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000
 S_Zapotec-2.DG	DG	0	0.8301	Q-Y26467	Q-Y26467	Q-Y26467	exact	0		Q-Y26467	exact	0		Q-Y26467	exact	0		Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000	Q-Y26467	exact	0	1.0000
 Saami.SG	SG	0	0.8927	I-BY35422	I-BY35422	I-Z74	ancestor	-7		I-Z74	ancestor	-7		I-Z74	ancestor	-7		I-L258	ancestor	-3	0.9970	I-L258	ancestor	-3	0.9955	I-L258	ancestor	-3	0.9274	I-Z74	ancestor	-7	0.9836
-Sanganji131421-3_alt.SG	SG	3177	0.0048	D-M64.1	D-M64.1	D-M64.1	exact	0		NA	no_call			NA	no_call			D-M64.1	exact	0	0.5665	D-M64.1	exact	0	0.6252	F	incompatible	-4	0.5523	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-11	0.8091
+Sanganji131421-3_alt.SG	SG	3177	0.0048	D-M64.1	D-M64.1	D-M64.1	exact	0		NA	no_call			NA	no_call			D-M64.1	exact	0	0.5665	D-M64.1	exact	0	0.6252	F	incompatible	-4	0.5523	NA	no_call		
 Schw72-15.SG	SG	7025	0.1193	C-F16270	C-F16270	C	ancestor	-7		C	ancestor	-7		C	ancestor	-7		C-Y83490	ancestor	-1	0.9477	C-Y83490	ancestor	-1	0.9398	C-Y83490	ancestor	-1	0.5544	C-F3393	ancestor	-6	0.9140
 ShukaKaa.SG	SG	10366	0.0125	Q-L472	Q-L472	CT	ancestor	-16		CT	ancestor	-16		CT	ancestor	-16		Q-L53	descendant	2	0.9683	Q-L53	descendant	2	0.9647	Q-L53	descendant	2	0.7075	Q-L53	descendant	2	0.2999
 Steigen.SG	SG	5857	0.4246	I-V6473	I-V6473	I-M423	ancestor	-1		I-M423	ancestor	-1		I-M423	ancestor	-1		I-M423	ancestor	-1	1.0000	I-M423	ancestor	-1	1.0000	I-M423	ancestor	-1	1.0000	I-M423	ancestor	-1	0.7624
@@ -9902,7 +9902,7 @@ UGU005.AG	AG	1885	0.6007	R-Z93	R-Z93	R-Z645	ancestor	-1		R-M417	ancestor	-2		R-M
 UGU006.AG	AG	1550	0.1719	J-Z2331	J-Z2331	J-P58	ancestor	-5		J-P58	ancestor	-5		J1	ancestor	-11		J-Y2919	descendant	6	0.5558	J-Y2919	descendant	6	0.6659	J-YSC0000234	descendant	4	0.7949	J-Z2331	exact	0	0.7635
 UGU010.AG	AG	1939	0.1504	R-Y206416	R-Y206416	R-M198	ancestor	-8		R-M198	ancestor	-8		R-M198	ancestor	-8		R-Z2123	incompatible	-1	0.9775	R-Z2123	incompatible	-1	0.9797	R-Z2123	incompatible	-1	0.6953	R-Z2124	incompatible	-3	0.7628
 UKR066.SG	SG	2990	0.1583	Q1g-YP4000	Q-YP4000	Q-L56	ancestor	-5		Q-L56	ancestor	-5		Q-L56	ancestor	-5		Q-L53	ancestor	-4	0.9482	Q-L53	ancestor	-4	0.9215	Q-L53	ancestor	-4	0.6553	Q-L56	ancestor	-5	0.9864
-UKR068.SG	SG	650	0.0093	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			CT	exact	0	0.9834	CT	exact	0	0.9855	CT	exact	0	0.8830	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9437
+UKR068.SG	SG	650	0.0093	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			CT	exact	0	0.9834	CT	exact	0	0.9855	CT	exact	0	0.8830	NA	no_call		
 UKR111_Saag.SG	SG	2593	0.2233	R1a6-YP5018	R-YP5018	R1a	ancestor	-2		R	ancestor	-5		R1a	ancestor	-2		R1a	ancestor	-2	1.0000	R1a	ancestor	-2	1.0000	R1a	ancestor	-2	1.0000	R1a	ancestor	-2	0.9935
 UKR147_Saag.SG	SG	1161	0.0715	I-Y3259	I-Y3259	R-M417	incompatible	9		R-M417	incompatible	9		CT	ancestor	-13		R-M417	incompatible	9	0.9878	R-M417	incompatible	9	0.9893	R-M417	incompatible	9	0.8961	R-M417	incompatible	9	0.9631
 UKR167.SG	SG	2800	0.0149	A0-T	A0-T	CT	descendant	4		NA	no_call			NA	no_call			CT	descendant	4	0.9843	CT	descendant	4	0.9434	CT	descendant	4	0.8564	BT	descendant	3	0.9636
@@ -9916,7 +9916,7 @@ UN129.SG	SG	2050	0.0730	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		F	ancestor
 UN129.TW	TW	2050	0.6134	R-L151	R-L151	R-L151	exact	0		R-M269	ancestor	-5		R-M269	ancestor	-5		R-P312	descendant	1	0.9676	R-P312	descendant	1	0.9683	R-P312	descendant	1	0.7524	R-P312	descendant	1	0.8248
 UN19.SG	SG	2050	0.1164	R-Y2837	R-Y2837	R-M269	ancestor	-14		R-M269	ancestor	-14		P-P337	ancestor	-25		R-DF13	ancestor	-4	0.9899	R-DF13	ancestor	-4	0.9915	R-DF13	ancestor	-4	0.8320	R-DF13	ancestor	-4	0.8362
 UN85.SG	SG	2050	0.0904	R-M269	R-M269	R-M269	exact	0		R-M269	exact	0		R-M269	exact	0		R-L52	descendant	3	0.9722	R-L52	descendant	3	0.9760	R-L52	descendant	3	0.7947	R-L52	descendant	3	0.9552
-UNTA121_FK61.AG	AG	4795	0.0089	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			CT	exact	0	0.9491	CT	exact	0	0.9551	CT	exact	0	0.6840	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.8344
+UNTA121_FK61.AG	AG	4795	0.0089	CT	CT	CT	exact	0		CT	exact	0		NA	no_call			CT	exact	0	0.9491	CT	exact	0	0.9551	CT	exact	0	0.6840	NA	no_call		
 UNTA58_149.AG	AG	3904	0.0109	CT	CT	BT	ancestor	-1		BT	ancestor	-1		BT	ancestor	-1		R-P297	descendant	22	0.9847	R-P297	descendant	22	0.9796	R-P297	descendant	22	0.8281	R-M459	descendant	19	0.5495
 UNTA58_153.AG	AG	3839	0.1000	R-P297	R-P297	F	ancestor	-20		F	ancestor	-20		CT	ancestor	-22		R-L23	descendant	2	0.9790	R-L23	descendant	2	0.9786	R-L23	descendant	2	0.8457	R-P297	exact	0	0.9040
 UNTA58_67.AG	AG	4242	0.0292	G-PF3147	G-PF3147	G	ancestor	-5		G	ancestor	-5		G	ancestor	-5		G-PF3147	exact	0	0.9917	G-PF3147	exact	0	0.9924	G-PF3147	exact	0	0.6930	G-PF3147	exact	0	0.4915
@@ -10046,7 +10046,7 @@ VK177.SG	SG	1025	0.4195	R-Y66080	R-Y66080	R-M269	ancestor	-13		R-M269	ancestor	-
 VK178.SG	SG	1025	0.3429	R-Z330	R-Z330	R-M269	ancestor	-13		R-M269	ancestor	-13		R-M269	ancestor	-13		R-Z330	exact	0	0.9867	R-Z330	exact	0	0.9830	R-Z330	exact	0	0.7410	R-M269	ancestor	-13	0.7404
 VK179.SG	SG	900	0.6207	I-Y11887	I-Y11887	I-L121	ancestor	-8		I	ancestor	-10		I1	ancestor	-9		I-Y11887	exact	0	0.6651	I-Y11887	exact	0	0.6725	I-Z2336	ancestor	-4	0.4608	I-Z2336	ancestor	-4	0.4077
 VK18.SG	SG	900	0.3467	R-Y69949	R-Y69949	R-M417	ancestor	-8		R-M417	ancestor	-8		R-M417	ancestor	-8		R-Z284	ancestor	-2	0.9302	R-Z284	ancestor	-2	0.9441	R-Z284	ancestor	-2	0.5442	R-Z284	ancestor	-2	0.8768
-VK182.SG	SG	900	0.0055	F	F	F	exact	0		F	exact	0		NA	no_call			I	descendant	5	0.9422	I	descendant	5	0.9603	I	descendant	5	0.4454	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-7	0.8831
+VK182.SG	SG	900	0.0055	F	F	F	exact	0		F	exact	0		NA	no_call			I	descendant	5	0.9422	I	descendant	5	0.9603	I	descendant	5	0.4454	NA	no_call		
 VK183.SG	SG	900	0.2533	I-L121	I-L121	I1	ancestor	-1		I1	ancestor	-1		I1	ancestor	-1		I-L121	exact	0	0.9738	I-L121	exact	0	0.9428	I-L121	exact	0	0.8875	I-L121	exact	0	0.9003
 VK184.SG	SG	900	0.4991	R-M417	R-M417	R-Z645	descendant	1		R-M417	exact	0		R-M417	exact	0		R-L448	descendant	10	0.9846	R-L448	descendant	10	0.9784	R-L448	descendant	10	0.7336	R-Z284	descendant	6	0.5941
 VK186.SG	SG	900	0.3654	I-Y79817	I-Y79817	I-L121	ancestor	-13		I-L121	ancestor	-13		I-L121	ancestor	-13		I-DF29	ancestor	-12	0.9703	I-DF29	ancestor	-12	0.9691	I-DF29	ancestor	-12	0.7617	I-DF29	ancestor	-12	0.7085
@@ -10211,7 +10211,7 @@ VK46.SG	SG	350	0.8849	R-BY203535	R-BY203535	R-M417	ancestor	-13		R-M417	ancestor
 VK461.SG	SG	975	0.1456	N-Y5005	N-Y5005	N-L708	ancestor	-14		N-Z4762	ancestor	-19		N	ancestor	-20		N-Y5005	exact	0	0.9854	N-Y5005	exact	0	0.9828	N-Y5005	exact	0	0.8619	N-Y5005	exact	0	0.6464
 VK463.SG	SG	975	0.1433	R-M417	R-M417	R-M417	exact	0		R-M417	exact	0		R-M417	exact	0		R-CTS1211	descendant	5	0.9972	R-CTS1211	descendant	5	0.9959	R-CTS1211	descendant	5	0.9170	R-CTS1211	descendant	5	0.7068
 VK466.SG	SG	950	0.0656	R1a	R1a	R1a	exact	0		CT	ancestor	-18		CT	ancestor	-18		R-M459	descendant	1	0.9961	R-M459	descendant	1	0.9951	R-M459	descendant	1	0.9409	R1a	exact	0	0.9825
-VK467.SG	SG	975	0.0060	E-M132	E-M132	BT	ancestor	-6		BT	ancestor	-6		NA	no_call			BT	ancestor	-6	0.9851	BT	ancestor	-6	0.9774	BT	ancestor	-6	0.8554	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-10	0.9444
+VK467.SG	SG	975	0.0060	E-M132	E-M132	BT	ancestor	-6		BT	ancestor	-6		NA	no_call			BT	ancestor	-6	0.9851	BT	ancestor	-6	0.9774	BT	ancestor	-6	0.8554	NA	no_call		
 VK468.SG	SG	975	0.7801	R-Z330	R-Z330	R-Z330	exact	0		R-Z330	exact	0		R-Z330	exact	0		R-Z330	exact	0	0.9670	R-Z330	exact	0	0.9605	R-Z330	exact	0	0.7377	R-Z330	exact	0	0.9819
 VK469.SG	SG	975	0.1206	R-FT8781	R-FT8781	R-M269	ancestor	-9		P-P337	ancestor	-20		P-P337	ancestor	-20		R-Z8	incompatible	8	0.9674	R-Z8	incompatible	8	0.9675	R-Z8	incompatible	8	0.4271	R-M269	ancestor	-9	0.7183
 VK471.SG	SG	975	0.1156	R-M198	R-M198	R-M198	exact	0		R-M459	ancestor	-2		R1a	ancestor	-3		R-M417	descendant	1	0.9720	R-M417	descendant	1	0.9662	R-M417	descendant	1	0.7602	R-M417	descendant	1	0.9142
@@ -10339,7 +10339,7 @@ VV1-16.SG	SG	0	0.9618	L-Z5926	L-Z5926	L-SK1426	ancestor	-2		L-SK1426	ancestor	-2
 VV1-20.SG	SG	0	0.9779	L-Z5926	L-Z5926	L-SK1426	ancestor	-2		L-SK1426	ancestor	-2		L-SK1426	ancestor	-2		L-Z5926	exact	0	0.9829	L-Z5926	exact	0	0.9772	L-Z5926	exact	0	0.8639	L-SK1426	ancestor	-2	0.9412
 Vestonice14.AG	AG	31015	0.4179	IJ	IJ	IJ	exact	0		IJ	exact	0		IJ	exact	0		I	descendant	1	0.9995	I	descendant	1	0.9997	I	descendant	1	0.5316	I	descendant	1	0.4846
 Vestonice15.AG	AG	30981	0.3536	C-V20	C-V20	C	ancestor	-4		C	ancestor	-4		C	ancestor	-4		C-V86	descendant	1	0.9869	C-V86	descendant	1	0.9920	C-V86	descendant	1	0.8150	C-F3393	ancestor	-3	0.8351
-Vestonice15_d.AG	AG	30981	0.0087	C	C	CT	ancestor	-2		CT	ancestor	-2		NA	no_call			CT	ancestor	-2	0.9694	CT	ancestor	-2	0.9726	CT	ancestor	-2	0.4200	F	incompatible	0	0.7132
+Vestonice15_d.AG	AG	30981	0.0087	C	C	CT	ancestor	-2		CT	ancestor	-2		NA	no_call			CT	ancestor	-2	0.9694	CT	ancestor	-2	0.9726	CT	ancestor	-2	0.4200	NA	no_call		
 Vestonice16.AG.BY.AA	AA	29800	0.4165	C-Y11591	C-Y11591	C	ancestor	-3		C	ancestor	-3		C	ancestor	-3		C-V86	descendant	2	0.9833	C-V86	descendant	2	0.9952	C-V86	descendant	2	0.3829	C-CTS11043	ancestor	-1	0.7961
 Villabruna.AG.BY.AA	AA	14021	0.5561	R-L754	R-L754	R-L761	descendant	1		R-L761	descendant	1		R-L761	descendant	1		R-L761	descendant	1	1.0000	R-L761	descendant	1	1.0000	R-L761	descendant	1	1.0000	R-L761	descendant	1	0.9987
 Vim2b.SG	SG	1400	0.2262	R-Y84684	R-Y84684	R1	ancestor	-8		R1	ancestor	-8		R1	ancestor	-8		R1b	ancestor	-7	0.9700	R1b	ancestor	-7	0.9692	R1b	ancestor	-7	0.8023	R1b	ancestor	-7	0.7734
@@ -10458,7 +10458,7 @@ XSM-M17-2.AG	AG	3098	0.1001	C-F10356	C-F10356	C-Z1300	ancestor	-9		C-F2613	ances
 XSM-M85-1.AG	AG	3098	0.0103	Q-F1626	Q-F1626	CT	ancestor	-22		CT	ancestor	-22		CT	ancestor	-22		F	ancestor	-20	0.7357	F	ancestor	-20	0.8456	R-P297	incompatible	0	0.5031	F	ancestor	-20	0.4449
 XSM-M86-1.AG	AG	3098	0.0205	N-Z4762	N-Z4762	F	ancestor	-10		CT	ancestor	-12		CT	ancestor	-12		N-Z4762	exact	0	0.7832	N-Z4762	exact	0	0.9172	N-Z1956	descendant	2	0.6476	F	ancestor	-10	0.3288
 XSM-M87_merged.AG	AG	3054	0.1228	O-MF81698	O-MF81698	O-P164	ancestor	-9		O-P164	ancestor	-9		F	ancestor	-22		O-P164	ancestor	-9	0.9829	O-P164	ancestor	-9	0.9768	O-P164	ancestor	-9	0.8150	O-P164	ancestor	-9	0.7900
-Xaghra5.SG	SG	4400	0.0112	CT	CT	NA	no_call			NA	no_call			NA	no_call			"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9889	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9863	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9142	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9708
+Xaghra5.SG	SG	4400	0.0112	CT	CT	NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call			NA	no_call		
 Xaghra9.SG	SG	4425	0.9759	G-BY133179	G-BY133179	G-PF3148	ancestor	-4		G-PF3147	ancestor	-5		G-PF3147	ancestor	-5		G-PF3177	ancestor	-3	0.9847	G-PF3177	ancestor	-3	0.9836	G-PF3177	ancestor	-3	0.8261	G-PF3148	ancestor	-4	0.6974
 XingyiM1.SG	SG	3425	0.2344	O-Z39485	O-Z39485	O-M95	ancestor	-8		O-M95	ancestor	-8		O-M95	ancestor	-8		O-Z39485	exact	0	0.7626	O-Z39485	exact	0	0.7366	O-M1368	ancestor	-4	0.6172	O-M1368	ancestor	-4	0.7210
 XingyiM12.SG	SG	4515	0.2455	O-M1368	O-M1368	O-M1368	exact	0		O-M1368	exact	0		O-PK4	ancestor	-5		O-M1368	exact	0	0.9881	O-M1368	exact	0	0.9771	O-M1368	exact	0	0.8686	O-M1368	exact	0	0.9751
@@ -10488,7 +10488,7 @@ YCH003.IM	IM	1098	0.0405	Q-L54	Q-L54	Q-L56	ancestor	-2		P-P337	ancestor	-7		BT	a
 YCH004.AG	AG	1075	0.3645	Q-M3	Q-M3	Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0		Q-M3	exact	0	0.9939	Q-M3	exact	0	0.9935	Q-M3	exact	0	0.8554	Q-M3	exact	0	0.9569
 YCH004.IM	IM	1075	0.0308	Q-L472	Q-L472	P-P337	ancestor	-4		P-P337	ancestor	-4		P-P337	ancestor	-4		Q-L56	descendant	1	0.9910	Q-L56	descendant	1	0.9933	Q-L56	descendant	1	0.9256	R1	incompatible	1	0.5894
 YCH006.AG	AG	1075	0.1304	Q-L56	Q-L56	Q-L56	exact	0		Q-L56	exact	0		P-P337	ancestor	-5		Q-Z780	descendant	4	0.9808	Q-Z780	descendant	4	0.9773	Q-Z780	descendant	4	0.7073	Q-Z780	descendant	4	0.6297
-YCH006.IM	IM	1075	0.0054	BT	BT	Q-L56	descendant	18		NA	no_call			NA	no_call			Q-L56	descendant	18	0.4263	Q-L56	descendant	18	0.5480	P-P337	descendant	13	0.6968	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-4	0.9471
+YCH006.IM	IM	1075	0.0054	BT	BT	Q-L56	descendant	18		NA	no_call			NA	no_call			Q-L56	descendant	18	0.4263	Q-L56	descendant	18	0.5480	P-P337	descendant	13	0.6968	NA	no_call		
 YCH007.IM	IM	1151	0.0404	Q-L53	Q-L53	P-P226	ancestor	-4		F	ancestor	-16		F	ancestor	-16		Q-L53	exact	0	0.9648	Q-L53	exact	0	0.9314	Q-L53	exact	0	0.6795	R1b	incompatible	0	0.3771
 YCH008.IM	IM	1075	0.0322	F	F	CT	ancestor	-2		CT	ancestor	-2		CT	ancestor	-2		Q-L56	descendant	15	0.9953	Q-L56	descendant	15	0.9919	Q-L56	descendant	15	0.9231	R	descendant	13	0.6387
 YCH009.AG	AG	1075	0.4288	Q-L54	Q-L54	Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-L53	ancestor	-1		Q-M3	descendant	3	0.9799	Q-M3	descendant	3	0.9666	Q-M3	descendant	3	0.7322	Q-L54	exact	0	0.4598
@@ -10712,7 +10712,7 @@ cambridgeshire411.SG	SG	700	0.0073	G-Y238	G-Y238	G-Y238	exact	0		G-Y238	exact	0	
 cambridgeshire412.SG	SG	700	0.2168	R-Y17734	R-Y17734	R-M269	ancestor	-17		R-M269	ancestor	-17		R-M269	ancestor	-17		R-S18823	ancestor	-3	0.8438	R-S18823	ancestor	-3	0.8739	R-U106	ancestor	-11	0.3469	R-M269	ancestor	-17	0.3773
 cambridgeshire416.SG	SG	700	0.3030	R-A10236	R-A10236	R-L52	ancestor	-14		R-M269	ancestor	-17		R-M269	ancestor	-17		R-Z9	ancestor	-6	0.9705	R-Z9	ancestor	-6	0.9611	R-L52	ancestor	-14	0.3885	R-L52	ancestor	-14	0.8134
 cambridgeshire496.SG	SG	700	0.1340	R-L151	R-L151	R-M269	ancestor	-5		R-M269	ancestor	-5		R-M269	ancestor	-5		R-Z19	descendant	2	0.5972	R-Z19	descendant	2	0.5277	R-L151	exact	0	0.8006	R-L52	ancestor	-2	0.9200
-cambridgeshire498.SG	SG	700	0.0043	CT	CT	CT	exact	0		BT	ancestor	-1		NA	no_call			CT	exact	0	0.9915	CT	exact	0	0.9871	CT	exact	0	0.9169	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-5	0.9670
+cambridgeshire498.SG	SG	700	0.0043	CT	CT	CT	exact	0		BT	ancestor	-1		NA	no_call			CT	exact	0	0.9915	CT	exact	0	0.9871	CT	exact	0	0.9169	NA	no_call		
 cambridgeshire501.SG	SG	700	0.0200	R-Y3577	R-Y3577	R-M269	ancestor	-10		CT	ancestor	-33		R-M269	ancestor	-10		R-M269	ancestor	-10	0.9883	R-M269	ancestor	-10	0.9905	R-M269	ancestor	-10	0.9152	R-M269	ancestor	-10	0.9047
 cambridgeshire502.SG	SG	700	0.0452	G-Y238	G-Y238	G	ancestor	-2		G	ancestor	-2		G	ancestor	-2		G-L497	descendant	12	0.9965	G-L497	descendant	12	0.9951	G-L497	descendant	12	0.7834	G-P287	ancestor	-1	0.9253
 cambridgeshire503.SG	SG	700	0.0243	R-M269	R-M269	F	ancestor	-21		CT	ancestor	-23		BT	ancestor	-24		R-M269	exact	0	0.7565	R-M269	exact	0	0.8665	R-M269	exact	0	0.9444	R1b	ancestor	-5	0.9324
@@ -10814,7 +10814,7 @@ cch361.SG	SG	8500	0.0159	G-Y238	G-Y238	G	ancestor	-2		G	ancestor	-2		G-P15	desce
 cch376.SG	SG	8500	0.2123	G-BY133179	G-BY133179	G-PF3147	ancestor	-5		G-PF3147	ancestor	-5		G-PF3147	ancestor	-5		G-PF3147	ancestor	-5	0.9972	G-PF3147	ancestor	-5	0.9968	G-PF3147	ancestor	-5	0.9759	G-PF3147	ancestor	-5	0.9765
 cch466.SG	SG	8500	0.0401	T-BY28599	T-BY28599	T-L206	ancestor	-14		T-L206	ancestor	-14		T	ancestor	-15		T-L208	ancestor	-10	0.9606	T-L208	ancestor	-10	0.9329	T-L208	ancestor	-10	0.8231	T-L208	ancestor	-10	0.8943
 cch471.SG	SG	8500	0.0995	C-Y83490	C-Y83490	C	ancestor	-6		C	ancestor	-6		C	ancestor	-6		C-V20	ancestor	-2	0.9813	C-V20	ancestor	-2	0.9587	C-V20	ancestor	-2	0.8578	C	ancestor	-6	0.8966
-cch476.SG	SG	8425	0.0134	C-V86	C-V86	CT	ancestor	-7		NA	no_call			NA	no_call			CT	ancestor	-7	0.9164	CT	ancestor	-7	0.9579	CT	ancestor	-7	0.3308	F	incompatible	-5	0.4379
+cch476.SG	SG	8425	0.0134	C-V86	C-V86	CT	ancestor	-7		NA	no_call			NA	no_call			CT	ancestor	-7	0.9164	CT	ancestor	-7	0.9579	CT	ancestor	-7	0.3308	NA	no_call		
 cch477.SG	SG	8075	0.0594	J-PF5119	J-PF5119	J-M410	ancestor	-5		J-M410	ancestor	-5		J	ancestor	-7		J-PF5119	exact	0	0.9290	J-PF5119	exact	0	0.9520	J-PF5119	exact	0	0.5482	J-L26	ancestor	-3	0.9149
 cch505.SG	SG	8500	0.0870	C-Y83490	C-Y83490	C	ancestor	-6		C	ancestor	-6		CT	ancestor	-8		C-F3393	ancestor	-5	0.9929	C-F3393	ancestor	-5	0.9825	C-F3393	ancestor	-5	0.9315	C-F3393	ancestor	-5	0.8921
 cch508.SG	SG	8500	0.0137	J-M67	J-M67	CT	ancestor	-17		CT	ancestor	-17		J	ancestor	-10		J-M67	exact	0	0.9638	J-M67	exact	0	0.9449	J-M67	exact	0	0.5695	J	ancestor	-10	0.3883
@@ -10857,7 +10857,7 @@ kro004.SG	SG	274	0.1515	I-Z73	I-Z73	I1	ancestor	-12		I1	ancestor	-12		I1	ancesto
 kro006.SG	SG	274	0.0216	N	N	N	exact	0		N	exact	0		N	exact	0		N-L708	descendant	6	0.9813	N-L708	descendant	6	0.9872	N-L708	descendant	6	0.8643	N	exact	0	0.8444
 kro008.SG	SG	3143	0.0075	H-M52	H-M52	H-M52	exact	0		H-M52	exact	0		BT	ancestor	-9		H-M52	exact	0	0.9944	H-M52	exact	0	0.9942	CT	ancestor	-8	0.5157	CT	ancestor	-8	0.5632
 kro008_viking.SG	SG	274	0.1551	I-DF29	I-DF29	I1	ancestor	-2		I1	ancestor	-2		I1	ancestor	-2		I-DF29	exact	0	0.9905	I-DF29	exact	0	0.9921	I-DF29	exact	0	0.9280	I1	ancestor	-2	0.9509
-kro009.SG	SG	3135	0.0030	R-FGC45993	R-FGC45993	A0-T	ancestor	-38		NA	no_call			NA	no_call			A0-T	ancestor	-38	0.9891	A0-T	ancestor	-38	0.9933	A0-T	ancestor	-38	0.8837	"ROOT (Y-Chromosome ""Adam"")"	ancestor	-39	0.9932
+kro009.SG	SG	3135	0.0030	R-FGC45993	R-FGC45993	A0-T	ancestor	-38		NA	no_call			NA	no_call			A0-T	ancestor	-38	0.9891	A0-T	ancestor	-38	0.9933	A0-T	ancestor	-38	0.8837	NA	no_call		
 kro009_viking.SG	SG	274	0.2565	R-FGC45993	R-FGC45993	R-M417	ancestor	-12		R-M198	ancestor	-13		R-M459	ancestor	-15		R-Z280	ancestor	-8	0.9746	R-Z280	ancestor	-8	0.9697	R-Z280	ancestor	-8	0.6346	R-Z283	ancestor	-10	0.4420
 kro010.SG	SG	274	0.1349	R-YP1708	R-YP1708	R-M198	ancestor	-16		R1	ancestor	-20		R1	ancestor	-20		R-Z645	ancestor	-14	0.7146	R-Z645	ancestor	-14	0.7644	R-Z645	ancestor	-14	0.7562	R-Z645	ancestor	-14	0.8077
 kro011.SG	SG	274	0.3238	I-Y3657	I-Y3657	I1	ancestor	-13		I1	ancestor	-13		I1	ancestor	-13		I-L1302	descendant	1	0.9674	I-L1302	descendant	1	0.9469	I-L1302	descendant	1	0.7034	I-L121	ancestor	-12	0.6159
