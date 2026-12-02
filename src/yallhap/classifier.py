@@ -943,52 +943,73 @@ class HaplogroupClassifier:
 
 
 def classify(
-    vcf_path: Path | str,
-    tree: Tree | None = None,
-    snp_db: SNPDatabase | None = None,
+    input_path: Path | str,
+    tree: Tree | Path | str,
+    snp_db: SNPDatabase | Path | str,
+    *,
     reference: ReferenceGenome = "grch38",
     sample: str | None = None,
     ancient: bool = False,
-    min_depth: int = 10,
-    min_quality: int = 20,
+    transversions_only: bool = False,
+    damage_rescale: DamageRescaleMode = "none",
+    min_depth: int | None = None,
+    min_quality: int | None = None,
     bayesian: bool = False,
+    prior: str = "uniform",
     error_rate: float = 0.001,
     damage_rate: float = 0.1,
+    max_tolerance: int = 3,
 ) -> HaplogroupCall:
     """
-    Convenience function for haplogroup classification.
+    Classify one sample from a VCF or BAM, with the defaults of `yallhap classify`.
+
+    To classify many samples, build one HaplogroupClassifier and reuse it:
+    loading the tree and SNP database takes far longer than a classification.
 
     Args:
-        vcf_path: Path to VCF file
-        tree: YFull tree (loads default if None)
-        snp_db: SNP database (loads default if None)
-        reference: Reference genome
-        sample: Sample name
-        ancient: Enable ancient DNA mode
-        min_depth: Minimum read depth
-        min_quality: Minimum genotype quality
-        bayesian: Use Bayesian posterior calculation with AD support
-        error_rate: Sequencing error rate for Bayesian mode
-        damage_rate: Ancient DNA damage rate for Bayesian mode
+        input_path: Indexed VCF, or indexed BAM (by its .bam extension)
+        tree: YFull tree, or the path of its JSON file
+        snp_db: SNP database, or the path of its CSV file (see SNPDatabase.load).
+            For reference="t2t" it must hold T2T positions, as
+            ybrowse_snps_t2t.csv from 'yallhap download --t2t' does.
+        reference: Reference genome of the input: grch37, grch38 or t2t
+        sample: Sample name in a multi-sample VCF (default: the first)
+        ancient: Ancient DNA mode
+        transversions_only: Use transversions only
+        damage_rescale: Quality rescaling for damage-like calls
+        min_depth: Minimum read depth (default 10; 1 with ancient)
+        min_quality: Minimum genotype quality (default 20; 0 with ancient)
+        bayesian: Use the Bayesian engine
+        prior: Bayesian prior, "uniform" or "edge-length"
+        error_rate: Sequencing error rate for the Bayesian engine
+        damage_rate: Damage rate for the Bayesian engine
+        max_tolerance: Most ancestral calls allowed on the called path in
+            heuristic ancient mode
 
     Returns:
         HaplogroupCall with classification result
     """
-    if tree is None:
-        raise ValueError("Tree must be provided (default loading not yet implemented)")
-    if snp_db is None:
-        raise ValueError("SNP database must be provided (default loading not yet implemented)")
+    if min_depth is None:
+        min_depth = 1 if ancient else 10
+    if min_quality is None:
+        min_quality = 0 if ancient else 20
 
     classifier = HaplogroupClassifier(
-        tree=tree,
-        snp_db=snp_db,
+        tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),
+        snp_db=snp_db if isinstance(snp_db, SNPDatabase) else SNPDatabase.load(snp_db),
         reference=reference,
         min_depth=min_depth,
         min_quality=min_quality,
         ancient_mode=ancient,
+        transversions_only=transversions_only,
+        damage_rescale=damage_rescale,
         bayesian=bayesian,
+        prior_type=prior,
         error_rate=error_rate,
         damage_rate=damage_rate,
+        max_tolerance=max_tolerance,
     )
 
-    return classifier.classify(vcf_path, sample)
+    if Path(input_path).suffix.lower() == ".bam":
+        return classifier.classify_from_bam(input_path)
+    return classifier.classify(input_path, sample)

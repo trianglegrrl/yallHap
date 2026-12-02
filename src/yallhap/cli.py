@@ -75,11 +75,7 @@ def _is_bam_file(path: Path) -> bool:
 
 def _load_snp_database(path: Path) -> SNPDatabase:
     """
-    Load SNP database, auto-detecting format.
-
-    Supports:
-    - YBrowse GFF-style CSV (columns: seqid, source, type, start, ...)
-    - Simple CSV format (columns: name, aliases, grch37_pos, grch38_pos, ...)
+    Load a SNP database (see SNPDatabase.load), warning about YBrowse's frozen hg19 export.
 
     Args:
         path: Path to SNP database file
@@ -87,24 +83,7 @@ def _load_snp_database(path: Path) -> SNPDatabase:
     Returns:
         Populated SNPDatabase instance
     """
-    import csv
-
-    # Peek at first line to detect format
-    with open(path, newline="") as f:
-        reader = csv.reader(f)
-        header = next(reader, [])
-
-    # YBrowse GFF format has 'seqid' as first column
-    if header and header[0].strip('"') == "seqid":
-        db = SNPDatabase.from_ybrowse_gff_csv(path)
-    else:
-        db = SNPDatabase.from_csv(path)
-
-    if not any(db.positions[build] for build in ("grch37", "grch38", "t2t")):
-        raise ValueError(
-            f"No SNPs with positions loaded from {path}. "
-            "Expected a YBrowse CSV such as one written by 'yallhap download'."
-        )
+    db = SNPDatabase.load(path)
     if db.positions["grch37"] and db.lifted_from is None:
         click.echo(
             f"Warning: {path.name} is YBrowse's hg19 export, frozen on {YBROWSE_HG19_FROZEN} "

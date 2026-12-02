@@ -99,6 +99,38 @@ class SNPDatabase:
         self.lift_chains: dict[str, str] = {}
 
     @classmethod
+    def load(cls, path: Path | str) -> SNPDatabase:
+        """
+        Load a SNP database, detecting its format from the header.
+
+        Reads the YBrowse GFF-style CSV that 'yallhap download' writes (first
+        column `seqid`) and the simple CSV format (name, aliases, grch37_pos,
+        grch38_pos, ancestral, derived, haplogroup).
+
+        Raises:
+            ValueError: If no SNP with a position could be read, as happens with
+                an empty file, a saved error page or the wrong kind of file
+        """
+        path = Path(path)
+        with open(path, newline="") as f:
+            header = next(csv.reader(f), [])
+
+        try:
+            if header and header[0].strip('"') == "seqid":
+                db = cls.from_ybrowse_gff_csv(path)
+            else:
+                db = cls.from_csv(path)
+        except (KeyError, csv.Error) as e:
+            raise ValueError(f"No SNPs with positions loaded from {path}: {e!r}") from e
+
+        if not any(db.positions[build] for build in ("grch37", "grch38", "t2t")):
+            raise ValueError(
+                f"No SNPs with positions loaded from {path}. "
+                "Expected a YBrowse CSV such as one written by 'yallhap download'."
+            )
+        return db
+
+    @classmethod
     def from_csv(cls, path: Path | str) -> SNPDatabase:
         """
         Load database from YBrowse-format CSV.
