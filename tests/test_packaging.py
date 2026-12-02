@@ -12,6 +12,9 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover
     import tomli as tomllib
 
+import yallhap
+from yallhap.classifier import HaplogroupCall
+
 REPO = Path(__file__).parent.parent
 
 
@@ -72,3 +75,32 @@ def test_licence_is_mit_everywhere_it_is_stated() -> None:
     readme = (REPO / "README.md").read_text()
     assert "License-MIT" in readme
     assert "up to 1.0.1 were released under the PolyForm Noncommercial" in readme
+
+
+class TestOneVersion:
+    """D3: the version is written once, in yallhap/__init__.py, and everything else agrees."""
+
+    def test_pyproject_reads_it_from_the_package(self) -> None:
+        config = _pyproject()
+        assert "version" not in config["project"]
+        assert config["project"]["dynamic"] == ["version"]
+        assert config["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "yallhap.__version__"}
+
+    def test_citation_file_names_it(self) -> None:
+        citation = (REPO / "CITATION.cff").read_text()
+        assert f"\nversion: {yallhap.__version__}\n" in citation
+
+    def test_changelog_has_an_entry_for_it(self) -> None:
+        changelog = (REPO / "CHANGELOG.md").read_text()
+        assert f"\n## {yallhap.__version__} " in changelog
+
+    def test_nextflow_manifest_names_it(self) -> None:
+        config = (REPO / "pipelines" / "nextflow" / "nextflow.config").read_text()
+        assert re.search(r"\bversion\s*=\s*'([^']+)'", config).group(1) == yallhap.__version__
+
+    def test_dockerfile_carries_no_version_of_its_own(self) -> None:
+        assert "LABEL version" not in (REPO / "docker" / "Dockerfile").read_text()
+
+    def test_results_record_it(self) -> None:
+        call = HaplogroupCall(sample="S1", haplogroup="NA", confidence=0.0)
+        assert call.to_dict()["yallhap_version"] == yallhap.__version__

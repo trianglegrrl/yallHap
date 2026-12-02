@@ -5,7 +5,8 @@ A pipeline-friendly tool for Y-chromosome haplogroup classification
 supporting modern and ancient DNA with probabilistic confidence scoring.
 """
 
-__version__ = "1.0.1"
+# The one place the version is written: pyproject.toml and the CLI read it from here
+__version__ = "2.0.0"
 
 from yallhap.classifier import HaplogroupCall, classify
 from yallhap.tree import Node, Tree

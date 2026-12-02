@@ -1,0 +1,105 @@
+# Changelog
+
+## 2.0.0 (unreleased)
+
+2.0.0 follows an external-style review of 1.0.1 by five reviewers (reports in
+`docs/review/2026-10-28/`). It fixes results that were wrong, withdraws and re-runs the
+published validation, and changes the output format. Results from 1.0.1 and earlier
+should be re-run.
+
+### Changed (breaking)
+
+- **Licence: MIT.** Releases up to 1.0.1 remain under the PolyForm Noncommercial
+  License 1.0.0.
+- **Output fields.** `quality_scores.qc4_posterior` and the TSV `qc4` column are removed.
+  The new `confidence_type` says what `confidence` is: `support_score` for the heuristic
+  (the geometric mean of the three QC ratios, not a probability) or `posterior` for the
+  Bayesian engine. QC ratios are null (`NA` in TSV) for Bayesian calls and no-calls.
+- **`snp_stats`** means the same in both engines: `derived`, `ancestral` and `missing`
+  count the called branch's sites, and the new `path_*` fields count every branch from
+  the root to the call. The Bayesian engine used to count every SNP in the database.
+- **`alternative_calls`** in heuristic mode carry `derived_ratio` instead of `posterior`,
+  and no longer list the call's own ancestors.
+- **`batch` TSV** has new leading `input` and `status` columns and a trailing `error`
+  column, rows in input order, and the same call columns as `classify --format tsv`.
+- **Exit codes.** 1 no call (`classify`) or a failed file (`batch`), 2 usage error,
+  10 file not found, 11 invalid input, 99 internal error, 130 interrupted. A low
+  confidence call exits 0.
+- **ISOGG output.** `isogg_status` (`mapped`, `approximate`, `unmapped`) replaces the
+  `~` that was appended to unmapped names.
+- **`--ancient` alone** now relaxes the depth and quality filters to 1 and 0, and `batch`
+  uses the same default filters as `classify` (depth 10, quality 20).
+- **Reference files.** `yallhap download` builds `ybrowse_snps_grch37.csv` by lifting the
+  current GRCh38 file instead of fetching YBrowse's 2017 hg19 export, and looks for ISOGG
+  lists and liftover chains in `--data-dir` (`YALLHAP_DATA`) instead of the working
+  directory.
+- **Console script.** Only `yallhap` is installed; the duplicate `yallHap` broke
+  `pip install --upgrade` on case-insensitive filesystems.
+- **Dependencies.** pandas is no longer required. numpy is needed only for
+  `yallhap.eigenstrat` and the validation scripts: `pip install 'yallhap[analysis]'`.
+- **Python API.** `yallhap.classify(input, tree, snp_db, ...)` takes the tree and SNP
+  database as required arguments (objects or paths) and its options by keyword.
+  `QCScores.qc4_posterior` and `QCScores.combined` are removed.
+
+### Fixed: wrong results
+
+- `classify_batch` ignored `--bayesian`, the depth and quality filters and allele depths;
+  every entry point now runs the same per-sample pipeline.
+- The Bayesian likelihood counted no-calls and third alleles as ancestral evidence, which
+  turned sparse ancient samples into `ROOT` at posterior 1.0.
+- Synonymous SNP names at one position were counted as independent observations.
+- `batch` with one thread loaded an empty SNP database and returned NA for every sample;
+  `batch -r t2t` with several threads did the same.
+- T2T liftover used chains pointing the wrong way. The correct chains are downloaded, a
+  reversed chain is rejected, and minus-strand and multi-hit sites are skipped and counted.
+- `--transversions-only` and `--damage-rescale` had no effect with `--bayesian`.
+- Deamination was modelled only where it fakes a derived allele, not where it makes a
+  derived call read as ancestral.
+- ISOGG mapping could return a label from the wrong major clade.
+- The "coalescent" prior was identical to the uniform prior. It now weights by branch
+  length and is called `edge-length` (`--prior uniform|edge-length`).
+- BAM mode called ancestral when no read showed either allele; heterozygous VCF calls on
+  chrY were resolved by the order of the GT field rather than the allele depths.
+- The heuristic stopped short of terminal branches with fewer than five SNPs.
+- Bayesian posteriors were split between a node and its `*` paragroup and across
+  unobserved subtrees.
+- A wrong build or reference returned a silent NA; it is now diagnosed (exit 11).
+- SNPs with identical alleles, and sites whose synonyms disagree on polarity, are dropped.
+- `--max-tolerance` did nothing; it now limits contradicting calls in heuristic ancient
+  mode.
+- `--estimate-contamination` always crashed. It now estimates from the called lineage's
+  sites with a 95% interval, for VCF and BAM.
+
+### Added
+
+- Versioned, checksummed reference bundles: `yallhap download --bundle 2026.10` and
+  `yallhap bundle create`. Every result records the files it used under `reference_data`,
+  and `yallhap_version`.
+- Numbered YFull releases (`download --yfull-release`), reported in `tree_version`.
+- `download --t2t` builds a T2T-CHM13v2 SNP file once, checked against the CHM13v2
+  sequence.
+- `--data-dir`, `--prior`, `--debug`; `--max-tolerance` and the filter options on `batch`.
+- `SNPDatabase.load()` with format detection.
+- `yallhap.eigenstrat`: reads PACKEDANCESTRYMAP and TGENO genotypes (AADR v66) and writes
+  haploid chrY VCFs.
+- Downloads are atomic, resumable, size-checked and recorded in `MANIFEST.json`.
+
+### Validation
+
+- Every Bayesian-versus-heuristic and prior comparison published with earlier releases is
+  withdrawn: those runs never reached the Bayesian engine. They are re-run on 1000 Genomes
+  Phase 3, AADR v66.p1 and gnomAD v3.1.2 with tree-aware scoring, and reported as
+  concordance with other tools' labels rather than accuracy (`docs/validation/`,
+  `results/`).
+
+### Known limitations
+
+- Start-up is slow (the SNP database is parsed at every run), batch classification of
+  large multi-sample VCFs holds every sample's calls in memory, and each parallel worker
+  loads its own copy of the reference data.
+- Bayesian posteriors are not calibrated: they can be over-confident for sparse, noisy
+  samples. On AADR v66.p1, Bayesian ancient mode left the label's lineage for 4.1% of men.
+- The contamination estimate is a lower bound: a contaminant of the same lineage is
+  invisible to it.
+- The Nextflow and Snakemake workflows are checked for syntax and option names, not yet
+  run end to end in CI.

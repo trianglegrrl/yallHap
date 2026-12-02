@@ -340,7 +340,7 @@ python scripts/validate_isogg.py --no-density-filter --threads 12
 
 ## ISOGG Output
 
-yallHap v0.2.0 supports ISOGG haplogroup nomenclature output:
+yallHap supports ISOGG haplogroup nomenclature output:
 
 ```bash
 # CLI usage

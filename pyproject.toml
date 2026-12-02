@@ -4,17 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yallhap"
-version = "1.0.1"
+dynamic = ["version"]
 description = "Modern, pipeline-friendly Y-chromosome haplogroup inference"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    {name = "yallHap Contributors"}
+    {name = "Alaina Hardie"}
 ]
 requires-python = ">=3.10"
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Science/Research",
     "Operating System :: POSIX :: Linux",
@@ -57,12 +57,16 @@ yallhap = "yallhap.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/trianglegrrl/yallhap"
+Changelog = "https://github.com/trianglegrrl/yallhap/blob/main/CHANGELOG.md"
 Documentation = "https://github.com/trianglegrrl/yallhap#readme"
 Repository = "https://github.com/trianglegrrl/yallhap"
 Issues = "https://github.com/trianglegrrl/yallhap/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "yallhap.__version__"}
 
 [tool.black]
 line-length = 100

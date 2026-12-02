@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from yallhap import __version__
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
 from yallhap.snps import (
@@ -132,6 +133,7 @@ class HaplogroupCall:
         """Convert to dictionary for JSON output."""
         alternative_score = "posterior" if self.confidence_type == POSTERIOR else "derived_ratio"
         result = {
+            "yallhap_version": __version__,
             "sample": self.sample,
             "haplogroup": self.haplogroup,
             "confidence": self.confidence,
