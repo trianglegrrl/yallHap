@@ -2,12 +2,18 @@
 #
 # Copy this file and modify for your project.
 
-# Sample sheet (CSV with columns: sample_id, vcf_path)
+# Sample sheet: CSV with columns sample_id, vcf_path and, optionally,
+# sample_name (the sample to read from a multi-sample VCF; default: the first).
+# vcf_path is an indexed VCF or an indexed BAM.
 samples: "samples.csv"
 
-# Reference data files
+# Reference data files. Use the SNP database that matches `reference`:
+# ybrowse_snps_grch38.csv, ybrowse_snps_grch37.csv or ybrowse_snps_t2t.csv.
 tree: "data/yfull_tree.json"
-snp_db: "data/ybrowse_snps.csv"
+snp_db: "data/ybrowse_snps_grch38.csv"
+
+# Directory written by `yallhap download`, needed for ISOGG names (--isogg)
+data_dir: "data"
 
 # Reference genome: grch37, grch38, or t2t
 reference: "grch38"
@@ -15,12 +21,17 @@ reference: "grch38"
 # Output directory
 outdir: "results"
 
-# Ancient DNA mode (filters C>T and G>A transitions)
+# Ancient DNA mode
 ancient: false
 
-# Optional: Minimum read depth for variant calling
-min_depth: 10
+# Use the Bayesian engine instead of the heuristic
+bayesian: false
 
-# Optional: Minimum genotype quality
-min_quality: 20
+# Minimum read depth and genotype quality. null leaves them to yallhap
+# (10 and 20; 1 and 0 in ancient mode).
+min_depth: null
+min_quality: null
 
+# Further `yallhap classify` options, passed as they are,
+# e.g. "--isogg --transversions-only"
+extra_args: ""

@@ -1,11 +1,17 @@
 # yallHap Nextflow Pipeline
 
-Nextflow pipeline for Y-chromosome haplogroup inference using yallHap.
+Nextflow pipeline for Y-chromosome haplogroup inference using yallHap. It classifies
+each row of a sample sheet and merges the results into one TSV.
 
 ## Requirements
 
 - [Nextflow](https://www.nextflow.io/) >= 23.04.0
-- One of: Docker, Singularity, or Conda
+- One of: Conda, Docker, or Singularity
+
+The `conda` profile installs `bioconda::yallhap`; the `docker` and `singularity`
+profiles use the image built from that bioconda release,
+`quay.io/biocontainers/yallhap`. Both are pinned to the yallHap version this pipeline
+ships with.
 
 ## Quick Start
 
@@ -15,35 +21,41 @@ git clone https://github.com/trianglegrrl/yallhap.git
 cd yallhap/pipelines/nextflow
 
 # Download reference data
-yallhap download --output-dir data/
+yallhap download --data-dir data/
 
 # Run the pipeline
 nextflow run main.nf \
     --input samples.csv \
     --tree data/yfull_tree.json \
-    --snp_db data/ybrowse_snps.csv \
+    --snp_db data/ybrowse_snps_grch38.csv \
     --outdir results/ \
-    -profile docker
+    -profile conda
 ```
 
 ## Input Files
 
 ### Sample Sheet (CSV)
 
-Create a CSV file with sample information:
-
 ```csv
-sample_id,vcf_path
-SAMPLE1,/path/to/sample1.vcf.gz
-SAMPLE2,/path/to/sample2.vcf.gz
+sample_id,vcf_path,sample_name
+SAMPLE1,/path/to/sample1.vcf.gz,
+SAMPLE2,/path/to/cohort.vcf.gz,NA12878
+SAMPLE3,/path/to/sample3.bam,
 ```
+
+- `sample_id` names the output files and must be unique.
+- `vcf_path` is an indexed VCF (`.tbi` or `.csi` beside it) or an indexed BAM (`.bai`).
+  The index is staged with the file; the run stops at the start if one is missing.
+- `sample_name` is optional: the sample to read from a multi-sample VCF. Without it the
+  first sample is read. It is ignored for BAMs.
 
 ### Reference Data
 
-- `yfull_tree.json` - YFull phylogenetic tree
-- `ybrowse_snps.csv` - YBrowse SNP database
+Written by `yallhap download`:
 
-Download using: `yallhap download`
+- `yfull_tree.json` - YFull phylogenetic tree
+- `ybrowse_snps_grch38.csv`, `ybrowse_snps_grch37.csv` - SNP databases; pass the one that
+  matches `--reference` (`ybrowse_snps_t2t.csv` after `yallhap download --t2t`)
 
 ## Parameters
 
@@ -53,55 +65,63 @@ Download using: `yallhap download`
 | `--tree` | YFull tree JSON file (required) | - |
 | `--snp_db` | SNP database CSV file (required) | - |
 | `--reference` | Reference genome: grch37, grch38, t2t | grch38 |
-| `--ancient` | Enable ancient DNA mode | false |
+| `--ancient` | Ancient DNA mode | false |
+| `--bayesian` | Use the Bayesian engine | false |
+| `--min_depth` | Minimum read depth | yallhap's: 10, or 1 with `--ancient` |
+| `--min_quality` | Minimum genotype quality | yallhap's: 20, or 0 with `--ancient` |
+| `--data_dir` | Directory written by `yallhap download`, for ISOGG lists and T2T chains | none |
+| `--extra_args` | Further `yallhap classify` options, passed as they are | none |
 | `--outdir` | Output directory | ./results |
+
+Any `yallhap classify` option without a parameter of its own goes through `--extra_args`:
+
+```bash
+nextflow run main.nf ... --data_dir data --extra_args '--isogg --transversions-only'
+```
 
 ## Profiles
 
 | Profile | Description |
 |---------|-------------|
-| `docker` | Run with Docker containers |
-| `singularity` | Run with Singularity containers |
-| `conda` | Run with Conda environment |
-| `slurm` | Submit jobs to SLURM cluster |
-| `sge` | Submit jobs to SGE cluster |
-| `test` | Run with minimal test resources |
+| `conda` | Run in a Conda environment with `bioconda::yallhap` |
+| `docker` | Run in the biocontainers image with Docker |
+| `singularity` | Run in the biocontainers image with Singularity |
+| `slurm` | Submit jobs to a SLURM cluster |
+| `sge` | Submit jobs to an SGE cluster |
+
+Profiles combine: `-profile singularity,slurm`.
 
 ## Output
 
 ```
 results/
-├── individual/           # Per-sample JSON results
+├── individual/           # Per-sample results
 │   ├── SAMPLE1.json
-│   └── SAMPLE2.json
-├── yallhap_results.tsv   # Combined TSV results
+│   ├── SAMPLE1.tsv
+│   ├── SAMPLE2.json
+│   └── SAMPLE2.tsv
+├── yallhap_results.tsv   # All samples, one row each
 └── pipeline_info/        # Nextflow reports
     ├── execution_report.html
     ├── execution_timeline.html
-    ├── execution_trace.txt
-    └── pipeline_dag.svg
+    └── execution_trace.txt
 ```
+
+A sample with no call is not a failed job: its row has `NA` as the haplogroup. Any other
+error stops the run. The columns are described in the main README.
 
 ## Usage Examples
 
-### Basic Usage
-
-```bash
-nextflow run main.nf \
-    --input samples.csv \
-    --tree data/yfull_tree.json \
-    --snp_db data/ybrowse_snps.csv
-```
-
-### Ancient DNA Mode
+### Ancient DNA
 
 ```bash
 nextflow run main.nf \
     --input ancient_samples.csv \
     --tree data/yfull_tree.json \
-    --snp_db data/ybrowse_snps.csv \
-    --ancient true \
-    -profile docker
+    --snp_db data/ybrowse_snps_grch37.csv \
+    --reference grch37 \
+    --ancient --bayesian \
+    -profile conda
 ```
 
 ### SLURM Cluster
@@ -110,26 +130,22 @@ nextflow run main.nf \
 nextflow run main.nf \
     --input samples.csv \
     --tree data/yfull_tree.json \
-    --snp_db data/ybrowse_snps.csv \
-    -profile slurm
+    --snp_db data/ybrowse_snps_grch38.csv \
+    -profile singularity,slurm
 ```
 
-### Resume Failed Run
+### Resume a Failed Run
 
 ```bash
-nextflow run main.nf -resume
+nextflow run main.nf -resume --input samples.csv --tree ... --snp_db ...
 ```
 
-## Docker Container
+## Resources
 
-Build the yallHap container:
-
-```bash
-cd ../../docker
-docker build -t yallhap/yallhap:latest .
-```
+Each classification loads the tree and the SNP database, which takes about 15 seconds and
+2.7 GB with the full YBrowse file, so the process asks for 4 GB. Change it in
+`nextflow.config` (`process_low`).
 
 ## License
 
-MIT License
-
+MIT

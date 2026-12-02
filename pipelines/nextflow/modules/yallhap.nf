@@ -1,7 +1,7 @@
 /*
  * yallHap Nextflow Module
  *
- * Process for Y-chromosome haplogroup classification using yallHap.
+ * Classifies one sample, writing its result as JSON and as a TSV row.
  */
 
 process YALLHAP_CLASSIFY {
@@ -9,91 +9,50 @@ process YALLHAP_CLASSIFY {
 
     label 'process_low'
 
-    container 'yallhap/yallhap:latest'
+    // Keep both in step with the yallHap release (tests/test_pipelines.py checks)
+    conda 'bioconda::yallhap=2.0.0'
+    container 'quay.io/biocontainers/yallhap:2.0.0--pyhdfd78af_0'
 
-    publishDir "${params.outdir}/individual", mode: 'copy', pattern: '*.json'
+    publishDir "${params.outdir}/individual", mode: 'copy'
 
     input:
-    tuple val(sample_id), path(vcf)
+    tuple val(sample_id), val(sample_name), path(input_file), path(index)
     path tree
     path snp_db
-    val reference
-    val ancient
+    path data_dir
 
     output:
     tuple val(sample_id), path("${sample_id}.json"), emit: json
     tuple val(sample_id), path("${sample_id}.tsv"),  emit: tsv
 
     script:
-    def ancient_flag = ancient ? '--ancient' : ''
+    def args = [
+        "--reference ${params.reference}",
+        sample_name ? "--sample '${sample_name}'" : '',
+        params.ancient ? '--ancient' : '',
+        params.bayesian ? '--bayesian' : '',
+        params.min_depth != null ? "--min-depth ${params.min_depth}" : '',
+        params.min_quality != null ? "--min-quality ${params.min_quality}" : '',
+        data_dir ? "--data-dir ${data_dir}" : '',
+        params.extra_args ?: '',
+    ].findAll().join(' ')
+    // Exit code 1 means no call (NA): the result is still written, and one
+    // uncallable sample must not stop the run. Any other failure does.
     """
     yallhap classify \\
-        ${vcf} \\
+        ${input_file} \\
         --tree ${tree} \\
         --snp-db ${snp_db} \\
-        --reference ${reference} \\
-        --sample ${sample_id} \\
-        ${ancient_flag} \\
+        ${args} \\
         --format json \\
-        --output ${sample_id}.json
-
-    yallhap classify \\
-        ${vcf} \\
-        --tree ${tree} \\
-        --snp-db ${snp_db} \\
-        --reference ${reference} \\
-        --sample ${sample_id} \\
-        ${ancient_flag} \\
-        --format tsv \\
-        --output ${sample_id}.tsv
+        --output ${sample_id}.json \\
+        --tsv-out ${sample_id}.tsv || [ \$? -eq 1 ]
     """
 
     stub:
     """
-    echo '{"sample": "${sample_id}", "haplogroup": "R-M343", "confidence": 0.95}' > ${sample_id}.json
-    echo -e "sample\thaplogroup\tconfidence\tqc1\tqc2\tqc3\tqc4\tderived\tancestral\tmissing" > ${sample_id}.tsv
-    echo -e "${sample_id}\tR-M343\t0.9500\t0.9500\t0.9500\t0.9500\t0.9500\t100\t50\t10" >> ${sample_id}.tsv
+    echo '{"sample": "${sample_id}", "haplogroup": "R-M343", "confidence": 0.95, "confidence_type": "support_score"}' > ${sample_id}.json
+    printf 'sample\\thaplogroup\\tconfidence\\tconfidence_type\\tqc1\\tqc2\\tqc3\\tderived\\tancestral\\tmissing\\tpath_derived\\tpath_ancestral\\tpath_missing\\n' > ${sample_id}.tsv
+    printf '${sample_id}\\tR-M343\\t0.9500\\tsupport_score\\t0.9500\\t0.9500\\t0.9500\\t3\\t0\\t0\\t100\\t2\\t10\\n' >> ${sample_id}.tsv
     """
 }
-
-/*
- * Process for batch classification of multiple samples from a multi-sample VCF
- */
-process YALLHAP_BATCH {
-    tag "batch"
-
-    label 'process_medium'
-
-    container 'yallhap/yallhap:latest'
-
-    publishDir "${params.outdir}", mode: 'copy'
-
-    input:
-    path vcf_files
-    path tree
-    path snp_db
-    val reference
-    val ancient
-
-    output:
-    path "yallhap_batch_results.tsv", emit: tsv
-
-    script:
-    def ancient_flag = ancient ? '--ancient' : ''
-    """
-    yallhap batch \\
-        ${vcf_files} \\
-        --tree ${tree} \\
-        --snp-db ${snp_db} \\
-        --reference ${reference} \\
-        ${ancient_flag} \\
-        --output yallhap_batch_results.tsv
-    """
-
-    stub:
-    """
-    echo -e "sample\thaplogroup\tconfidence\tqc1\tqc2\tqc3\tqc4\tderived\tancestral\tmissing" > yallhap_batch_results.tsv
-    echo -e "SAMPLE1\tR-M343\t0.9500\t0.9500\t0.9500\t0.9500\t0.9500\t100\t50\t10" >> yallhap_batch_results.tsv
-    """
-}
-

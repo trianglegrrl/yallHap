@@ -161,6 +161,8 @@ Options:
                                   --isogg
   -o, --output PATH               Output file [default: stdout]
   --format [json|tsv]             Output format [default: json]
+  --tsv-out PATH                  Also write the result as a TSV row to this file, whatever --format
+                                  is, so one run gives both JSON and TSV
   -h, --help                      Show this message and exit.
 
   Exit codes:

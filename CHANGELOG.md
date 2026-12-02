@@ -67,6 +67,8 @@ should be re-run.
 - SNPs with identical alleles, and sites whose synonyms disagree on polarity, are dropped.
 - `--max-tolerance` did nothing; it now limits contradicting calls in heuristic ancient
   mode.
+- The Bayesian engine called `ROOT` at posterior 1.0 for a sample with no call at any
+  tree site (an empty VCF, or only `./.`); it now returns NA, as the heuristic does.
 - `--estimate-contamination` always crashed. It now estimates from the called lineage's
   sites with a 95% interval, for VCF and BAM.
 
@@ -79,6 +81,8 @@ should be re-run.
 - `download --t2t` builds a T2T-CHM13v2 SNP file once, checked against the CHM13v2
   sequence.
 - `--data-dir`, `--prior`, `--debug`; `--max-tolerance` and the filter options on `batch`.
+- `classify --tsv-out FILE` writes the TSV row as well as the main output, so a pipeline
+  gets JSON and TSV from one run.
 - `SNPDatabase.load()` with format detection.
 - `yallhap.eigenstrat`: reads PACKEDANCESTRYMAP and TGENO genotypes (AADR v66) and writes
   haploid chrY VCFs.
@@ -92,6 +96,20 @@ should be re-run.
   concordance with other tools' labels rather than accuracy (`docs/validation/`,
   `results/`).
 
+- The AADR v66.p1 tables were produced before the fix for Bayesian calls with no evidence.
+  21 of the 10,993 men have no called chrY site; the Bayesian configurations put them on
+  the root, which the tables count as an ancestor of the label (on its lineage). They are
+  no-calls now, which lowers the Bayesian "on the label's lineage" figures by about 0.2
+  percentage points. The tables will be corrected at the next re-run.
+
+### Pipelines
+
+- The Nextflow and Snakemake workflows were rewritten. They referred to a container image
+  that was never published and to SNP file names `download` doesn't write, didn't stage
+  VCF indexes, classified every sample twice, and failed the whole run on one no-call.
+  They now run from bioconda or its container image, pinned to this release, read VCF or
+  BAM, take an optional `sample_name` per row, and pass any option through `extra_args`.
+
 ### Known limitations
 
 - Start-up is slow (the SNP database is parsed at every run), batch classification of
@@ -101,5 +119,6 @@ should be re-run.
   samples. On AADR v66.p1, Bayesian ancient mode left the label's lineage for 4.1% of men.
 - The contamination estimate is a lower bound: a contaminant of the same lineage is
   invisible to it.
-- The Nextflow and Snakemake workflows are checked for syntax and option names, not yet
-  run end to end in CI.
+- The Nextflow and Snakemake workflows were run end to end by hand for this release
+  (single- and multi-sample VCF, BAM, a no-call, both engines). CI checks their option
+  names and pinned versions but does not yet run them.

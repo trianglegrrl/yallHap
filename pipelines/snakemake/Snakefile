@@ -1,113 +1,160 @@
 """
 yallHap Snakemake Workflow
 
-Y-chromosome haplogroup inference for genomic samples.
+Y-chromosome haplogroup inference for genomic samples: one classification per
+row of the sample sheet, merged into a single TSV.
 
 Usage:
-    snakemake --configfile config.yaml --cores 4
+    snakemake --use-conda --cores 4
 
-Author: yallHap Contributors
 License: MIT
 """
 
-import os
-import pandas as pd
+import csv
+import shlex
 from pathlib import Path
 
-# Load configuration
+
 configfile: "config.yaml"
 
-# Read sample sheet
-SAMPLES = pd.read_csv(config["samples"]).set_index("sample_id", drop=False)
 
-# Output directory
+def read_samples(path):
+    """Sample sheet rows by sample_id; columns sample_id, vcf_path and optionally sample_name."""
+    with open(path, newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    for column in ("sample_id", "vcf_path"):
+        if not rows or column not in rows[0]:
+            raise ValueError(f"{path} needs a header with sample_id and vcf_path, and at least one row")
+    samples = {row["sample_id"]: row for row in rows}
+    if len(samples) != len(rows):
+        raise ValueError(f"{path} has a repeated sample_id")
+    return samples
+
+
+SAMPLES = read_samples(config["samples"])
 OUTDIR = config.get("outdir", "results")
-
-# Reference data
 TREE = config["tree"]
 SNP_DB = config["snp_db"]
-REFERENCE = config.get("reference", "grch38")
-ANCIENT = config.get("ancient", False)
+
+
+wildcard_constraints:
+    sample="[^/]+",
+
+
+def input_file(wildcards):
+    return SAMPLES[wildcards.sample]["vcf_path"]
+
+
+def index_file(wildcards):
+    """The index beside a VCF (.tbi or .csi) or BAM (.bai); it must exist before the run."""
+    path = input_file(wildcards)
+    if path.endswith(".bam"):
+        candidates = [path + ".bai", path[: -len(".bam")] + ".bai"]
+    else:
+        candidates = [path + ".tbi", path + ".csi"]
+    return next((c for c in candidates if Path(c).exists()), candidates[0])
+
+
+def common_args():
+    """Options shared by every classification, from the config."""
+    args = ["--reference", config.get("reference", "grch38")]
+    if config.get("ancient", False):
+        args.append("--ancient")
+    if config.get("bayesian", False):
+        args.append("--bayesian")
+    # Left to yallhap unless set, so that ancient mode can relax them
+    if config.get("min_depth") is not None:
+        args += ["--min-depth", str(config["min_depth"])]
+    if config.get("min_quality") is not None:
+        args += ["--min-quality", str(config["min_quality"])]
+    if config.get("data_dir"):
+        args += ["--data-dir", config["data_dir"]]
+    return shlex.join(args)
+
+
+def sample_args(wildcards):
+    name = SAMPLES[wildcards.sample].get("sample_name")
+    extra = config.get("extra_args") or ""
+    return " ".join(filter(None, [shlex.join(["--sample", name]) if name else "", extra]))
 
 
 rule all:
     """Target rule: generate all outputs."""
     input:
-        expand(f"{OUTDIR}/individual/{{sample}}.json", sample=SAMPLES.sample_id),
+        expand(f"{OUTDIR}/individual/{{sample}}.json", sample=SAMPLES),
         f"{OUTDIR}/yallhap_results.tsv",
 
 
 rule classify_sample:
-    """Classify a single sample's Y-chromosome haplogroup."""
+    """Classify one sample, writing its result as JSON and as a TSV row."""
     input:
-        vcf = lambda wildcards: SAMPLES.loc[wildcards.sample, "vcf_path"],
-        tree = TREE,
-        snp_db = SNP_DB,
+        vcf=input_file,
+        index=index_file,
+        tree=TREE,
+        snp_db=SNP_DB,
     output:
-        json = f"{OUTDIR}/individual/{{sample}}.json",
-        tsv = f"{OUTDIR}/individual/{{sample}}.tsv",
+        json=f"{OUTDIR}/individual/{{sample}}.json",
+        tsv=f"{OUTDIR}/individual/{{sample}}.tsv",
     params:
-        reference = REFERENCE,
-        ancient_flag = "--ancient" if ANCIENT else "",
+        common=common_args(),
+        sample=sample_args,
     log:
         f"{OUTDIR}/logs/{{sample}}.log",
+    resources:
+        # Loading the full YBrowse SNP database takes about 2.7 GB
+        mem_mb=4000,
     conda:
         "envs/yallhap.yaml"
+    # Exit code 1 means no call (NA): the result is still written, and one
+    # uncallable sample must not stop the run. Any other failure does.
     shell:
         """
         yallhap classify \
-            {input.vcf} \
-            --tree {input.tree} \
-            --snp-db {input.snp_db} \
-            --reference {params.reference} \
-            --sample {wildcards.sample} \
-            {params.ancient_flag} \
+            {input.vcf:q} \
+            --tree {input.tree:q} \
+            --snp-db {input.snp_db:q} \
+            {params.common} \
+            {params.sample} \
             --format json \
-            --output {output.json} \
-            2> {log}
-
-        yallhap classify \
-            {input.vcf} \
-            --tree {input.tree} \
-            --snp-db {input.snp_db} \
-            --reference {params.reference} \
-            --sample {wildcards.sample} \
-            {params.ancient_flag} \
-            --format tsv \
-            --output {output.tsv} \
-            2>> {log}
+            --output {output.json:q} \
+            --tsv-out {output.tsv:q} \
+            2> {log:q} || [ $? -eq 1 ]
         """
 
 
 rule merge_results:
-    """Merge all individual TSV results into a single file."""
+    """Merge the per-sample TSV rows into one file, in sample sheet order."""
     input:
-        tsv_files = expand(f"{OUTDIR}/individual/{{sample}}.tsv", sample=SAMPLES.sample_id),
+        tsv_files=expand(f"{OUTDIR}/individual/{{sample}}.tsv", sample=SAMPLES),
     output:
         f"{OUTDIR}/yallhap_results.tsv",
     run:
-        import pandas as pd
-
-        dfs = []
-        for f in input.tsv_files:
-            df = pd.read_csv(f, sep="\t")
-            dfs.append(df)
-
-        merged = pd.concat(dfs, ignore_index=True)
-        merged.to_csv(output[0], sep="\t", index=False)
+        rows = []
+        columns = []
+        for path in input.tsv_files:
+            with open(path, newline="") as handle:
+                reader = csv.DictReader(handle, delimiter="\t")
+                columns += [c for c in reader.fieldnames or [] if c not in columns]
+                rows.extend(reader)
+        with open(output[0], "w", newline="") as handle:
+            writer = csv.DictWriter(
+                handle, fieldnames=columns, delimiter="\t", restval="NA", lineterminator="\n"
+            )
+            writer.writeheader()
+            writer.writerows(rows)
 
 
 rule batch_classify:
-    """Alternative: batch classify multiple VCF files at once."""
+    """Alternative: classify the first sample of every VCF in one process (no BAMs)."""
     input:
-        vcf_files = [SAMPLES.loc[s, "vcf_path"] for s in SAMPLES.sample_id],
-        tree = TREE,
-        snp_db = SNP_DB,
+        vcf_files=[row["vcf_path"] for row in SAMPLES.values()],
+        tree=TREE,
+        snp_db=SNP_DB,
     output:
         f"{OUTDIR}/yallhap_batch_results.tsv",
     params:
-        reference = REFERENCE,
-        ancient_flag = "--ancient" if ANCIENT else "",
+        common=common_args(),
+    threads: 4
     log:
         f"{OUTDIR}/logs/batch.log",
     conda:
@@ -115,31 +162,27 @@ rule batch_classify:
     shell:
         """
         yallhap batch \
-            {input.vcf_files} \
-            --tree {input.tree} \
-            --snp-db {input.snp_db} \
-            --reference {params.reference} \
-            {params.ancient_flag} \
-            --output {output} \
-            2> {log}
+            {input.vcf_files:q} \
+            --tree {input.tree:q} \
+            --snp-db {input.snp_db:q} \
+            {params.common} \
+            --threads {threads} \
+            --output {output:q} \
+            2> {log:q}
         """
 
 
 rule download_data:
-    """Download reference data (YFull tree and YBrowse SNPs)."""
+    """Download the reference data (YFull tree, YBrowse SNPs for GRCh38 and GRCh37, ISOGG lists)."""
     output:
-        tree = "data/yfull_tree.json",
-        snp_db = "data/ybrowse_snps.csv",
+        tree="data/yfull_tree.json",
+        grch38="data/ybrowse_snps_grch38.csv",
+        grch37="data/ybrowse_snps_grch37.csv",
     log:
         "logs/download.log",
     conda:
         "envs/yallhap.yaml"
     shell:
         """
-        yallhap download --output-dir data/ 2> {log}
+        yallhap download --data-dir data/ 2> {log:q}
         """
-
-
-# Cluster configuration for SLURM/SGE
-# Use: snakemake --profile slurm
-

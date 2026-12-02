@@ -1,11 +1,16 @@
 # yallHap Snakemake Workflow
 
-Snakemake workflow for Y-chromosome haplogroup inference using yallHap.
+Snakemake workflow for Y-chromosome haplogroup inference using yallHap. It classifies
+each row of a sample sheet and merges the results into one TSV.
 
 ## Requirements
 
 - [Snakemake](https://snakemake.readthedocs.io/) >= 7.0
-- [Conda](https://docs.conda.io/) or [Mamba](https://mamba.readthedocs.io/)
+- [Conda](https://docs.conda.io/) or [Mamba](https://mamba.readthedocs.io/), or yallHap
+  already installed (then leave out `--use-conda`)
+
+With `--use-conda`, the workflow installs `yallhap` from bioconda, pinned to the version
+this workflow ships with (`envs/yallhap.yaml`).
 
 ## Quick Start
 
@@ -21,7 +26,7 @@ SAMPLE1,/path/to/sample1.vcf.gz
 SAMPLE2,/path/to/sample2.vcf.gz
 EOF
 
-# Download reference data
+# Download reference data into data/
 snakemake download_data --use-conda --cores 1
 
 # Run the workflow
@@ -30,37 +35,40 @@ snakemake --use-conda --cores 4
 
 ## Configuration
 
-Edit `config.yaml` to configure the workflow:
+Edit `config.yaml`:
 
-```yaml
-# Sample sheet
-samples: "samples.csv"
+| Key | Description | Default |
+|-----|-------------|---------|
+| `samples` | Sample sheet CSV | `samples.csv` |
+| `tree` | YFull tree JSON file | `data/yfull_tree.json` |
+| `snp_db` | SNP database matching `reference` | `data/ybrowse_snps_grch38.csv` |
+| `data_dir` | Directory written by `yallhap download`, for ISOGG lists and T2T chains | `data` |
+| `reference` | `grch37`, `grch38` or `t2t` | `grch38` |
+| `outdir` | Output directory | `results` |
+| `ancient` | Ancient DNA mode | `false` |
+| `bayesian` | Use the Bayesian engine | `false` |
+| `min_depth` | Minimum read depth; `null` leaves it to yallhap (10, or 1 in ancient mode) | `null` |
+| `min_quality` | Minimum genotype quality; `null` leaves it to yallhap (20, or 0 in ancient mode) | `null` |
+| `extra_args` | Further `yallhap classify` options, passed as they are | `""` |
 
-# Reference data
-tree: "data/yfull_tree.json"
-snp_db: "data/ybrowse_snps.csv"
-
-# Reference genome
-reference: "grch38"  # grch37, grch38, or t2t
-
-# Output directory
-outdir: "results"
-
-# Ancient DNA mode
-ancient: false
-```
+Any `yallhap classify` option without a key of its own goes in `extra_args`, for example
+`extra_args: "--isogg --transversions-only"`.
 
 ## Input Files
 
 ### Sample Sheet (CSV)
 
-Create a CSV file with sample information:
-
 ```csv
-sample_id,vcf_path
-SAMPLE1,/path/to/sample1.vcf.gz
-SAMPLE2,/path/to/sample2.vcf.gz
+sample_id,vcf_path,sample_name
+SAMPLE1,/path/to/sample1.vcf.gz,
+SAMPLE2,/path/to/cohort.vcf.gz,NA12878
+SAMPLE3,/path/to/sample3.bam,
 ```
+
+- `sample_id` names the output files and must be unique.
+- `vcf_path` is an indexed VCF (`.tbi` or `.csi` beside it) or an indexed BAM (`.bai`).
+- `sample_name` is optional: the sample to read from a multi-sample VCF. Without it the
+  first sample is read. It is ignored for BAMs.
 
 ## Output
 
@@ -71,19 +79,16 @@ results/
 │   ├── SAMPLE1.tsv
 │   ├── SAMPLE2.json
 │   └── SAMPLE2.tsv
-├── yallhap_results.tsv   # Combined results
-└── logs/                 # Log files
+├── yallhap_results.tsv   # All samples, one row each, in sample sheet order
+└── logs/
     ├── SAMPLE1.log
     └── SAMPLE2.log
 ```
 
+A sample with no call is not a failed job: its row has `NA` as the haplogroup. Any other
+error stops the run. The columns are described in the main README.
+
 ## Usage Examples
-
-### Basic Usage
-
-```bash
-snakemake --use-conda --cores 4
-```
 
 ### Dry Run (Preview)
 
@@ -91,53 +96,47 @@ snakemake --use-conda --cores 4
 snakemake --use-conda --cores 4 -n
 ```
 
-### Ancient DNA Mode
+### Ancient DNA
 
-Edit `config.yaml`:
+In `config.yaml`:
+
 ```yaml
+snp_db: "data/ybrowse_snps_grch37.csv"
+reference: "grch37"
 ancient: true
+bayesian: true
 ```
 
-Then run:
+### One Process for All VCFs
+
+`batch_classify` runs `yallhap batch` once over every VCF in the sample sheet, loading the
+reference data once per thread instead of once per sample. It reads the first sample of
+each file and doesn't take BAMs:
+
 ```bash
-snakemake --use-conda --cores 4
+snakemake results/yallhap_batch_results.tsv --use-conda --cores 4
 ```
 
-### SLURM Cluster
+### Cluster
 
-Create a cluster profile or use command line:
-
-```bash
-snakemake --use-conda \
-    --cluster "sbatch -p standard -c {threads} --mem={resources.mem_mb}M" \
-    --jobs 100
-```
-
-### With Mamba (faster)
+Each classification asks for 4 GB (`resources: mem_mb`), since loading the full YBrowse
+SNP database takes about 2.7 GB. Use a Snakemake executor plugin or profile for your
+scheduler, for example with Snakemake 8:
 
 ```bash
-snakemake --use-conda --conda-frontend mamba --cores 4
+snakemake --use-conda --executor slurm --jobs 100
 ```
 
 ## Rules
 
 | Rule | Description |
 |------|-------------|
-| `all` | Default target: run all samples |
-| `classify_sample` | Classify a single sample |
-| `merge_results` | Merge all TSV results |
-| `batch_classify` | Batch classify (alternative) |
-| `download_data` | Download reference data |
-
-## DAG Visualization
-
-Generate a workflow diagram:
-
-```bash
-snakemake --dag | dot -Tpng > workflow.png
-```
+| `all` | Default target: classify every sample and merge |
+| `classify_sample` | Classify one sample (JSON and TSV from one run) |
+| `merge_results` | Merge the per-sample TSV rows |
+| `batch_classify` | Alternative: one `yallhap batch` over all VCFs |
+| `download_data` | Download the reference data into `data/` |
 
 ## License
 
-MIT License
-
+MIT

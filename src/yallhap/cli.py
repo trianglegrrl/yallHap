@@ -227,17 +227,18 @@ data_dir_option = click.option(
 )
 
 
-def _check_writable(output: Path | None) -> None:
+def _check_writable(output: Path | None, option: str = "--output") -> None:
     """Fail before the run if the output file can't be created or overwritten."""
     if output is None:
         return
+    hint = f"'{option}'"
     parent = output.parent if str(output.parent) else Path(".")
     if not parent.is_dir():
-        raise click.BadParameter(f"directory {parent} does not exist", param_hint="'--output'")
+        raise click.BadParameter(f"directory {parent} does not exist", param_hint=hint)
     if output.exists() and not os.access(output, os.W_OK):
-        raise click.BadParameter(f"{output} is not writable", param_hint="'--output'")
+        raise click.BadParameter(f"{output} is not writable", param_hint=hint)
     if not output.exists() and not os.access(parent, os.W_OK):
-        raise click.BadParameter(f"directory {parent} is not writable", param_hint="'--output'")
+        raise click.BadParameter(f"directory {parent} is not writable", param_hint=hint)
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -388,6 +389,13 @@ def main(debug: bool) -> None:
     default="json",
     help="Output format [default: json]",
 )
+@click.option(
+    "--tsv-out",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Also write the result as a TSV row to this file, whatever --format is, so one "
+    "run gives both JSON and TSV",
+)
 def classify(
     input_file: Path,
     tree: Path,
@@ -412,6 +420,7 @@ def classify(
     isogg_db: Path | None,
     output: Path | None,
     output_format: str,
+    tsv_out: Path | None,
 ) -> None:
     """
     Classify Y-chromosome haplogroup from VCF or BAM.
@@ -423,6 +432,7 @@ def classify(
     """
     try:
         _check_writable(output)
+        _check_writable(tsv_out, "--tsv-out")
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Load tree
@@ -532,6 +542,10 @@ def classify(
             click.echo(f"Result written to {output}", err=True)
         else:
             _write_result(result, sys.stdout, output_format, extra_data)
+        if tsv_out:
+            with open(tsv_out, "w") as f:
+                _write_result(result, f, "tsv", extra_data)
+            click.echo(f"TSV written to {tsv_out}", err=True)
 
         # Exit with appropriate code
         # Only use non-zero exit for actual failures, not informational states

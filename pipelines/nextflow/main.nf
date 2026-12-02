@@ -3,27 +3,16 @@
 /*
  * yallHap Nextflow Pipeline
  *
- * Y-chromosome haplogroup inference for genomic samples.
+ * Y-chromosome haplogroup inference for genomic samples: one classification
+ * per row of the sample sheet, merged into a single TSV.
  *
- * Author: yallHap Contributors
  * License: MIT
  */
 
 nextflow.enable.dsl = 2
 
-// Import modules
 include { YALLHAP_CLASSIFY } from './modules/yallhap'
 
-// Default parameters
-params.input        = null
-params.tree         = null
-params.snp_db       = null
-params.reference    = 'grch38'
-params.ancient      = false
-params.outdir       = './results'
-params.help         = false
-
-// Help message
 def helpMessage() {
     log.info """
     =========================================
@@ -31,104 +20,86 @@ def helpMessage() {
     =========================================
 
     Usage:
-      nextflow run main.nf --input samples.csv --tree yfull_tree.json --snp_db ybrowse_snps.csv
+      nextflow run main.nf --input samples.csv --tree yfull_tree.json \\
+          --snp_db ybrowse_snps_grch38.csv -profile conda
 
     Required arguments:
-      --input       Path to sample sheet CSV (sample_id,vcf_path)
-      --tree        Path to YFull tree JSON file
-      --snp_db      Path to SNP database CSV file
+      --input        Sample sheet CSV: sample_id,vcf_path[,sample_name]
+      --tree         YFull tree JSON file
+      --snp_db       SNP database CSV file matching --reference
 
     Optional arguments:
-      --reference   Reference genome: grch37, grch38, t2t [default: grch38]
-      --ancient     Enable ancient DNA mode [default: false]
-      --outdir      Output directory [default: ./results]
-      --help        Show this help message
+      --reference    Reference genome: grch37, grch38, t2t [default: grch38]
+      --ancient      Ancient DNA mode [default: false]
+      --bayesian     Use the Bayesian engine [default: false]
+      --min_depth    Minimum read depth [default: yallhap's own]
+      --min_quality  Minimum genotype quality [default: yallhap's own]
+      --data_dir     Directory written by the download command, for ISOGG
+                     lists and T2T chains [default: none]
+      --extra_args   Further options passed to the classification as they are,
+                     e.g. '--isogg --transversions-only'
+      --outdir       Output directory [default: ./results]
+      --help         Show this help message
 
-    Example:
-      nextflow run main.nf \\
-        --input samples.csv \\
-        --tree data/yfull_tree.json \\
-        --snp_db data/ybrowse_snps.csv \\
-        --outdir results/
+    Sample sheet (CSV):
+      sample_id,vcf_path,sample_name
+      SAMPLE1,/path/to/sample1.vcf.gz,
+      SAMPLE2,/path/to/cohort.vcf.gz,NA12878
+      SAMPLE3,/path/to/sample3.bam,
 
-    Sample sheet format (CSV):
-      sample_id,vcf_path
-      SAMPLE1,/path/to/sample1.vcf.gz
-      SAMPLE2,/path/to/sample2.vcf.gz
+    vcf_path is an indexed VCF (.tbi or .csi beside it) or an indexed BAM.
+    sample_name is optional: the sample to read from a multi-sample VCF
+    (default: the first).
     """.stripIndent()
 }
 
-// Validate inputs
-def validateParams() {
-    if (params.help) {
-        helpMessage()
-        System.exit(0)
+// The index that has to be staged beside a VCF (.tbi/.csi) or BAM (.bai)
+def indexOf(input) {
+    def name = input.toString()
+    def candidates = name.endsWith('.bam')
+        ? [name + '.bai', name.replaceAll(/\.bam$/, '.bai')]
+        : [name + '.tbi', name + '.csi']
+    def found = candidates.collect { file(it) }.find { it.exists() }
+    if (!found) {
+        error "No index found for ${name} (looked for ${candidates.join(', ')})"
     }
-
-    if (!params.input) {
-        log.error "ERROR: --input is required"
-        helpMessage()
-        System.exit(1)
-    }
-
-    if (!params.tree) {
-        log.error "ERROR: --tree is required"
-        helpMessage()
-        System.exit(1)
-    }
-
-    if (!params.snp_db) {
-        log.error "ERROR: --snp_db is required"
-        helpMessage()
-        System.exit(1)
-    }
+    return found
 }
 
-// Main workflow
 workflow {
-    validateParams()
+    if (params.help) {
+        helpMessage()
+        exit 0
+    }
+    ['input', 'tree', 'snp_db'].each { name ->
+        if (!params[name]) {
+            error "--${name} is required (see --help)"
+        }
+    }
 
-    // Read sample sheet
-    Channel
-        .fromPath(params.input)
+    samples_ch = Channel
+        .fromPath(params.input, checkIfExists: true)
         .splitCsv(header: true)
         .map { row ->
-            tuple(row.sample_id, file(row.vcf_path))
+            def input = file(row.vcf_path, checkIfExists: true)
+            tuple(row.sample_id, row.sample_name ?: '', input, indexOf(input))
         }
-        .set { samples_ch }
 
-    // Reference files
-    tree_file = file(params.tree)
-    snp_db_file = file(params.snp_db)
-
-    // Run yallHap classification
     YALLHAP_CLASSIFY(
         samples_ch,
-        tree_file,
-        snp_db_file,
-        params.reference,
-        params.ancient
+        file(params.tree, checkIfExists: true),
+        file(params.snp_db, checkIfExists: true),
+        params.data_dir ? file(params.data_dir, checkIfExists: true) : []
     )
 
-    // Collect all results into a single TSV
+    // One TSV for the run, sorted by file name so the order is the same every time
     YALLHAP_CLASSIFY.out.tsv
+        .map { sample_id, tsv -> tsv }
         .collectFile(
             name: 'yallhap_results.tsv',
             storeDir: params.outdir,
             keepHeader: true,
-            skip: 1
+            skip: 1,
+            sort: { it.name }
         )
 }
-
-// Workflow completion
-workflow.onComplete {
-    log.info """
-    =========================================
-    Pipeline completed at: ${workflow.complete}
-    Duration: ${workflow.duration}
-    Success: ${workflow.success}
-    Work directory: ${workflow.workDir}
-    =========================================
-    """.stripIndent()
-}
-
