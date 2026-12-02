@@ -171,3 +171,6 @@ yallhap-validation*.tar.gz
 CLAUDE.md
 .cursor/
 .claude/
+
+# Agent tooling state
+.omc/

@@ -1,0 +1,10 @@
+# What the sdist carries beyond the package: everything the test suite reads.
+# Keep to `graft DIR` and `include FILE ...`; tests/test_packaging.py reads this file.
+graft tests
+graft scripts
+graft docs
+graft pipelines
+graft docker
+include CHANGELOG.md CITATION.cff REFERENCE_DATA.md VALIDATION_TESTING.md ZENODO_MANIFEST.md
+global-exclude *.py[cod] .DS_Store
+prune tests/.omc

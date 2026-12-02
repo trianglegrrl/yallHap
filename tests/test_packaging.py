@@ -12,6 +12,8 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover
     import tomli as tomllib
 
+import pytest
+
 import yallhap
 from yallhap.classifier import HaplogroupCall
 
@@ -104,3 +106,38 @@ class TestOneVersion:
     def test_results_record_it(self) -> None:
         call = HaplogroupCall(sample="S1", haplogroup="NA", confidence=0.0)
         assert call.to_dict()["yallhap_version"] == yallhap.__version__
+
+
+def _tracked_files() -> list[str]:
+    listing = subprocess.run(
+        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=False
+    )
+    return listing.stdout.split() if listing.returncode == 0 else []
+
+
+def test_sdist_ships_what_the_tests_read() -> None:
+    """Without MANIFEST.in the sdist held the test modules but not their fixtures,
+    nor the scripts, workflows and documents they check: 67 errors from the sdist."""
+    tracked = _tracked_files()
+    if not tracked:
+        pytest.skip("not a git checkout (running from the sdist)")
+    # MANIFEST.in is kept to `graft DIR` and `include FILE ...` so this can read it
+    grafted: tuple[str, ...] = ()
+    included: set[str] = set()
+    for line in (REPO / "MANIFEST.in").read_text().splitlines():
+        command, *args = line.split() or [""]
+        if command == "graft":
+            grafted += tuple(f"{arg}/" for arg in args)
+        elif command == "include":
+            included |= set(args)
+    shipped = {f for f in tracked if f.startswith(grafted) or f in included}
+
+    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "docker/")
+    needed_files = {"CHANGELOG.md", "CITATION.cff", "ZENODO_MANIFEST.md", "REFERENCE_DATA.md"}
+    needed = {f for f in tracked if f.startswith(needed_dirs) or f in needed_files}
+
+    assert needed - shipped == set()
+
+
+def test_no_tool_state_is_tracked() -> None:
+    assert [f for f in _tracked_files() if "/.omc/" in f or f.startswith(".omc/")] == []
