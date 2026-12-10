@@ -20,10 +20,11 @@ Options:
   -h, --help  Show this message and exit.
 
 Commands:
-  batch     Batch classify multiple VCF files.
-  bundle    Make versioned, checksummed reference bundles.
-  classify  Classify Y-chromosome haplogroup from VCF or BAM.
-  download  Download YFull tree and SNP databases for all reference genomes.
+  batch          Batch classify multiple VCF files.
+  bundle         Make versioned, checksummed reference bundles.
+  classify       Classify Y-chromosome haplogroup from VCF or BAM.
+  download       Download YFull tree and SNP databases for all reference genomes.
+  install-skill  Install the yallHap agent skill for Claude Code and other agents.
 ```
 
 ## `yallhap batch`
@@ -219,4 +220,22 @@ Options:
                                   file or https:// URL
   -f, --force                     Force re-download even if files exist
   -h, --help                      Show this message and exit.
+```
+
+## `yallhap install-skill`
+
+```
+Usage: yallhap install-skill [OPTIONS]
+
+  Install the yallHap agent skill for Claude Code and other agents.
+
+  The skill ships inside the package and documents this version's commands, so reinstall it with
+  --force after upgrading yallHap. A directory holding anything but a yallHap skill is never
+  replaced. Exits 2 when it refuses or cannot write.
+
+Options:
+  --dest TEXT  Directory to install the skill into (~ is expanded); the default is Claude Code's
+               personal skills  [default: ~/.claude/skills/yallhap]
+  --force      Replace an earlier copy of the yallHap skill at --dest
+  -h, --help   Show this message and exit.
 ```

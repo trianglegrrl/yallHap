@@ -44,6 +44,7 @@ from yallhap.liftover import (
     is_lifted_file,
     lift_ybrowse,
 )
+from yallhap.skill_install import install_skill
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree, read_release
 
@@ -1287,6 +1288,9 @@ def bundle_create(data_dir: Path, name: str, base_urls: tuple[str, ...]) -> None
         + ", ".join(base_urls),
         err=True,
     )
+
+
+main.add_command(install_skill)
 
 
 if __name__ == "__main__":

@@ -105,7 +105,14 @@ class TestCliReference:
     def test_covers_every_command(self) -> None:
         reference = (REPO / "docs" / "cli.md").read_text()
 
-        for command in ("classify", "batch", "download", "bundle", "bundle create"):
+        for command in (
+            "classify",
+            "batch",
+            "download",
+            "bundle",
+            "bundle create",
+            "install-skill",
+        ):
             assert f"\n## `yallhap {command}`\n" in reference
 
     def test_readme_links_to_it_instead_of_copying_it(self) -> None:
