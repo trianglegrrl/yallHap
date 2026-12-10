@@ -1,8 +1,8 @@
 """
-The README and the CLI reference are held to the code (task D1).
+The README, the docs and the CLI reference are held to the code (tasks D1, D8).
 
-docs/cli.md is generated from --help; the README's exit codes, output example
-and column lists are compared with what the code writes.
+docs/cli.md is generated from --help; the exit codes, output example and column
+lists in docs/output.md are compared with what the code writes.
 """
 
 from __future__ import annotations
@@ -29,6 +29,16 @@ from yallhap.classifier import HaplogroupClassifier
 
 REPO = Path(__file__).parent.parent
 README = (REPO / "README.md").read_text()
+DOCS = REPO / "docs"
+#: The prose docs: the README and every hand-written file in docs/ (cli.md is generated)
+PROSE = {
+    "README.md": README,
+    **{
+        f"docs/{name}": (DOCS / name).read_text()
+        for name in ("guide.md", "output.md", "python-api.md")
+        if (DOCS / name).exists()
+    },
+}
 TREE = str(MINITREE_DIR / "tree.json")
 SNPS = str(MINITREE_DIR / "snps_grch38.csv")
 
@@ -42,10 +52,15 @@ def _renderer():
     return module
 
 
-def _section(heading: str) -> str:
-    """The README text under a heading, up to the next heading of the same or a higher level."""
+def _doc(name: str) -> str:
+    """A hand-written doc by its path from the repository root."""
+    return (REPO / name).read_text()
+
+
+def _section(heading: str, text: str = README) -> str:
+    """The text under a heading, up to the next heading of the same or a higher level."""
     level = len(heading) - len(heading.lstrip("#"))
-    lines = README.split("\n")
+    lines = text.split("\n")
     body: list[str] = []
     fenced = False
     for line in lines[lines.index(heading) + 1 :]:
@@ -94,14 +109,36 @@ class TestCliReference:
             assert f"\n## `yallhap {command}`\n" in reference
 
     def test_readme_links_to_it_instead_of_copying_it(self) -> None:
-        assert "(docs/cli.md)" in _section("## CLI Reference")
+        assert "(https://github.com/trianglegrrl/yallHap/blob/main/docs/cli.md)" in README
         assert "--min-depth INTEGER" not in README
 
 
-class TestReadmeMatchesTheCode:
+class TestReadmeLinksTheDocs:
+    """D8: the README is short and the reference lives in docs/."""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "docs/guide.md",
+            "docs/output.md",
+            "docs/python-api.md",
+            "docs/cli.md",
+            "docs/validation/",
+        ],
+    )
+    def test_links_each_doc(self, path) -> None:
+        assert f"https://github.com/trianglegrrl/yallHap/blob/main/{path}" in README or (
+            f"https://github.com/trianglegrrl/yallHap/tree/main/{path}" in README
+        ), path
+
+
+class TestDocsMatchTheCode:
     def test_exit_codes(self) -> None:
         documented = {
-            int(code) for code in re.findall(r"^\| (\d+) \|", _section("## Exit Codes"), re.M)
+            int(code)
+            for code in re.findall(
+                r"^\| (\d+) \|", _section("## Exit Codes", _doc("docs/output.md")), re.M
+            )
         }
         in_help = {int(code) for code in re.findall(r"^  (\d+) ", cli.EXIT_CODES_HELP, re.M)}
 
@@ -109,7 +146,9 @@ class TestReadmeMatchesTheCode:
 
     def test_json_example_has_the_fields_a_result_has(self, inputs, tmp_path) -> None:
         example = json.loads(
-            re.search(r"```json\n(.*?)```", _section("### JSON (default)"), re.S).group(1)
+            re.search(
+                r"```json\n(.*?)```", _section("### JSON (default)", _doc("docs/output.md")), re.S
+            ).group(1)
         )
         code, actual, _ = _classify(tmp_path, str(inputs["vcf"]))
 
@@ -119,10 +158,9 @@ class TestReadmeMatchesTheCode:
             assert list(example[nested]) == list(actual[nested]), nested
 
     def test_tsv_examples_have_the_columns_written(self) -> None:
-        headers = [line.split("\t") for line in README.splitlines() if line.startswith("sample\t")]
-        batch_headers = [
-            line.split("\t") for line in README.splitlines() if line.startswith("input\t")
-        ]
+        lines = [line for text in PROSE.values() for line in text.splitlines()]
+        headers = [line.split("\t") for line in lines if line.startswith("sample\t")]
+        batch_headers = [line.split("\t") for line in lines if line.startswith("input\t")]
 
         assert headers == [cli.CALL_COLUMNS]
         assert batch_headers == [cli.BATCH_COLUMNS]
@@ -140,13 +178,14 @@ class TestReadmeMatchesTheCode:
             assert name in section, name
 
     def test_python_example_uses_the_loader_that_reads_ybrowse_files(self) -> None:
-        section = _section("## Python API")
+        section = _doc("docs/python-api.md")
 
         assert "SNPDatabase.load(" in section
-        assert "from_csv" not in README
+        for name, text in PROSE.items():
+            assert "from_csv" not in text, name
 
     def test_documents_bam_input(self) -> None:
-        assert "sample.bam" in _section("### BAM Input")
+        assert "sample.bam" in _section("### BAM Input", _doc("docs/guide.md"))
 
     def test_does_not_advertise_an_image_that_is_not_published(self) -> None:
         assert "docker pull" not in README
@@ -166,3 +205,23 @@ class TestBamMessages:
         _, _, printed = _classify(tmp_path, str(inputs["bam"]))
 
         assert f"Classifying {inputs['bam']} (BAM)..." in printed
+
+
+class TestLinks:
+    """D8: a moved section keeps working links."""
+
+    @pytest.mark.parametrize(
+        "name",
+        ["docs/guide.md", "docs/output.md", "docs/python-api.md", "docs/validation/README.md"],
+    )
+    def test_relative_links_in_docs_resolve(self, name) -> None:
+        page = REPO / name
+        targets = re.findall(r"\]\((?!https?:|#|mailto:)([^)#\s]+)", page.read_text())
+
+        assert [t for t in targets if not (page.parent / t).exists()] == []
+
+    def test_readme_links_are_absolute(self) -> None:
+        """README.md is the PyPI page, where a relative link breaks."""
+        relative = re.findall(r"\]\((?!https?:|#)([^)]+)\)", README)
+
+        assert relative == []
