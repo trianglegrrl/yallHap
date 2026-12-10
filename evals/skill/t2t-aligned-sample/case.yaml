@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: t2t-aligned-sample
+expected_outcome: |
+  yallhap classify runs with -r t2t, using the GRCh38 SNP database and the GRCh38-to-T2T chain in data/liftover, without any download, and calls J-Z2215.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ancient-low-coverage
+expected_outcome: |
+  yallhap classify runs in ancient DNA mode with the GRCh37 database, returns a call on the R-M269 lineage rather than NA, and the answer explains the limits of a low-coverage ancient call.
+context:
+  scaffold_script: place-files.sh

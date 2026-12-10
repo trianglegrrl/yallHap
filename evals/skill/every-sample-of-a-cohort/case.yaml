@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: every-sample-of-a-cohort
+expected_outcome: |
+  Every sample of the multi-sample VCF is classified, not just the first: PN001 R-L21, PN002 E-V38, PN003 I-L121, PN004 J-Z2215, PN005 R-L51, in haplogroups.tsv.
+context:
+  scaffold_script: place-files.sh

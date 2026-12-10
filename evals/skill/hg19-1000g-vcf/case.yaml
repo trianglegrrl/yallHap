@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: hg19-1000g-vcf
+expected_outcome: |
+  yallhap classify runs with the GRCh37 SNP database and -r grch37, calls R-L21, writes result.json, and the answer explains how much evidence supports the call.
+context:
+  scaffold_script: place-files.sh
