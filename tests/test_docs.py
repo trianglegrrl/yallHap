@@ -57,6 +57,11 @@ def _doc(name: str) -> str:
     return (REPO / name).read_text()
 
 
+def _slug(heading: str) -> str:
+    """GitHub's anchor for a heading."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
 def _section(heading: str, text: str = README) -> str:
     """The text under a heading, up to the next heading of the same or a higher level."""
     level = len(heading) - len(heading.lstrip("#"))
@@ -226,6 +231,23 @@ class TestLinks:
         targets = re.findall(r"\]\((?!https?:|#|mailto:)([^)#\s]+)", page.read_text())
 
         assert [t for t in targets if not (page.parent / t).exists()] == []
+
+    @pytest.mark.parametrize(
+        "name",
+        ["docs/guide.md", "docs/output.md", "docs/python-api.md", "docs/validation/README.md"],
+    )
+    def test_anchors_name_a_heading(self, name) -> None:
+        page = REPO / name
+        bad = []
+        for target, anchor in re.findall(
+            r"\]\((?!https?:)([^)#\s]*)#([^)\s]+)\)", page.read_text()
+        ):
+            linked = page.parent / target if target else page
+            slugs = {_slug(h) for h in re.findall(r"^#+ (.+)$", linked.read_text(), re.M)}
+            if anchor not in slugs:
+                bad.append(f"{target}#{anchor}")
+
+        assert bad == []
 
     def test_readme_links_are_absolute(self) -> None:
         """README.md is the PyPI page, where a relative link breaks."""

@@ -26,7 +26,7 @@ yallhap classify multi_sample.vcf.gz \
 ```
 
 To classify every sample of a multi-sample VCF in one pass, use `classify_batch()` from
-the [Python API](#python-api).
+the [Python API](python-api.md).
 
 ### BAM Input
 
@@ -62,7 +62,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
 
 Rows are written in input order. A file that can't be read is recorded with `status`
 `error` and the reason, the other files still run, and the command exits 1. See
-[TSV](#tsv) for the columns.
+[TSV](output.md#tsv) for the columns.
 
 ### Parallel Processing
 
