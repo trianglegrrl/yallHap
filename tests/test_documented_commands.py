@@ -1,5 +1,5 @@
 """
-Every ``yallhap`` command in the README and docs/ runs (task D8).
+Every ``yallhap`` command in the README, docs/ and the agent skill runs (D8, N1).
 
 Each command runs in a temporary directory that holds small inputs under the names the
 docs use, with the test tree and SNP databases in place of the downloaded files. A
@@ -32,7 +32,16 @@ from yallhap import cli
 from yallhap.classifier import HaplogroupClassifier
 
 REPO = Path(__file__).parent.parent
-DOCS = ["README.md", "docs/guide.md", "docs/output.md", "docs/python-api.md"]
+DOCS = [
+    "README.md",
+    "docs/guide.md",
+    "docs/output.md",
+    "docs/python-api.md",
+    "src/yallhap/skill/SKILL.md",
+    *sorted(
+        p.relative_to(REPO).as_posix() for p in (REPO / "src/yallhap/skill/references").glob("*.md")
+    ),
+]
 CODE_BLOCK = re.compile(r"```(?:bash|sh)\n(.*?)```", re.S)
 #: Downloaded files the docs name, and the test files that stand in for them
 STAND_INS = {
