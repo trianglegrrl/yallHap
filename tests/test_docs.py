@@ -197,7 +197,7 @@ class TestDocsMatchTheCode:
             assert "from_csv" not in text, name
 
     def test_documents_bam_input(self) -> None:
-        assert "sample.bam" in _section("### BAM Input", _doc("docs/guide.md"))
+        assert "sample.bam" in _section("### BAM input", _doc("docs/guide.md"))
 
     def test_does_not_advertise_an_image_that_is_not_published(self) -> None:
         assert "docker pull" not in README
