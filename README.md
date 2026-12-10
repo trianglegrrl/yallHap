@@ -27,9 +27,9 @@ option tables against the command line, so the skill matches the installed versi
 | The ISOGG name as well | `classify --isogg` |
 | Reference files from a published bundle | `yallhap download --bundle 2026.10` |
 
-Results come as JSON or TSV, and the exit code says what went wrong: 1 for no call, 2
-for a bad option or a path that doesn't exist, 11 for invalid input such as the wrong
-build. Nextflow and Snakemake workflows are in [pipelines/](https://github.com/trianglegrrl/yallHap/tree/main/pipelines/).
+Results come as JSON or TSV, and the exit code says how the run ended: 0 for a call, 1
+for no call, 2 for a bad option or a path that doesn't exist, 11 for invalid input such
+as the wrong build. Nextflow and Snakemake workflows are in [pipelines/](https://github.com/trianglegrrl/yallHap/tree/main/pipelines/).
 
 ## Install
 
@@ -93,8 +93,8 @@ full tables with 95% intervals and paired tests, and
 [VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md) has the commands that produce them.
 
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
-data. Below about 4% of chrY sites called, both engines leave the label's lineage more
-often (2-8% of men).
+data. Below about 4% of chrY sites called, every configuration leaves the label's lineage
+more often (2-8% of men).
 
 ## Documentation
 
