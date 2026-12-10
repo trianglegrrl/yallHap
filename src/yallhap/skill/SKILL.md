@@ -8,7 +8,7 @@ description: Use when the user wants the Y-chromosome (Y-DNA) haplogroup of a ma
 This skill documents yallHap 2.0.0.
 
 yallHap places a man's Y chromosome on the YFull tree (about 70,000 haplogroups). It reads
-an indexed VCF, or an indexed BAM that it piles up itself, and calls with one of two
+an indexed VCF, or an indexed BAM whose reads it counts itself, and calls with one of two
 engines: a fast heuristic, or a Bayesian engine that gives posteriors. If
 `yallhap --version` differs from the line above, `yallhap <command> --help` is
 authoritative; reinstall the matching skill with `yallhap install-skill --force`.
@@ -44,18 +44,20 @@ Read only the files the task needs.
    |------------------|------|------|
    | GRCh38 / hg38 | `data/ybrowse_snps_grch38.csv` | `grch38` (default) |
    | GRCh37 / hg19 | `data/ybrowse_snps_grch37.csv` | `grch37` |
-   | T2T-CHM13v2 | `data/ybrowse_snps_t2t.csv` | `t2t` |
+   | T2T-CHM13v2 | `data/ybrowse_snps_t2t.csv`, or the GRCh38 file, lifted at each run with the chain `download --t2t` puts in `data/liftover/` | `t2t` |
 
    The chrY length in the header tells them apart: 57,227,415 bp is GRCh38,
    59,373,566 bp GRCh37 and 62,460,029 bp T2T. 1000 Genomes Phase 3 and the AADR are
-   GRCh37. [builds-and-t2t](references/builds-and-t2t.md) shows how to read the header.
+   GRCh37. With no length in the header, classify with `grch37` and with `grch38`: the
+   right build gives derived calls along a path, the wrong one `NA`.
+   [builds-and-t2t](references/builds-and-t2t.md) shows how to read the header.
 3. **Index.** A VCF needs a `.tbi` or `.csi` index, a BAM a `.bai`.
 
 ## Choosing the engine and flags
 
 | Sample | Flags | Why |
 |--------|-------|-----|
-| Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo as well as the Bayesian engine on 1000 Genomes and gnomAD. |
+| Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo's labels as often as the Bayesian engine did on 1000 Genomes and gnomAD. |
 | Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. |
 | Ancient DNA | `--ancient --bayesian` | Reached the deepest node the data could show for 62.2% of AADR v66.p1 men, against 22.3% for `--ancient` alone. |
 | Ancient, most conservative | `--ancient` | Left the label's lineage for 0.6% of men, against 4.1% with `--bayesian`. |
