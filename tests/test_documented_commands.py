@@ -85,7 +85,7 @@ def _write_inputs(folder: Path) -> None:
         write_vcf(
             sub / "multi_sample.vcf.gz",
             alleles,
-            {"HG00096": calls, "NA12878": calls},
+            dict.fromkeys(("HG00096", "NA12878", "NA12891", "NA12892"), calls),
             contig_length=length,
         )
         if reference == "grch38":
@@ -144,3 +144,22 @@ def test_documented_command_runs(doc, command, inputs, monkeypatch) -> None:
     result = CliRunner().invoke(cli.main, args)
 
     assert result.exit_code == 0, f"{doc}: {command}: exit {result.exit_code}\n{result.output}"
+
+
+PYTHON_BLOCK = re.compile(r"```python\n(.*?)```", re.S)
+PYTHON_DOCS = [name for name in DOCS if PYTHON_BLOCK.search((REPO / name).read_text())]
+
+
+def test_the_docs_have_python() -> None:
+    assert "docs/python-api.md" in PYTHON_DOCS
+
+
+@pytest.mark.parametrize("doc", PYTHON_DOCS)
+def test_documented_python_runs(doc, inputs, monkeypatch) -> None:
+    """A doc's Python blocks, run in order as one script, with stand-ins for downloads."""
+    code = "\n".join(PYTHON_BLOCK.findall((REPO / doc).read_text()))
+    for name, stand_in in STAND_INS.items():
+        code = code.replace(f'"{name}"', repr(str(stand_in)))
+    monkeypatch.chdir(inputs / "grch38")
+
+    exec(compile(code, doc, "exec"), {"__name__": "__doc_example__"})

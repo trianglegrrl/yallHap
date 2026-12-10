@@ -1,8 +1,9 @@
 # yallHap Python API
 
-## Python API
+The Python API runs the same classifier as the command line. Use `yallhap.classify()` for
+one sample, and a `HaplogroupClassifier` when there are many.
 
-### Single Sample
+## One sample
 
 ```python
 import yallhap
@@ -16,13 +17,14 @@ result = yallhap.classify(
 print(f"{result.sample}: {result.haplogroup} ({result.confidence_type} {result.confidence:.2f})")
 ```
 
-`yallhap.classify` uses the same defaults as `yallhap classify` and takes its options by
-keyword (`sample`, `ancient`, `bayesian`, `prior`, `transversions_only`, `min_depth`, ...).
+`yallhap.classify()` uses the same defaults as `yallhap classify`, including the filters
+`--ancient` relaxes, and takes its options by keyword (`sample`, `ancient`, `bayesian`,
+`prior`, `transversions_only`, `min_depth`, ...).
 
-### Many Samples
+## Many samples
 
-Loading the tree and SNP database takes far longer than a classification, so load them
-once and reuse the classifier:
+Loading the tree and SNP database takes far longer than a classification. Load them once
+and reuse the classifier:
 
 ```python
 from yallhap.classifier import HaplogroupClassifier
@@ -43,13 +45,13 @@ classifier = HaplogroupClassifier(
 result = classifier.classify("sample.vcf.gz")
 ```
 
-Unlike the command line, `HaplogroupClassifier` itself defaults to `min_depth=1`; pass the
-filters you want.
+`HaplogroupClassifier` has its own defaults: `min_depth=1`, and no relaxed filters in
+ancient mode. Pass the filters you want, as above.
 
-### Batch Classification (Multi-Sample VCF)
+## Every sample of one VCF
 
-`classify_batch()` reads a multi-sample VCF once for all the samples named and gives the
-same calls as `classify()` on each:
+`classify_batch()` reads a VCF once for all the samples named, and gives the same call
+for each as `classify()` would:
 
 ```python
 samples = ["NA12878", "NA12891", "NA12892"]
@@ -59,26 +61,35 @@ for result in results:
     print(f"{result.sample}: {result.haplogroup}")
 ```
 
-It holds every sample's calls in memory, so pass large cohorts in chunks of samples.
+It holds every sample's calls in memory, so pass a large cohort in chunks of samples.
 
-### Ancient DNA Mode
+## Ancient DNA
+
+Set the filters `--ancient` would, since the classifier doesn't relax them itself:
 
 ```python
 # Recommended: Bayesian ancient mode
 classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
-    reference="grch37",
+    reference="grch38",
+    min_depth=1,
+    min_quality=0,
     ancient_mode=True,
     bayesian=True,
 )
 
-# Alternative: transversions only (strictest filtering)
+# The strictest: transversions only
 classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
-    reference="grch37",
+    reference="grch38",
+    min_depth=1,
+    min_quality=0,
     ancient_mode=True,
     transversions_only=True,
 )
 ```
+
+`reference` must match the SNP database loaded above (GRCh38 here); for a GRCh37 sample,
+load `ybrowse_snps_grch37.csv` and pass `reference="grch37"`.

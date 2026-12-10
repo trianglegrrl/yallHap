@@ -37,10 +37,12 @@ result = classifier.classify("sample.vcf.gz")
 results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"])
 ```
 
-- `HaplogroupClassifier` defaults to `min_depth=1`, unlike the command line's 10; pass
-  the filters you want.
+- `HaplogroupClassifier` defaults to `min_depth=1`, unlike the command line's 10, and
+  doesn't relax the filters in ancient mode. Pass the filters you want.
+- `yallhap.classify()` does relax them with `ancient=True`, as `--ancient` does.
 - `classify_batch()` reads a multi-sample VCF once and gives the same calls as
   `classify()` on each sample. It holds every sample's calls in memory, so pass large
   cohorts in chunks.
-- Ancient DNA: `ancient_mode=True`, with `bayesian=True` or `transversions_only=True`.
+- Ancient DNA: `ancient_mode=True`, `min_depth=1`, `min_quality=0`, with `bayesian=True`
+  or `transversions_only=True`.
 - Load SNP databases with `SNPDatabase.load`, which reads YBrowse files.
