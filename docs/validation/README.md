@@ -30,9 +30,8 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   called site at (the attainable node), the Bayesian engine reaches it for 69.8% of men
   and the heuristic for 32.1%. The Bayesian engine's deeper calls leave the label's
   lineage more often (2.7% of men against 0.8%, scored against the label). `--ancient`
-  lowers both: to 62.2% and 22.3% of men reaching the attainable node. AADR's calls have
-  usually been through damage handling already, so this doesn't test `--ancient` on
-  calls that still carry damage.
+  lowers how often both reach it, to 62.2% and 22.3%. These records don't show whether
+  AADR's calls still carry damage, so they don't test `--ancient` on calls that do.
 - **gnomAD, ~30x.** On high-coverage genomes of the same 1000 Genomes men, both engines
   stay on yhaplo's lineage for all but one man and call deeper than yhaplo more often
   than at ~4x (84% heuristic, 91% Bayesian). The HGDP men were labelled with yhaplo from

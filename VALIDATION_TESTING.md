@@ -313,7 +313,8 @@ yallHap provides four approaches for ancient DNA:
 3. **Damage rescaling** (`--ancient --damage-rescale moderate`): Downweights transitions
 4. **Bayesian ancient mode** (`--ancient --bayesian`): Probabilistic scoring with adjusted error rates
 
-**Recommended for ancient DNA:** Use `--ancient --bayesian` for best accuracy.
+On AADR v66.p1, adding `--ancient` lowered how often both engines reached the deepest
+node the data can show; [docs/guide.md](docs/guide.md#ancient-dna) gives the advice that follows from it.
 
 ## Understanding Results
 

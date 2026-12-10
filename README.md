@@ -86,7 +86,7 @@ lineage counts as on the label's lineage.
 Both engines stay on the labels' lineage for nearly every modern sample, and usually call
 deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches the
 deepest node the data can show far more often, but leaves the label's lineage more often,
-and `--ancient` lowers both engines' scores. For 4,218 of the
+and `--ancient` lowers how often both engines reach it. For 4,218 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
 full tables with 95% intervals and paired tests, and

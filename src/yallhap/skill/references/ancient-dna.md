@@ -14,11 +14,12 @@ samples have one to three reads per site. Values you give explicitly stay.
 
 ## Which to use
 
-- **Genotype calls already made from ancient reads**, such as the AADR's 1240K VCFs:
-  `--bayesian --min-depth 1`. On AADR this did best (below), and `--ancient` made both
-  engines worse. Such calls have usually been through damage handling already.
-- **Calls that still carry damage**, such as a BAM of reads from libraries without UDG
-  treatment: add `--ancient`. The AADR benchmark doesn't test this case.
+- **Genotype calls like the AADR's 1240K VCFs:** `--bayesian --min-depth 1`. On AADR
+  this reached the deepest node the data could show most often (below), and adding
+  `--ancient` lowered that for both engines. The benchmark doesn't show whether those
+  calls still carry damage.
+- **Calls known to carry damage**, such as a BAM of reads from libraries without UDG
+  treatment: add `--ancient`. No benchmark here tests this case.
 
 ```bash
 yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --bayesian --min-depth 1 -o result.json

@@ -167,20 +167,24 @@ derived calls along a path, and the wrong one gives `NA`.
 ## Ancient DNA
 
 Post-mortem damage (deamination) reads as C>T and G>A, which can fake a derived allele.
-Whether to correct for it depends on whether the calls still carry it.
+yallHap's one ancient benchmark is AADR v66.p1's 1240K genotype calls. There, adding
+`--ancient` lowered how often both engines reached the deepest node the data can show,
+and so did not help. Each figure is scored against the deepest node on the label's path
+where the man has a called site ([aadr_v66p1.md](validation/aadr_v66p1.md)):
 
-**Genotype calls already made from ancient reads**, such as the AADR's 1240K VCFs, have
-usually been through damage handling. For these, use the Bayesian engine with
-`--min-depth 1`. On AADR v66.p1, `--ancient` made both engines worse. Each figure is
-scored against the deepest node on the label's path where the man has a called site
-([aadr_v66p1.md](validation/aadr_v66p1.md)):
+| Flags (all with `--min-depth 1`) | Reached that node | Called below it | Left the label's lineage |
+|------|---:|---:|---:|
+| `--bayesian` | 69.8% | 26.6% | 1.5% |
+| `--ancient --bayesian` | 62.2% | 27.7% | 2.0% |
+| none (heuristic) | 32.1% | 5.0% | 0.7% |
+| `--ancient` | 22.3% | 3.4% | 0.6% |
 
-| Flags (all with `--min-depth 1`) | Reached that node | Left the label's lineage |
-|------|---:|---:|
-| `--bayesian` | 69.8% | 1.5% |
-| `--ancient --bayesian` | 62.2% | 2.0% |
-| none (heuristic) | 32.1% | 0.7% |
-| `--ancient` | 22.3% | 0.6% |
+The labels come from another tool, so these figures measure agreement with it, not
+accuracy. The Bayesian engine reaches the node far more often, and also calls below it
+far more often.
+
+**For genotype calls like the AADR's**, use the Bayesian engine with `--min-depth 1`, as
+the benchmark did. The benchmark doesn't show whether those calls still carry damage.
 
 ```bash
 yallhap classify I2457.chrY.vcf.gz \
@@ -192,8 +196,8 @@ yallhap classify I2457.chrY.vcf.gz \
     --output result.json
 ```
 
-**Calls that still carry damage**, such as a BAM of reads from libraries without UDG
-treatment, are what `--ancient` is for. The AADR benchmark doesn't test this case. yallHap
+**For calls known to carry damage**, such as a BAM of reads from libraries without UDG
+treatment, `--ancient` is the tool, but no benchmark here tests that case. yallHap
 has four ways of handling damage, which can be combined.
 
 ### Bayesian ancient mode
@@ -292,7 +296,8 @@ men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
 genotype calls it reached the deepest node the data can show for 69.8% of men, against
-32.1% for the heuristic, and left the label's lineage for 1.5% against 0.7%. See
+32.1% for the heuristic, and left the label's lineage for 1.5% against 0.7% (both
+scored against that node). See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 
 ## Workflows
