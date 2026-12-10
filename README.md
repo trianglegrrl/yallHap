@@ -1,28 +1,74 @@
 # yallHap
 
-Modern, pipeline-friendly Y-chromosome haplogroup inference.
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/trianglegrrl/yallHap/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-## Features
+yallHap calls Y-chromosome haplogroups on the YFull tree (about 70,000 haplogroups) from
+a VCF or a BAM. It handles modern and ancient DNA, on GRCh37, GRCh38 or T2T-CHM13v2,
+with a fast heuristic or a Bayesian engine that gives posteriors. Each result names the
+tree release and the checksums of the reference files behind it.
 
-- **YFull tree**: Calls on the YFull phylogeny (release 14.06.0 has about 70,000 haplogroups), and reports the release used
-- **Two engines**: A fast heuristic that scores branches by derived and ancestral calls, and a Bayesian engine that computes posteriors over the tree
-- **VCF or BAM input**: Reads called genotypes, or piles up a BAM directly at the tree's SNP positions
-- **Ancient DNA support**: Damage-aware likelihood, damage filtering, transversions-only mode, quality rescaling
-- **Multiple references**: GRCh37, GRCh38 and T2T-CHM13v2.0
-- **Reproducible**: Versioned, checksummed reference bundles; every result records the files it used
-- **Pipeline-friendly**: Distinct exit codes, JSON/TSV output, Nextflow and Snakemake workflows
-- **Batch processing**: `yallhap batch` with `--threads N`, and `classify_batch()` for multi-sample VCFs
+yallHap is one of three tools built for pipelines and AI agents: yallHap calls
+Y-chromosome haplogroups, [eveHap](https://github.com/trianglegrrl/eveHap) calls mtDNA
+haplogroups, and [popmix](https://github.com/trianglegrrl/popmix) runs population-genetics
+analyses such as f-statistics, qpAdm and PCA. Each runs from the command line or from
+Python. Each also ships a skill that tells an agent such as Claude Code which command
+answers which question. Each tool's test suite runs the skill's examples, so the skill
+matches the installed version.
 
-## Concordance
+## What it does
 
-yallHap's calls were compared with haplogroup labels for three datasets. The
-labels come from other tools run on the same data, so these numbers measure agreement
-with those tools, not accuracy against an independent truth. Each call is scored by
-where it sits in the tree relative to the label: the same node (exact), above it on the
-same lineage (ancestor), below it (descendant), or on another lineage.
+| Question | Command |
+|----------|---------|
+| Which haplogroup is this sample? | `yallhap classify` on a VCF or BAM |
+| Which haplogroup is each of these files? | `yallhap batch`, one TSV row per file |
+| Every sample of one multi-sample VCF | `classify_batch()` in Python |
+| An ancient sample | `classify --ancient --bayesian` |
+| The ISOGG name as well | `classify --isogg` |
+| The same reference data on every machine | `yallhap download --bundle 2026.10` |
+
+Results come as JSON or TSV, and the exit code says what went wrong: 1 for no call, 10
+for a missing file, 11 for invalid input such as the wrong build. Nextflow and Snakemake
+workflows are in [pipelines/](https://github.com/trianglegrrl/yallHap/tree/main/pipelines/).
+
+## Install
+
+```bash
+pip install yallhap
+```
+
+or `conda install -c bioconda yallhap`. Each bioconda release is also built as a
+container image, `quay.io/biocontainers/yallhap:<version>--<build>`
+([tags](https://quay.io/repository/biocontainers/yallhap?tab=tags)).
+
+## A quick look
+
+Download the YFull tree and the YBrowse SNP databases (about 1 GB), then classify a
+sample. Use the SNP database and `-r` that match the build the sample was aligned to;
+1000 Genomes Phase 3 is GRCh37:
+
+```bash
+yallhap download --data-dir data/
+yallhap classify HG00096.chrY.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch37.csv \
+    --reference grch37 \
+    --output result.json
+```
+
+For HG00096 the heuristic calls R-S733, one level below yhaplo's label for him.
+`result.json` gives the call, a `confidence` and its `confidence_type`, the counts of
+derived, ancestral and missing sites behind the call, and the reference files used.
+A `support_score` measures how consistent the calls are, not the chance the call is
+right, so read it with the site counts. [docs/output.md](https://github.com/trianglegrrl/yallHap/blob/main/docs/output.md) explains
+every field.
+
+## How much to trust it
+
+yallHap's calls were compared with haplogroup labels for three datasets. The labels come
+from other tools, so these numbers measure agreement with those tools, not accuracy
+against an independent truth. A call that sits above or below the label on the same
+lineage counts as on the label's lineage.
 
 | Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---:|---|---:|---:|---:|---:|
@@ -35,144 +81,56 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 | gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
 | | | Bayesian | 3.1% | 3.1% | 99.4% | 0.6% |
 
-[docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has what each dataset shows, the full tables with 95% intervals, and the paired tests.
+Both engines stay on the labels' lineage for nearly every modern sample, and usually call
+deeper than yhaplo. On ancient DNA the Bayesian engine reaches the deepest node the data
+can show far more often, but leaves the label's lineage more often. For 4,218 of the
+AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
+deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
+full tables with 95% intervals and paired tests, and
+[VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md) has the commands that produce them.
 
-## Installation
-
-### pip
-
-```bash
-pip install yallhap
-```
-
-### Conda
-
-```bash
-conda install -c bioconda yallhap
-```
-
-### Container
-
-Each bioconda release is also built as a container image,
-`quay.io/biocontainers/yallhap:<version>--<build>`
-([tags](https://quay.io/repository/biocontainers/yallhap?tab=tags)). To build an image
-from this repository instead:
-
-```bash
-docker build -f docker/Dockerfile -t yallhap .
-```
-
-### From source
-
-```bash
-git clone https://github.com/trianglegrrl/yallhap.git
-cd yallhap
-pip install -e ".[dev]"
-```
-
-## Quick Start
-
-### 1. Download reference data
-
-```bash
-yallhap download --data-dir data/
-```
-
-This writes, into `data/`:
-- `yfull_tree.json` - the current YFull tree (~15 MB); its release number goes in `yfull_tree.version`
-- `ybrowse_snps_grch38.csv` - YBrowse SNP positions for GRCh38 (~450 MB)
-- `ybrowse_snps_grch37.csv` - the same SNPs lifted to GRCh37 (~500 MB; see REFERENCE_DATA.md)
-- `liftover/hg38ToHg19.over.chain.gz` - the UCSC chain used for that lift
-- `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt` - ISOGG SNP lists, for `--isogg`
-- `MANIFEST.json` - the source, size and sha256 of each file
-
-Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
-
-YFull and YBrowse change continuously. To get the same files on every machine, download a
-published reference bundle instead, which is checked against its checksums:
-
-```bash
-yallhap download --data-dir data/ --bundle 2026.10
-```
-
-### 2. Classify a sample
-
-Use the SNP database matching your VCF's reference genome:
-
-```bash
-# For GRCh38/hg38 VCFs
-yallhap classify sample.vcf.gz \
-    --tree data/yfull_tree.json \
-    --snp-db data/ybrowse_snps_grch38.csv \
-    --reference grch38 \
-    --output result.json
-
-# For GRCh37/hg19 VCFs
-yallhap classify sample.vcf.gz \
-    --tree data/yfull_tree.json \
-    --snp-db data/ybrowse_snps_grch37.csv \
-    --reference grch37 \
-    --output result.json
-```
-
-### 3. View results
-
-```bash
-jq '.haplogroup, .confidence, .confidence_type' result.json
-# "R-L21"
-# 0.97
-# "support_score"
-```
+Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
+data. Below about 4% of chrY sites called, both engines leave the label's lineage more
+often (2-8% of men).
 
 ## Documentation
 
-- [The guide](https://github.com/trianglegrrl/yallHap/blob/main/docs/guide.md): classifying VCFs and BAMs, reference genomes, ancient DNA, Bayesian mode, pipelines
-- [Output](https://github.com/trianglegrrl/yallHap/blob/main/docs/output.md): the JSON and TSV fields, exit codes, confidence and quality scores
+- [The guide](https://github.com/trianglegrrl/yallHap/blob/main/docs/guide.md): reference data, VCF and BAM input, reference builds,
+  ancient DNA, the Bayesian engine and pipelines
+- [Output](https://github.com/trianglegrrl/yallHap/blob/main/docs/output.md): the JSON and TSV fields, exit codes and scores
 - [Python API](https://github.com/trianglegrrl/yallHap/blob/main/docs/python-api.md)
 - [Command reference](https://github.com/trianglegrrl/yallHap/blob/main/docs/cli.md), generated from `--help`
+- [Reference data](https://github.com/trianglegrrl/yallHap/blob/main/REFERENCE_DATA.md): where each file comes from and how it is built
 
-## CLI Reference
+## Agent skill
 
-[docs/cli.md](https://github.com/trianglegrrl/yallHap/blob/main/docs/cli.md) lists every command and option. It is generated from the
-commands' own `--help`, and a test fails if it falls out of date.
-
-| Command | Purpose |
-|---------|---------|
-| `yallhap classify` | Classify one sample from a VCF or BAM, as JSON or TSV |
-| `yallhap batch` | Classify the first sample of each of many VCF files into one TSV |
-| `yallhap download` | Download the YFull tree, the SNP databases and the ISOGG lists, or a versioned reference bundle |
-| `yallhap bundle create` | Write a checksummed manifest for a set of reference files |
-
-`--data-dir` (or the `YALLHAP_DATA` environment variable) tells `classify` and `batch`
-where `download` put the ISOGG lists and liftover chains; the default is `./data`.
-
-## Development
+yallHap ships a skill for Claude Code and other agents
+([src/yallhap/skill/](https://github.com/trianglegrrl/yallHap/tree/main/src/yallhap/skill/)): which command answers which question,
+which SNP database and flags fit the sample, every option with its default, how to read
+a call, and what each error means. Its examples run in the test suite, so it can't drift
+from the command line.
 
 ```bash
-# Clone repository
-git clone https://github.com/trianglegrrl/yallhap.git
-cd yallhap
-
-# Install with dev dependencies
-pip install -e ".[dev]"
-
-# Run tests
-pytest tests/ -v
-
-# Run linters
-black src/ tests/ scripts/
-ruff check src/ tests/ scripts/
-mypy src/
-
-# Regenerate docs/cli.md after changing a command or option
-python scripts/render_cli_reference.py
+yallhap install-skill          # into ~/.claude/skills/yallhap
+yallhap install-skill --force  # after upgrading yallHap
 ```
+
+## Building from source
+
+```bash
+git clone https://github.com/trianglegrrl/yallHap.git
+cd yallHap
+pip install -e ".[dev]"
+pytest tests/
+```
+
+CI also runs `black`, `ruff` and `mypy`. After changing a command or option, regenerate
+`docs/cli.md` with `python scripts/render_cli_reference.py`.
 
 ## Citation
 
-If you use yallHap in your research, please cite the version you used
-([CITATION.cff](https://github.com/trianglegrrl/yallHap/blob/main/CITATION.cff) has the same details), and report the `tree_version` and
-reference bundle your results name:
+Cite the version you used ([CITATION.cff](https://github.com/trianglegrrl/yallHap/blob/main/CITATION.cff) has the details), and report
+the `tree_version` and reference bundle your results name:
 
 ```bibtex
 @software{yallhap,
@@ -184,15 +142,18 @@ reference bundle your results name:
 }
 ```
 
+The validation record is [10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579).
+
 ## License
 
-MIT - see [LICENSE](https://github.com/trianglegrrl/yallHap/blob/main/LICENSE). This covers the code and the Nextflow and Snakemake workflows in `pipelines/`.
+MIT; see [LICENSE](https://github.com/trianglegrrl/yallHap/blob/main/LICENSE). It covers the code and the Nextflow and Snakemake
+workflows.
 
-Versions up to 1.0.1 were released under the PolyForm Noncommercial License 1.0.0, and that licence still applies to those releases. The reference data yallHap downloads (YFull, YBrowse, ISOGG) is not part of yallHap and keeps its own terms; see REFERENCE_DATA.md.
+Versions up to 1.0.1 were released under the PolyForm Noncommercial License 1.0.0, and
+that licence still applies to those releases. The reference data yallHap downloads
+(YFull, YBrowse, ISOGG) is not part of yallHap and keeps its own terms.
 
 ## Acknowledgments
 
-- [YFull](https://www.yfull.com/) for maintaining the comprehensive Y-chromosome phylogeny
-- [YBrowse](http://ybrowse.org/) for the SNP database
-- Yleaf and pathPhynder for algorithmic inspiration
-- 1000 Genomes Project and AADR for validation data
+YFull maintains the Y-chromosome tree and YBrowse the SNP database. Yleaf and pathPhynder
+inspired the method, and the 1000 Genomes Project and the AADR provided validation data.

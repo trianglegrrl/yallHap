@@ -79,6 +79,7 @@ def _write_inputs(folder: Path) -> None:
         sub = folder / reference
         (sub / "samples").mkdir(parents=True)
         names = ["sample", "ancient", "sample1", "sample2", "sample3", "samples/s1", "samples/s2"]
+        names += ["HG00096.chrY", "I2457.chrY"]  # the README's and the skill's sample names
         for name in names:
             write_vcf(sub / f"{name}.vcf.gz", alleles, {"SAMPLE1": calls}, contig_length=length)
         write_vcf(

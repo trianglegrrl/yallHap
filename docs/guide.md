@@ -1,5 +1,28 @@
 # The yallHap guide
 
+## Reference data
+
+```bash
+yallhap download --data-dir data/
+```
+
+This writes, into `data/`:
+- `yfull_tree.json` - the current YFull tree (~15 MB); its release number goes in `yfull_tree.version`
+- `ybrowse_snps_grch38.csv` - YBrowse SNP positions for GRCh38 (~450 MB)
+- `ybrowse_snps_grch37.csv` - the same SNPs lifted to GRCh37 (~500 MB; see [REFERENCE_DATA.md](../REFERENCE_DATA.md))
+- `liftover/hg38ToHg19.over.chain.gz` - the UCSC chain used for that lift
+- `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt` - ISOGG SNP lists, for `--isogg`
+- `MANIFEST.json` - the source, size and sha256 of each file
+
+Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
+
+YFull and YBrowse change continuously. To get the same files on every machine, download a
+published reference bundle instead, which is checked against its checksums:
+
+```bash
+yallhap download --data-dir data/ --bundle 2026.10
+```
+
 ## Usage
 
 ### Single Sample Classification

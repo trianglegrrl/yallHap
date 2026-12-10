@@ -178,7 +178,7 @@ class TestDocsMatchTheCode:
         assert batch_headers == [cli.BATCH_COLUMNS]
 
     def test_names_the_files_download_writes(self) -> None:
-        section = _section("### 1. Download reference data")
+        section = _section("## Reference data", _doc("docs/guide.md"))
 
         for name in (
             "yfull_tree.json",
@@ -254,3 +254,15 @@ class TestLinks:
         relative = re.findall(r"\]\((?!https?:|#)([^)]+)\)", README)
 
         assert relative == []
+
+
+def test_readme_quotes_the_published_call_for_hg00096() -> None:
+    """D8: "A quick look" quotes a real call, from the 1000 Genomes validation run."""
+    rows = (REPO / "results" / "1kg_phase3" / "calls.tsv").read_text().splitlines()
+    header = rows[0].split("\t")
+    row = dict(
+        zip(header, next(r for r in rows if r.startswith("HG00096\t")).split("\t"), strict=True)
+    )
+
+    assert f"For HG00096 the heuristic calls {row['heuristic.call']}, one level below" in README
+    assert (row["heuristic.relation"], row["heuristic.depth_difference"]) == ("descendant", "1")
