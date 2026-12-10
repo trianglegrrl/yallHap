@@ -15,7 +15,11 @@ print(result.sample, result.haplogroup, result.confidence_type, result.confidenc
 ```
 
 `yallhap.classify` has the command line's defaults and takes its options by keyword
-(`sample`, `ancient`, `bayesian`, `prior`, `transversions_only`, `min_depth`, ...).
+(`sample`, `ancient`, `bayesian`, `prior`, `transversions_only`, `min_depth`, ...). It
+reads a VCF, or a BAM by its `.bam` extension, with base and mapping quality fixed at 20.
+
+The Python API doesn't lift positions: for `reference="t2t"`, load `ybrowse_snps_t2t.csv`
+from `yallhap download --t2t`.
 
 ## Many samples
 
@@ -34,9 +38,11 @@ classifier = HaplogroupClassifier(
 )
 
 result = classifier.classify("sample.vcf.gz")
+result = classifier.classify_from_bam("sample.bam", min_base_quality=20, min_mapping_quality=20)
 results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"])
 ```
 
+- `classifier.classify()` reads VCFs only; for a BAM, use `classify_from_bam()`.
 - `HaplogroupClassifier` defaults to `min_depth=1`, unlike the command line's 10, and
   doesn't relax the filters in ancient mode. Pass the filters you want.
 - `yallhap.classify()` does relax them with `ancient=True`, as `--ancient` does.

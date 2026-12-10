@@ -29,14 +29,22 @@ yallhap download --data-dir data/
 | `liftover/hg38ToHg19.over.chain.gz` | The UCSC chain used for that lift |
 | `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt` | ISOGG SNP lists, for `--isogg` |
 | `MANIFEST.json` | Source, size and sha256 of each file |
+| `liftover/grch38-chm13v2.chain`, `liftover/hg19-chm13v2.chain` | With `--t2t`: the T2T consortium's chains |
+| `ybrowse_snps_t2t.csv` | With `--t2t`: the SNPs lifted to T2T-CHM13v2 |
+| `BUNDLE.json` | With `--bundle`: the bundle's manifest, which results check their files against |
 
 ## Examples
 
-Pinned data, the same on every machine (YFull and YBrowse change continuously):
+A published bundle, for the same tree, ISOGG lists and chains on every machine:
 
 ```bash
 yallhap download --data-dir data/ --bundle 2026.10
 ```
+
+The bundle lists the YBrowse SNP files by checksum only, so `download` fetches them from
+YBrowse and rebuilds the lifted ones. YBrowse updates daily; when a file no longer matches,
+`download` prints a note and results made with it name no bundle. Check
+`reference_data.bundle` in a result: `null` means the files weren't all the bundle's.
 
 T2T as well:
 
@@ -55,5 +63,5 @@ yallhap download --data-dir data/ --t2t
 ## Caveats
 
 - `download` needs the network and about 1 GB of disk. It skips existing files unless
-  given `--force`.
+  given `--force`. It exits 1 when a fetch fails.
 - When citing a result, report the `tree_version` and bundle it names.

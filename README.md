@@ -13,8 +13,8 @@ Y-chromosome haplogroups, [eveHap](https://github.com/trianglegrrl/eveHap) calls
 haplogroups, and [popmix](https://github.com/trianglegrrl/popmix) runs population-genetics
 analyses such as f-statistics, qpAdm and PCA. Each runs from the command line or from
 Python. Each also ships a skill that tells an agent such as Claude Code which command
-answers which question. Each tool's test suite runs the skill's examples, so the skill
-matches the installed version.
+answers which question. Each tool's test suite runs the skill's examples and checks its
+option tables against the command line, so the skill matches the installed version.
 
 ## What it does
 
@@ -25,11 +25,11 @@ matches the installed version.
 | Every sample of one multi-sample VCF | `classify_batch()` in Python |
 | An ancient sample | `classify --ancient --bayesian` |
 | The ISOGG name as well | `classify --isogg` |
-| The same reference data on every machine | `yallhap download --bundle 2026.10` |
+| Reference files from a published bundle | `yallhap download --bundle 2026.10` |
 
-Results come as JSON or TSV, and the exit code says what went wrong: 1 for no call, 10
-for a missing file, 11 for invalid input such as the wrong build. Nextflow and Snakemake
-workflows are in [pipelines/](https://github.com/trianglegrrl/yallHap/tree/main/pipelines/).
+Results come as JSON or TSV, and the exit code says what went wrong: 1 for no call, 2
+for a bad option or a path that doesn't exist, 11 for invalid input such as the wrong
+build. Nextflow and Snakemake workflows are in [pipelines/](https://github.com/trianglegrrl/yallHap/tree/main/pipelines/).
 
 ## Install
 
@@ -107,8 +107,8 @@ often (2-8% of men).
 yallHap ships a skill for Claude Code and other agents
 ([src/yallhap/skill/](https://github.com/trianglegrrl/yallHap/tree/main/src/yallhap/skill/)): which command answers which question,
 which SNP database and flags fit the sample, every option with its default, how to read
-a call, and what each error means. Its examples run in the test suite, so it can't drift
-from the command line.
+a call, and what each error means. The test suite runs its commands and Python examples
+and checks its option tables and defaults against the command line.
 
 ```bash
 yallhap install-skill          # into ~/.claude/skills/yallhap

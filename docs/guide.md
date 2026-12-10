@@ -21,12 +21,18 @@ This writes these files into `data/`:
 
 Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
 
-YFull and YBrowse change all the time. To get the same files on every machine, download a
-published reference bundle instead. yallHap checks it against its checksums:
+YFull and YBrowse change all the time. A published reference bundle fixes most of the
+files. yallHap fetches the tree, ISOGG lists and chains from the bundle's mirror and
+checks them against its checksums:
 
 ```bash
 yallhap download --data-dir data/ --bundle 2026.10
 ```
+
+The bundle lists the YBrowse SNP files by checksum only, so `download` fetches them from
+YBrowse and rebuilds the lifted ones. YBrowse updates daily. When a file no longer matches
+the bundle, `download` prints a note, and results made with it name no bundle. Check
+`reference_data.bundle` in a result: `null` means the files weren't all the bundle's.
 
 ## Classifying samples
 
@@ -73,9 +79,11 @@ yallhap classify sample.bam \
 ```
 
 The BAM needs a `.bai` index, and `--reference` must match the build it was aligned to.
-The sample name comes from the BAM's read groups, and `--sample` is ignored. `--min-depth`
-applies to the reads counted at each site, so lower it for low-coverage BAMs (`--ancient`
-sets it to 1). `batch` reads VCFs only.
+yallHap treats a file as a BAM by its `.bam` extension; it doesn't read CRAM. The sample
+name comes from the `SM` tag of the BAM's first read group, or else the file name, and
+`--sample` is ignored. `--min-depth` applies to the reads counted at each site, so lower
+it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype quality, so
+`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads VCFs only.
 
 ### Many VCFs
 
@@ -88,9 +96,10 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
     --output results.tsv
 ```
 
-Rows follow the input order. A file that can't be read gets a row with `status` `error`
-and the reason. The other files still run, and the command exits 1. [TSV](output.md#tsv)
-lists the columns.
+Rows follow the input order. A file that fails, such as a VCF with no index, gets a row
+with `status` `error` and the reason. The other files still run, and the command exits 1.
+A path that doesn't exist stops the whole batch with exit 2 before any file runs, and no
+TSV is written. [TSV](output.md#tsv) lists the columns.
 
 ### Parallel batches
 
@@ -150,9 +159,9 @@ CHM13v2 sequence; [REFERENCE_DATA.md](../REFERENCE_DATA.md) gives the counts and
 `ybrowse_snps_grch38.csv` with `-r t2t` also works, given the chain in `data/liftover/`,
 but it lifts at every run.
 
-If the VCF header gives the chrY length, yallHap stops with exit 11 when `-r` doesn't
-match it. If the header gives no length, a wrong build isn't caught, and the call is
-usually `NA`. Classify with both `grch37` and `grch38` then: the right build gives
+yallHap reads the chrY length from the VCF header or the BAM's `@SQ` lines. When it
+equals another supported build's length, yallHap stops with exit 11 and names that build.
+Any other length, or none, passes unchecked; a wrong build then usually gives `NA`. Classify with both `grch37` and `grch38` then: the right build gives
 derived calls along a path, and the wrong one gives `NA`.
 
 ## Ancient DNA
@@ -178,8 +187,8 @@ yallhap classify ancient.vcf.gz \
 ```
 
 Both engines leave the label's lineage more often when fewer than about 4% of chrY sites
-are called: 2–8% of men there, against under 1% (heuristic) and 3–4% (Bayesian ancient
-mode) above 10%. [aadr_v66p1.md](validation/aadr_v66p1.md) gives the figures by share
+are called: 2–8% of men there, against under 1% (heuristic) and about 3–4% (Bayesian
+ancient mode) above 10%. [aadr_v66p1.md](validation/aadr_v66p1.md) gives the figures by share
 of sites called.
 
 ### Heuristic ancient mode
@@ -235,7 +244,8 @@ yallhap classify ancient.vcf.gz \
 | `aggressive` | Cut by 75% for C>T and G>A calls, 50% for other transitions |
 
 It has an effect only when `--min-quality` is above 0. `--ancient` lowers that default to
-0, so set it, as above.
+0, so set it, as above. It needs genotype qualities (GQ), so it does nothing on a BAM or on
+a VCF without GQ.
 
 ## The Bayesian engine
 
@@ -253,7 +263,8 @@ yallhap classify sample.vcf.gz \
 
 `--error-rate` (default 0.001) and, with `--ancient`, `--damage-rate` (default 0.1) set
 the likelihood. `--prior` is `uniform` or `edge-length`, which weights each haplogroup by
-the length of its branch. The two gave the same calls on AADR v66.p1.
+the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
+men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). For ancient DNA, Bayesian ancient mode

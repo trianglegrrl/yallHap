@@ -5,15 +5,17 @@
 | Exit | Message starts | Fix |
 |------|----------------|-----|
 | 1 | (`classify`) result written, `haplogroup` is `NA` | See "An NA call" below |
-| 1 | (`batch`) rows with `status` `error` | Read each row's `error`; the other rows are good |
-| 2 | `Error: Invalid value for ...` | A flag's value is wrong or the output path can't be written; the message names the option |
-| 10 | `Error: File not found` | Check the path; for T2T, run `yallhap download --t2t` with the same `--data-dir` |
+| 1 | (`batch`) rows with `status` `error` | Read each row's `error` (an unindexed VCF, say); the other rows are good |
+| 2 | `Error: Invalid value for ...` | A flag's value is wrong, a path doesn't exist (`Path '...' does not exist`), or the output path can't be written; the message names the option. In `batch`, one missing path stops the whole run and writes no TSV |
+| 10 | `Error: File not found: T2T liftover chains not found ...` | Run `yallhap download --t2t` with the same `--data-dir`, or set `YALLHAP_DATA` |
 | 11 | `... has no index (.tbi or .csi)` | `bgzip` the VCF if needed, then `tabix -p vcf FILE` |
 | 11 | `... has no index (.bai)` | `samtools index FILE` |
 | 11 | `... has a GRCh37/hg19 chrY (...) but the reference is GRCh38/hg38` | Use the `-r` it names, with the matching `-s` |
 | 11 | `No tree SNP has a grch37 position in the SNP database` | `-s` and `-r` disagree; see [builds-and-t2t](builds-and-t2t.md) |
 | 11 | `No SNPs with positions loaded from ...` | `-s` is not a YBrowse CSV; use one from `yallhap download` |
-| 11 | `No Y chromosome found` | The file has no chrY contig, or names it otherwise; the sample may be female |
+| 11 | `No Y chromosome found` | The VCF header declares no chrY contig, or names it otherwise |
+| 11 | `... does not match bundle ...` | A file in a bundle directory has changed; rerun `yallhap download --bundle`, or remove `BUNDLE.json` |
+| 11 | `reference files come from different reference bundles` | `-t` and `-s` come from two bundles; take both from one data directory |
 | 11 | `Sample 'X' not found. Available: ...` | Pass a name from the list to `--sample` |
 | 99 | Any other | Rerun as `yallhap --debug <command> ...` and report the traceback |
 
@@ -24,8 +26,13 @@
 1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
    need depth 10 and GQ 20. For low coverage, lower `--min-depth`; for ancient DNA use
    `--ancient`, which sets depth 1 and GQ 0.
-2. Wrong build. The VCF has no chrY length to check, and `-r` doesn't match it.
-3. A female sample, or a VCF with only chrY sites the tree doesn't use.
+2. Wrong build. The header gives no chrY length, or one yallHap doesn't recognize, and
+   `-r` doesn't match the data.
+3. A female sample (its VCF usually still declares chrY), or a VCF with only chrY sites
+   the tree doesn't use.
+4. Heuristic `--ancient` dropped every candidate: it rejects any haplogroup with more
+   than `--max-tolerance` (default 3) ancestral calls on its path, so a contaminated or
+   noisy sample can end with none left.
 
 ## A call that looks wrong
 

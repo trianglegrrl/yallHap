@@ -49,9 +49,14 @@ The values are illustrative, and the checksums are shortened.
 
 | Field | Meaning |
 |-------|---------|
+| `yallhap_version` | The yallHap version that made the call |
+| `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` when no branch had a derived call |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
-| `snp_stats` | `derived`, `ancestral` and `missing` count the SNP sites of the called haplogroup's own branch, and `informative_tested` is their total. The `path_*` fields count the sites of every branch from the root down to the call. `filtered_damage` is how many path calls heuristic ancient mode set aside as possible damage (they count as missing). The counts mean the same in both engines. |
+| `reference` | The build given with `-r` |
+| `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
+| `snp_stats` | `derived`, `ancestral` and `missing` count the SNP sites of the called haplogroup's own branch, and `informative_tested` is their total. The `path_*` fields (`path_tested` and the rest) count the sites of every branch from the root down to the call. `filtered_damage` is how many path calls heuristic ancient mode set aside as possible damage (they count as missing). The counts mean the same in both engines. |
+| `quality_scores` | QC1-QC3; always present, `null` for Bayesian calls and no-calls |
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs, as the tree names them |
 | `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
@@ -77,7 +82,7 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 
 `yallhap download` fetches the current release, or the one `--yfull-release` names, and records its number in `yfull_tree.version` beside the tree. A tree without that file is reported as `YFull (release unknown, ...)`.
 
-`reference_data` holds the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
+`reference_data` names the tree and SNP database the call used, with their checksums: `bundle`, `yfull_release`, `tree_sha256`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`. It holds no ISOGG checksum. `bundle` names the reference bundle when every file came from it, and is `null` otherwise, for example when YBrowse has changed since the bundle was made.
 
 ## TSV
 
@@ -101,7 +106,9 @@ s2.vcf.gz	no_call	SAMPLE2	NA	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0
 s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
 ```
 
-`status` is `ok`, `no_call` (classified as `NA`) or `error`.
+`status` is `ok`, `no_call` (classified as `NA`) or `error`. `batch` has no `posterior`
+or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterior and
+`confidence_type` is `posterior`. Use `classify` for the credible set.
 
 ## Exit codes
 
@@ -109,8 +116,8 @@ s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it 
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed (a no-call there is a row with status `no_call`, not a failure) |
-| 2 | Usage error, including an output path that can't be written |
-| 10 | An input file was not found |
+| 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written |
+| 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
 | 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
 | 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |
 | 130 | Interrupted (Ctrl-C) |

@@ -35,8 +35,9 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   the same genotypes (REFERENCE_DATA.md has how);
   every configuration stays on those labels' lineage for 99.4% to 99.6% of them. On
   neither group do the engines differ significantly.
-- **Priors.** The edge-length prior gives the same calls as the uniform prior (46 vs 47
-  discordant men on AADR, McNemar p = 1).
+- **Priors.** On AADR the edge-length and uniform priors matched the labels equally
+  often: 46 men matched exactly under the edge-length prior only and 47 under the uniform
+  prior only (McNemar p = 1).
 
 The full tables, with 95% intervals, results by call density and paired McNemar tests
 with Holm adjustment, are in this directory. They are rendered from

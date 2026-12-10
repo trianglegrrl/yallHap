@@ -17,10 +17,10 @@ bcftools view -h sample.vcf.gz | grep -i 'contig=<ID=\(chr\)\?Y,'
 samtools view -H sample.bam | grep -P 'SN:(chr)?Y\t'
 ```
 
-yallHap reads the Y contig named `chrY`, `Y`, `chry`, `y` or `24`. When the header gives a
-length, yallHap checks it against `-r` and fails with exit 11, naming the build to use.
-When it gives none, yallHap can't catch a wrong build, and the call is usually `NA` or
-shallow. Then classify with both `grch37` and `grch38`: the matching build gives derived
+yallHap reads the Y contig named `chrY`, `Y`, `chry`, `y` or `24`, from a VCF header or
+a BAM's `@SQ` lines. When its length equals another supported build's, yallHap fails with
+exit 11, naming the build to use. Any other length, or none, passes unchecked: a wrong
+build then gives `NA` or a shallow call. Then classify with both `grch37` and `grch38`: the matching build gives derived
 calls along a path, and the other gives `NA` with `path_derived` near 0.
 
 Common sources: 1000 Genomes Phase 3 and the AADR are GRCh37; gnomAD v3 and most recent

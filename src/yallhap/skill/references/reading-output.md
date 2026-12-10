@@ -4,14 +4,16 @@
 
 | Field | Meaning |
 |-------|---------|
-| `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA` when no branch had a derived call |
+| `yallhap_version`, `sample`, `reference` | The yallHap version, the sample's name and the `-r` build |
+| `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA` when no branch had a derived call; see [troubleshooting](troubleshooting.md) for `NA` |
 | `confidence`, `confidence_type` | See below |
-| `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_*`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
-| `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; heuristic only, `null` otherwise |
+| `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_tested`, `path_derived`, `path_ancestral`, `path_missing`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
+| `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; always present, with `null` values for Bayesian calls and no-calls |
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs |
 | `alternative_calls` | Up to five other candidates, with `derived_ratio` (heuristic) or `posterior` (Bayesian) |
-| `tree_version`, `reference_data` | The YFull release, and the sha256 of every reference file used |
+| `max_tolerance` | The `--max-tolerance` in force (heuristic ancient mode only) |
+| `tree_version`, `reference_data` | The YFull release and tree hash; the tree and SNP database file names with their sha256s, the T2T chains, and `bundle` (`null` unless every file came from one reference bundle). No ISOGG checksum |
 
 `--bayesian` adds `posterior` and `credible_set_95` (the smallest set of haplogroups
 holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_status`.
@@ -49,5 +51,9 @@ yallHap stayed on yhaplo's lineage for 99.7-99.9% of men and usually called deep
 `classify --format tsv` writes these columns: `sample`, `haplogroup`, `confidence`,
 `confidence_type`, `qc1`, `qc2`, `qc3`, `derived`, `ancestral`, `missing`,
 `path_derived`, `path_ancestral`, `path_missing`. Bayesian calls have `NA` in `qc1`-`qc3`
-and add `posterior` and `credible_set_95` (names separated by `;`). `batch` puts
-`input` and `status` before them and `error` after.
+and add `posterior` and `credible_set_95` (names separated by `;`). `--isogg` and
+`--estimate-contamination` add their fields as further columns.
+
+`batch` puts `input` and `status` before the call columns and `error` after. It has no
+`posterior` or `credible_set_95` columns: with `--bayesian`, the posterior is in
+`confidence` and `confidence_type` is `posterior`. For the credible set, use `classify`.

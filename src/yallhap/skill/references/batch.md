@@ -39,10 +39,15 @@ yallhap batch samples/*.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 
 ## Reading the result
 
-Columns: `input`, `status`, then the call columns of `classify --format tsv`, then `error`.
+Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample` to
+`path_missing`), then `error`. With `--bayesian` there are no `posterior` or
+`credible_set_95` columns: `confidence` holds the posterior and `confidence_type` is
+`posterior`. Use `classify` for the credible set.
+
 `status` is `ok`, `no_call` (the call is `NA`) or `error`, with the reason in `error`.
-A failed file doesn't stop the others, but the command then exits 1; a `no_call` row
-doesn't.
+A file that fails, such as an unindexed VCF, doesn't stop the others, but the command
+then exits 1; a `no_call` row doesn't. A path that doesn't exist is different: it stops
+the whole batch with exit 2 before any file runs, and no TSV is written.
 
 ## Caveats
 

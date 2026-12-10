@@ -36,9 +36,13 @@ Read only the files the task needs.
 
 1. **Reference data.** `classify` and `batch` need the YFull tree and a YBrowse SNP
    database. If `data/yfull_tree.json` is missing, run `yallhap download --data-dir data/`
-   (about 1 GB). For results that must match another machine, add `--bundle 2026.10`.
+   (about 1 GB). To match another machine's files, add `--bundle 2026.10`. The bundle
+   fixes the tree, ISOGG lists and chains, but YBrowse SNP files come from upstream and
+   change daily; check `reference_data.bundle` in a result (`null` means the files
+   weren't all the bundle's).
 2. **Build.** Find the input's reference build and pass the matching pair. A mismatch
-   either fails with exit 11 or calls nothing:
+   fails with exit 11 only when the header's chrY length is another supported build's;
+   otherwise it usually calls `NA`:
 
    | Input aligned to | `-s` | `-r` |
    |------------------|------|------|
@@ -98,8 +102,8 @@ Details: [reading-output](references/reading-output.md).
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed |
-| 2 | Usage error, including an output path that can't be written |
-| 10 | An input file was not found |
+| 2 | Usage error, including a path that doesn't exist or an output path that can't be written |
+| 10 | A file yallHap needs while running is missing, such as the T2T chains |
 | 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
 | 99 | Internal error; rerun as `yallhap --debug <command> ...` |
 | 130 | Interrupted |

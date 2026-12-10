@@ -33,7 +33,8 @@ leave the label's lineage more often (2-8% of men).
 
 `--damage-rescale moderate` (or `aggressive`) lowers the genotype quality of calls that
 could be damage, so weak ones fall below `--min-quality`. It does nothing unless
-`--min-quality` is above 0, and `--ancient` sets that to 0, so give both:
+`--min-quality` is above 0, and `--ancient` sets that to 0, so give both. It needs
+genotype qualities (GQ): on a BAM, or a VCF without GQ, it does nothing:
 
 ```bash
 yallhap classify ancient.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --min-quality 20 --damage-rescale moderate -o result.json
@@ -45,6 +46,7 @@ yallhap classify ancient.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grc
   data/ybrowse_snps_grch37.csv -r grch37`.
 - Convert an EIGENSTRAT dataset to VCF first, with the repository's
   `scripts/eigenstrat_to_vcf.py`.
-- For an ancient BAM, see [bam](bam.md); `--ancient` works the same.
+- For an ancient BAM, see [bam](bam.md); `--ancient` works the same, but
+  `--min-quality` and `--damage-rescale` have no effect there.
 - Bayesian posteriors on sparse ancient data can be over-confident; read them alongside
   `snp_stats` ([reading-output](reading-output.md)).
