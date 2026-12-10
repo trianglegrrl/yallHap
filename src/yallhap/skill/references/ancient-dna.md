@@ -5,14 +5,23 @@ yallHap handles it in three ways, which combine.
 
 | Mode | Flags | What it does |
 |------|-------|--------------|
-| Bayesian ancient (recommended) | `--ancient --bayesian` | Models damage in the likelihood: a call deamination could have produced counts for less, at `--damage-rate` (0.1) |
+| Bayesian ancient | `--ancient --bayesian` | Models damage in the likelihood: a call deamination could have produced counts for less, at `--damage-rate` (0.1) |
 | Heuristic ancient | `--ancient` | Sets aside every call deamination could have produced, and allows `--max-tolerance` (3) ancestral calls on the called path |
 | Transversions only | add `--transversions-only` | Ignores every transition, about 60% of markers, in either engine |
 
 `--ancient` also lowers `--min-depth` to 1 and `--min-quality` to 0, since most ancient
 samples have one to three reads per site. Values you give explicitly stay.
 
+## Which to use
+
+- **Genotype calls already made from ancient reads**, such as the AADR's 1240K VCFs:
+  `--bayesian --min-depth 1`. On AADR this did best (below), and `--ancient` made both
+  engines worse. Such calls have usually been through damage handling already.
+- **Calls that still carry damage**, such as a BAM of reads from libraries without UDG
+  treatment: add `--ancient`. The AADR benchmark doesn't test this case.
+
 ```bash
+yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --bayesian --min-depth 1 -o result.json
 yallhap classify ancient.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --bayesian -o result.json
 ```
 
@@ -20,13 +29,17 @@ yallhap classify ancient.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grc
 
 Against AADR's labels for 10,993 men (1240K capture; labels from whole BAMs):
 
-| Mode | Reached the deepest node the data could show | Left the label's lineage |
+| Flags | Reached the deepest node the data could show | Left the label's lineage |
 |------|---:|---:|
-| `--ancient --bayesian` | 62.2% | 4.1% |
+| `--bayesian` | 69.8% | 1.5% |
+| `--ancient --bayesian` | 62.2% | 2.0% |
+| none (heuristic) | 32.1% | 0.7% |
 | `--ancient` | 22.3% | 0.6% |
 
-The Bayesian mode calls deeper; the heuristic is more conservative. Pick by which error
-matters more for the question. Below about 4% of chrY sites called, both engines
+Every configuration ran with `--min-depth 1`. Both columns score against the deepest node
+on the label's path where the man has a called site. The Bayesian engine calls deeper;
+the heuristic leaves the label's lineage less often. Pick by which error matters more
+for the question. Below about 4% of chrY sites called, both engines
 leave the label's lineage more often (2-8% of men).
 
 ## Damage rescaling

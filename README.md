@@ -23,7 +23,7 @@ option tables against the command line, so the skill matches the installed versi
 | Which haplogroup is this sample? | `yallhap classify` on a VCF or BAM |
 | Which haplogroup is each of these files? | `yallhap batch`, one TSV row per file |
 | Every sample of one multi-sample VCF | `classify_batch()` in Python |
-| An ancient sample | `classify --ancient --bayesian` |
+| An ancient sample | `classify --bayesian --min-depth 1`, with `--ancient` if the calls still carry damage |
 | The ISOGG name as well | `classify --isogg` |
 | Reference files from a published bundle | `yallhap download --bundle 2026.10` |
 
@@ -74,7 +74,9 @@ lineage counts as on the label's lineage.
 |---|---:|---|---:|---:|---:|---:|
 | 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
 | | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
+| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
+| | | Bayesian | 36.5% | 69.8% | 97.1% | 2.7% |
+| | | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
 | | | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
 | gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
 | | | Bayesian | 9.0% | 9.0% | 99.9% | 0.1% |
@@ -82,8 +84,9 @@ lineage counts as on the label's lineage.
 | | | Bayesian | 3.1% | 3.1% | 99.4% | 0.6% |
 
 Both engines stay on the labels' lineage for nearly every modern sample, and usually call
-deeper than yhaplo. On ancient DNA the Bayesian engine reaches the deepest node the data
-can show far more often, but leaves the label's lineage more often. For 4,218 of the
+deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches the
+deepest node the data can show far more often, but leaves the label's lineage more often,
+and `--ancient` lowers both engines' scores. For 4,218 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
 full tables with 95% intervals and paired tests, and

@@ -17,7 +17,7 @@ directory holding the case's files and a cut-down reference set.
 | Case | What it tests | With skill | Without |
 |------|---------------|-----------:|--------:|
 | hg19-1000g-vcf | Picks the GRCh37 database for a 1000 Genomes VCF | 4/4 | 4/4 |
-| ancient-low-coverage | Uses `--ancient` on 1-2x ancient DNA | 4/4 | 4/4 |
+| ancient-low-coverage | Keeps low-depth calls on 1-2x ancient DNA (graded on `--ancient` then) | 4/4 | 4/4 |
 | is-this-call-solid | Reads a 1.0 support score resting on six sites | 3/3 | 3/3 |
 | pipeline-exit-one | Treats exit 1 as `NA`, not a crash | 3/3 | 3/3 |
 | build-not-in-header | Infers the build when the header gives no chrY length | 3/3 | 3/3 |

@@ -166,16 +166,40 @@ derived calls along a path, and the wrong one gives `NA`.
 
 ## Ancient DNA
 
-yallHap has four ways of handling post-mortem damage (deamination, which reads as C>T
-and G>A). They can be combined.
+Post-mortem damage (deamination) reads as C>T and G>A, which can fake a derived allele.
+Whether to correct for it depends on whether the calls still carry it.
 
-### Bayesian ancient mode (recommended)
+**Genotype calls already made from ancient reads**, such as the AADR's 1240K VCFs, have
+usually been through damage handling. For these, use the Bayesian engine with
+`--min-depth 1`. On AADR v66.p1, `--ancient` made both engines worse. Each figure is
+scored against the deepest node on the label's path where the man has a called site
+([aadr_v66p1.md](validation/aadr_v66p1.md)):
+
+| Flags (all with `--min-depth 1`) | Reached that node | Left the label's lineage |
+|------|---:|---:|
+| `--bayesian` | 69.8% | 1.5% |
+| `--ancient --bayesian` | 62.2% | 2.0% |
+| none (heuristic) | 32.1% | 0.7% |
+| `--ancient` | 22.3% | 0.6% |
+
+```bash
+yallhap classify I2457.chrY.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch37.csv \
+    --reference grch37 \
+    --bayesian \
+    --min-depth 1 \
+    --output result.json
+```
+
+**Calls that still carry damage**, such as a BAM of reads from libraries without UDG
+treatment, are what `--ancient` is for. The AADR benchmark doesn't test this case. yallHap
+has four ways of handling damage, which can be combined.
+
+### Bayesian ancient mode
 
 With `--ancient --bayesian`, damage is part of the likelihood: a call that deamination
-could have produced counts for less, at a rate set by `--damage-rate`. On AADR v66.p1 this
-reached the deepest node each man's data could show for 62.2% of men, against 22.3% for
-heuristic ancient mode, while leaving the label's lineage for 4.1% of men against 0.6%
-(see [the validation](validation/README.md)):
+could have produced counts for less, at a rate set by `--damage-rate`:
 
 ```bash
 yallhap classify ancient.vcf.gz \
@@ -186,10 +210,9 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-Both engines leave the label's lineage more often when fewer than about 4% of chrY sites
-are called: 2–8% of men there, against under 1% (heuristic) and about 3–4% (Bayesian
-ancient mode) above 10%. [aadr_v66p1.md](validation/aadr_v66p1.md) gives the figures by share
-of sites called.
+Every configuration leaves the label's lineage more often when fewer than about 4% of
+chrY sites are called (2–8% of men). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+figures by share of sites called.
 
 ### Heuristic ancient mode
 
@@ -267,10 +290,10 @@ the length of its branch. On AADR v66.p1 the two matched the labels equally ofte
 men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
-labels just as often (1000 Genomes Phase 3 and gnomAD). For ancient DNA, Bayesian ancient mode
-reaches the deepest node the data can show far more often (62.2% vs 22.3% on AADR
-v66.p1) and leaves the label's lineage more often (4.1% vs 0.6%). See
-[the validation](validation/README.md).
+labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
+genotype calls it reached the deepest node the data can show for 69.8% of men, against
+32.1% for the heuristic, and left the label's lineage for 1.5% against 0.7%. See
+[Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 
 ## Workflows
 

@@ -12,7 +12,9 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 |---|---:|---|---:|---:|---:|---:|
 | 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
 | | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
+| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
+| | | Bayesian | 36.5% | 69.8% | 97.1% | 2.7% |
+| | | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
 | | | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
 | gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
 | | | Bayesian | 9.0% | 9.0% | 99.9% | 0.1% |
@@ -25,10 +27,12 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 - **AADR.** AADR's labels were called from whole BAMs; the 1240K VCF has only its chrY
   capture sites, so for 4,218 of the 10,993 men no call from this data can reach the
   label. Scored instead against the deepest node on the label's path that each man has a
-  called site at (the attainable node), Bayesian ancient mode reaches it for 62.2% of men
-  and heuristic ancient mode for 22.3%; the heuristic stops a median of 5 levels short.
-  The Bayesian engine's deeper calls leave the label's lineage more often: 4.1% of men
-  against 0.6%.
+  called site at (the attainable node), the Bayesian engine reaches it for 69.8% of men
+  and the heuristic for 32.1%. The Bayesian engine's deeper calls leave the label's
+  lineage more often (2.7% of men against 0.8%, scored against the label). `--ancient`
+  lowers both: to 62.2% and 22.3% of men reaching the attainable node. AADR's calls have
+  usually been through damage handling already, so this doesn't test `--ancient` on
+  calls that still carry damage.
 - **gnomAD, ~30x.** On high-coverage genomes of the same 1000 Genomes men, both engines
   stay on yhaplo's lineage for all but one man and call deeper than yhaplo more often
   than at ~4x (84% heuristic, 91% Bayesian). The HGDP men were labelled with yhaplo from
