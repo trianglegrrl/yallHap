@@ -173,8 +173,8 @@ EXIT_CODES_HELP = """\b
 Exit codes:
   0    success
   1    classify: no call (NA); batch: at least one file failed
-  2    usage error, including an output path that can't be written
-  10   an input file was not found
+  2    usage error, including a path that doesn't exist or can't be written
+  10   a file needed while running is missing (e.g. the T2T chains)
   11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
@@ -836,7 +836,7 @@ def _write_result(
     "--threads",
     type=int,
     default=1,
-    help="Number of parallel threads [default: 1]",
+    help="Number of worker processes, each with its own copy of the reference data [default: 1]",
 )
 @click.option(
     "--max-tolerance",
