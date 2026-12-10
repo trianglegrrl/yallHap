@@ -149,7 +149,7 @@ class TestDocsMatchTheCode:
         documented = {
             int(code)
             for code in re.findall(
-                r"^\| (\d+) \|", _section("## Exit Codes", _doc("docs/output.md")), re.M
+                r"^\| (\d+) \|", _section("## Exit codes", _doc("docs/output.md")), re.M
             )
         }
         in_help = {int(code) for code in re.findall(r"^  (\d+) ", cli.EXIT_CODES_HELP, re.M)}
@@ -159,7 +159,7 @@ class TestDocsMatchTheCode:
     def test_json_example_has_the_fields_a_result_has(self, inputs, tmp_path) -> None:
         example = json.loads(
             re.search(
-                r"```json\n(.*?)```", _section("### JSON (default)", _doc("docs/output.md")), re.S
+                r"```json\n(.*?)```", _section("## JSON (default)", _doc("docs/output.md")), re.S
             ).group(1)
         )
         code, actual, _ = _classify(tmp_path, str(inputs["vcf"]))

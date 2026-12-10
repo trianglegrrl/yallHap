@@ -1,8 +1,8 @@
 # yallHap output
 
-## Output Format
+`classify` writes JSON by default, or TSV with `--format tsv`; `batch` writes TSV.
 
-### JSON (default)
+## JSON (default)
 
 ```json
 {
@@ -45,12 +45,12 @@
 }
 ```
 
-The values above are illustrative (and the checksums shortened).
+The values are illustrative, and the checksums are shortened.
 
 | Field | Meaning |
 |-------|---------|
 | `haplogroup` | The call, as a YFull node name, or `NA` when no branch had a derived call |
-| `confidence`, `confidence_type` | See [Confidence and Quality Scores](#confidence-and-quality-scores) |
+| `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `snp_stats` | `derived`, `ancestral` and `missing` count the SNP sites of the called haplogroup's own branch, and `informative_tested` is their total. The `path_*` fields count the sites of every branch from the root down to the call. `filtered_damage` is how many path calls heuristic ancient mode set aside as possible damage (they count as missing). The counts mean the same in both engines. |
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs, as the tree names them |
@@ -65,9 +65,9 @@ holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_statu
 `contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
 lineage is invisible.
 
-### Reproducibility
+## Reproducibility
 
-The `tree_version` field gives the YFull release and a hash of the tree file, so a result can be traced to the exact phylogeny it used. When citing yallHap results, include the `tree_version` value. The format is:
+`tree_version` gives the YFull release and a hash of the tree file, which tie a result to the tree it used. Cite it with the result. Its format is:
 
 ```
 YFull <release> (<snp_count> SNPs, hash: <8-char SHA256>)
@@ -75,11 +75,11 @@ YFull <release> (<snp_count> SNPs, hash: <8-char SHA256>)
 
 Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 
-`yallhap download` fetches the current release, or the one named with `--yfull-release 14.05.0`, and records its number in `yfull_tree.version` beside the tree. A tree file without that record is reported as `YFull (release unknown, ...)`.
+`yallhap download` fetches the current release, or the one `--yfull-release` names, and records its number in `yfull_tree.version` beside the tree. A tree without that file is reported as `YFull (release unknown, ...)`.
 
-JSON results also carry `reference_data`, the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
+`reference_data` holds the sha256 of every reference file the call used: `tree_sha256`, `yfull_release`, `snp_db` and `snp_db_sha256` (YBrowse is regenerated daily, so its date alone doesn't pin it), `snp_db_lifted_from` for a GRCh37 or T2T file built by liftover, and `t2t_chains` (chain file name to sha256) for `-r t2t`.
 
-### TSV
+## TSV
 
 `classify --format tsv` writes one header line and one row:
 
@@ -103,11 +103,11 @@ s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it 
 
 `status` is `ok`, `no_call` (classified as `NA`) or `error`.
 
-## Exit Codes
+## Exit codes
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success. The call may still be weak: check `confidence` |
+| 0 | Success. The call may still be weak: check `snp_stats` |
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed (a no-call there is a row with status `no_call`, not a failure) |
 | 2 | Usage error, including an output path that can't be written |
 | 10 | An input file was not found |
@@ -115,7 +115,7 @@ s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it 
 | 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |
 | 130 | Interrupted (Ctrl-C) |
 
-## Confidence and Quality Scores
+## Confidence and quality scores
 
 `confidence` is a number from 0 to 1 whose meaning depends on the engine;
 `confidence_type` says which it is.
