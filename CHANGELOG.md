@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).
+
+### Changed
+
+- The README is short; the guide, output format and Python API are in `docs/` (D8).
+
 ## 2.0.0 (2026-12-02)
 
 2.0.0 follows an external-style review of 1.0.1 by five reviewers (reports in
