@@ -41,8 +41,8 @@ yallhap batch samples/*.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 
 Columns: `input`, `status`, then the call columns of `classify --format tsv`, then `error`.
 `status` is `ok`, `no_call` (the call is `NA`) or `error`, with the reason in `error`.
-A file that fails doesn't stop the others; the command then exits 1. A `no_call` row
-alone doesn't make it exit 1.
+A failed file doesn't stop the others, but the command then exits 1; a `no_call` row
+doesn't.
 
 ## Caveats
 

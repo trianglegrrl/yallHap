@@ -45,4 +45,4 @@ results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"
   cohorts in chunks.
 - Ancient DNA: `ancient_mode=True`, `min_depth=1`, `min_quality=0`, with `bayesian=True`
   or `transversions_only=True`.
-- Load SNP databases with `SNPDatabase.load`, which reads YBrowse files.
+- `SNPDatabase.load` reads the YBrowse SNP files.

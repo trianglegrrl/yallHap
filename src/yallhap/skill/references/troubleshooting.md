@@ -21,11 +21,11 @@
 
 `NA` means no branch had a derived call that passed the filters. In order of likelihood:
 
-1. **Too few sites passed the filters.** `snp_stats` counts are all near 0. The defaults
+1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
    need depth 10 and GQ 20. For low coverage, lower `--min-depth`; for ancient DNA use
    `--ancient`, which sets depth 1 and GQ 0.
-2. **Wrong build.** The VCF has no chrY length to check, and `-r` doesn't match it.
-3. **A female sample, or a VCF with only chrY sites the tree doesn't use.**
+2. Wrong build. The VCF has no chrY length to check, and `-r` doesn't match it.
+3. A female sample, or a VCF with only chrY sites the tree doesn't use.
 
 ## A call that looks wrong
 

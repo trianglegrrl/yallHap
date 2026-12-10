@@ -28,9 +28,9 @@ holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_stat
 - `posterior` (Bayesian): the posterior probability of the called haplogroup. It is not
   calibrated against known truth and can be over-confident for sparse, noisy samples.
 
-So judge a call by its evidence too. A call resting on a few derived sites
-(`path_derived` small) is weak whatever its confidence. Many `path_ancestral` calls
-contradict it, and may mean contamination or the wrong build.
+Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`
+small) is weak whatever its confidence. Many `path_ancestral` calls contradict it and may
+mean contamination or the wrong build.
 
 | Score | Name | Share of... |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ contradict it, and may mean contamination or the wrong build.
 ## A call above or below another tool's
 
 yallHap often calls deeper or shallower than another tool on the same lineage. That is
-agreement on the lineage, not a contradiction: compare with `path`. On 1000 Genomes,
+agreement on the lineage, not a contradiction; compare the two with `path`. On 1000 Genomes,
 yallHap stayed on yhaplo's lineage for 99.7-99.9% of men and usually called deeper.
 
 ## TSV

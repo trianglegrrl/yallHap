@@ -1,7 +1,7 @@
 # BAM input
 
 `classify` reads an indexed BAM directly: it piles up the reads at the tree's SNP
-positions, so no variant calling is needed. That suits low-coverage and ancient samples,
+positions, so you skip variant calling. That suits low-coverage and ancient samples,
 where a variant caller drops most sites. `batch` reads VCFs only.
 
 ```bash

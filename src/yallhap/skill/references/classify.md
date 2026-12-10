@@ -61,6 +61,6 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 
 - Run `classify` once per sample. For many files use [batch](batch.md); for every sample
   of one multi-sample VCF, use `classify_batch()` ([python-api](python-api.md)).
-- Exit 1 means `NA`, and the result is still written.
-- Loading the full tree and SNP database takes most of the run time, so a loop of
-  `classify` calls over a large cohort is slow; prefer `batch --threads` or Python.
+- Exit 1 means `NA`; the result is still written.
+- Loading the full tree and SNP database takes most of the run time, so looping
+  `classify` over a large cohort is slow; use `batch --threads` or Python instead.

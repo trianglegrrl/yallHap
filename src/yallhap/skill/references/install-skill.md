@@ -27,4 +27,4 @@ yallhap install-skill --force
 
 - It never replaces a directory that holds anything but a yallHap skill, and refuses a
   symbolic link. A refusal exits 2 with a one-line reason.
-- The copy is swapped in whole: if it fails, the earlier copy stays as it was.
+- It swaps in the new copy whole: if that fails, the earlier copy stays as it was.

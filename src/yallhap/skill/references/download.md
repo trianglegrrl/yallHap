@@ -54,6 +54,6 @@ yallhap download --data-dir data/ --t2t
 
 ## Caveats
 
-- `download` needs the network and about 1 GB of disk. Existing files are skipped unless
-  `--force` is given.
-- Report the `tree_version` and bundle a result names when citing it.
+- `download` needs the network and about 1 GB of disk. It skips existing files unless
+  given `--force`.
+- When citing a result, report the `tree_version` and bundle it names.

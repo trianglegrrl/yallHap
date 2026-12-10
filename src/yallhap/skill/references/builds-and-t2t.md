@@ -19,9 +19,10 @@ samtools view -H sample.bam | grep -P 'SN:(chr)?Y\t'
 
 yallHap reads the Y contig named `chrY`, `Y`, `chry`, `y` or `24`. When the header gives a
 length, yallHap checks it against `-r` and fails with exit 11, naming the build to use.
-When it gives none, a wrong build is not caught, and the call is usually `NA` or shallow.
-Then classify with both `grch37` and `grch38`: the matching build gives derived calls
-along a path, and the other gives `NA` with `path_derived` near 0.
+When it gives none, yallHap can't catch a wrong build, and the call is usually `NA` or
+shallow. Then classify with both `grch37` and `grch38`: the matching build gives derived
+calls along a path, and the other gives `NA` with `path_derived` near 0.
+
 Common sources: 1000 Genomes Phase 3 and the AADR are GRCh37; gnomAD v3 and most recent
 studies are GRCh38.
 
@@ -33,5 +34,5 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_t2t.
 ```
 
 `download --t2t` builds `ybrowse_snps_t2t.csv` once, by lifting the GRCh38 file with the
-T2T consortium's chain. Passing `ybrowse_snps_grch38.csv` with `-r t2t` also works, but
-lifts at every run and needs the chains in `--data-dir`.
+T2T consortium's chain. `ybrowse_snps_grch38.csv` with `-r t2t` also works, but lifts at
+every run and needs the chains in `--data-dir`.

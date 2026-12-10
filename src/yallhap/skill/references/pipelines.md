@@ -27,7 +27,7 @@ VCF.
 ## Your own workflow
 
 Run one `classify` per sample, stage the index with the input, and accept exit 1: it
-means `NA`, after the result is written.
+means `NA`, and the result is still written.
 
 ```
 yallhap classify ${vcf} -t ${tree} -s ${snp_db} -r ${reference} -o ${id}.json || [ $? -eq 1 ]
