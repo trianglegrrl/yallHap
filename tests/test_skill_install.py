@@ -6,7 +6,6 @@ yallHap's code for a usage error, including an output path that can't be written
 
 from __future__ import annotations
 
-import fnmatch
 import sys
 from importlib import resources
 from pathlib import Path
@@ -38,11 +37,10 @@ def test_package_data_names_every_skill_file() -> None:
     globs = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["setuptools"][
         "package-data"
     ]["yallhap"]
-    files = [
-        p.relative_to(ROOT / "src" / "yallhap").as_posix() for p in SKILL.rglob("*") if p.is_file()
-    ]
-    unshipped = [f for f in files if not any(fnmatch.fnmatch(f, g) for g in globs)]
-    assert unshipped == []
+    package = ROOT / "src" / "yallhap"
+    shipped = {p for g in globs for p in package.glob(g)}  # setuptools' glob: * stops at /
+    files = {p for p in SKILL.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    assert sorted(f.relative_to(package).as_posix() for f in files - shipped) == []
 
 
 # ---------------------------------------------------------------- yallhap install-skill
@@ -107,7 +105,7 @@ def test_install_skill_keeps_an_earlier_copy_without_force(tmp_path: Path) -> No
     old_skill(dest)
     result = install(tmp_path, "--dest", str(dest))
     assert result.exit_code == EXIT_USAGE
-    assert "--force" in result.stderr
+    assert "--force" in result.output
     assert (dest / "SKILL.md").read_text(encoding="utf-8").endswith("old\n")
 
 
@@ -125,7 +123,7 @@ def test_install_skill_never_replaces_something_else(tmp_path: Path) -> None:
     (dest / "mine.txt").write_text("keep", encoding="utf-8")
     result = install(tmp_path, "--dest", str(dest), "--force")
     assert result.exit_code == EXIT_USAGE
-    assert "not a yallHap skill" in result.stderr
+    assert "not a yallHap skill" in result.output
     assert tree(dest) == {"mine.txt": b"keep"}
 
 
@@ -134,7 +132,7 @@ def test_install_skill_refuses_a_file(tmp_path: Path) -> None:
     dest.write_text("not a directory", encoding="utf-8")
     result = install(tmp_path, "--dest", str(dest), "--force")
     assert result.exit_code == EXIT_USAGE
-    assert "not a directory" in result.stderr
+    assert "not a directory" in result.output
     assert dest.read_text(encoding="utf-8") == "not a directory"
 
 
@@ -142,8 +140,8 @@ def test_install_skill_error_is_one_line(tmp_path: Path) -> None:
     dest = tmp_path / "yallhap"
     old_skill(dest)
     result = install(tmp_path, "--dest", str(dest))
-    assert result.stderr.startswith("Error: ")
-    assert result.stderr.count("\n") == 1
+    assert result.output.startswith("Error: ")
+    assert result.output.count("\n") == 1
 
 
 @pytest.mark.parametrize("dest", [".", ""])
@@ -167,7 +165,7 @@ def test_install_skill_refuses_a_symlink_and_leaves_its_target(tmp_path: Path) -
     link.symlink_to(real, target_is_directory=True)
     result = install(tmp_path, "--dest", str(link), "--force")
     assert result.exit_code == EXIT_USAGE
-    assert "symbolic link" in result.stderr
+    assert "symbolic link" in result.output
     assert sorted(tree(real)) == ["SKILL.md", "stale.md"]
 
 
@@ -207,9 +205,59 @@ def test_install_skill_restores_the_old_copy_when_the_swap_fails(
     assert sorted(p.name for p in tmp_path.iterdir()) == ["yallhap"]
 
 
+def test_install_skill_restores_the_old_copy_when_interrupted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ctrl-C between moving the old copy aside and moving the new one in puts the old
+    copy back."""
+    real_rename = Path.rename
+
+    def rename(self: Path, target: Path) -> Path:
+        if Path(target).name == "yallhap" and self.name == "skill":
+            raise KeyboardInterrupt
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    dest = tmp_path / "yallhap"
+    old_skill(dest)
+    with pytest.raises(KeyboardInterrupt):
+        skill_install._install(resources.files("yallhap") / "skill", dest)
+    assert sorted(tree(dest)) == ["SKILL.md", "stale.md"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["yallhap"]
+
+
+def test_install_skill_keeps_the_old_copy_when_it_cannot_be_restored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If the old copy can't be moved back either, it is kept, and the error says where."""
+    real_rename = Path.rename
+
+    def rename(self: Path, target: Path) -> Path:
+        if Path(target).name == "yallhap":
+            raise OSError("rename failed")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    dest = tmp_path / "yallhap"
+    old_skill(dest)
+    with pytest.raises(OSError, match="previous skill is at") as raised:
+        skill_install._install(resources.files("yallhap") / "skill", dest)
+    kept = Path(str(raised.value).rsplit(" at ", 1)[1])
+    assert sorted(tree(kept)) == ["SKILL.md", "stale.md"]
+
+
+def test_install_skill_fills_a_directory_holding_only_dotfiles(tmp_path: Path) -> None:
+    dest = tmp_path / "yallhap"
+    dest.mkdir()
+    (dest / ".DS_Store").write_bytes(b"x")
+    result = install(tmp_path, "--dest", str(dest))
+    assert result.exit_code == 0, result.output
+    assert (dest / "SKILL.md").is_file()
+
+
 def test_install_skill_refuses_a_dest_under_a_file_plainly(tmp_path: Path) -> None:
     blocker = tmp_path / "file"
     blocker.write_text("x", encoding="utf-8")
     result = install(tmp_path, "--dest", str(blocker / "yallhap"))
     assert result.exit_code == EXIT_USAGE
-    assert "is not a directory" in result.stderr
+    assert "is not a directory" in result.output

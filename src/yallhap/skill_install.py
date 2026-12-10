@@ -106,7 +106,7 @@ def _check_target(target: Path, force: bool) -> None:
         return
     if not target.is_dir():
         raise InstallRefused(f"{target} exists and is not a directory; choose another --dest")
-    if not any(target.iterdir()):
+    if all(p.name.startswith(".") for p in target.iterdir()):  # empty, or only .DS_Store
         return
     if not _is_yallhap_skill(target):
         raise InstallRefused(
@@ -130,22 +130,28 @@ def _is_yallhap_skill(path: Path) -> bool:
 def _install(source: Traversable, target: Path) -> int:
     """Copy `source` to `target` through a directory beside it; the number of files
     copied. The old copy is moved aside, the new one moved in, then the old one deleted:
-    a copy or a move that fails leaves `target` as it was."""
+    a copy or a move that fails, or Ctrl-C, leaves `target` as it was. If the old copy
+    can't be moved back, it is kept and the error says where."""
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{target.name}-", dir=target.parent))
+    new, old = staging / "skill", staging / "old"
     try:
-        new, old = staging / "skill", staging / "old"
         count = _copy_tree(source, new)
         if target.exists():
             target.rename(old)
-        try:
-            new.rename(target)
-        except OSError:
-            if old.exists():
+        new.rename(target)
+    except BaseException:
+        if old.exists() and not target.exists():
+            try:
                 old.rename(target)
-            raise
+            except OSError as e:
+                raise OSError(
+                    f"The new skill wasn't installed, and the previous skill is at {old}"
+                ) from e
+        raise
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
+        if not old.exists() or target.exists():
+            shutil.rmtree(staging, ignore_errors=True)
     return count
 
 
