@@ -126,11 +126,11 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
-addopts = "--tb=short"
+addopts = "--tb=short -m 'not vm and not release'"
 filterwarnings = ["error"]
 markers = [
-    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
-    "integration: marks tests as integration tests",
+    "vm: needs the full reference data (YALLHAP_TEST_DATA); run by scripts/vm_tier.py, not by pytest",
+    "release: needs the full reference data and the release-only inputs; run with scripts/vm_tier.py --release",
 ]
 
 [tool.coverage.run]

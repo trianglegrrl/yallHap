@@ -128,6 +128,10 @@ pip install -e ".[dev]"
 pytest tests/
 ```
 
+`pytest` runs the fast tier only. Tests that need the full reference data carry the `vm` or
+`release` marker and are left out; see "Test tiers" in
+[VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md).
+
 CI also runs `black`, `ruff` and `mypy`. After changing a command or option, regenerate
 `docs/cli.md` with `python scripts/render_cli_reference.py`.
 

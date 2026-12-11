@@ -2,6 +2,7 @@
 Pytest configuration and fixtures for yallhap tests.
 """
 
+import os
 from pathlib import Path
 
 import pytest
@@ -80,3 +81,34 @@ chrY	2656183	.	G	A	100	PASS	.	GT:DP:GQ	1:28:99
     vcf_path = tmp_path / "sample.vcf"
     vcf_path.write_text(vcf_content)
     return vcf_path
+
+
+# The VM and release tiers (K9). Their tests carry the `vm` or `release` marker, which the
+# default run excludes (pyproject addopts), and read the full reference data from the
+# directory named by YALLHAP_TEST_DATA, laid out as 'yallhap download' writes it.
+TEST_DATA_ENV = "YALLHAP_TEST_DATA"
+
+
+def test_data() -> Path:
+    """
+    The reference data directory for the vm and release tiers.
+
+    Fails, not skips: a tier that quietly ran nothing is the failure it exists to catch.
+    """
+    value = os.environ.get(TEST_DATA_ENV)
+    if not value:
+        pytest.fail(
+            f"{TEST_DATA_ENV} is not set; this test needs the full reference data "
+            "(run it through scripts/vm_tier.py, or set the variable to a "
+            "'yallhap download' directory)",
+            pytrace=False,
+        )
+    return Path(value)
+
+
+def require_data(name: str) -> Path:
+    """The path of reference file `name` (e.g. "yfull_tree.json"); fails if it is missing."""
+    path = test_data() / name
+    if not path.is_file():
+        pytest.fail(f"{path} is missing: {TEST_DATA_ENV} must hold {name}", pytrace=False)
+    return path
