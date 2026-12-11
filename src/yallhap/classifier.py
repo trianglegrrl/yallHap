@@ -471,19 +471,24 @@ class HaplogroupClassifier:
         """
         Pile up a BAM at the tree's sites, before the depth filter.
 
-        Each site is read for the alleles of the SNP the tree index uses there,
-        so a Variant's ref is the ancestral and its alt the derived allele.
+        Each site is read for every allele the tree's SNPs there use, so a
+        position shared by SNPs with different derived alleles (C>A and C>T)
+        gives one Variant whose alts are all of them; each SNP is then scored
+        against its own alleles, as with a multi-allelic VCF record.
 
         Returns:
             (position -> Variant, sample name from the BAM read groups)
         """
         from yallhap.bam import BAMReader
 
-        snp_positions: dict[int, tuple[str, str]] = {}
+        snp_positions: dict[int, list[str]] = {}
         for snp_info in self._node_to_snp_info.values():
             for pos, snp_name in snp_info:
                 snp = self._snp_name_to_snp[snp_name]
-                snp_positions.setdefault(pos, (snp.ancestral, snp.derived))
+                alleles = snp_positions.setdefault(pos, [])
+                for allele in (snp.ancestral, snp.derived):
+                    if allele not in alleles:
+                        alleles.append(allele)
 
         with BAMReader(
             bam_path,

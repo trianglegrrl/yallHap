@@ -113,7 +113,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:787-792,867-871`. Full coverage, 0.2% flips: `--ancient` exact 58/80 to 26/80. Fix: per
   Decision 3. Test: minitree sample at 100% coverage with 3-6 scattered path flips keeps its exact call under
   `--ancient` (fast); `--ancient` exact at full coverage not below the heuristic (VM, K6b).
-- [ ] **A11b** BAM mode reads only the first tree SNP's alleles at a position, losing derived reads of the others
+- [x] **A11b** BAM mode reads only the first tree SNP's alleles at a position, losing derived reads of the others
   _(PG-4, PD-12; P1; verified)_  
   `classifier.py:482-486` (`setdefault`), `bam.py:360-365`. PG counts 5,287 such positions in the current
   tree; the 1.0 review counted 5,613. GRCh38 chrY:13,860,659 (A2790 C>A, MF12209 C>T) with 8 T reads gives no

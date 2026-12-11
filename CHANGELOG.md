@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- BAM input read each position only for the alleles of the first tree SNP there. Where
+  SNPs at one position have different derived alleles (GRCh38 chrY:13,860,659 has A2790
+  C>A and MF12209 C>T; the review counted 5,287 such positions), reads of the other
+  derived allele were lost, so a BAM could give fewer derived calls than the same sample
+  as a VCF. Each position is now read for every allele its SNPs use, and each SNP is
+  scored against its own alleles (A11b).
 - `--max-tolerance` counted ancestral calls along the whole path, so more coverage gave a
   shallower heuristic `--ancient` call: with every site called and 0.2% of calls flipped,
   exact calls fell from 42 of 80 simulated men to 28. It now counts per branch: a candidate

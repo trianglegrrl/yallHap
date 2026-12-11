@@ -820,3 +820,65 @@ class TestHaploidGenotypeCall:
 
         assert call_haploid_genotype(ref_depth=1, alt_depth=9) == 1
         assert call_haploid_genotype(ref_depth=9, alt_depth=1) == 0
+
+
+class TestSharedPositions:
+    """A11b: two tree SNPs at one position with different derived alleles are both read."""
+
+    @staticmethod
+    def _setup():
+        from yallhap.classifier import HaplogroupClassifier
+        from yallhap.snps import SNP, SNPDatabase
+        from yallhap.tree import Tree
+
+        tree = Tree.from_dict(
+            {
+                "id": "",
+                "snps": "",
+                "children": [
+                    {"id": "A", "snps": "S1, S3, S4", "children": []},
+                    {"id": "B", "snps": "S2, S5, S6", "children": []},
+                ],
+            }
+        )
+        db = SNPDatabase()
+        # GRCh38 chrY:13,860,659 has A2790 C>A and MF12209 C>T; the same shape here
+        for name, pos, anc, der in [
+            ("S1", 100, "C", "A"),
+            ("S2", 100, "C", "T"),
+            ("S3", 200, "G", "A"),
+            ("S4", 300, "A", "G"),
+            ("S5", 400, "G", "A"),
+            ("S6", 500, "T", "C"),
+        ]:
+            db._add_snp(SNP(name=name, position_grch38=pos, ancestral=anc, derived=der))
+        return HaplogroupClassifier(tree, db, reference="grch38", min_depth=1, min_quality=0)
+
+    def test_bam_reads_the_second_snps_allele_as_a_vcf_does(self, tmp_path: Path) -> None:
+        from minitree import write_bam, write_vcf
+
+        clf = self._setup()
+        # a man on B: T at 100 (S2 derived), ancestral on A's other sites, derived on B's
+        alleles = {
+            100: ("C", "T"),
+            200: ("G", "A"),
+            300: ("A", "G"),
+            400: ("G", "A"),
+            500: ("T", "C"),
+        }
+        calls = {100: 1, 200: 0, 300: 0, 400: 1, 500: 1}
+        vcf = write_vcf(tmp_path / "s.vcf", alleles, {"S1": calls})
+        bam = write_bam(tmp_path / "s.bam", alleles, calls)
+
+        from_vcf = clf.classify(vcf)
+        from_bam = clf.classify_from_bam(bam)
+
+        assert from_bam.haplogroup == from_vcf.haplogroup == "B"
+        assert from_bam.snp_stats.derived == from_vcf.snp_stats.derived == 3
+
+    def test_a_tie_between_two_derived_alleles_is_a_no_call(self) -> None:
+        from yallhap.bam import call_haploid_allele
+
+        assert call_haploid_allele((0, 4, 4)) is None
+        assert call_haploid_allele((1, 4, 3)) == 1
+        assert call_haploid_allele((0, 0, 0)) is None
