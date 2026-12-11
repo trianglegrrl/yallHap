@@ -11,6 +11,12 @@
   ran only the heuristic. `scripts/validate_isogg.py` and `scripts/power_analysis_ancient.py`
   (a first-letter metric) are deleted; the Zenodo record keeps its own copy (C10, C11).
 
+### Added
+
+- Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
+  the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
+  intervals), rendered from `calls.tsv` (G5).
+
 ### Changed
 
 - The development extras need `pytest-xdist` (the tests run with `pytest -n auto`), and the

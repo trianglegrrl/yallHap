@@ -87,3 +87,34 @@ The Descendant, Other lineage and On lineage columns predate a scoring fix in
 2.1.0: a call on a sister branch of the label, below the attainable node, was
 counted as a descendant. Until these are re-scored, take lineage departures from
 the All men table.
+
+## Agreement with the labels by the reported posterior
+
+Men are grouped by the posterior the Bayesian engine reported for its call; men with
+no call are left out, and the heuristic reports no posterior. Each cell is the share
+of the group's men whose call is exactly the label, or on another lineage than the
+label, with a 95% Wilson interval. This is agreement with the published labels,
+not accuracy: the labels are another tool's calls.
+
+| Configuration | Posterior | Men | Exact | Other lineage |
+|---|---|---:|---:|---:|
+| Bayesian, uniform prior | < 0.5 | 4 | 25.0% (4.6–69.9) | 0.0% (0.0–49.0) |
+| Bayesian, uniform prior | 0.5–0.9 | 112 | 9.8% (5.6–16.7) | 2.7% (0.9–7.6) |
+| Bayesian, uniform prior | 0.9–0.99 | 362 | 16.3% (12.9–20.5) | 0.0% (0.0–1.1) |
+| Bayesian, uniform prior | 0.99–0.999 | 131 | 10.7% (6.5–17.1) | 0.0% (0.0–2.8) |
+| Bayesian, uniform prior | ≥ 0.999 | 592 | 12.5% (10.1–15.4) | 0.2% (0.0–1.0) |
+| Bayesian, edge-length prior | < 0.5 | 15 | 26.7% (10.9–52.0) | 0.0% (0.0–20.4) |
+| Bayesian, edge-length prior | 0.5–0.9 | 199 | 13.6% (9.5–19.0) | 0.0% (0.0–1.9) |
+| Bayesian, edge-length prior | 0.9–0.99 | 255 | 13.3% (9.7–18.1) | 0.0% (0.0–1.5) |
+| Bayesian, edge-length prior | 0.99–0.999 | 137 | 18.2% (12.7–25.6) | 0.0% (0.0–2.7) |
+| Bayesian, edge-length prior | ≥ 0.999 | 595 | 12.4% (10.0–15.3) | 0.2% (0.0–0.9) |
+| Bayesian, ancient | < 0.5 | 95 | 17.9% (11.5–26.8) | 3.2% (1.1–8.9) |
+| Bayesian, ancient | 0.5–0.9 | 498 | 16.7% (13.7–20.2) | 0.0% (0.0–0.8) |
+| Bayesian, ancient | 0.9–0.99 | 201 | 16.4% (11.9–22.2) | 0.0% (0.0–1.9) |
+| Bayesian, ancient | 0.99–0.999 | 86 | 18.6% (11.8–28.1) | 0.0% (0.0–4.3) |
+| Bayesian, ancient | ≥ 0.999 | 321 | 9.7% (6.9–13.4) | 0.3% (0.1–1.7) |
+| Bayesian, ancient, transversions only | < 0.5 | 89 | 14.6% (8.7–23.4) | 1.1% (0.2–6.1) |
+| Bayesian, ancient, transversions only | 0.5–0.9 | 629 | 19.2% (16.3–22.5) | 0.3% (0.1–1.2) |
+| Bayesian, ancient, transversions only | 0.9–0.99 | 251 | 20.3% (15.8–25.7) | 0.0% (0.0–1.5) |
+| Bayesian, ancient, transversions only | 0.99–0.999 | 86 | 10.5% (5.6–18.7) | 0.0% (0.0–4.3) |
+| Bayesian, ancient, transversions only | ≥ 0.999 | 146 | 16.4% (11.3–23.3) | 0.0% (0.0–2.6) |

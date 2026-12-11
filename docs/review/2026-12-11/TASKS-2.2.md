@@ -309,7 +309,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [x] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_
   `scripts/power_analysis_ancient.py:82-92,252-254`: first-letter metric, not a power analysis. Fix: per
   Decision 11. Test: `test_scripts.py` list updated (fast).
-- [ ] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_
+- [x] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_
   AADR Bayesian uniform at posterior >= 0.999 is on another lineage 0.9% [0.5-1.8]; simulation with GQ 99 at
   1% density and 3% error: exact 51%, other lineage 12%, at mean posterior 0.66. Fix: render a reliability
   table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is

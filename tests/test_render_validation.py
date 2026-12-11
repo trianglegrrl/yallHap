@@ -81,3 +81,43 @@ class TestRenderAttainable:
             "metric": ATTAINABLE["metric"] + "; a call off the label's lineage is incompatible",
         }
         assert "predate" not in _load().render_attainable(rescored)
+
+
+def _calls(posterior_relation: list[tuple[str, str]]) -> list[dict]:
+    return [
+        {"bayes_uniform.posterior": p, "bayes_uniform.relation": r, "heuristic.posterior": ""}
+        for p, r in posterior_relation
+    ]
+
+
+class TestRenderReliability:
+    """Agreement with the labels, by the reported posterior (G5)."""
+
+    def test_counts_and_shares_per_bin(self) -> None:
+        calls = _calls(
+            [("0.9995", "exact")] * 3 + [("0.9995", "incompatible")] + [("0.30", "exact")]
+        )
+        text = _load().render_reliability(calls)
+        assert (
+            "| Bayesian, uniform prior | ≥ 0.999 | 4 | 75.0% (30.1–95.4) | 25.0% (4.6–69.9) |"
+            in text
+        )
+        assert (
+            "| Bayesian, uniform prior | < 0.5 | 1 | 100.0% (20.7–100.0) | 0.0% (0.0–79.3) |"
+            in text
+        )
+
+    def test_a_bin_edge_belongs_to_the_higher_bin(self) -> None:
+        text = _load().render_reliability(_calls([("0.999", "exact"), ("0.9", "exact")]))
+        assert "| ≥ 0.999 | 1 |" in text
+        assert "| 0.9–0.99 | 1 |" in text
+
+    def test_skips_a_configuration_with_no_posterior_and_men_without_a_call(self) -> None:
+        text = _load().render_reliability(_calls([("", "no_call"), ("0.95", "exact")]))
+        assert "Heuristic" not in text
+        assert "| 0.9–0.99 | 1 |" in text
+
+    def test_says_agreement_not_accuracy(self) -> None:
+        text = _load().render_reliability(_calls([("0.95", "exact")]))
+        assert "agreement with the published labels" in text
+        assert "not accuracy" in text

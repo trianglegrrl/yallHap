@@ -12,10 +12,13 @@ Example:
 
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 
 import click
+
+from yallhap.stats import wilson_interval
 
 RELATIONS = ("exact", "ancestor", "descendant", "incompatible", "no_call", "on_lineage")
 LABELS = {
@@ -35,6 +38,16 @@ CONFIG_NAMES = {
     "bayes_ancient": "Bayesian, ancient",
     "bayes_ancient_tv": "Bayesian, ancient, transversions only",
 }
+
+
+#: Reliability bins of the reported posterior: (lower edge, upper edge, label)
+POSTERIOR_BINS = (
+    (0.0, 0.5, "< 0.5"),
+    (0.5, 0.9, "0.5–0.9"),
+    (0.9, 0.99, "0.9–0.99"),
+    (0.99, 0.999, "0.99–0.999"),
+    (0.999, float("inf"), "≥ 0.999"),
+)
 
 
 def _pct(rate: float | None) -> str:
@@ -145,6 +158,41 @@ def render_attainable(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _share(count: int, n: int) -> str:
+    return f"{_pct(count / n)}{_ci(wilson_interval(count, n))}"
+
+
+def render_reliability(calls: list[dict]) -> str:
+    """Agreement with the labels by the reported posterior, from calls.tsv rows."""
+    columns = [c for c in calls[0] if c.endswith(".posterior") and any(r[c] for r in calls)]
+    lines = [
+        "## Agreement with the labels by the reported posterior",
+        "",
+        "Men are grouped by the posterior the Bayesian engine reported for its call; men with",
+        "no call are left out, and the heuristic reports no posterior. Each cell is the share",
+        "of the group's men whose call is exactly the label, or on another lineage than the",
+        "label, with a 95% Wilson interval. This is agreement with the published labels,",
+        "not accuracy: the labels are another tool's calls.",
+        "",
+        "| Configuration | Posterior | Men | Exact | Other lineage |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for column in columns:
+        config = column.removesuffix(".posterior")
+        called = [r for r in calls if r[column]]
+        for low, high, label in POSTERIOR_BINS:
+            group = [r[f"{config}.relation"] for r in called if low <= float(r[column]) < high]
+            if not group:
+                continue
+            cells = [_share(group.count(rel), len(group)) for rel in ("exact", "incompatible")]
+            lines.append(
+                f"| {CONFIG_NAMES.get(config, config)} | {label} | {len(group):,} | "
+                + " | ".join(cells)
+                + " |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 @click.command()
 @click.argument("summary", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
@@ -152,11 +200,19 @@ def render_attainable(summary: dict) -> str:
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="summary_attainable.json to append as a further table.",
 )
-def main(summary: Path, attainable: Path | None) -> None:
+@click.option(
+    "--calls",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="calls.tsv to append a reliability table from.",
+)
+def main(summary: Path, attainable: Path | None, calls: Path | None) -> None:
     """Print SUMMARY as Markdown tables."""
     text = render(json.loads(summary.read_text()))
     if attainable:
         text += "\n" + render_attainable(json.loads(attainable.read_text()))
+    if calls:
+        with calls.open(newline="") as f:
+            text += "\n" + render_reliability(list(csv.DictReader(f, delimiter="\t")))
     click.echo(text, nl=False)
 
 

@@ -9,6 +9,7 @@ named non-validation figures in OTHER_FIGURES.
 
 from __future__ import annotations
 
+import csv
 import importlib.util
 import json
 import re
@@ -368,9 +369,38 @@ def test_published_tables_are_what_the_script_renders(dataset) -> None:
     script = _renderer()
     rendered = script.render(_json(dataset, "summary.json"))
     rendered += "\n" + script.render_attainable(_json(dataset, "summary_attainable.json"))
+    with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
+        rendered += "\n" + script.render_reliability(list(csv.DictReader(f, delimiter="\t")))
 
     assert (
         REPO / "docs" / "validation" / f"{dataset}.md"
     ).read_text() == rendered, (
         f"docs/validation/{dataset}.md is out of date: run scripts/render_validation.py"
     )
+
+
+@pytest.mark.parametrize("dataset", sorted(set(DATASETS.values())))
+def test_reliability_table_counts_are_the_calls(dataset) -> None:
+    """Each men count and share in the rendered reliability table is recounted from calls.tsv."""
+    with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
+        calls = list(csv.DictReader(f, delimiter="\t"))
+    text = (REPO / "docs" / "validation" / f"{dataset}.md").read_text()
+    section = text.split("## Agreement with the labels by the reported posterior")[1]
+    names = {"Bayesian, uniform prior": "bayes_uniform", "Bayesian, ancient": "bayes_ancient"}
+    edges = {"< 0.5": (0, 0.5), "0.5–0.9": (0.5, 0.9), "0.9–0.99": (0.9, 0.99)}
+    edges |= {"0.99–0.999": (0.99, 0.999), "≥ 0.999": (0.999, 2)}
+    checked = 0
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if line.startswith("|") and cells[0] in names and cells[1] in edges:
+            config, (low, high) = names[cells[0]], edges[cells[1]]
+            group = [
+                r[f"{config}.relation"]
+                for r in calls
+                if r[f"{config}.posterior"] and low <= float(r[f"{config}.posterior"]) < high
+            ]
+            assert cells[2] == f"{len(group):,}", line
+            assert cells[3].startswith(_pct(group.count("exact") / len(group))), line
+            assert cells[4].startswith(_pct(group.count("incompatible") / len(group))), line
+            checked += 1
+    assert checked >= 5
