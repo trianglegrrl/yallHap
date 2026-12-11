@@ -1,0 +1,315 @@
+"""
+Quoted validation numbers equal the results JSON they come from (K10).
+
+docs/validation/*.md is rendered from results/*/summary*.json; the README, guide, agent
+skill and VALIDATION_TESTING.md copy figures from those tables by hand. Each quoted
+percentage is tied below to a JSON key, and any percentage left over must be one of the
+named non-validation figures in OTHER_FIGURES.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).parent.parent
+RESULTS = REPO / "results"
+DATASETS = {
+    "1000 Genomes Phase 3": "1kg_phase3",
+    "1000 Genomes": "1kg_phase3",
+    "AADR": "aadr_v66p1",
+    "AADR v66.p1 1240K": "aadr_v66p1",
+    "gnomAD v3.1.2 ~30x, 1000 Genomes men": "gnomad_v312_1kg",
+    "gnomAD, 1000 Genomes men": "gnomad_v312_1kg",
+    "gnomAD v3.1.2 ~30x, HGDP men": "gnomad_v312_hgdp",
+    "gnomAD, HGDP men": "gnomad_v312_hgdp",
+}
+#: A table's name for a configuration, and its key in summary.json
+CONFIGS = {
+    "Heuristic": "heuristic",
+    "Heuristic, ancient": "heuristic_ancient",
+    "Bayesian": "bayes_uniform",
+    "Bayesian, uniform prior": "bayes_uniform",
+    "Bayesian, ancient": "bayes_ancient",
+    "none (heuristic)": "heuristic",
+    "`--ancient`": "heuristic_ancient",
+    "`--bayesian`": "bayes_uniform",
+    "`--ancient --bayesian`": "bayes_ancient",
+}
+#: The four published columns, by where they come from in the JSON
+METRICS = {
+    "exact": ("summary.json", lambda r: r["all"]["rates"]["exact"]),
+    "attainable": ("summary_attainable.json", lambda r: r["rates"]["exact"]),
+    "on_lineage": ("summary.json", lambda r: r["all"]["rates"]["on_lineage"]),
+    "other_lineage": ("summary.json", lambda r: r["all"]["rates"]["incompatible"]),
+}
+#: (document, the table's header line, the column holding the key, columns -> (metric, dataset))
+#: A column's dataset of None means the row's own.
+TABLES = [
+    (
+        "README.md",
+        "| Dataset | Men | Configuration |",
+        {3: ("exact", None), 4: ("attainable", None), 5: ("on_lineage", None)}
+        | {6: ("other_lineage", None)},
+    ),
+    (
+        "VALIDATION_TESTING.md",
+        "| Dataset | Configuration | Exact |",
+        {2: ("exact", None), 3: ("attainable", None), 4: ("on_lineage", None)}
+        | {5: ("other_lineage", None)},
+    ),
+    (
+        "VALIDATION_TESTING.md",
+        "| Mode | Use case |",
+        {
+            3: ("on_lineage", "1kg_phase3"),
+            4: ("attainable", "aadr_v66p1"),
+            5: ("other_lineage", "aadr_v66p1"),
+        },
+    ),
+    (
+        "docs/guide.md",
+        "| Flags (all with `--min-depth 1`) |",
+        {1: ("attainable", "aadr_v66p1"), 2: ("other_lineage", "aadr_v66p1")},
+    ),
+    (
+        "src/yallhap/skill/references/ancient-dna.md",
+        "| Flags | Reached the deepest node",
+        {1: ("attainable", "aadr_v66p1"), 2: ("other_lineage", "aadr_v66p1")},
+    ),
+]
+#: Percentages that are not validation results, by the text around them
+OTHER_FIGURES = [
+    r"95% (?:intervals|Wilson|of the posterior)",
+    r"holding 95%",
+    r"with a 95% interval",
+    r"its 95% interval",
+    r"99\.92% of them match",  # lift-over chain agreement, docs/guide.md
+    r"calls 10% of each man's sites with 0\.5% errors",  # the simulation (docs/validation/simulation.md)
+    r"\| (?:15|2)% \((?:un|UDG-)treated\)",
+    r"With only 2% of sites called \(5% damage\)",
+    r"15% damage",
+    r"2% damage",
+    r"2% of sites called",
+    r"60% of (?:the )?markers",
+    r"(?:Quality cut by )?(?:50|25|75)% for",
+    r"Cut by 75% for C>T and G>A calls, 50% for",
+    r">= 50% of the sites",
+    r"≥4% (?:variant )?density",
+    r"× 100%",
+    # VALIDATION_TESTING.md's ISOGG section predates the results/ directory: no JSON
+    r"\| (?:Exact|Prefix|Major clade) match \|.*\|",
+    r"\| Mismatch \|.*\|",
+    r"\| \*\*Compatible \(exact \+ prefix\)\*\* \|.*\|",
+    r"mismatches \(2\.2%\)",
+]
+SCANNED = [
+    "README.md",
+    "docs/guide.md",
+    "docs/output.md",
+    "docs/python-api.md",
+    "VALIDATION_TESTING.md",
+    "src/yallhap/skill/SKILL.md",
+    *sorted(
+        p.relative_to(REPO).as_posix() for p in (REPO / "src/yallhap/skill/references").glob("*.md")
+    ),
+]
+
+
+def _json(dataset: str, name: str) -> dict:
+    return json.loads((RESULTS / dataset / name).read_text())
+
+
+def _rate(dataset: str, config: str, metric: str) -> float:
+    name, pick = METRICS[metric]
+    document = _json(dataset, name)
+    return pick(document["results" if name == "summary.json" else "results_by_config"][config])
+
+
+def _pct(value: float, digits: int = 1) -> str:
+    return f"{100 * value:.{digits}f}%"
+
+
+def _text(name: str) -> str:
+    return (REPO / name).read_text()
+
+
+def _flat(name: str) -> str:
+    """A doc as one line with single spaces and plain hyphens, so wrapped prose matches."""
+    return re.sub(r"\s+", " ", _text(name).replace("–", "-"))
+
+
+def _table_rows(name: str, header: str) -> list[list[str]]:
+    lines = _text(name).splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(header))
+    rows: list[list[str]] = []
+    for line in lines[start + 1 :]:
+        if not line.startswith("|"):
+            break
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not re.fullmatch(r":?-+:?", cells[0]):
+            rows.append(cells)
+    return rows
+
+
+def _by_density(dataset: str, config: str) -> dict[str, float]:
+    """Share of men off the label's lineage, by share of chrY sites called."""
+    bins = _json(dataset, "summary.json")["results"][config]["by_chrY_call_density"]
+    return {name: b["rates"]["incompatible"] for name, b in bins.items()}
+
+
+def _range(values) -> str:
+    values = list(values)
+    return f"{_pct(min(values))[:-1]}-{_pct(max(values))}"
+
+
+def _quoted_rows() -> list[tuple[str, str, str, str]]:
+    """(document, row, quoted percentage, expected percentage) for every table cell."""
+    found = []
+    for name, header, columns in TABLES:
+        dataset = ""
+        for cells in _table_rows(name, header):
+            if cells[0] and "Dataset" in header:
+                dataset = re.sub(r" \(labels: .*\)$", "", cells[0])
+            config = cells[2 if "Men" in header else 1 if "Dataset" in header else 0]
+            for column, (metric, fixed) in columns.items():
+                key = fixed or DATASETS[dataset]
+                found.append(
+                    (
+                        name,
+                        f"{dataset or cells[0]} / {config} / {metric}",
+                        cells[column],
+                        _pct(_rate(key, CONFIGS[config], metric)),
+                    )
+                )
+    return found
+
+
+@pytest.mark.parametrize(
+    ("name", "row", "quoted", "expected"),
+    _quoted_rows(),
+    ids=lambda v: v if isinstance(v, str) and len(v) < 12 else None,
+)
+def test_table_percentage_is_the_json_value(name, row, quoted, expected) -> None:
+    assert quoted == expected, f"{name}: {row}"
+
+
+def _quoted_prose() -> list[tuple[str, str]]:
+    """(document, sentence fragment) for prose figures, built from the JSON."""
+    aadr = "aadr_v66p1"
+    heuristic, bayes, ancient = (
+        _by_density(aadr, c) for c in ("heuristic", "bayes_uniform", "bayes_ancient")
+    )
+    low = ("0%-1%", "1%-4%")
+    high = [b for b in heuristic if b not in low]
+    sparse = _range(heuristic[b] for b in low)
+    edge = low[-1].split("-")[1]  # the share of sites below which the figures apply
+    both = _range([*bayes.values(), *ancient.values()])
+    on_lineage = [_rate("1kg_phase3", c, "on_lineage") for c in ("heuristic", "bayes_uniform")]
+    hgdp = [
+        _rate("gnomad_v312_hgdp", c, "on_lineage")
+        for c in _json("gnomad_v312_hgdp", "summary.json")["results"]
+    ]
+
+    def level(dataset: str, config: str, relation: str) -> int:
+        return round(
+            100 * _json(dataset, "summary.json")["results"][config]["all"]["rates"][relation]
+        )
+
+    def ahead(dataset: str, config: str) -> str:
+        return f"{level(dataset, config, 'descendant')}%"
+
+    guide = [
+        f"for {_pct(_rate(aadr, 'bayes_uniform', 'attainable'))} of men, against "
+        f"{_pct(_rate(aadr, 'heuristic', 'attainable'))} for the heuristic. It left the label's "
+        f"lineage for {_pct(_rate(aadr, 'bayes_uniform', 'other_lineage'))} of men, against "
+        f"{_pct(_rate(aadr, 'heuristic', 'other_lineage'))}",
+        f"({sparse} of those men on AADR); the Bayesian engine leaves it at every share ({both})",
+        f"mostly when fewer than about {edge} of chrY sites are called",
+    ]
+    assert max(heuristic[b] for b in high) < 0.01  # "under 1% above"
+    return [
+        ("README.md", f"mostly when under about {edge} of chrY sites are called"),
+        ("README.md", guide[1]),
+        ("docs/guide.md", guide[2]),
+        ("docs/guide.md", guide[1]),
+        ("docs/guide.md", guide[0]),
+        (
+            "src/yallhap/skill/references/ancient-dna.md",
+            f"mostly when under about {edge} of chrY sites are called ({sparse} of those men, under 1% above)",
+        ),
+        (
+            "src/yallhap/skill/references/ancient-dna.md",
+            f"{_range(bayes.values())} with `--bayesian`, {_range(ancient.values())} with "
+            "`--ancient --bayesian`",
+        ),
+        (
+            "src/yallhap/skill/references/reading-output.md",
+            f"stayed on yhaplo's lineage for {_range(on_lineage)} of men",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            f"yhaplo ({ahead('1kg_phase3', 'heuristic')} of men heuristic, "
+            f"{ahead('1kg_phase3', 'bayes_uniform')} Bayesian)",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            f"({ahead('gnomad_v312_1kg', 'heuristic')} heuristic, "
+            f"{ahead('gnomad_v312_1kg', 'bayes_uniform')} Bayesian)",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            f"label for {level('gnomad_v312_1kg', 'heuristic_ancient', 'ancestor')}% of these men, "
+            f"against {level('1kg_phase3', 'heuristic_ancient', 'ancestor')}% on the Phase 3",
+        ),
+        ("VALIDATION_TESTING.md", f"for {_range(hgdp).replace('-', '% to ')} of men"),
+    ]
+
+
+@pytest.mark.parametrize(("name", "fragment"), _quoted_prose())
+def test_prose_percentage_is_the_json_value(name, fragment) -> None:
+    assert fragment in _flat(name)
+
+
+@pytest.mark.parametrize("name", SCANNED)
+def test_no_other_percentage_is_quoted(name) -> None:
+    """Every percentage in the docs is a checked one above or a named non-validation figure."""
+    text = _flat(name)
+    for _, rows_name, _ in [t for t in TABLES if t[0] == name]:
+        for cells in _table_rows(name, rows_name):
+            text = text.replace(re.sub(r"\s+", " ", "| " + " | ".join(cells) + " |"), "")
+    for doc, fragment in _quoted_prose():
+        if doc == name:
+            text = text.replace(fragment, "")
+    for figure in OTHER_FIGURES:
+        text = re.sub(figure, "", text)
+
+    assert re.findall(r".{20}\d%.{10}", text) == []
+
+
+def _renderer():
+    spec = importlib.util.spec_from_file_location(
+        "render_validation", REPO / "scripts" / "render_validation.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("dataset", sorted(set(DATASETS.values())))
+def test_published_tables_are_what_the_script_renders(dataset) -> None:
+    """docs/validation/<dataset>.md is `render_validation.py summary.json --attainable ...`."""
+    script = _renderer()
+    rendered = script.render(_json(dataset, "summary.json"))
+    rendered += "\n" + script.render_attainable(_json(dataset, "summary_attainable.json"))
+
+    assert (
+        REPO / "docs" / "validation" / f"{dataset}.md"
+    ).read_text() == rendered, (
+        f"docs/validation/{dataset}.md is out of date: run scripts/render_validation.py"
+    )

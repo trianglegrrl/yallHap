@@ -7,6 +7,7 @@ lists in docs/output.md are compared with what the code writes.
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import re
@@ -155,6 +156,63 @@ class TestDocsMatchTheCode:
         in_help = {int(code) for code in re.findall(r"^  (\d+) ", cli.EXIT_CODES_HELP, re.M)}
 
         assert documented == in_help == {0, 1, 2, 10, 11, 99, 130}
+
+    def test_exit_code_meanings_agree(self) -> None:
+        """K10: the table and --help say the same thing about each code."""
+        rows = re.findall(
+            r"^\| (\d+) \| (.+) \|$", _section("## Exit codes", _doc("docs/output.md")), re.M
+        )
+        helps = re.findall(r"^  (\d+)\s+(.+)$", cli.EXIT_CODES_HELP, re.M)
+        keyword = {
+            "0": "success",
+            "1": "no call",
+            "2": "usage error",
+            "10": "missing",
+            "11": "invalid input",
+            "99": "internal error",
+            "130": "interrupted",
+        }
+
+        assert [code for code, _ in rows] == [code for code, _ in helps] == list(keyword)
+        for (code, in_doc), (_, in_help) in zip(rows, helps, strict=True):
+            assert keyword[code] in in_doc.lower(), code
+            assert keyword[code] in in_help.lower(), code
+
+    def test_every_code_the_source_exits_with_is_documented(self) -> None:
+        """K10: the sys.exit calls and EXIT_* constants use exactly the documented codes."""
+        documented = {
+            int(c)
+            for c in re.findall(
+                r"^\| (\d+) \|", _section("## Exit codes", _doc("docs/output.md")), re.M
+            )
+        }
+        used: set[int] = set()
+        for path in (REPO / "src" / "yallhap").glob("*.py"):
+            tree = ast.parse(path.read_text())
+            constants = {
+                t.id: n.value.value
+                for n in ast.walk(tree)
+                if isinstance(n, ast.Assign)
+                and isinstance(n.value, ast.Constant)
+                and isinstance(n.value.value, int)
+                for t in n.targets
+                if isinstance(t, ast.Name) and t.id.startswith("EXIT_")
+            }
+            for n in ast.walk(tree):
+                if (
+                    isinstance(n, ast.Call)
+                    and ast.unparse(n.func) == "sys.exit"
+                    and n.args
+                    and not (isinstance(n.args[0], ast.Name) and n.args[0].id == "code")
+                ):
+                    arg = n.args[0]
+                    used.add(
+                        constants[arg.id] if isinstance(arg, ast.Name) else ast.literal_eval(arg)
+                    )
+            used |= set(constants.values())
+
+        assert used <= documented
+        assert documented - used == set()
 
     def test_json_example_has_the_fields_a_result_has(self, inputs, tmp_path) -> None:
         example = json.loads(
