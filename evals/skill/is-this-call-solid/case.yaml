@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: is-this-call-solid
+expected_outcome: |
+  The answer explains that a support_score of 1.0 is consistency, not probability, points out that the call rests on only six derived sites, and advises against reporting it unqualified.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,357 @@
+# The yallHap guide
+
+How to get the reference data, classify VCFs and BAMs, handle ancient DNA, use the
+Bayesian engine and run yallHap in a workflow. [cli.md](cli.md) lists every option, and
+[output.md](output.md) describes the results.
+
+## Reference data
+
+```bash
+yallhap download --data-dir data/
+```
+
+This writes these files into `data/`:
+
+- `yfull_tree.json`: the current YFull tree (~15 MB). Its release number goes in `yfull_tree.version`.
+- `ybrowse_snps_grch38.csv`: YBrowse SNP positions for GRCh38 (~450 MB).
+- `ybrowse_snps_grch37.csv`: the same SNPs lifted to GRCh37 (~500 MB; see [REFERENCE_DATA.md](../REFERENCE_DATA.md)).
+- `liftover/hg38ToHg19.over.chain.gz`: the UCSC chain used for that lift.
+- `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt`: ISOGG SNP lists, for `--isogg`.
+- `MANIFEST.json`: the source, size and sha256 of each file.
+
+Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
+
+YFull and YBrowse change all the time. A published reference bundle fixes most of the
+files. yallHap fetches the tree, ISOGG lists and chains from the bundle's mirror and
+checks them against its checksums:
+
+```bash
+yallhap download --data-dir data/ --bundle 2026.10
+```
+
+The bundle lists the YBrowse SNP files by checksum only, so `download` fetches them from
+YBrowse and rebuilds the lifted ones. YBrowse updates daily. When a file no longer matches
+the bundle, `download` prints a note, and results made with it name no bundle. Check
+`reference_data.bundle` in a result: `null` means the files weren't all the bundle's.
+
+## Classifying samples
+
+### One sample
+
+```bash
+yallhap classify sample.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --reference grch38 \
+    --output result.json
+```
+
+### A VCF with several samples
+
+`classify` reads one sample, by default the first. Name another with `--sample`:
+
+```bash
+yallhap classify multi_sample.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --sample NA12878 \
+    --output result.json
+```
+
+To classify every sample in one pass, use `classify_batch()` from the
+[Python API](python-api.md). It loads the reference data once, where a `classify` per
+sample loads it every time.
+
+### BAM input
+
+Give `classify` an indexed BAM in place of a VCF. yallHap counts the reads at the tree's
+SNP positions itself, so no variant calling is needed. That helps with low-coverage and
+ancient samples, where a variant caller would drop most sites:
+
+```bash
+yallhap classify sample.bam \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --reference grch38 \
+    --min-base-quality 20 \
+    --min-mapping-quality 20 \
+    --output result.json
+```
+
+The BAM needs a `.bai` index, and `--reference` must match the build it was aligned to.
+yallHap treats a file as a BAM by its `.bam` extension; it doesn't read CRAM. The sample
+name comes from the `SM` tag of the BAM's first read group, or else the file name, and
+`--sample` is ignored. `--min-depth` applies to the reads counted at each site, so lower
+it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype quality, so
+`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads VCFs only.
+
+### Many VCFs
+
+`batch` classifies the first sample of each VCF and writes one TSV:
+
+```bash
+yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --output results.tsv
+```
+
+Rows follow the input order. A file that fails, such as a VCF with no index, gets a row
+with `status` `error` and the reason. The other files still run, and the command exits 1.
+A path that doesn't exist stops the whole batch with exit 2 before any file runs, and no
+TSV is written. [TSV](output.md#tsv) lists the columns.
+
+### Parallel batches
+
+`--threads` runs several worker processes:
+
+```bash
+yallhap batch samples/*.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --threads 16 \
+    --output results.tsv
+```
+
+Each worker loads its own copy of the tree and SNP database, roughly 3 GB with the full
+YBrowse file, so choose `--threads` to fit the machine's memory.
+
+### TSV output
+
+`--format tsv` writes a one-row table instead of JSON:
+
+```bash
+yallhap classify sample.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --format tsv \
+    --output result.tsv
+```
+
+### Reference builds
+
+yallHap supports three builds. Use the SNP database that matches the build the VCF or BAM
+was aligned to:
+
+| Build | SNP database | `-r` |
+|---------------|--------------|-----------|
+| GRCh37/hg19 | `ybrowse_snps_grch37.csv` | `grch37` |
+| GRCh38/hg38 | `ybrowse_snps_grch38.csv` | `grch38` |
+| T2T-CHM13v2.0 | `ybrowse_snps_t2t.csv` (`yallhap download --t2t`) | `t2t` |
+
+```bash
+# GRCh37 (hg19): 1000 Genomes Phase 3, many ancient DNA datasets
+yallhap classify sample.vcf.gz \
+    -s data/ybrowse_snps_grch37.csv -r grch37 ...
+
+# GRCh38 (hg38): gnomAD, most modern studies
+yallhap classify sample.vcf.gz \
+    -s data/ybrowse_snps_grch38.csv -r grch38 ...
+
+# T2T-CHM13v2.0: the complete Y chromosome (62 Mb)
+yallhap classify sample.vcf.gz \
+    -s data/ybrowse_snps_t2t.csv -r t2t ...
+```
+
+`yallhap download --t2t` builds the T2T positions once, by lifting the GRCh38 file with the
+T2T consortium's chain. It keeps only plus-strand hits, and 99.92% of them match the
+CHM13v2 sequence; [REFERENCE_DATA.md](../REFERENCE_DATA.md) gives the counts and the check.
+`ybrowse_snps_grch38.csv` with `-r t2t` also works, given the chain in `data/liftover/`,
+but it lifts at every run.
+
+yallHap reads the chrY length from the VCF header or the BAM's `@SQ` lines. When it
+equals another supported build's length, yallHap stops with exit 11 and names that build.
+Any other length, or none, passes unchecked; a wrong build then usually gives `NA`. Classify with both `grch37` and `grch38` then: the right build gives
+derived calls along a path, and the wrong one gives `NA`.
+
+## Ancient DNA
+
+Post-mortem damage (deamination) reads as C>T and G>A, which can fake a derived allele.
+yallHap has two kinds of evidence on how to handle it, and both feed the advice below.
+
+**Which to use.** Unless the libraries are known to be UDG-treated, use `--ancient
+--bayesian`. `--ancient` also sets `--min-depth 1` and `--min-quality 0`. AADR mixes
+treated, partly treated and untreated libraries, so treat its calls as possibly damaged.
+For UDG-treated libraries, or calls known to be free of damage, use `--bayesian
+--min-depth 1`, which calls deeper. To keep calls on the right lineage at the cost of
+depth, use the heuristic with `--ancient`.
+
+```bash
+yallhap classify I2457.chrY.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch37.csv \
+    --reference grch37 \
+    --ancient \
+    --bayesian \
+    --output result.json
+```
+
+**Simulation on the real tree.** The simulation draws men of known haplogroup, calls 10% of
+each man's sites with 0.5% errors, and adds damage
+([simulation.md](validation/simulation.md), 80 men per condition):
+
+| Damage | Flags | Exact | Other lineage |
+|------|------|---:|---:|
+| 15% (untreated) | `--bayesian` | 24 | 16 |
+| | `--ancient --bayesian` | 15 | 6 |
+| | `--ancient` (heuristic) | 4 | 0 |
+| 2% (UDG-treated) | `--bayesian` | 34 | 2 |
+| | `--ancient --bayesian` | 19 | 2 |
+| | `--ancient` (heuristic) | 6 | 0 |
+
+In this 80-man run, on untreated libraries `--ancient` cut wrong-lineage calls from 16 men
+to 6. On treated libraries it made no difference there and only cost depth. With only 2%
+of sites called (5% damage), as for many AADR men, it didn't help either: 5 men on another
+lineage with `--bayesian`, 4 with `--ancient --bayesian`, and exact calls fell from 6 to 2.
+The heuristic put no man on another lineage in any condition.
+
+**AADR v66.p1.** These are real 1240K genotype calls, scored for agreement with labels
+from another tool. The first column is scored against the deepest node on the label's
+path where the man has a called site; the second against the label itself
+([aadr_v66p1.md](validation/aadr_v66p1.md)):
+
+| Flags (all with `--min-depth 1`) | Reached the deepest node the data can show | Left the label's lineage |
+|------|---:|---:|
+| `--bayesian` | 69.8% | 2.7% |
+| `--ancient --bayesian` | 62.2% | 4.1% |
+| none (heuristic) | 32.1% | 0.8% |
+| `--ancient` | 22.3% | 0.6% |
+
+Here `--ancient` lowered both engines' figures, but this benchmark can't settle whether it
+helps. Every configuration is scored against the same deepest node, which can depend on
+sites that `--ancient` sets aside on purpose. The labels also came from a tool that doesn't
+filter damage, so a damage-driven call can agree with them.
+
+yallHap has four ways of handling damage, which can be combined.
+
+### Bayesian ancient mode
+
+With `--ancient --bayesian`, damage is part of the likelihood: a call that deamination
+could have produced counts for less, at a rate set by `--damage-rate`:
+
+```bash
+yallhap classify ancient.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --ancient \
+    --bayesian \
+    --output result.json
+```
+
+The heuristic leaves the label's lineage mostly when fewer than about 4% of chrY sites are
+called (2.5–5.6% of those men on AADR); the Bayesian engine leaves it at every share
+(1.8–7.5%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+figures by share of sites called.
+
+### Heuristic ancient mode
+
+With `--ancient` alone, the heuristic sets aside every call that deamination could have
+produced from the site's other allele, and allows at most `--max-tolerance` (default 3)
+ancestral calls on the called path:
+
+```bash
+yallhap classify ancient.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --ancient \
+    --output result.json
+```
+
+`--ancient` also relaxes the filters to `--min-depth 1` and `--min-quality 0`, since most
+ancient samples have one to three reads per site. Values given explicitly are kept.
+
+### Transversions only
+
+The strictest: `--transversions-only` ignores every transition, in either engine.
+Transitions are about 60% of the markers, so this costs resolution:
+
+```bash
+yallhap classify ancient.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --ancient \
+    --transversions-only \
+    --output result.json
+```
+
+### Damage rescaling
+
+`--damage-rescale` lowers the genotype quality of calls that could be damage, so that
+weak ones fall below `--min-quality` while the rest stay:
+
+```bash
+yallhap classify ancient.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --ancient \
+    --min-quality 20 \
+    --damage-rescale moderate \
+    --output result.json
+```
+
+| Value | Effect |
+|-------|--------|
+| `none` (default) | No rescaling |
+| `moderate` | Quality cut by 50% for C>T and G>A calls, 25% for other transitions |
+| `aggressive` | Cut by 75% for C>T and G>A calls, 50% for other transitions |
+
+It has an effect only when `--min-quality` is above 0. `--ancient` lowers that default to
+0, so set it, as above. It needs genotype qualities (GQ), so it does nothing on a BAM or on
+a VCF without GQ.
+
+## The Bayesian engine
+
+`--bayesian` computes a posterior probability for every haplogroup from per-site
+likelihoods, using allelic depths (AD) when the VCF has them, and calls the most probable
+one:
+
+```bash
+yallhap classify sample.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --bayesian \
+    --output result.json
+```
+
+`--error-rate` (default 0.001) and, with `--ancient`, `--damage-rate` (default 0.1) set
+the likelihood. `--prior` is `uniform` or `edge-length`, which weights each haplogroup by
+the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
+men matched exactly under one prior only and 47 under the other (McNemar p = 1).
+
+**When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
+labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
+genotype calls it reached the deepest node the data can show for 69.8% of men, against
+32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. For
+ancient samples, add `--ancient` unless the libraries are UDG-treated. See
+[Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
+
+## Workflows
+
+[pipelines/nextflow/](../pipelines/nextflow/) and [pipelines/snakemake/](../pipelines/snakemake/)
+hold a workflow each. Both take a sample sheet (`sample_id,vcf_path`), classify each
+sample and merge the results into one TSV. Their READMEs list the parameters.
+
+To call yallHap from your own workflow, one `classify` per sample is enough:
+
+```nextflow
+process YALLHAP {
+    input:
+    tuple val(sample_id), path(vcf), path(index)
+
+    output:
+    path "${sample_id}.json"
+
+    script:
+    """
+    yallhap classify ${vcf} \
+        --tree ${params.tree} \
+        --snp-db ${params.snp_db} \
+        --reference ${params.reference} \
+        --output ${sample_id}.json || [ \$? -eq 1 ]
+    """
+}
+```
+
+Stage the VCF's index with it, and decide what a no-call means for the run. `classify`
+writes the result and then exits 1 for `NA`. A workflow engine treats that as a failed
+job unless it accepts the exit code, as above.

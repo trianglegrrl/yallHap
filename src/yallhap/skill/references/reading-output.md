@@ -1,0 +1,59 @@
+# Reading the output
+
+## JSON fields
+
+| Field | Meaning |
+|-------|---------|
+| `yallhap_version`, `sample`, `reference` | The yallHap version, the sample's name and the `-r` build |
+| `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA` when no branch had a derived call; see [troubleshooting](troubleshooting.md) for `NA` |
+| `confidence`, `confidence_type` | See below |
+| `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_tested`, `path_derived`, `path_ancestral`, `path_missing`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
+| `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; always present, with `null` values for Bayesian calls and no-calls |
+| `path` | Nodes from the root to the call |
+| `defining_snps` | The called node's SNPs |
+| `alternative_calls` | Up to five other candidates, with `derived_ratio` (heuristic) or `posterior` (Bayesian) |
+| `max_tolerance` | The `--max-tolerance` in force (heuristic ancient mode only) |
+| `tree_version`, `reference_data` | The YFull release and tree hash; the tree and SNP database file names with their sha256s, the T2T chains, and `bundle` (`null` unless every file came from one reference bundle). No ISOGG checksum |
+
+`--bayesian` adds `posterior` and `credible_set_95` (the smallest set of haplogroups
+holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_status`.
+`--estimate-contamination` adds `contamination_rate`, `contamination_ci_low`,
+`contamination_ci_high`, `contamination_sites` and `contamination_reads`.
+
+## What confidence means
+
+`confidence_type` says which kind `confidence` is:
+
+- `support_score` (heuristic): the geometric mean of QC1-QC3. It measures how consistent
+  the path's calls are, not the probability that the call is right. A sample with a
+  handful of called sites can score 1.0.
+- `posterior` (Bayesian): the posterior probability of the called haplogroup. It is not
+  calibrated against known truth and can be over-confident for sparse, noisy samples.
+
+Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`
+small) is weak whatever its confidence. Many `path_ancestral` calls contradict it and may
+mean contamination or the wrong build.
+
+| Score | Name | Share of... |
+|-------|------|-------------|
+| QC1 | Backbone | branches on the path with any call that have a derived call |
+| QC2 | Terminal | the called branch's called sites that are derived |
+| QC3 | Path | the call's ancestors in the same major haplogroup whose calls are mostly derived |
+
+## A call above or below another tool's
+
+yallHap often calls deeper or shallower than another tool on the same lineage. That is
+agreement on the lineage, not a contradiction; compare the two with `path`. On 1000 Genomes,
+yallHap stayed on yhaplo's lineage for 99.7-99.9% of men and usually called deeper.
+
+## TSV
+
+`classify --format tsv` writes these columns: `sample`, `haplogroup`, `confidence`,
+`confidence_type`, `qc1`, `qc2`, `qc3`, `derived`, `ancestral`, `missing`,
+`path_derived`, `path_ancestral`, `path_missing`. Bayesian calls have `NA` in `qc1`-`qc3`
+and add `posterior` and `credible_set_95` (names separated by `;`). `--isogg` and
+`--estimate-contamination` add their fields as further columns.
+
+`batch` puts `input` and `status` before the call columns and `error` after. It has no
+`posterior` or `credible_set_95` columns: with `--bayesian`, the posterior is in
+`confidence` and `confidence_type` is `posterior`. For the credible set, use `classify`.

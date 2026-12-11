@@ -60,3 +60,14 @@ class TestRenderAttainable:
         text = _load().render_attainable(ATTAINABLE)
         assert "4 of 10" in text
         assert "-4" in text  # median depth deficit of ancestor calls
+
+    def test_flags_a_summary_scored_before_the_sister_branch_fix(self) -> None:
+        text = _load().render_attainable(ATTAINABLE)
+        assert "predate" in text
+
+    def test_no_flag_once_rescored(self) -> None:
+        rescored = {
+            **ATTAINABLE,
+            "metric": ATTAINABLE["metric"] + "; a call off the label's lineage is incompatible",
+        }
+        assert "predate" not in _load().render_attainable(rescored)

@@ -1,0 +1,57 @@
+# yallhap batch
+
+Classify the first sample of each of many VCF files into one TSV, one row per file in
+input order. VCF only: classify BAMs one at a time with [classify](classify.md).
+
+## Synopsis
+
+```bash
+yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv -o results.tsv
+```
+
+## Arguments and options
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `VCF_FILES` | required | One or more indexed VCFs; each file's first sample is classified |
+| `-t`, `--tree` | required | The YFull tree JSON |
+| `-s`, `--snp-db` | required | The YBrowse SNP CSV for the inputs' build |
+| `-r`, `--reference` | grch38 | `grch37`, `grch38` or `t2t` |
+| `--ancient` | off | Ancient DNA mode; see [ancient-dna](ancient-dna.md) |
+| `--transversions-only` | off | Ignore every transition |
+| `--damage-rescale` | none | `none`, `moderate` or `aggressive` |
+| `--bayesian` | off | Use the Bayesian engine |
+| `--prior` | uniform | `uniform` or `edge-length` |
+| `--error-rate` | 0.001 | Sequencing error rate in the Bayesian likelihood |
+| `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
+| `--min-depth` | 10; 1 with --ancient | Minimum read depth |
+| `--min-quality` | 20; 0 with --ancient | Minimum genotype quality (GQ) |
+| `-o`, `--output` | required | Output TSV |
+| `--threads` | 1 | Worker processes |
+| `--max-tolerance` | 3 | Ancestral calls allowed on the called path in heuristic ancient mode |
+| `--data-dir` | ./data | Where `download` put the liftover chains; also `YALLHAP_DATA` |
+
+## Examples
+
+```bash
+yallhap batch samples/*.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv --threads 4 -o results.tsv
+```
+
+## Reading the result
+
+Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample` to
+`path_missing`), then `error`. With `--bayesian` there are no `posterior` or
+`credible_set_95` columns: `confidence` holds the posterior and `confidence_type` is
+`posterior`. Use `classify` for the credible set.
+
+`status` is `ok`, `no_call` (the call is `NA`) or `error`, with the reason in `error`.
+A file that fails, such as an unindexed VCF, doesn't stop the others, but the command
+then exits 1; a `no_call` row doesn't. A path that doesn't exist is different: it stops
+the whole batch with exit 2 before any file runs, and no TSV is written.
+
+## Caveats
+
+- Each worker loads its own tree and SNP database, roughly 3 GB with the full YBrowse
+  file, so set `--threads` to fit the machine's memory.
+- `batch` has no `--isogg`, `--sample` or `--estimate-contamination`; use `classify` for
+  those.

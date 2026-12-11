@@ -107,6 +107,28 @@ def score(tree: Tree, true_node: str | None, called: str | None) -> Outcome:
     return Outcome(INCOMPATIBLE, depth)
 
 
+def score_against_attainable(
+    tree: Tree, true_node: str | None, attainable: str, called: str | None
+) -> Outcome:
+    """
+    Relation of a call to the attainable node, keeping lineage departures.
+
+    The attainable node is an ancestor of the label, so a call on a sister
+    branch of the label below it would score as its descendant. Such a call
+    has left the label's lineage, and is scored incompatible here.
+
+    Args:
+        tree: The tree the call was made on
+        true_node: The label's node
+        attainable: attainable_node() for this man and label
+        called: The called haplogroup; "NA" or None for no call
+    """
+    against_label = score(tree, true_node, called)
+    if against_label.relation in (INCOMPATIBLE, UNMAPPED):
+        return against_label
+    return score(tree, attainable, called)
+
+
 def attainable_node(tree: Tree, true_node: str, informative: set[str]) -> str:
     """
     The deepest node on the label's path that the data can show.

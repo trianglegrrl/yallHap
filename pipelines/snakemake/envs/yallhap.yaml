@@ -5,4 +5,4 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - yallhap=2.0.0
+  - yallhap=2.1.0

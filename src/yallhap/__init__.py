@@ -6,7 +6,7 @@ supporting modern and ancient DNA with probabilistic confidence scoring.
 """
 
 # The one place the version is written: pyproject.toml and the CLI read it from here
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 from yallhap.classifier import HaplogroupCall, classify
 from yallhap.tree import Node, Tree

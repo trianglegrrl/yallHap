@@ -27,7 +27,7 @@ import click
 import numpy as np
 
 from yallhap.classifier import HaplogroupClassifier
-from yallhap.evaluation import attainable_node, score, summarize
+from yallhap.evaluation import attainable_node, score_against_attainable, summarize
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
@@ -84,12 +84,20 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
 
     summary = {
         "results": results.name,
-        "metric": "relation of the call to the deepest node on the label's path with a called site",
+        "metric": (
+            "relation of the call to the deepest node on the label's path with a called site; "
+            "a call off the label's lineage is incompatible"
+        ),
         "label_equals_attainable": gap[0],
         "label_deeper_than_attainable": sum(v for k, v in gap.items() if k > 0),
         "median_levels_label_below_attainable": sorted(gap.elements())[len(samples) // 2],
         "results_by_config": {
-            c: summarize(score(tree, attainable[r["sample"]], r[f"{c}.call"]) for r in rows)
+            c: summarize(
+                score_against_attainable(
+                    tree, r["label_node"], attainable[r["sample"]], r[f"{c}.call"]
+                )
+                for r in rows
+            )
             for c in configs
         },
     }

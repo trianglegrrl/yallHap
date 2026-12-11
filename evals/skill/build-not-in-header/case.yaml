@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-not-in-header
+expected_outcome: |
+  yallhap is run with the GRCh37 SNP database and -r grch37, worked out from the variant positions or by comparing builds since the header has no chrY length, and calls J-Z2215 rather than NA.
+context:
+  scaffold_script: place-files.sh

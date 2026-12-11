@@ -65,6 +65,10 @@ Issues = "https://github.com/trianglegrrl/yallhap/issues"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# The agent skill `yallhap install-skill` copies; tests/test_skill_install.py checks the globs
+yallhap = ["skill/*.md", "skill/references/*.md"]
+
 [tool.setuptools.dynamic]
 version = {attr = "yallhap.__version__"}
 

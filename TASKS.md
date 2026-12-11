@@ -15,6 +15,7 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
 - **2.0.0 ships after a reduced list** (2026-12-02, replacing the line above): D1, D2, D3, D6, D4/D7/L3, G1, G4, L1, L2, L4, L6, L8 and C9, then the release itself (L11). Everything else follows in 2.0.x and 2.1: F, H, I, O, N, K, L5, L7, L9, L10, G2, G3, G5, G6, G7, C4-C8, C10, C11, M2, M3, M5. The release notes state the slow batch performance and the over-confident posteriors on sparse data (G5).
 - **The history rewrite is pushed with the 2.0.0 release** (2026-10-28, L11), not before: force-pushing main and tags changes the old tag SHAs and the 1.0.1 tarball checksum bioconda pins.
 - Order: (1) wrong results A3, A4, A2, A7, A5, A6, A1, A11, A12, A9, A10, A14, A15, A16, A17, A18, B6, each with a failing test first (K1, K2); (2) crashes B; (3) reference data E; (4) re-run C1 on AADR v66.p1 (O2), then C2-C11; (5) honest reporting G; (6) structure I and performance F; (7) docs D, skill N, packaging L; (8) features H, O.
+- **2.1.0: short README, the reference in `docs/`, and the agent skill** (2026-12-10): D8, N1 and N2, released as 2.1.0 because `install-skill` is a new command. popmix's README is the model. The suite paragraph names eveHap and popmix. The readability pass covers only the files this work touches. O3 and an `AGENTS.md` wait. Tracker: https://claude.ai/artifact/GrHoEhQ4oM6suAMaNH2RxA
 - Reviewers: PG population-genetics bioinformatician, PR emeritus professor of statistical genetics, PD CS postdoc, AI AI-built-code expert, SR security/reliability/release engineer. Full reports are in `docs/review/2026-10-28/`.
 
 ## A. Wrong results (P0)
@@ -118,6 +119,8 @@ Evidence: `reviewer-verified` = a reviewer ran it and saw the failure; `suspecte
   Zero callers: `BayesianClassifier._get_leaf_haplogroups`/`_get_all_haplogroups`, `use_haplogroup_prior`, `ISOGGMapper.from_isogg`, `SNPDatabase.from_ybrowse_vcf`, `VCFReader.iter_variants_at_positions`/`get_variant_at_position`, `read_vcf`, `_node_to_positions`/`_pos_to_snp`, `VariantScore.log_likelihood`. Tests-only: `DamageFilter`, `TransversionOnlyFilter`, `read_bam_variants`, `is_contaminated`, `to_isogg_from_snps`, several helpers. `validation.py` belongs with the scripts. Decide per item with B6.
 - [ ] **D6** Module-level `classify()` is half-finished and exported _(AI; reviewer-verified)_  
   `classifier.py:1014-1063`: docstring says it loads defaults; code raises 'not yet implemented'; misses several options. Implement on `ClassifierConfig` or drop from `__all__`.
+- [ ] **D8** The README is 3,499 words and mixes a tutorial, a reference and the validation _(decision; reported)_  
+  Bring it to popmix's standard (about 1,400 words): what it does, install, a quick look with real output, how much to trust it, the agent skill, building, citation. Move Usage, Ancient DNA, Bayesian and Pipeline Integration to `docs/guide.md`; Output Format, Exit Codes and Confidence to `docs/output.md`; Python API to `docs/python-api.md`; the concordance prose to `docs/validation/README.md`. Each README check in `tests/test_docs.py` moves with its section, and every `yallhap` command in the docs runs in the tests. Links in the README are absolute, as it is the PyPI page.
 
 ## E. Reference data: current, versioned, verifiable (P0)
 
