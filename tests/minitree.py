@@ -9,6 +9,7 @@ derived and every other indexed SNP is ancestral.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -17,8 +18,12 @@ import pysam
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.snps import ReferenceGenome, SNPDatabase
 from yallhap.tree import Tree
+from yallhap.vcf import Variant
 
 MINITREE_DIR = Path(__file__).parent / "fixtures" / "minitree"
+
+# What deamination turns a base into
+DEAMINATED = {"C": "T", "G": "A"}
 
 # A site's simulated call: 1 derived, 0 ancestral, None no-call ("./.")
 Call = int | None
@@ -52,6 +57,61 @@ def true_calls(clf: HaplogroupClassifier, target: str) -> dict[int, Call]:
         for pos, _ in snp_info
     }
     return {pos: (1 if pos in derived else 0) for pos in site_alleles(clf)}
+
+
+def noisy_calls(
+    clf: HaplogroupClassifier,
+    target: str,
+    density: float,
+    error: float,
+    rng: random.Random,
+    truth: dict[int, Call] | None = None,
+) -> dict[int, Call]:
+    """
+    `true_calls` thinned and flipped: each site is kept with probability `density`,
+    and a kept call reads the other allele with probability `error`. Pass `truth`
+    (the target's `true_calls`) to skip recomputing it.
+    """
+    noisy: dict[int, Call] = {}
+    for pos, call in (truth if truth is not None else true_calls(clf, target)).items():
+        if rng.random() >= density:
+            continue
+        noisy[pos] = 1 - call if rng.random() < error else call  # type: ignore[operator]
+    return noisy
+
+
+def damaged_calls(
+    alleles: dict[int, tuple[str, str]], calls: dict[int, Call], rate: float, rng: random.Random
+) -> dict[int, Call]:
+    """
+    `calls` after deamination: a C or G base reads as T or A with probability `rate`.
+
+    The read keeps its call when the new base is the site's other allele, so a
+    derived C>T site reads ancestral and an ancestral one reads derived; a base
+    that is neither allele leaves the site out.
+    """
+    damaged: dict[int, Call] = {}
+    for pos, call in calls.items():
+        if call is None:
+            continue
+        anc, der = alleles[pos]
+        base = der if call == 1 else anc
+        if base in DEAMINATED and rng.random() < rate:
+            base = DEAMINATED[base]
+        if base == der:
+            damaged[pos] = 1
+        elif base == anc:
+            damaged[pos] = 0
+    return damaged
+
+
+def as_variants(alleles: dict[int, tuple[str, str]], calls: dict[int, Call]) -> dict[int, Variant]:
+    """Calls as the Variants the classifier reads from a VCF, without writing one."""
+    return {
+        pos: Variant("Y", pos, alleles[pos][0], (alleles[pos][1],), genotype=call)
+        for pos, call in calls.items()
+        if call is not None
+    }
 
 
 def write_vcf(
