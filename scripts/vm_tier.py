@@ -88,6 +88,23 @@ STEPS: list[tuple[str, list[str]]] = [
             "{repo}/results/perf/popmix-fast-c3-highcpu-44.json",
         ],
     ),
+    (
+        "full-tree-simulation",
+        [
+            "{python}",
+            "{repo}/scripts/sim_tier.py",
+            "--data",
+            "{data}",
+            "--out",
+            "{repo}/results/sim_tier_batch.json",
+            "--calls-out",
+            "{repo}/results/sim_tier_batch.calls.tsv",
+            "--golden",
+            "{repo}/results/sim_tier_golden.tsv",
+            "--workers",
+            "12",
+        ],
+    ),
 ]
 
 

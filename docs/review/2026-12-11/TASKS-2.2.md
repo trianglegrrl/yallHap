@@ -217,7 +217,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   true path never moves the call off it; a non-UDG damaged sample stays on lineage under `--ancient
   --bayesian`, with plain `--bayesian`'s outcome asserted as documented. Bounds from a VM run with margin. Kills
   #3-#9, #19, #20 (fast, ~3 s).
-- [ ] **K6b** Full-tree simulation and calibration tier _(PG slow, PR-6 + PR slow 5, PD slow, AI slow 1, SR slow;
+- [x] **K6b** Full-tree simulation and calibration tier _(PG slow, PR-6 + PR slow 5, PD slow, AI slow 1, SR slow;
   P1; verified)_
   Real YFull tree and pinned bundle (2026.10), genotypes simulated from the tree, seeded; load once and fork
   workers (~2-3 GB each). Per batch: ~1,000 targets x {modern 0.2% flip, UDG 2% damage at 10% sites, non-UDG
@@ -230,6 +230,48 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   estimates differ: PG under 5 min, SR ~5 min, PD 10-15 min, AI 15-40 min, PR 30-40 min (VM).
   Also (review of B6b): per-branch `--max-tolerance` is a flat count, so a backbone branch with hundreds of sites at ~1% error can still drop every candidate below it; simulate `--ancient` at 1% error on the full tree, and compare the rate rule of Decision 3.
   Also (G2 sweep, 2026-12-11): at 0.1% of sites called and 1% error the heuristic calls the wrong lineage for 173 of 200 men at floor 1 and 65 of its 77 calls at floor 3, while the Bayesian engine stays ~88% on lineage at any floor. Measure on the full grid, and have the docs (C-tasks) send very sparse samples to `--bayesian`.
+  Done (K6b, 2026-12-11; `scripts/sim_tier.py`, step `full-tree-simulation` in `scripts/vm_tier.py`, tests in
+  `tests/test_sim_tier.py`): per batch, `results/sim_tier_batch.json` (counts per cell, gates, golden diff) and
+  `results/sim_tier_golden.tsv` (the first 50 men of every cell, 2,400 calls, 138 KB: the full 48,000-call TSV is
+  0.6 MB per 250 men and stays uncommitted); any changed golden call fails the run. Scenarios (F, error, damage):
+  modern_full (1.0, 0.002, 0), udg (0.10, 0.005, 0.02), non_udg (0.10, 0.005, 0.15), sparse_2pct (0.02, 0.002, 0).
+  **Size is smaller than the task's ~1,000 men**: full coverage costs ~12.6 s a man for the four configs (Bayesian
+  4.4 s each), the other three scenarios 8 s together; 1,000 men x 3 builds is ~17 CPU-hours (~45 min on 12
+  workers; each fork worker holds ~1.9 GB private, so 12 is the ~30 GB budget). The default is 250 men per
+  scenario and 100 at full coverage: **15.4 min wall on popmix-fast, 12 workers, parent peak RSS 4.3 GB** (a
+  pre-merge 40-worker try was OOM-killed and hung). `--men 1000 --full-men 200` is available for a release.
+  **Gates on the current code: 7 of 21 fail** (same on all three builds unless noted):
+  - Bayesian exact at full coverage: passes, 100/100 on grch37, grch38 and t2t.
+  - Off-lineage <= 2% for `--ancient`: passes for Heuristic ancient (0 of 250) and Bayesian ancient on UDG
+    (grch37 0.8%, grch38 1.6%, t2t 1.2%); **fails for Bayesian ancient on non-UDG: 4.0% (10 of 250) grch37, 4.4%
+    grch38, 4.8% t2t.** (Plain Bayesian is 20-22% there, and 3.6-4.4% on UDG.)
+  - `--ancient` exact not below heuristic at full coverage: **fails for the heuristic on all builds: 59/49/56 of
+    100 exact against 81/70/69** (grch37/38/t2t; 0-2 NA). Bayesian ancient is equal (100/100) except grch38, 99
+    against 100 (one descendant call).
+  Heuristic exact at full coverage is only 69-81%, the rest ancestors: Decision 4's single-site floor. Counts for
+  every cell are in `results/sim_tier_batch.json`.
+  Calibration grid (`--grid`, grch38; Decision-2 cells GQ absent and 99 included): the full 500 men per cell costs
+  ~125 CPU-hours (the 1.0 density alone is 50%), so it ran at **25 men per cell: 19 min on 12 workers**
+  (`results/sim_tier_grid.json`: 108 cells x 4 configs, reliability bins, ECE against exact and against
+  on-lineage, incompatible at >= 0.95/0.99). 25 men is too few for stable bins; read it as a smoke run, not the
+  reference. Gate (incompatible at >= 0.99 within 1%, Bayesian cells): **13 of 216 fail, all plain Bayesian with GQ
+  99, mostly at 15% damage** (e.g. f=0.02, error 0.02, damage 0.15: 3 of 10 calls at >= 0.99 on another lineage;
+  f=0.5, error 0.005, damage 0.15: 1 of 22); `--ancient` Bayesian has none. Mean on-lineage ECE: Bayesian 0.11
+  (GQ absent), 0.13 (GQ 99); Bayesian ancient 0.25 and 0.13. No ECE baseline exists yet, so the ECE-regression
+  gate has not run: pass this summary as `--grid-baseline` next time.
+  Also, measured on 300 men, full tree, grch38, error 1% (`--max-tolerance` 3; no code changed):
+  - Full coverage, damage 0: **284 of 300 men have a branch of their true path with more than 3 ancestral
+    calls**, nearly all on backbone branches (depth 1: 129, depth 4-5: 127; median 401 sites on the branch).
+    `--ancient` heuristic returns no call for 144 of 300 (43 exact, 113 ancestor); the plain heuristic is 222
+    exact, 78 ancestor. Bayesian ancient is 298 exact, 2 ancestor. So yes: at 1% error a flat per-branch count
+    drops every candidate below a backbone branch, for about half of all men at full coverage.
+  - Decision 3 option (b), a binomial test of ancestral against called per branch (error 1%, reject at P < 0.001,
+    given the true error rate) would drop 6 of 300 men's lineages, against 284 for the flat count.
+  - At 10% of sites the rule does not bite: 0 of 300 (0% damage), 2 of 300 (2% damage); exact 17, ancestor 283.
+  - Very sparse (0.1% of sites, 1% error, 300 men): heuristic 1 exact, 41 ancestor, **83 other lineage**, 175 NA;
+    heuristic ancient 10 ancestor, **38 other lineage**, 252 NA; Bayesian 1 exact, 260 ancestor, **9 other
+    lineage**, 30 NA; Bayesian ancient 248 ancestor, 12 other lineage, 40 NA. Matches the G2 sweep: send very
+    sparse samples to `--bayesian`.
 - [x] **K3** Delete placeholder tests and the 9 dead skips; fix the tests that pass on `ROOT` _(AI-5, AI-6, AI-7,
   SR-17, PG-12; P2; verified)_
   `tests/test_cli.py:58-196`, `test_integration.py:17-35,44,73-123`, `test_minitree.py:378,430-440`,

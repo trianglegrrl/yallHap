@@ -167,6 +167,10 @@ results/*
 # Simulation sweeps the docs quote (tests/test_doc_numbers.py); K11's performance baseline
 !results/simulation/
 !results/perf/
+# K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
+!results/sim_tier_batch.json
+!results/sim_tier_golden.tsv
+!results/sim_tier_grid.json
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz
