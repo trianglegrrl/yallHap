@@ -184,6 +184,36 @@ class TestFullCoverageNoError:
         assert called.haplogroup == "J-Y9272"
         assert called.stopped_above == "J-Y10937"
 
+    def test_stopped_above_does_not_cross_an_ancestral_branch_to_another_lineage(
+        self, classifiers, alleles
+    ) -> None:
+        # A1b, with BT, CT, CF and F all ancestral, and one derived call at F3: F3 is
+        # reachable only through branches the sample is ancestral at, so it is stray
+        clf = classifiers["heuristic"]
+        calls = true_calls(clf, "A1b")
+        calls.update({pos: 1 for pos, _ in clf._node_to_snp_info["F3"]})
+        for node in ("BT", "CT", "CF", "F"):
+            assert all(calls[pos] == 0 for pos, _ in clf._node_to_snp_info[node]), node
+
+        called = clf.classify_variants(as_variants(alleles, calls), "s")
+
+        assert called.haplogroup == "A1b"
+        assert called.stopped_above is None
+
+    def test_a_child_single_site_branch_beats_a_deeper_stray_behind_an_ancestral_branch(
+        self, classifiers, alleles
+    ) -> None:
+        clf = classifiers["heuristic"]
+        calls = true_calls(clf, "J-Y9272")
+        for node in ("J-Y10937", "J-FT195942"):  # a child, and a deeper one under J-Y9274
+            calls.update({pos: 1 for pos, _ in clf._node_to_snp_info[node]})
+        assert clf.tree.get("J-FT195942").depth > clf.tree.get("J-Y10937").depth
+
+        called = clf.classify_variants(as_variants(alleles, calls), "s")
+
+        assert called.haplogroup == "J-Y9272"
+        assert called.stopped_above == "J-Y10937"
+
     def test_a_branch_with_two_sites_is_not_stopped_above_when_one_is_derived(
         self, classifiers, alleles
     ) -> None:

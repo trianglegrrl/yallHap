@@ -56,7 +56,7 @@ The values are illustrative, and the checksums are shortened.
 | `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
 | `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
-| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, which the heuristic never calls (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
+| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, with no ancestral call on the branches between, which the heuristic never calls (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -82,8 +82,11 @@ The heuristic never calls a branch defined by a single SNP: one derived call the
 be an error, so it needs at least two derived calls on the branch it calls. About one of
 every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
 the branch above it, which is on the right lineage but less deep, and `stopped_above`
-names the single-site branch it stopped short of. Taken with the call, `path` and
-`stopped_above` give the lineage down to that branch. The floor trades terminal branches
+names the single-site branch it stopped short of. That branch is a descendant of the call
+with no ancestral call on any branch between them; the branches between may be untested,
+so it is the deepest candidate, not a proven placement. A single derived call on another
+lineage, behind a branch the sample is ancestral at, is never named. Of several such
+branches the deepest is named, ties by name. The floor trades terminal branches
 for fewer wrong lineages: in the simulation behind it, dropping the floor put 16 of 150
 samples on the wrong lineage at an ancient-DNA error rate. For terminal branches, use `--bayesian`, which
 has no such floor (its `stopped_above` is always `null`).
@@ -157,18 +160,22 @@ What the posterior is. The posterior of a haplogroup X covers X plus its unobser
 region: the branches below X that no tested site in the sample separates from it. It is
 not a clade posterior, the probability that the sample belongs to the clade X.
 
-How the error enters. Without genotype quality (GQ), which is the case for most AADR and
-1000 Genomes files and for every BAM, each site's log-likelihood ratio is halved when the
-VCF has no allelic depth (AD), so the default `--error-rate` 0.001 acts like an error
-rate near 0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support
-(the square root of 0.5), which acts like an error rate near 0.008. No site's weight
-falls below 0.1. With GQ, the site's
-error comes from it and the default `--error-rate` can be over-confident when the true
-error is higher. At one site in 200 called and an error rate of one in 500, plain
-`--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82 with GQ 99 (16 and 90
-at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8, because
-`--ancient` floors the error at 0.05. AD enters only as a weight on a
-site's evidence, not as read counts.
+How the error enters. Every site's log-likelihood ratio uses the same error, `--error-rate`
+(default 0.001; with `--ancient`, at least 0.05), whatever the site's GQ. GQ and AD enter
+only as a weight that scales the ratio. Without genotype quality (GQ), which is the case
+for most AADR and 1000 Genomes files, each site's ratio is halved when the call has no
+allelic depth (AD), so the default `--error-rate` 0.001 acts like an error rate near
+0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support (the square
+root of 0.5), which acts like an error rate near 0.008. BAM calls are in this second case:
+they carry the read counts as AD and no GQ. No site's weight falls below 0.1. With GQ the
+weight is near 1 (at GQ 99), so the ratio is the full one at `--error-rate`, and the
+default can be over-confident when the true error is higher: GQ does not make the site's
+error larger. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
+`--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76 with GQ 99 (18 and 101
+at an error rate of one in a hundred); with `--ancient` the same men fell to 3 and 12
+(both with GQ 99, at error rates of one in 500 and one in a hundred), because `--ancient`
+floors the error at 0.05 and also models deamination damage (rate `--damage-rate`, default
+0.1). AD enters only as a weight on a site's evidence, not as read counts.
 
 | Score | Name | Description |
 |-------|------|-------------|

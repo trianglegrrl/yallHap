@@ -7,7 +7,7 @@
 | `yallhap_version`, `sample`, `reference` | The yallHap version, the sample's name and the `-r` build |
 | `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA`; see [troubleshooting](troubleshooting.md) |
 | `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
-| `stopped_above` | The deepest single-site branch below the call whose one SNP is derived: the heuristic never calls a one-SNP branch (the single-site floor), so it stopped above it. `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only |
+| `stopped_above` | The deepest single-site branch below the call whose one SNP is derived, reached with no ancestral call on the branches between: the heuristic never calls a one-SNP branch (the single-site floor), so it stopped above it. `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only |
 | `confidence`, `confidence_type` | See below |
 | `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_tested`, `path_derived`, `path_ancestral`, `path_missing`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
 | `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; always present, with `null` values for Bayesian calls and no-calls |
@@ -34,16 +34,18 @@ holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_stat
   calibrated against known truth and can be over-confident for sparse, noisy samples.
 
 The posterior of a haplogroup X covers X plus its unobserved region (the branches below X
-that no tested site separates from it); it is not a clade posterior. Without GQ (most
-AADR and 1000 Genomes files, every BAM) each site's log-likelihood ratio is halved when the VCF has no AD, so the
-default `--error-rate` 0.001 acts like an error rate near 0.03; with AD and no GQ it is
-scaled by about 0.7 at full read support (near 0.008). No site's weight falls below 0.1.
-With GQ the default can
-be over-confident when the true error is higher: at one site in 200 called and an error
-rate of one in 500, plain `--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82
-with GQ 99 (16 and 90 at an error rate of one in a hundred); with `--ancient` the same
-men fell to 13 and 8, because `--ancient` floors the error at 0.05. AD enters only as a
-weight on a site's evidence.
+that no tested site separates from it); it is not a clade posterior. Every site uses the
+same error, `--error-rate` (at least 0.05 with `--ancient`); GQ and AD only weight the
+site. Without GQ (most AADR and 1000 Genomes files) each site's log-likelihood ratio is
+halved when the call has no AD, so the default `--error-rate` 0.001 acts like an error
+rate near 0.03; with AD and no GQ (every BAM) it is scaled by about 0.7 at full read
+support (near 0.008). No site's weight falls below 0.1. With GQ 99 the weight is near 1,
+so the default can be over-confident when the true error is higher: at one site in 200
+called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76
+with GQ 99 (18 and 101 at an error rate of one in a hundred); with `--ancient` the same
+men fell to 3 and 12 (both with GQ 99, at one in 500 and one in a hundred), because
+`--ancient` floors the error at 0.05 and also models deamination damage (rate 0.1). AD
+enters only as a weight on a site's evidence.
 
 Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`
 small) is weak whatever its confidence. Many `path_ancestral` calls contradict it and may
@@ -59,8 +61,10 @@ mean contamination or the wrong build.
 
 About one tree branch in seven has one SNP, and the heuristic never calls them: one derived
 call could be an error. A sample derived at one is called at the branch above, and
-`stopped_above` names the one-SNP branch it stopped short of. The call is on the right
-lineage, just not as deep. If the user needs terminal branches, run `--bayesian`, which has
+`stopped_above` names the one-SNP branch it stopped short of: a descendant of the call
+with no ancestral call on any branch between (those branches may be untested, so treat it
+as the deepest candidate, not a proven placement). The call is on the right lineage, just
+not as deep. If the user needs terminal branches, run `--bayesian`, which has
 no such floor.
 
 ## A call above or below another tool's
