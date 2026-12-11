@@ -1,0 +1,54 @@
+name: Mutation testing
+
+# Nightly mutmut run on classifier.py, bayesian.py, scoring.py and cli.py
+# (config: [tool.mutmut] in pyproject.toml). It fails when a module's kill
+# rate falls below .github/mutation-baseline.json, or when a function gains a
+# surviving mutant the baseline doesn't list (scripts/check_mutation.py). It is
+# nightly, not per push, because it takes tens of minutes. After a change that
+# raises the kill rate on purpose, or adds code, refresh the baseline:
+#   PYTHONPATH=src mutmut run && python scripts/check_mutation.py --update
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  mutmut:
+    name: mutmut
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-dev.txt
+
+      - name: Install with the pinned mutmut
+        run: pip install -c constraints-dev.txt -e ".[dev]" mutmut
+
+      # mutmut runs the tests from mutants/, where only the mutated copy of
+      # src/ exists, so src/ must come first on the path
+      - name: Mutate
+        run: PYTHONPATH=src mutmut run --max-children "$(nproc)"
+
+      - name: Survivors
+        if: always()
+        run: PYTHONPATH=src mutmut results || true
+
+      - name: Compare with the baseline
+        run: python scripts/check_mutation.py

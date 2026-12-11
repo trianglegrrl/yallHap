@@ -144,3 +144,35 @@ exclude_lines = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
 ]
+
+# Nightly mutation run (.github/workflows/mutation.yml, scripts/check_mutation.py)
+[tool.mutmut]
+source_paths = [
+    "src/yallhap/classifier.py",
+    "src/yallhap/bayesian.py",
+    "src/yallhap/scoring.py",
+    "src/yallhap/cli.py",
+]
+also_copy = [
+    "src/yallhap/",
+    "README.md",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "VALIDATION_TESTING.md",
+    "docs/",
+    "scripts/",
+    "pipelines/",
+    "evals/",
+    "results/",
+    "reference/",
+]
+# The ignored files check repository metadata (docs, packaging, the Zenodo
+# bundle, the mutation baseline), which a mutant of the mutated modules cannot affect
+pytest_add_cli_args = [
+    "-p", "no:cacheprovider",
+    "--ignore=tests/test_docs.py",
+    "--ignore=tests/test_packaging.py",
+    "--ignore=tests/test_zenodo.py",
+    "--ignore=tests/test_check_mutation.py",
+]
+pytest_add_cli_args_test_selection = ["tests/"]
