@@ -182,7 +182,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   hand-worked heuristic sample with exact `support_score` and QC1-3; one Bayesian sample with posterior to 4 dp,
   `credible_set_95`, alternatives excluding the call, edge-length zero-length weight, ancient error floor.
   Kills #15, #22, #24, #28 (fast, ~0.2 s).
-- [ ] **K6** Simulation slice and property tests on the minitree _(AI-3, AI-16, PR fast 3-4, PG fast 1-3; P1;
+- [x] **K6** Simulation slice and property tests on the minitree _(AI-3, AI-16, PR fast 3-4, PG fast 1-3; P1;
   verified)_  
   `tests/minitree.py:true_calls` makes every candidate perfectly consistent, so ranking never matters. Fix:
   seeded noisy and sparse samples: 40 targets x density {1.0, 0.3} x error {0, 0.02}; at 1.0/0 heuristic exact on

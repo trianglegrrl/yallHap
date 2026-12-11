@@ -1,0 +1,234 @@
+"""
+Seeded simulation on the minitree: noisy and sparse samples of known haplogroup.
+
+`true_calls` makes every candidate perfectly consistent, so ranking never matters. Here each
+of 40 targets is thinned to a share of its sites (density) and each kept call flips with
+probability `error`. Each call is scored against the target: exact, on the true lineage
+(ancestor), off it (descendant or incompatible), or NA. NA is counted apart from off-lineage:
+the evidence floor (`min_path_derived`) turns a call with too few path-derived calls into NA.
+
+Bounds: measured over seeds 1-12 of this sample, then set with margin. A minimum exact count
+is the lowest seen minus 4 (10% of 40 targets); a maximum off-lineage count is the highest
+seen plus 2 (the heuristic and Bayesian floors differ because they err differently). At error
+0 the off-lineage bound is exactly 0: with no flips, nothing may land off the lineage.
+The seed is fixed, so a run never varies.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import Counter
+
+import pytest
+from minitree import (
+    Call,
+    as_variants,
+    damaged_calls,
+    load_snp_db,
+    load_tree,
+    noisy_calls,
+    site_alleles,
+    true_calls,
+)
+
+from yallhap.classifier import HaplogroupClassifier
+from yallhap.evaluation import EXACT, ON_LINEAGE, score
+
+SEED = 1
+N_TARGETS = 40
+DAMAGE_RATE = 0.15
+ENGINES = {"heuristic": {}, "bayesian": {"bayesian": True}}
+
+# (density, error, engine) -> (minimum exact, maximum off-lineage)
+BOUNDS = {
+    (1.0, 0.0, "heuristic"): (24, 0),
+    (1.0, 0.02, "heuristic"): (19, 2),
+    (0.3, 0.0, "heuristic"): (7, 0),
+    (0.3, 0.02, "heuristic"): (8, 3),
+    (1.0, 0.0, "bayesian"): (40, 0),
+    (1.0, 0.02, "bayesian"): (34, 4),
+    (0.3, 0.0, "bayesian"): (23, 0),
+    (0.3, 0.02, "bayesian"): (20, 6),
+}
+MAX_NA = 2  # seen: at most 1 at density 0.3, none at 1.0
+
+
+@pytest.fixture(scope="module")
+def tree():
+    return load_tree()
+
+
+@pytest.fixture(scope="module")
+def classifiers(tree):
+    snp_db = load_snp_db("grch38")
+    return {
+        name: HaplogroupClassifier(
+            tree, snp_db, reference="grch38", min_depth=1, min_quality=0, **options
+        )
+        for name, options in {
+            **ENGINES,
+            "heuristic_ancient": {"ancient_mode": True},
+            "bayesian_ancient": {"bayesian": True, "ancient_mode": True},
+        }.items()
+    }
+
+
+@pytest.fixture(scope="module")
+def alleles(classifiers):
+    return site_alleles(classifiers["heuristic"])
+
+
+@pytest.fixture(scope="module")
+def targets(classifiers):
+    nodes = sorted(classifiers["heuristic"]._node_to_snp_info)
+    return random.Random(SEED).sample(nodes, N_TARGETS)
+
+
+@pytest.fixture(scope="module")
+def truth(classifiers):
+    """Each minitree node's `true_calls`, computed once."""
+    clf = classifiers["heuristic"]
+    return {node: true_calls(clf, node) for node in clf._node_to_snp_info}
+
+
+def _relation(tree, target: str, call: str) -> str:
+    return "NA" if call == "NA" else score(tree, target, call).relation
+
+
+def _tally(tree, clf, alleles, make_calls, seeds=(SEED,)) -> Counter:
+    """
+    Relation of each target's call to the target, pooled over `seeds` (40 targets each),
+    plus 'off' (descendant or incompatible). `make_calls(target, rng)` builds a sample.
+    """
+    counts: Counter = Counter()
+    nodes = sorted(clf._node_to_snp_info)
+    for seed in seeds:
+        for i, target in enumerate(random.Random(seed).sample(nodes, N_TARGETS)):
+            calls = make_calls(target, random.Random(f"{seed}:{i}"))
+            called = clf.classify_variants(as_variants(alleles, calls), f"s{i}").haplogroup
+            relation = _relation(tree, target, called)
+            counts[relation] += 1
+            if relation not in (*ON_LINEAGE, "NA"):
+                counts["off"] += 1
+    return counts
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("error", [0.0, 0.02])
+@pytest.mark.parametrize("density", [1.0, 0.3])
+def test_noisy_sparse_samples_stay_within_measured_bounds(
+    tree, classifiers, alleles, truth, density: float, error: float, engine: str
+) -> None:
+    clf = classifiers[engine]
+    counts = _tally(
+        tree,
+        clf,
+        alleles,
+        lambda target, rng: noisy_calls(clf, target, density, error, rng, truth[target]),
+    )
+    min_exact, max_off = BOUNDS[(density, error, engine)]
+
+    assert counts[EXACT] >= min_exact, counts
+    assert counts["off"] <= max_off, counts
+    assert counts["NA"] <= MAX_NA, counts
+
+
+class TestFullCoverageNoError:
+    """Density 1.0, error 0: the one cell where the right answer is known for every target."""
+
+    def test_heuristic_is_exact_on_every_branch_with_two_sites(
+        self, tree, classifiers, alleles, targets
+    ) -> None:
+        clf = classifiers["heuristic"]
+        one_site = []
+        for target in targets:
+            called = clf.classify_variants(as_variants(alleles, true_calls(clf, target)), "s")
+            if len(clf._node_to_snp_info[target]) >= 2:
+                assert called.haplogroup == target
+            else:
+                one_site.append(_relation(tree, target, called.haplogroup))
+
+        # A single-site branch is never the heuristic's call (the A13 floor); it stops
+        # at the parent, which is still on the lineage
+        assert one_site, "fixture: sample should include single-site branches"
+        assert set(one_site) == {"ancestor"}
+
+    def test_bayesian_is_exact_on_every_target(self, classifiers, alleles, targets) -> None:
+        clf = classifiers["bayesian"]
+        for target in targets:
+            called = clf.classify_variants(as_variants(alleles, true_calls(clf, target)), "s")
+            assert called.haplogroup == target
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_a_derived_site_on_the_true_path_never_moves_the_call_off_it(
+    tree, classifiers, alleles, targets, truth, engine: str
+) -> None:
+    clf = classifiers[engine]
+    for i, target in enumerate(targets):
+        rng = random.Random(f"{SEED}:{i}")
+        calls: dict[int, Call] = noisy_calls(clf, target, 0.3, 0.0, rng, truth[target])
+        full = truth[target]
+        unseen = sorted(p for p, c in full.items() if c == 1 and p not in calls)
+        rng.shuffle(unseen)
+        for pos in unseen[:3]:
+            calls = {**calls, pos: 1}
+            called = clf.classify_variants(as_variants(alleles, calls), f"s{i}").haplogroup
+            assert _relation(tree, target, called) in (*ON_LINEAGE, "NA"), (target, pos, called)
+
+
+def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_does_not(
+    tree, classifiers, alleles, truth
+) -> None:
+    """
+    15% deamination at 30% of sites, 3 x 40 targets. The guide and ancient-dna.md say plain
+    `--bayesian` puts more men on another lineage than `--ancient --bayesian` (16 against 6
+    of 80 on the real tree); on the minitree the same direction holds, 53 against 18 of
+    480 over seeds 1-12 (12 against 4 of 120 over seeds 1-3, the ones run here). Bounds for the
+    ancient engines: the highest seen over seeds 1-3 (4 and 0) plus 2.
+    """
+    off = {
+        name: _tally(
+            tree,
+            clf,
+            alleles,
+            lambda target, rng, clf=clf: damaged_calls(
+                alleles, noisy_calls(clf, target, 0.3, 0.0, rng, truth[target]), DAMAGE_RATE, rng
+            ),
+            seeds=(1, 2, 3),
+        )["off"]
+        for name, clf in classifiers.items()
+    }
+
+    assert off["bayesian_ancient"] <= 6, off
+    assert off["heuristic_ancient"] <= 2, off
+    assert off["bayesian"] > off["bayesian_ancient"], off
+
+
+# Pinned counts (exact, ancestor, descendant, incompatible, NA) for the heuristic over seeds
+# 1-3 (120 targets) at cells where the ranking rules decide the call: the floors above
+# cannot see a change that moves a few calls between exact and ancestor. Not bounds: any
+# change to the heuristic's ranking moves these, so update them on purpose, from a run.
+PINNED = {
+    (1.0, 0.1, "heuristic_ancient"): (32, 86, 0, 0, 2),
+    (1.0, 0.2, "heuristic"): (24, 81, 2, 13, 0),
+    (0.5, 0.2, "heuristic"): (23, 87, 2, 8, 0),
+    (0.3, 0.1, "heuristic"): (34, 83, 2, 1, 0),
+}
+
+
+@pytest.mark.parametrize("cell", PINNED, ids=str)
+def test_heuristic_ranking_is_pinned_where_noise_decides_it(
+    tree, classifiers, alleles, truth, cell
+):
+    density, error, engine = cell
+    clf = classifiers[engine]
+    counts = _tally(
+        tree,
+        clf,
+        alleles,
+        lambda target, rng: noisy_calls(clf, target, density, error, rng, truth[target]),
+        seeds=(1, 2, 3),
+    )
+    got = tuple(counts[k] for k in (EXACT, "ancestor", "descendant", "incompatible", "NA"))
+    assert got == PINNED[cell]
