@@ -229,7 +229,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   89% today; 34 of 55 hand mutants survive. Fix: `--cov-fail-under` per Decision 8 on one cell; mutmut on
   `classifier.py`, `bayesian.py`, `scoring.py` and the CLI wiring, per Decision 9, failing when the kill rate drops
   or a new survivor appears in a changed file; a changed-line coverage check (fast gate; nightly mutation).
-- [ ] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
+- [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
   reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON

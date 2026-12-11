@@ -183,6 +183,34 @@ python scripts/download_gnomad_highcov.py
 
 Then follow [Reproducing the concordance results](#reproducing-the-concordance-results).
 
+## Test tiers
+
+| Tier | Run with | Needs |
+|---|---|---|
+| fast (every push) | `pytest` | nothing; `-m "not vm and not release"` is in the default options |
+| `vm` (per merge batch) | `python scripts/vm_tier.py --data DIR --out summary.json` | the full reference data in `DIR` |
+| `release` | the same with `--release` | the data and the release-only inputs |
+
+A `vm` or `release` test reads its files through `require_data("yfull_tree.json")` in
+`tests/conftest.py`, from the directory named by `YALLHAP_TEST_DATA`. If the variable is
+unset or the file is missing the test **fails**; it never skips. Nothing in the fast tier
+reads that variable.
+
+`scripts/vm_tier.py` is the one entry point:
+
+1. It checks every file in `DIR` against the sha256 in `DIR/BUNDLE.json` (else
+   `DIR/MANIFEST.json`, or `--manifest FILE`) and the chain checksums pinned in the package,
+   and stops on a mismatch or a missing file. `--bundle 2026.10` first fetches that
+   published bundle into `DIR`; without it an existing `DIR` is reused.
+2. It runs `pytest -m vm` (`-m "vm or release"` with `--release`) with `YALLHAP_TEST_DATA`
+   set, then each command registered in `STEPS` at the top of the script. The first is the
+   full-tree ISOGG nesting count with a ceiling per count, which only ever goes down. Other
+   tasks add their steps by appending `(name, argv)` to `STEPS`.
+3. It writes `--out`: the git commit (`--commit` when run from a `git archive`), package
+   version, each data file's sha256, each step's status and duration, and the pytest
+   counts. The exit code is non-zero if any of it failed. Commit the summary so drift shows
+   in review.
+
 ## Prerequisites
 
 ```bash

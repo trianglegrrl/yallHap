@@ -103,8 +103,21 @@ RUN_FLAG = 100
 @click.option(
     "--isogg-db", required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path)
 )
-def main(tree_path: Path, isogg_db: Path) -> None:
+@click.option(
+    "--ceiling",
+    "ceilings",
+    multiple=True,
+    metavar="KEY=N",
+    help="Exit 1 if the report's count KEY (e.g. skipped_own_label_count) exceeds N; repeatable",
+)
+def main(tree_path: Path, isogg_db: Path, ceilings: tuple[str, ...]) -> None:
     """Print JSON counts and samples of ISOGG labelling problems for a tree."""
+    limits: dict[str, int] = {}
+    for ceiling in ceilings:
+        key, _, limit = ceiling.partition("=")
+        if not limit.isdigit():
+            raise click.BadParameter(f"{ceiling!r} is not KEY=N", param_hint="--ceiling")
+        limits[key] = int(limit)
     tree = Tree.from_json(tree_path)
     mapper = ISOGGMapper(tree, ISOGGDatabase.from_file(isogg_db))
 
@@ -200,6 +213,14 @@ def main(tree_path: Path, isogg_db: Path) -> None:
         "inherited": inherited[:SAMPLE],
     }
     click.echo(json.dumps(report, indent=2))
+    over = []
+    for key, maximum in limits.items():
+        if key not in report:
+            raise click.BadParameter(f"the report has no {key!r}", param_hint="--ceiling")
+        if int(report[key]) > maximum:  # type: ignore[call-overload]
+            over.append(f"{key} {report[key]} exceeds its ceiling {maximum}")
+    if over:
+        raise click.ClickException("; ".join(over))
 
 
 if __name__ == "__main__":
