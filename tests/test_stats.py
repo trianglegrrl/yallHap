@@ -71,3 +71,8 @@ def test_mcnemar_row_carries_the_newcombe_interval() -> None:
     assert (test["difference_low"], test["difference_high"]) == pytest.approx(
         (0.0569, 0.3404), abs=5e-5
     )
+
+
+def test_newcombe_paired_interval_needs_at_least_one_pair() -> None:
+    with pytest.raises(ValueError, match="at least one pair"):
+        newcombe_paired_interval([], [])
