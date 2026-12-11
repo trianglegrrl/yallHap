@@ -31,6 +31,8 @@ def newcombe_paired_interval(
     """
     pairs = list(zip(first, second, strict=True))
     n = len(pairs)
+    if n == 0:
+        raise ValueError("newcombe_paired_interval needs at least one pair")
     e = sum(a and b for a, b in pairs)
     f = sum(a and not b for a, b in pairs)
     g = sum(b and not a for a, b in pairs)

@@ -51,10 +51,12 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import cast
 
 import click
 import numpy as np
 
+import yallhap
 from yallhap import __version__
 from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
 from yallhap.cli import _ancient_filter_defaults
@@ -106,6 +108,9 @@ def config_options() -> dict[str, dict[str, object]]:
     use the same ones.
     """
     defaults = {p.name: p.default for p in cli_classify.params}
+    default_depth, default_quality = cast(int, defaults["min_depth"]), cast(
+        int, defaults["min_quality"]
+    )
     options: dict[str, dict[str, object]] = {}
     for name, own in CONFIGS.items():
         ctx = click.Context(cli_classify)
@@ -113,7 +118,7 @@ def config_options() -> dict[str, dict[str, object]]:
             ctx.set_parameter_source(param, click.core.ParameterSource.DEFAULT)
         with ctx, contextlib.redirect_stderr(io.StringIO()):  # drop the CLI's "Note:" lines
             min_depth, min_quality = _ancient_filter_defaults(
-                bool(own.get("ancient_mode")), defaults["min_depth"], defaults["min_quality"]
+                bool(own.get("ancient_mode")), default_depth, default_quality
             )
         options[name] = {**own, "min_depth": min_depth, "min_quality": min_quality}
     return options
@@ -239,8 +244,8 @@ def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, obje
     The commit the numbers come from, refusing a tree that is not a release (C8).
 
     Published numbers must come from a clean tree whose HEAD carries the tag
-    v<version> of the package that ran. Otherwise this raises, unless
-    allow_dirty (development); the summary then records dirty=true.
+    v<version> of the package that ran, imported from that tree's src/. Otherwise
+    this raises, unless allow_dirty (development); the summary then records dirty=true.
     """
     commit = _git(repo, "rev-parse", "HEAD")
     if commit is None:
@@ -251,6 +256,9 @@ def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, obje
             problems.append("the git tree has uncommitted changes")
         if f"v{version}" not in (_git(repo, "tag", "--points-at", "HEAD") or "").split():
             problems.append(f"HEAD is not tagged v{version} (the package's version)")
+        package = Path(yallhap.__file__).resolve()
+        if not package.is_relative_to((repo / "src").resolve()):
+            problems.append(f"yallhap was imported from {package.parent}, not {repo}/src")
     if problems and not allow_dirty:
         raise click.UsageError(
             "; ".join(problems) + ". Run from a clean checkout at the release tag "
@@ -399,7 +407,7 @@ def _comparisons(outcomes: dict[str, dict[str, Outcome]], samples: list[str]) ->
                 [ok(outcomes[second][s]) for s in samples],
             )
             rows.append({"first": first, "second": second, "measure": measure, **test})
-    for row, adjusted in zip(rows, holm([float(r["p_exact"]) for r in rows]), strict=True):
+    for row, adjusted in zip(rows, holm([cast(float, r["p_exact"]) for r in rows]), strict=True):
         row["p_holm"] = adjusted
     return rows
 
@@ -427,7 +435,7 @@ def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  
                     call["haplogroup"],
                     o.relation,
                     "" if o.depth_difference is None else o.depth_difference,
-                    "" if posterior is None else f"{posterior:.4f}",
+                    "" if posterior is None else f"{posterior:.6f}",
                 ]
                 if _heuristic(c):
                     support = call["support_score"]

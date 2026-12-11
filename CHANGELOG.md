@@ -19,6 +19,20 @@
 
 ### Changed
 
+- `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
+  can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
+  G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of
+  levels a label lies below its attainable node is taken over the men who fall short, not all men.
+  Re-running the validations changes the published attainable-node tables (C4b, C12).
+- The validation runs give the modern configurations (`heuristic`, `bayes_uniform`, `bayes_edge`)
+  the CLI's `--min-depth 10`, as `yallhap classify` does, not the ancient filters they used before
+  (C7).
+- The paired comparisons in `summary.json` carry Newcombe 95% intervals for the difference
+  (`difference_low`, `difference_high`), and the rendered tables show them (C6b).
+- `scripts/validate_concordance.py` refuses a dirty tree or a commit not tagged
+  `v<package version>` (`--allow-dirty` for development) and records `commit` and `dirty` in
+  `summary.json`; `calls.tsv` has a `<config>.support_score` column for each heuristic
+  configuration, and posteriors are written to six decimals, not four (C8, G5).
 - The docs and the skill say what the Bayesian posterior is (the called node plus its
   unobserved region, not a clade posterior, and uncalibrated), how GQ and `--error-rate`
   enter (no GQ halves each log-likelihood ratio; the default can be over-confident with GQ;

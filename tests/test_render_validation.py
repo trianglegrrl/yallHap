@@ -121,3 +121,52 @@ class TestRenderReliability:
         text = _load().render_reliability(_calls([("0.95", "exact")]))
         assert "agreement with the published labels" in text
         assert "not accuracy" in text
+
+
+def _comparison(**extra: float) -> dict:
+    return {
+        "first": "bayes_uniform",
+        "second": "heuristic",
+        "measure": "exact",
+        "only_first": 30,
+        "only_second": 10,
+        "difference": 0.02,
+        "p_holm": 0.001,
+        **extra,
+    }
+
+
+def _summary(comparison: dict) -> dict:
+    rates = dict.fromkeys(("exact", "ancestor", "descendant", "incompatible", "no_call"), 0.0)
+    rates["on_lineage"] = 0.0
+    cell = {"n": 1, "rates": rates, "ci95": {"exact": [0.0, 0.0], "on_lineage": [0.0, 0.0]}}
+    return {
+        "dataset": "d",
+        "label_source": "l",
+        "reference": {},
+        "yallhap_version": "2.2.0",
+        "git_sha": "abc",
+        "created": "now",
+        "runtime_seconds": 1,
+        "n_samples": 1,
+        "exclusions": {},
+        "metric": "m",
+        "results": {"heuristic": {"all": cell, "by_chrY_call_density": {"0%-1%": cell}}},
+        "comparisons": [comparison],
+    }
+
+
+class TestRenderComparisons:
+    """Each paired comparison shows its 95% interval, or a dash where the summary has none (C6b)."""
+
+    def test_interval_in_points(self) -> None:
+        text = _load().render(_summary(_comparison(difference_low=0.011, difference_high=0.029)))
+        assert "| +2.0 pp | +1.1 to +2.9 pp | 0.001 |" in text
+
+    def test_dash_when_the_summary_has_no_interval(self) -> None:
+        text = _load().render(_summary(_comparison()))
+        assert "| +2.0 pp | – | 0.001 |" in text
+
+    def test_dash_when_the_interval_is_none(self) -> None:
+        text = _load().render(_summary(_comparison(difference_low=None, difference_high=None)))
+        assert "| +2.0 pp | – | 0.001 |" in text

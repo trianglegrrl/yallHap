@@ -7,7 +7,7 @@ labels from whole BAMs, but the 1240K VCF has only its chrY target sites.
 A call can't go below the deepest node on the label's path that has a site
 called in that man and usable by the configuration (yallhap.evaluation.
 attainable_node; --transversions-only drops transitions, and the heuristic's
---ancient sets C<->T and G<->A sites aside). This re-scores the
+--ancient sets aside derived calls at C>T and G>A sites). This re-scores the
 calls in calls.tsv (from scripts/validate_concordance.py) against that node
 and writes summary_attainable.json beside it.
 
@@ -55,22 +55,24 @@ def called_matrix(vcf: Path, samples: list[str]) -> tuple[dict[int, int], np.nda
     return positions, np.vstack(rows)
 
 
-# Allele pairs deamination can turn into each other (C>T, and G>A on the other strand)
-DAMAGE_PRONE = (frozenset("CT"), frozenset("GA"))
+# (ancestral, derived) of the SNPs the heuristic's ancient mode sets aside a derived call at:
+# C>T and G>A, where deamination fakes the derived allele. Derived calls at T>C and A>G are kept.
+DAMAGE_PRONE = {("C", "T"), ("G", "A")}
 
 
 def site_usable(options: dict[str, object], snp: SNP) -> bool:
     """
     Whether a configuration can use a site at all, whatever a man's genotype there is.
 
-    The heuristic's ancient mode sets aside one of the two calls at a damage-prone
-    site (the other is kept); treating the whole site as unusable is the cautious
-    end of that. The Bayesian engine models damage and keeps every site.
+    The heuristic's ancient mode sets aside a derived call at a C>T or G>A SNP
+    (HaplogroupClassifier._is_damage_like) and keeps it at T>C and A>G, so for a
+    man derived along his label's path only the former sites are unusable. The
+    Bayesian engine models damage and keeps every site.
     """
     if options.get("transversions_only") and not is_transversion(snp.ancestral, snp.derived):
         return False
     if options.get("ancient_mode") and not options.get("bayesian"):
-        return frozenset((snp.ancestral, snp.derived)) not in DAMAGE_PRONE
+        return (snp.ancestral, snp.derived) not in DAMAGE_PRONE
     return True
 
 

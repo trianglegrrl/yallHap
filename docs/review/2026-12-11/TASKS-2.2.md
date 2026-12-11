@@ -303,8 +303,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
   _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
   configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
-  transitions, the heuristic's `--ancient` drops C<->T and G<->A sites, a cautious simplification of its
-  per-genotype filter). _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  transitions, the heuristic's `--ancient` drops C>T and G>A sites, where it sets a derived call aside; derived calls at
+  T>C and A>G sites are kept). _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
   and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_

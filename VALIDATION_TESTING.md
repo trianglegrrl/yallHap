@@ -130,13 +130,10 @@ python scripts/score_attainable.py results/gnomad_v312_hgdp \
     --vcf gnomad_v312_hgdp.chrY.vcf.gz --bundle bundle-2026.10 --reference grch38
 
 # Tables
-python scripts/render_validation.py results/aadr_v66p1/summary.json \
-    --attainable results/aadr_v66p1/summary_attainable.json > docs/validation/aadr_v66p1.md
-python scripts/render_validation.py results/1kg_phase3/summary.json \
-    --attainable results/1kg_phase3/summary_attainable.json > docs/validation/1kg_phase3.md
-for D in gnomad_v312_1kg gnomad_v312_hgdp; do
+for D in aadr_v66p1 1kg_phase3 gnomad_v312_1kg gnomad_v312_hgdp; do
     python scripts/render_validation.py results/$D/summary.json \
-        --attainable results/$D/summary_attainable.json > docs/validation/$D.md
+        --attainable results/$D/summary_attainable.json \
+        --calls results/$D/calls.tsv > docs/validation/$D.md
 done
 ```
 
