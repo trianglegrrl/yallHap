@@ -334,6 +334,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   1% density and 3% error: exact 51%, other lineage 12%, at mean posterior 0.66. Fix: render a reliability
   table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is
   Later. Test: K10 covers the rendered table (fast).
+  _Prereq in code:_ `validate_concordance.py` now writes `<config>.support_score` for the heuristic configurations to
+  `calls.tsv`; the committed files lack it until the release re-run.
 - [ ] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
   verified)_
   `docs/output.md:134`, `skill/references/reading-output.md:30`, `guide.md` "The Bayesian engine",

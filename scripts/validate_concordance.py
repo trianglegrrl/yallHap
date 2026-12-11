@@ -56,7 +56,7 @@ import click
 import numpy as np
 
 from yallhap import __version__
-from yallhap.classifier import HaplogroupClassifier
+from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
 from yallhap.cli import _ancient_filter_defaults
 from yallhap.cli import classify as cli_classify
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
@@ -163,6 +163,7 @@ def _classify(vcf: str, samples: list[str]) -> dict[str, list[dict[str, object]]
                     "sample": s,
                     "haplogroup": c.haplogroup,
                     "posterior": c.posterior,
+                    "support_score": c.confidence if c.confidence_type == SUPPORT_SCORE else None,
                     "derived": c.snp_stats.derived,
                     "ancestral": c.snp_stats.ancestral,
                 }
@@ -403,12 +404,18 @@ def _comparisons(outcomes: dict[str, dict[str, Outcome]], samples: list[str]) ->
     return rows
 
 
+def _heuristic(config: str) -> bool:
+    return not CONFIGS[config].get("bayesian")
+
+
 def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  # type: ignore[no-untyped-def]
     with open(path, "w", newline="") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
         header = ["sample", "data_type", "date_bp", "chrY_call_density", "label", "label_node"]
         for c in CONFIGS:
             header += [f"{c}.call", f"{c}.relation", f"{c}.depth_difference", f"{c}.posterior"]
+            if _heuristic(c):
+                header.append(f"{c}.support_score")
         writer.writerow(header)
         for s in samples:
             row = [s, men[s]["data_type"], men[s]["date_bp"], f"{density[s]:.4f}"]
@@ -422,6 +429,9 @@ def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  
                     "" if o.depth_difference is None else o.depth_difference,
                     "" if posterior is None else f"{posterior:.4f}",
                 ]
+                if _heuristic(c):
+                    support = call["support_score"]
+                    row.append("" if support is None else f"{support:.4f}")
             writer.writerow(row)
 
 
