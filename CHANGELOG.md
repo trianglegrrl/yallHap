@@ -26,8 +26,9 @@
   very sparse samples. The simulation counts they quote are in
   `results/simulation/g2_sweep.json` (G9).
 - The JSON has `stopped_above`: for a heuristic call, the deepest single-site branch below
-  it whose one SNP is derived, which the heuristic's single-site floor keeps it from
-  calling (`null` when there is none, and for Bayesian calls and no-calls). The TSV has no
+  it whose one SNP is derived and that no ancestral call separates from the call, which the
+  heuristic's single-site floor keeps it from calling (`null` when there is none, and for
+  Bayesian calls and no-calls). The TSV has no
   column for it. `docs/output.md` and the skill describe the floor and point to
   `--bayesian` for terminal branches (G10).
 - The development extras need `pytest-xdist` (the tests run with `pytest -n auto`), and the

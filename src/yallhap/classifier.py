@@ -24,7 +24,7 @@ from yallhap.snps import (
     check_chry_length,
     consistent_sites,
 )
-from yallhap.tree import Tree
+from yallhap.tree import Node, Tree
 from yallhap.vcf import Variant, VCFReader
 
 # Derived calls a branch needs before it can be called on its own evidence; a
@@ -141,8 +141,9 @@ class HaplogroupCall:
             min_path_derived on the chosen call's path, or too inconsistent to
             place the sample); or "no_call" (NA: no derived call at any tree site)
         stopped_above: Heuristic engine only: the deepest single-site branch below
-            the call whose one site is derived, which the single-site floor
-            (BRANCH_MIN_DERIVED) kept the call from reaching; None when there is
+            the call whose one site is derived and that no ancestral call separates
+            from the call, which the single-site floor (BRANCH_MIN_DERIVED) kept
+            the call from reaching; None when there is
             none, and always None for Bayesian calls and no-calls
     """
 
@@ -613,18 +614,34 @@ class HaplogroupClassifier:
         The deepest single-site branch below a call whose one site is derived.
 
         The heuristic never calls a branch with one site (BRANCH_MIN_DERIVED), so a
-        sample derived there is called at the branch above. Ties in depth go to the
-        first by name.
+        sample derived there is called at the branch above. The walk goes down from
+        the call through branches with no ancestral call, so a branch the sample
+        contradicts on the way (a stray call on another lineage) is never named; the
+        result is a descendant of the call that no ancestral call separates from it.
+        Of several such branches the deepest wins, ties in depth go to the first by
+        name. The cost is the size of the reachable subtree, not of the whole tree.
         """
-        stopped = [
-            node
-            for node in self.tree.iter_depth_first(haplogroup)
-            if len(self._node_to_snp_info.get(node.name, ())) == 1
-            and scores[node.name]["derived"] == 1
-        ]
-        if not stopped:
-            return None
-        return min(stopped, key=lambda node: (-node.depth, node.name)).name
+        best: Node | None = None
+        stack = [self.tree.get(haplogroup)]
+        while stack:
+            node = stack.pop()
+            for child_name in node.children_names:
+                child = self.tree.get(child_name)
+                counts = scores.get(child.name)  # no entry: a branch with no sites
+                if counts is None:
+                    stack.append(child)
+                    continue
+                if counts["ancestral"]:
+                    continue
+                single_derived = (
+                    len(self._node_to_snp_info.get(child.name, ())) == 1 and counts["derived"] == 1
+                )
+                if single_derived and (
+                    best is None or (-child.depth, child.name) < (-best.depth, best.name)
+                ):
+                    best = child
+                stack.append(child)
+        return None if best is None else best.name
 
     def _classify_bayesian(
         self,
