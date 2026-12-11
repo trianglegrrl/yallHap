@@ -44,12 +44,22 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    chosen from the K6b simulation sweep rather than fixed at 3; every call reports its evidence counts, flagged
    or not; a Bayesian call whose representative is `ROOT` is `NA`; CHANGELOG notes that some sparse ancient
    calls become `NA`** (eveHap made the same back-off decision on 2026-12-02).
+   Done (G2): the floor applies to the chosen call, since filtering candidates first raised off-lineage calls
+   (4 to 13 of 200). Defaults from the sweep: 3 for the heuristic; 1 for Bayesian, whose calls are about as
+   often right at any floor (88% without GQ, 57-63% with GQ 99 at 0.1% of sites), so a higher floor only adds
+   NA. A Bayesian call from one site with GQ 99 therefore stands (posterior 0.965 on the minitree); the fix for
+   that overconfidence is Decision 2's, not the floor's.
 2. **Keep the GQ-absent 0.5 weight?** (G8; PR-7, PG-8). It halves every LLR when GQ is missing (AADR, 1kG,
    every BAM), so `--error-rate 0.001` acts like about 3%. Reports disagree on the remedy: PR-7 wants
    `e_site = max(e, 10^(-GQ/10))` with no weight; PR-6 shows the halving is what makes GQ-less posteriors
    roughly calibrated today; PG-8 says document now, fix later with a per-read likelihood (H3). Options:
    keep and document; replace now; replace after K6b measures it. **Agreed: document it in 2.2 (G9), change
    it only after K6b's calibration grid shows the replacement is no worse on GQ-less input.**
+   Evidence so far (G2 sweep, 2026-12-11, full tree, 200 men, `scripts/simulate_calls.py --gq`): at 0.5% of
+   sites called and 0.2% error, plain Bayesian puts 18 men on the wrong lineage without GQ and 82 with GQ 99;
+   at 1% error, 16 and 90. `--ancient --bayesian` (error floor 0.05) puts 13 and 8 there with GQ 99. The weight
+   is what keeps GQ-less calls honest; with GQ present the default `--error-rate 0.001` is overconfident when the
+   true error is higher. K6b's grid must include GQ 99 cells and an error-floor option for modern mode.
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**
@@ -374,6 +384,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   not defects.
 - Calibrate PG-2 on a small real non-UDG BAM set with published haplogroups _(PG release)_: needs licensed
   data.
+- **A9c** ISOGG labels where ISOGG and YFull disagree _(A9b reviews)_: J-L24 (1,424 nodes) keeps `J2a1a1b3` from
+  a clear 28-to-5 vote although its own name-SNP says `J2a1a4`, so its subtree's own `J2a1a1b2a1...` labels are
+  refused; E-L791 (232 nodes) went from 21 labels to `E1b1b1b2a1a4` because ISOGG places its subclades under
+  `a6` and the parent label is exact. Needs a rule for a clear vote against the node's own name-SNP, and for a
+  subtree whose own labels confirm each other under an exact parent. `scripts/isogg_nesting_report.py` counts
+  both (runs and inherited).
 
 Open items in `TASKS.md` that no 2.2 report raised carry over unchanged, among them E1, E5, G4, G6, G7, H1,
 H2, H4, H6, H8-H10, L10, M5, O1 and O2.

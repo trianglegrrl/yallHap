@@ -647,6 +647,17 @@ class TestMinimumEvidence:
 
         assert clf.min_path_derived == floor
 
+    def test_a_bayesian_call_from_one_site_with_gq_stands_by_default(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # Chosen, not accidental (TASKS-2.2 Decision 1): a higher Bayesian floor removes
+        # good and bad calls alike; the overconfidence is Decision 2's to fix
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=True, min_depth=1)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 1, 99))
+
+        assert (call.haplogroup, call.call_status) == (self.LEAF, "ok")
+
     def test_a_bayesian_call_from_two_sites_stands_by_default(
         self, tree, snp_db, tmp_path: Path
     ) -> None:
