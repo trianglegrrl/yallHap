@@ -110,6 +110,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
     **Agreed: re-run all four at the 2.2.0 release commit on the VM;
     budget more than 40 minutes, since a fresh VM downloads gnomAD and the AADR chrY data first.**
 
+15. **Release 2.1.0 or go straight to 2.2.0?** PR #4 (the 2.1.0 docs and skill) was merged into `main`
+   (`7ab675c`) but never tagged or published. **Agreed 2026-12-11: no 2.1.0 release; the next release is
+   2.2.0.** At the version bump, the CHANGELOG's `## 2.1.0` section folds into `## 2.2.0`, with a line saying
+   2.1.0 was not released, and README, CITATION and the pipeline pins go from 2.1.0 to 2.2.0.
+
 ## 2.2 gate: wrong results and silent failures
 
 - [x] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
