@@ -177,7 +177,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `<=`, credible-set `>=`. Mutants #10, #12, #17, #18, #27, #31 survive. Fix: GQ alone below/at/above
   `--min-quality`; DP at `--min-depth`; BAM depth at the terminal sites; tolerance equal to the contradiction
   count; credible-set mass exactly 0.95; damage-rescale threshold (fast, ~0.3 s).
-- [ ] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
+- [x] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
   `classifier.py:587` (call listed as its own alternative), `:906-930`; `bayesian.py:63,141,490`. Fix: one
   hand-worked heuristic sample with exact `support_score` and QC1-3; one Bayesian sample with posterior to 4 dp,
   `credible_set_95`, alternatives excluding the call, edge-length zero-length weight, ancient error floor.

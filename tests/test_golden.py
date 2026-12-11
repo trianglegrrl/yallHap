@@ -1,0 +1,244 @@
+"""
+Golden numbers for both engines on the minitree (task K8).
+
+Each expected value below is worked by hand from the formulas in
+classifier.py (heuristic QC scores), scoring.py (call weight) and bayesian.py
+(likelihood ratio, prior, collapse of unobserved nodes), not read off the
+program's output. The samples are sparse on purpose: calls at a few sites of
+the E-M5479 > E-P147 > E-P177 lineage (and the sibling E-M132), so every
+branch's counts are known and the arithmetic fits in a comment.
+
+Tree facts used (YFull slice in tests/fixtures/minitree/tree.json):
+
+    node      sites  mutation_count  nodes in its subtree
+    E-M5479     5          5          24  (itself, E-M5479*, E-FTA45776, and E-P147's 21)
+    E-P147      9          9          21  (itself, E-P147*, E-M132, and E-P177's 18)
+    E-P177     12         13          18
+    E-P177's subtree has six zero-length nodes (the starred paragroups)
+    the whole tree has 409 nodes
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from minitree import load_snp_db, load_tree, site_alleles, write_vcf
+
+from yallhap.ancient import is_transversion
+from yallhap.classifier import HaplogroupClassifier
+
+
+@pytest.fixture(scope="module")
+def tree():
+    return load_tree()
+
+
+@pytest.fixture(scope="module")
+def snp_db():
+    return load_snp_db("grch38")
+
+
+def _classifier(tree, snp_db, **kwargs) -> HaplogroupClassifier:
+    kwargs.setdefault("min_depth", 1)
+    return HaplogroupClassifier(tree, snp_db, reference="grch38", **kwargs)
+
+
+def _sites(clf: HaplogroupClassifier, node: str, transversions: bool = False) -> list[int]:
+    """A node's sites in the fixture's order, optionally only the transversions."""
+    alleles = site_alleles(clf)
+    return [
+        pos
+        for pos, _ in clf._node_to_snp_info[node]
+        if not transversions or is_transversion(*alleles[pos])
+    ]
+
+
+def _calls(derived: list[int], ancestral: list[int]) -> dict[int, int]:
+    return {**dict.fromkeys(derived, 1), **dict.fromkeys(ancestral, 0)}
+
+
+class TestHeuristicGolden:
+    """
+    Calls (derived / ancestral) by branch: E-M5479 3/0, E-P147 2/2, E-P177 3/0,
+    E 0/2, E-M132 2/0. No other branch has a call.
+    """
+
+    def test_exact_support_score_and_qc(self, tree, snp_db, tmp_path: Path) -> None:
+        # Walk-through
+        # ------------
+        # Branches on a candidate's path that carry any call (derived + ancestral > 0)
+        # are what QC1 and QC3 look at; the root and the branches without calls do not
+        # count. E-P177's path: E-P177, E-P147, E-M5479, E (the other branches have none).
+        #
+        #   E-P177:  QC2 = 3 / (3 + 0)                        = 1
+        #            QC3 = ancestors E-P147 (2 >= 2: yes), E-M5479 (3 >= 0: yes), E (0 < 2: no)
+        #                = 2 / 3
+        #            QC1 = branches with a derived call: E-P177, E-P147, E-M5479 yes, E no
+        #                = 3 / 4
+        #   E-M132:  QC2 = 2/2 = 1; QC3 = 2/3 (same ancestors); QC1 = 3/4
+        #   E-P147:  QC2 = 2/4; QC1 = 2/3 (E-P147, E-M5479 yes; E no)
+        #   E-M5479: QC2 = 1;   QC1 = 1/2 (E-M5479 yes; E no)
+        #
+        # Selection: no candidate has QC1 >= 0.9, so every tier needing it is empty;
+        # the (QC1 >= 0.7, derived >= 2) tier keeps E-P177 and E-M132. Both have one
+        # ancestor with >= 3 derived calls (E-M5479), the same depth, and E-P177 has
+        # more derived calls (3 > 2): E-P177 is the call.
+        #
+        #   support_score = (QC1 x QC2 x QC3) ^ (1/3) = (3/4 x 1 x 2/3) ^ (1/3)
+        #                 = (1/2) ^ (1/3) = 0.79370
+        #
+        # Alternatives: branches off the call's path with more than half their calls
+        # derived: E-M132 only (2/2 = 1.0). The call and its ancestors are not listed.
+        clf = _classifier(tree, snp_db)
+        derived = (
+            _sites(clf, "E-M5479")[:3]
+            + _sites(clf, "E-P147")[:2]
+            + _sites(clf, "E-P177")[:3]
+            + _sites(clf, "E-M132")[:2]
+        )
+        ancestral = _sites(clf, "E-P147")[2:4] + _sites(clf, "E")[:2]
+        vcf = write_vcf(
+            tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": _calls(derived, ancestral)}
+        )
+
+        call = clf.classify(vcf)
+
+        assert call.haplogroup == "E-P177"
+        assert call.confidence_type == "support_score"
+        assert call.confidence == pytest.approx(0.5 ** (1 / 3), rel=1e-9)  # 0.79370
+        assert call.qc_scores.qc1_backbone == pytest.approx(3 / 4)
+        assert call.qc_scores.qc2_terminal == pytest.approx(1.0)
+        assert call.qc_scores.qc3_path == pytest.approx(2 / 3)
+        assert call.alternatives == [("E-M132", 1.0)]
+        stats = call.snp_stats
+        # own branch: 12 sites, 3 derived; path: derived 3 + 2 + 3 = 8, ancestral 2 + 2 = 4
+        assert (stats.informative_tested, stats.derived, stats.ancestral, stats.missing) == (
+            12,
+            3,
+            0,
+            9,
+        )
+        assert (stats.path_derived, stats.path_ancestral) == (8, 4)
+
+
+class TestBayesianGolden:
+    """
+    Posterior of a node with no call of its own is added to its nearest observed
+    ancestor, so with a uniform prior the mass of an observed branch r is
+
+        n(r) x exp(LL(r))   normalised over the observed branches,
+
+    n(r) being the nodes that collapse into it and LL(r) the log-likelihood ratios
+    summed down its path. With the calls of the first two tests (E-M5479 3 derived,
+    E-P147 2 derived, E-P177 1 derived and 1 ancestral) LL is 3u, 5u, 5u for
+    E-M5479, E-P147, E-P177 (the ancestral call cancels one derived), 0 at the
+    root, u being one site's log-likelihood ratio. n is:
+
+        E-P177  18  its subtree
+        E-P147   3  21 - 18: itself, E-P147*, E-M132
+        E-M5479  3  24 - 21: itself, E-M5479*, E-FTA45776
+        root   385  409 - 24: everything outside E-M5479's subtree
+    """
+
+    @staticmethod
+    def _sample(clf: HaplogroupClassifier, tmp_path: Path, quality: int, transversions=False):
+        derived = (
+            _sites(clf, "E-M5479", transversions)[: 1 if transversions else 3]
+            + _sites(clf, "E-P147", transversions)[:2]
+            + _sites(clf, "E-P177", transversions)[:1]
+        )
+        ancestral = _sites(clf, "E-P177", transversions)[1:2]
+        return write_vcf(
+            tmp_path / "s.vcf.gz",
+            site_alleles(clf),
+            {"S1": _calls(derived, ancestral)},
+            quality=quality,
+        )
+
+    def test_uniform_prior_posterior_credible_set_and_alternatives(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # Genotype quality 0 gives a call weight of 0 (1 - 10^0 = 0), which the
+        # engine floors at 0.1, so u = 0.1 x ln((1 - 0.001) / 0.001) = 0.1 x ln 999
+        # = 0.69068 and exp(u) = 1.99506:
+        #
+        #   E-P177   18 x exp(5u) = 18 x 31.6...  -> 0.5304
+        #   root    385 x 1                       -> 0.3590
+        #   E-P147    3 x exp(5u)                 -> 0.0884
+        #   E-M5479   3 x exp(3u)                 -> 0.0222
+        #
+        # with the normaliser 18 e^5u + 385 + 3 e^5u + 3 e^3u. The 95% credible set
+        # is the first three (0.5304 + 0.3590 = 0.8894 < 0.95; + 0.0884 = 0.9778).
+        clf = _classifier(tree, snp_db, bayesian=True, min_quality=0)
+        vcf = self._sample(clf, tmp_path, quality=0)
+
+        call = clf.classify(vcf)
+
+        root = tree.root.name
+        assert call.haplogroup == "E-P177"
+        assert call.confidence_type == "posterior"
+        assert call.posterior == pytest.approx(0.5304, abs=5e-5)
+        assert call.credible_set_95 == ["E-P177", root, "E-P147"]
+        assert [hg for hg, _ in call.alternatives] == [root, "E-P147", "E-M5479"]
+        assert [p for _, p in call.alternatives] == pytest.approx(
+            [0.3590, 0.0884, 0.0222], abs=5e-5
+        )
+
+    def test_edge_length_prior_weights_a_zero_length_branch_by_a_half(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # The edge-length prior of a node is its mutation count, 0.5 for a node with
+        # none (ZERO_LENGTH_WEIGHT), so n(r) above becomes the sum of those weights:
+        #
+        #   E-P177   13 (itself) + 0.5 x 6 (P177*, M5557*, V38*, M2*, FT183172*, Y1705*)
+        #            + 15 + 15 + 15 + 15 + 15 + 8 + 6 + 15 + 15 + 15 + 15
+        #            (M5557, V38, M329, M2, FT183172, FT185527, Y231599, Y1705,
+        #             Y20829, V43, M215)                                         = 165
+        #   E-P147    9 + 0.5 (E-P147*) + 15 (E-M132)                            = 24.5
+        #
+        # Genotype quality 99 gives u = 6.9 per site, and the E-P147 and E-P177
+        # paths have the same LL (5u), so they split the mass 165 : 24.5 and the
+        # other branches (e^-2u and e^-5u smaller) add nothing at four places:
+        #   E-P177 165 / 189.5 = 0.8707,  E-P147 24.5 / 189.5 = 0.1293
+        # (a zero-length weight of 0 would give 0.8710, of 1 0.8705).
+        clf = _classifier(tree, snp_db, bayesian=True, prior_type="edge-length")
+        vcf = self._sample(clf, tmp_path, quality=99)
+
+        call = clf.classify(vcf)
+
+        assert call.haplogroup == "E-P177"
+        assert call.posterior == pytest.approx(0.8707, abs=5e-5)
+        assert call.credible_set_95 == ["E-P177", "E-P147"]
+        assert [hg for hg, _ in call.alternatives] == ["E-P147", "E-M5479", tree.root.name]
+        assert call.alternatives[0][1] == pytest.approx(0.1293, abs=5e-5)
+        assert call.alternatives[1][1] == pytest.approx(0.0, abs=5e-5)
+
+    def test_ancient_error_floor_of_five_percent(self, tree, snp_db, tmp_path: Path) -> None:
+        # In ancient mode the error rate is at least 0.05, so on a transversion (no
+        # damage term) one site's ratio is ln(0.95 / 0.05) = ln 19 = 2.9444, times
+        # the call weight sqrt(quality factor x error factor) at GQ 99 and
+        # e = 0.001: sqrt((1 - 10^-9.9) x 0.999) = 0.99950, so u = 2.9430.
+        # Calls: E-M5479 1 derived, E-P147 2 derived, E-P177 1 derived and 1
+        # ancestral, all transversions: LL = u, 3u, 3u and 0 at the root.
+        #
+        #   E-P177   18 x exp(3u) = 18 x 6826  -> 0.8545
+        #   E-P147    3 x exp(3u)              -> 0.1424
+        #   root    385 x 1                    -> 0.0027
+        #   E-M5479   3 x exp(u)               -> 0.0004
+        #
+        # A floor of 0.01 would give 0.8571 for E-P177, none (0.001) 0.8571 too but
+        # 0.0000 for the root and E-M5479: only 0.05 gives these four places.
+        clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=True)
+        vcf = self._sample(clf, tmp_path, quality=99, transversions=True)
+
+        call = clf.classify(vcf)
+
+        root = tree.root.name
+        assert call.haplogroup == "E-P177"
+        assert call.posterior == pytest.approx(0.8545, abs=5e-5)
+        assert call.credible_set_95 == ["E-P177", "E-P147"]
+        assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
+        assert [p for _, p in call.alternatives] == pytest.approx(
+            [0.1424, 0.0027, 0.0004], abs=5e-5
+        )
