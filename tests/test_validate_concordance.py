@@ -329,7 +329,8 @@ class TestCliDefaultsMatchTheClassifier:
         [
             ("error_rate", "error_rate"),
             ("damage_rate", "damage_rate"),
-            ("max_tolerance", "max_tolerance"),
+            ("branch_p_value", "branch_p_value"),
+            ("branch_error_rate", "branch_error_rate"),
             ("min_path_derived", "min_path_derived"),
             ("damage_rescale", "damage_rescale"),
             ("prior_type", "prior_type"),

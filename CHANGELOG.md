@@ -79,6 +79,20 @@
   call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
   this needed a damage rate of 0.9, which the API refused.)
   The 2.2 figures are filled at the regeneration after B6c (M4).
+- **Meaning change:** heuristic `--ancient` no longer counts ancestral calls per branch. It
+  tests each branch of a candidate's path and drops the candidate (and everything below) when
+  the chance of that many ancestral calls, at the new `--branch-error-rate` (default 0.05),
+  is below the new `--branch-p-value` (default 0.001). A flat count of 3 grew with a branch's
+  length: at 1% error and full coverage, 284 of 300 simulated men had a backbone branch over
+  it and the heuristic gave no call for 144. On the full tree, 120 men at full coverage, the
+  new rule keeps 61 exact and no no-calls at 1% error (flat count: 20 exact, 53 no-call), and
+  no cell from 0.1% to 10% error has fewer exact calls than the flat count; a few more men
+  land off lineage where the flat count gave no call (3 against 2 of 200 at 10% of sites and
+  5% error; 4 against 0 at 10%). `--max-tolerance` is removed; passing it is an error naming
+  `--branch-p-value`, since a count cannot carry over. Python: `branch_p_value` and
+  `branch_error_rate` replace `max_tolerance`, and the JSON field `max_tolerance` is now
+  `branch_p_value` beside `branch_error_rate`. **Calls change** for heuristic `--ancient` on
+  noisy or high-coverage input. Bayesian calls are unchanged (B6c).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

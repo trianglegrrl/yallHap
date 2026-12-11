@@ -14,7 +14,7 @@
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs |
 | `alternative_calls` | Up to five other candidates, with `derived_ratio` (heuristic) or `posterior` (Bayesian) |
-| `max_tolerance` | The `--max-tolerance` in force (heuristic ancient mode only) |
+| `branch_p_value`, `branch_error_rate` | The `--branch-p-value` and `--branch-error-rate` in force (heuristic ancient mode only) |
 | `min_path_derived` | The `--min-path-derived` in force |
 | `tree_version`, `reference_data` | The YFull release and tree hash; the tree and SNP database file names with their sha256s, the T2T chains, and `bundle` (`null` unless every file came from one reference bundle). No ISOGG checksum |
 

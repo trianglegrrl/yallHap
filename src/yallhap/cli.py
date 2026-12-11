@@ -26,6 +26,7 @@ from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.classifier import (
     CALL_LOW_EVIDENCE,
     CALL_OK,
+    DEFAULT_BRANCH_P_VALUE,
     DEFAULT_MIN_PATH_DERIVED,
     DEFAULT_MIN_PATH_DERIVED_BAYESIAN,
     POSTERIOR,
@@ -60,6 +61,7 @@ from yallhap.liftover import (
 )
 from yallhap.skill_install import install_skill
 from yallhap.snps import SNP, SNPDatabase
+from yallhap.tolerance import BRANCH_ERROR_RATE
 from yallhap.tree import Tree, read_release
 
 
@@ -211,6 +213,17 @@ Exit codes:
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
 """
+
+
+def _refuse_max_tolerance(max_tolerance: int | None) -> None:
+    """--max-tolerance counted ancestral calls; its replacement tests them, so the number can't carry over."""
+    if max_tolerance is not None:
+        raise click.UsageError(
+            "--max-tolerance was replaced in 2.2 by --branch-p-value: heuristic --ancient now "
+            "drops a haplogroup when a branch of its path has ancestral calls that are "
+            "improbable at an error rate of 0.05 (default P < 0.001), not when it has more than a "
+            "fixed number. Remove --max-tolerance, or set --branch-p-value."
+        )
 
 
 def _exit_on_error(error: BaseException) -> NoReturn:
@@ -448,12 +461,27 @@ def main(debug: bool) -> None:
     f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
+    "--branch-p-value",
+    type=click.FloatRange(min=0.0, max=1.0),
+    default=DEFAULT_BRANCH_P_VALUE,
+    show_default=True,
+    help="Heuristic ancient mode drops a haplogroup when a branch of its path has so many "
+    "ancestral calls that, at --branch-error-rate, their chance is below this; the "
+    "Bayesian engine weighs contradictions in its likelihood instead",
+)
+@click.option(
+    "--branch-error-rate",
+    type=click.FloatRange(min=0.0, max=1.0, min_open=True, max_open=True),
+    default=BRANCH_ERROR_RATE,
+    show_default=True,
+    help="The error rate --branch-p-value assumes; raise it for data noisier than 0.05",
+)
+@click.option(
     "--max-tolerance",
     type=int,
-    default=3,
-    help="Maximum ancestral calls on any one branch of the called path in heuristic "
-    "ancient mode; the "
-    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
+    default=None,
+    hidden=True,
+    help="Removed in 2.2; replaced by --branch-p-value",
 )
 @click.option(
     "--isogg",
@@ -506,7 +534,9 @@ def classify(
     error_rate: float,
     damage_rate: float,
     estimate_contamination: bool,
-    max_tolerance: int,
+    branch_p_value: float,
+    branch_error_rate: float,
+    max_tolerance: int | None,
     min_path_derived: int | None,
     isogg: bool,
     data_dir: Path,
@@ -523,6 +553,7 @@ def classify(
 
     Use the SNP database (-s) and reference (-r) that match the input's build.
     """
+    _refuse_max_tolerance(max_tolerance)
     try:
         reads = [input_file, tree, snp_db, isogg_db]
         if isogg and isogg_db is None:
@@ -564,7 +595,8 @@ def classify(
             prior_type=prior_type,
             error_rate=error_rate,
             damage_rate=damage_rate,
-            max_tolerance=max_tolerance,
+            branch_p_value=branch_p_value,
+            branch_error_rate=branch_error_rate,
             min_path_derived=min_path_derived,
         )
 
@@ -616,7 +648,8 @@ def classify(
         # Fields the user asked for; each is written even when it has no value
         floor = min_path_derived or default_min_path_derived(bayesian)
         extra_data: dict[str, Any] = {
-            "max_tolerance": max_tolerance,
+            "branch_p_value": branch_p_value,
+            "branch_error_rate": branch_error_rate,
             "min_path_derived": floor,
         }
         if isogg or isogg_db:
@@ -979,12 +1012,27 @@ def _write_result(
     f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
+    "--branch-p-value",
+    type=click.FloatRange(min=0.0, max=1.0),
+    default=DEFAULT_BRANCH_P_VALUE,
+    show_default=True,
+    help="Heuristic ancient mode drops a haplogroup when a branch of its path has so many "
+    "ancestral calls that, at --branch-error-rate, their chance is below this; the "
+    "Bayesian engine weighs contradictions in its likelihood instead",
+)
+@click.option(
+    "--branch-error-rate",
+    type=click.FloatRange(min=0.0, max=1.0, min_open=True, max_open=True),
+    default=BRANCH_ERROR_RATE,
+    show_default=True,
+    help="The error rate --branch-p-value assumes; raise it for data noisier than 0.05",
+)
+@click.option(
     "--max-tolerance",
     type=int,
-    default=3,
-    help="Maximum ancestral calls on any one branch of the called path in heuristic "
-    "ancient mode; the "
-    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
+    default=None,
+    hidden=True,
+    help="Removed in 2.2; replaced by --branch-p-value",
 )
 @data_dir_option
 def batch(
@@ -1003,7 +1051,9 @@ def batch(
     min_quality: int,
     output: Path,
     threads: int,
-    max_tolerance: int,
+    branch_p_value: float,
+    branch_error_rate: float,
+    max_tolerance: int | None,
     min_path_derived: int | None,
     data_dir: Path,
 ) -> None:
@@ -1015,7 +1065,7 @@ def batch(
     no_call) or error; a file that
     fails is recorded in its row and the others still run.
     """
-
+    _refuse_max_tolerance(max_tolerance)
     try:
         if not vcf_files:
             raise click.UsageError("batch needs at least one VCF file")
@@ -1037,7 +1087,8 @@ def batch(
             "damage_rate": damage_rate,
             "min_depth": min_depth,
             "min_quality": min_quality,
-            "max_tolerance": max_tolerance,
+            "branch_p_value": branch_p_value,
+            "branch_error_rate": branch_error_rate,
             "min_path_derived": min_path_derived,
         }
 
@@ -1099,7 +1150,7 @@ def _na_note(result: HaplogroupCall, min_path_derived: int) -> str:
     if result.call_status == CALL_LOW_EVIDENCE and result.snp_stats.path_derived == 0:
         return (
             "No call (low_evidence): the derived calls are too inconsistent to place the "
-            "sample; in heuristic --ancient mode, see --max-tolerance."
+            "sample; in heuristic --ancient mode, see --branch-p-value."
         )
     if result.call_status == CALL_LOW_EVIDENCE:
         return (

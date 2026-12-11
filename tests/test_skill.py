@@ -76,7 +76,9 @@ def _rows(text: str, path: tuple[str, ...]) -> dict[str, str]:
 
 
 def _params(path: tuple[str, ...]) -> list[click.Parameter]:
-    return [p for p in _command(path).params if p.name != "help"]
+    return [
+        p for p in _command(path).params if p.name != "help" and not getattr(p, "hidden", False)
+    ]
 
 
 def _spellings(param: click.Parameter) -> list[str]:

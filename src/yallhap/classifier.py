@@ -24,6 +24,7 @@ from yallhap.snps import (
     check_chry_length,
     consistent_sites,
 )
+from yallhap.tolerance import BRANCH_ERROR_RATE, binomial_tail
 from yallhap.tree import Node, Tree
 from yallhap.vcf import Variant, VCFReader
 
@@ -57,6 +58,8 @@ CALL_NO_CALL = "no_call"
 # keeps its own guard: a call on the root is NA. Above 0.5% of sites called the
 # floor changes almost nothing.
 DEFAULT_MIN_PATH_DERIVED = 3
+# Heuristic --ancient: a branch is contradicted below this chance (see yallhap.tolerance)
+DEFAULT_BRANCH_P_VALUE = 0.001
 DEFAULT_MIN_PATH_DERIVED_BAYESIAN = 1
 
 
@@ -236,7 +239,8 @@ class HaplogroupClassifier:
         error_rate: float = 0.001,
         damage_rate: float = 0.1,
         prior_type: str = "uniform",
-        max_tolerance: int = 3,
+        branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
+        branch_error_rate: float = BRANCH_ERROR_RATE,
         min_path_derived: int | None = None,
     ):
         """
@@ -255,8 +259,11 @@ class HaplogroupClassifier:
             error_rate: Sequencing error rate for Bayesian mode
             damage_rate: Ancient DNA damage rate for Bayesian mode
             prior_type: Prior type for Bayesian mode ("uniform" or "edge-length")
-            max_tolerance: In ancient mode, the most ancestral calls allowed on
-                any one branch of the path from the root to a called haplogroup
+            branch_p_value: In heuristic ancient mode, a branch of the path from
+                the root to a haplogroup is contradicted when the chance of its
+                ancestral calls at branch_error_rate is below this; every
+                haplogroup below a contradicted branch is dropped
+            branch_error_rate: The error rate that test assumes (default 0.05)
             min_path_derived: Fewest derived calls on the path from the root to
                 a called haplogroup; with fewer the result is NA, low_evidence.
                 None: 3 for the heuristic, 1 for the Bayesian engine
@@ -281,7 +288,8 @@ class HaplogroupClassifier:
         self.error_rate = error_rate
         self.damage_rate = damage_rate
         self.prior_type = prior_type
-        self.max_tolerance = max_tolerance
+        self.branch_p_value = branch_p_value
+        self.branch_error_rate = branch_error_rate
         self.min_path_derived = min_path_derived
 
         # Build position -> haplogroup mapping
@@ -957,15 +965,13 @@ class HaplogroupClassifier:
                 )
                 candidates.append((hg, confidence, qc, stats))
 
-        # Ancient mode tolerates a few contradicting (ancestral) calls from damage
-        # or low coverage: at most max_tolerance on any one branch of the path.
-        # A total over the path would grow with coverage and make more data give
-        # a shallower call.
+        # Ancient mode tolerates the ancestral calls that errors produce: a branch
+        # is contradicted only when its ancestral calls are improbable at the error
+        # rate. A count would grow with a branch's length, so backbone branches with
+        # hundreds of sites would drop every candidate below them.
         if self.ancient_mode:
             candidates = [
-                c
-                for c in candidates
-                if self._max_branch_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
+                c for c in candidates if not self._path_contradicted(c[0], haplogroup_scores)
             ]
 
         if not candidates:
@@ -1041,15 +1047,19 @@ class HaplogroupClassifier:
         best_hg, best_confidence, best_qc, best_stats = selected[0]
         return best_hg, best_confidence, best_qc, best_stats
 
-    def _max_branch_ancestral(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> int:
-        """The most ancestral calls on any one branch from the root down to a haplogroup."""
-        return max(
-            (
-                scores.get(name, {}).get("ancestral", 0)
-                for name in self.tree.path_to_root(haplogroup)
-            ),
-            default=0,
-        )
+    def _path_contradicted(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
+        """Whether some branch from the root down to a haplogroup has too many ancestral calls."""
+        for name in self.tree.path_to_root(haplogroup):
+            counts = scores.get(name)
+            if not counts or not counts["ancestral"]:
+                continue
+            called = counts["derived"] + counts["ancestral"]
+            if (
+                binomial_tail(counts["ancestral"], called, self.branch_error_rate)
+                < self.branch_p_value
+            ):
+                return True
+        return False
 
     def _calculate_path_score(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> float:
         """Calculate QC3: within-haplogroup path consistency."""
@@ -1154,7 +1164,8 @@ def classify(
     prior: str = "uniform",
     error_rate: float = 0.001,
     damage_rate: float = 0.1,
-    max_tolerance: int = 3,
+    branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
+    branch_error_rate: float = BRANCH_ERROR_RATE,
     min_path_derived: int | None = None,
 ) -> HaplogroupCall:
     """
@@ -1180,8 +1191,10 @@ def classify(
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine
         damage_rate: Damage rate for the Bayesian engine
-        max_tolerance: Most ancestral calls allowed on any one branch of the
-            called path in heuristic ancient mode
+        branch_p_value: In heuristic ancient mode, a branch of the called path
+            is contradicted when the chance of its ancestral calls at
+            branch_error_rate is below this (default 0.001)
+        branch_error_rate: The error rate that test assumes (default 0.05)
         min_path_derived: Fewest derived calls on the path to a called
             haplogroup; with fewer the result is NA, low_evidence. None: 3 for
             the heuristic, 1 for the Bayesian engine
@@ -1214,7 +1227,8 @@ def classify(
         prior_type=prior,
         error_rate=error_rate,
         damage_rate=damage_rate,
-        max_tolerance=max_tolerance,
+        branch_p_value=branch_p_value,
+        branch_error_rate=branch_error_rate,
         min_path_derived=min_path_derived,
     )
 

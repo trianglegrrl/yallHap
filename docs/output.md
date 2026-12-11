@@ -43,7 +43,8 @@
   "path": ["ROOT (Y-Chromosome \"Adam\")", "A0-T", "A1", "...", "R-L21"],
   "defining_snps": ["L21", "M529", "S145, L459"],
   "alternative_calls": [],
-  "max_tolerance": 3,
+  "branch_p_value": 0.001,
+  "branch_error_rate": 0.05,
   "min_path_derived": 3
 }
 ```
@@ -65,7 +66,7 @@ The values are illustrative, and the checksums are shortened.
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs, as the tree names them |
 | `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
-| `max_tolerance` | The `--max-tolerance` in force (it affects heuristic ancient mode only) |
+| `branch_p_value`, `branch_error_rate` | The `--branch-p-value` and `--branch-error-rate` in force (they affect heuristic ancient mode only) |
 | `min_path_derived` | The `--min-path-derived` in force |
 
 Bayesian results add `posterior`, and `credible_set_95`, the smallest set of haplogroups

@@ -296,8 +296,10 @@ def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_do
 # at cells where the ranking rules decide the call: the floors above cannot see a change
 # that moves a few calls between exact and ancestor. Not bounds: any change to the engine's
 # ranking moves these, so update them on purpose, from a run.
+# The heuristic_ancient cell flips 10% of calls, twice the 5% its branch test assumes (B6c);
+# it was (43, 73, 0, 2, 2) under the flat count of 3.
 PINNED = {
-    (1.0, 0.1, "heuristic_ancient"): (43, 73, 0, 2, 2),
+    (1.0, 0.1, "heuristic_ancient"): (48, 71, 0, 1, 0),
     (1.0, 0.2, "heuristic"): (32, 63, 4, 21, 0),
     (0.5, 0.2, "heuristic"): (23, 90, 0, 7, 0),
     (0.3, 0.1, "heuristic"): (32, 88, 0, 0, 0),

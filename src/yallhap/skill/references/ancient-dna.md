@@ -6,7 +6,7 @@ yallHap handles it in three ways, which combine.
 | Mode | Flags | What it does |
 |------|-------|--------------|
 | Bayesian ancient | `--ancient --bayesian` | Models damage in the likelihood: a call deamination could have produced counts for less, at `--damage-rate` (0.1) |
-| Heuristic ancient | `--ancient` | Sets aside every call deamination could have produced, and allows `--max-tolerance` (3) ancestral calls on any one branch of the called path |
+| Heuristic ancient | `--ancient` | Sets aside every call deamination could have produced, and drops a haplogroup when a branch of its path has ancestral calls improbable at an error rate of 0.05 (`--branch-p-value`, 0.001) |
 | Transversions only | add `--transversions-only` | Ignores every transition, about 60% of markers, in either engine |
 
 `--ancient` also lowers `--min-depth` to 1 and `--min-quality` to 0, since most ancient
