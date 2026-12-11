@@ -163,7 +163,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## 2.2 gate: tests, CI and verification
 
-- [ ] **K2** One option matrix across entry points _(AI-1, PD-9, PD K2 grid, SR VM equivalence; P1; verified)_  
+- [x] **K2** One option matrix across entry points _(AI-1, PD-9, PD K2 grid, SR VM equivalence; P1; verified)_  
   `cli.py:459-473,506-510,886-898`. All 8 `batch` engine options and 4 `classify` options survive mutation.
   Fix: port PD's `equiv_impl.py`: per option (`--ancient`, `--transversions-only`, `--damage-rescale`,
   `--bayesian`, `--prior`, `--error-rate`, `--damage-rate`, `--min-quality`, `--min-depth`, `--max-tolerance`,
