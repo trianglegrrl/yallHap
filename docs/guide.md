@@ -322,10 +322,11 @@ men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 The posterior is not calibrated. The posterior of a haplogroup covers it plus its
 unobserved region, the branches below it that no tested site separates from it; it is not
 a clade posterior. Without GQ and AD each site's log-likelihood ratio is halved, so the default
-`--error-rate` acts like about 0.03 (with AD and no GQ it is scaled by about 0.7 at full
-read support); with GQ the default can be over-confident when the
-true error is higher. `--ancient` floors the error at 0.05, and allelic depth enters only
-as a weight on a site's evidence. [output.md](output.md#confidence-and-quality-scores)
+`--error-rate` acts like about 0.03 (with AD and no GQ, as in every BAM, it is scaled by
+about 0.7 at full read support); with GQ the weight is near 1, and the default can be
+over-confident when the true error is higher. Every site uses `--error-rate` itself (GQ
+does not set the error). `--ancient` floors the error at 0.05 and also models deamination
+damage, and allelic depth enters only as a weight on a site's evidence. [output.md](output.md#confidence-and-quality-scores)
 has the simulation figures.
 
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's

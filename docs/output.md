@@ -160,18 +160,22 @@ What the posterior is. The posterior of a haplogroup X covers X plus its unobser
 region: the branches below X that no tested site in the sample separates from it. It is
 not a clade posterior, the probability that the sample belongs to the clade X.
 
-How the error enters. Without genotype quality (GQ), which is the case for most AADR and
-1000 Genomes files and for every BAM, each site's log-likelihood ratio is halved when the
-VCF has no allelic depth (AD), so the default `--error-rate` 0.001 acts like an error
-rate near 0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support
-(the square root of 0.5), which acts like an error rate near 0.008. No site's weight
-falls below 0.1. With GQ, the site's
-error comes from it and the default `--error-rate` can be over-confident when the true
-error is higher. At one site in 200 called and an error rate of one in 500, plain
+How the error enters. Every site's log-likelihood ratio uses the same error, `--error-rate`
+(default 0.001; with `--ancient`, at least 0.05), whatever the site's GQ. GQ and AD enter
+only as a weight that scales the ratio. Without genotype quality (GQ), which is the case
+for most AADR and 1000 Genomes files, each site's ratio is halved when the call has no
+allelic depth (AD), so the default `--error-rate` 0.001 acts like an error rate near
+0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support (the square
+root of 0.5), which acts like an error rate near 0.008. BAM calls are in this second case:
+they carry the read counts as AD and no GQ. No site's weight falls below 0.1. With GQ the
+weight is near 1 (at GQ 99), so the ratio is the full one at `--error-rate`, and the
+default can be over-confident when the true error is higher: GQ does not make the site's
+error larger. At one site in 200 called and an error rate of one in 500, plain
 `--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82 with GQ 99 (16 and 90
-at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8, because
-`--ancient` floors the error at 0.05. AD enters only as a weight on a
-site's evidence, not as read counts.
+at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8
+(both with GQ 99, at error rates of one in 500 and one in a hundred), because `--ancient`
+floors the error at 0.05 and also models deamination damage (rate `--damage-rate`, default
+0.1). AD enters only as a weight on a site's evidence, not as read counts.
 
 | Score | Name | Description |
 |-------|------|-------------|

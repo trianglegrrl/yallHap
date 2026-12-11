@@ -60,6 +60,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    at 1% error, 16 and 90. `--ancient --bayesian` (error floor 0.05) puts 13 and 8 there with GQ 99. The weight
    is what keeps GQ-less calls honest; with GQ present the default `--error-rate 0.001` is overconfident when the
    true error is higher. K6b's grid must include GQ 99 cells and an error-floor option for modern mode.
+   _Correction (G9 review, 2026-12-11):_ "every BAM" above is wrong for the weight. BAM variants carry
+   `allele_depth` (`bam.py:347,392`), so BAM input is in the AD-and-no-GQ case (weight about 0.71, error near
+   0.8%), not the halved one. GQ does not set the site's error either: the ratio always uses `--error-rate`
+   (floored at 0.05 with `--ancient`, which also applies the damage model); GQ only weights the site, near 1 at GQ 99.
+   The 13 and 8 are both GQ 99 cells (errors 0.002 and 0.01).
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**
