@@ -164,6 +164,7 @@ results/*
 !results/1kg_phase3/
 !results/gnomad_v312_1kg/
 !results/gnomad_v312_hgdp/
+!results/perf/
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz
@@ -178,3 +179,5 @@ CLAUDE.md
 # Skill eval inputs: regenerate with python evals/skill/make_files.py
 evals/skill/*/files/
 mutants/
+perf_latest.json
+perf_work/

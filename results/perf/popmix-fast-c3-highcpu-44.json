@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "machine": {
+    "machine_type": "c3-highcpu-44",
+    "cpu_count": 44,
+    "load_average": [
+      10.94189453125,
+      25.05615234375,
+      22.52197265625
+    ],
+    "platform": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "yallhap": "2.1.0"
+  },
+  "inputs": {
+    "tree_sites": 409950,
+    "target": "R-BY18291",
+    "path_sites": 2166,
+    "region": [
+      19051422,
+      21051422
+    ],
+    "batch_samples": 100
+  },
+  "metrics": {
+    "startup_grch38": {
+      "seconds": 33.197405951999826,
+      "rss_mb": 2529.1
+    },
+    "startup_grch37": {
+      "seconds": 33.18565951200435,
+      "rss_mb": 2499.1
+    },
+    "startup_t2t": {
+      "seconds": 33.47580385202309,
+      "rss_mb": 2306.9
+    },
+    "persample_variant_only_heuristic": {
+      "seconds": 0.05369447500561364,
+      "rss_mb": 2538.1
+    },
+    "persample_variant_only_bayesian": {
+      "seconds": 0.5285886950150598,
+      "rss_mb": 2748.6
+    },
+    "persample_all_sites_heuristic": {
+      "seconds": 6.654963225999381,
+      "rss_mb": 2680.4
+    },
+    "persample_all_sites_bayesian": {
+      "seconds": 6.828125786996679,
+      "rss_mb": 2763.6
+    },
+    "batch_heuristic": {
+      "seconds": 361.07124118998763,
+      "rss_mb": 15916.2
+    },
+    "batch_bayesian": {
+      "seconds": 679.7950994450075,
+      "rss_mb": 15988.6
+    },
+    "bam_30x": {
+      "seconds": 6.543002509017242,
+      "seconds_per_mb": 3.271501254508621,
+      "rss_mb": 2666.9
+    },
+    "allsites_2mb": {
+      "seconds": 13.241588589997264,
+      "rss_mb": 3109.7
+    }
+  },
+  "skipped": {},
+  "note": "Re-taken after a mutmut run finished (the first takes overlapped K6b/mutmut/evehap jobs). popmix-fast is shared: 1-min load average at start was 17 (see machine.load_average), falling to ~4 at the end, so timings carry some contention; re-take on a quiet VM before trusting the 25% gate for small effects. batch_samples is 100, not 1000: 100 samples x 83k sites peaks at 16 GB RSS (F2), so 1000 cannot fit the 30 GB budget."
+}
