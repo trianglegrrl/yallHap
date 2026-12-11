@@ -447,3 +447,47 @@ class TestISOGGStatus:
 
         assert alias_names("P1orK2b2a") == ("P1", "K2b2a")
         assert alias_names("R1b1a1b") == ("R1b1a1b",)
+
+
+class TestLabelFitsUnderParent:
+    """Task A9b: a label names a node only if it extends its parent's label."""
+
+    @pytest.mark.parametrize(
+        ("label", "parent", "node"),
+        [
+            ("E1b1", "E1b", "E-X1"),
+            ("E1b1b1a1a1b1a1a", "E1b1b1a1a1b1a1~", "E-X1"),
+            ("E1b1b1a1a1b1a1~", "E1b1b1a1a1b1a1", "E-X1"),
+            ("R1b1a", "R1b1a", "R-X1"),
+            ("R1b", "R1b~", "R-X1"),
+            ("R", "K2b2", "R"),  # a clade that starts its own letters
+            ("P1", "K2b2", "P-X1"),
+            ("K2b2a", "P1orK2b2a", "P-X1"),  # either alias name may be extended
+            ("NO1", "NO[K2a]", "NO1"),
+            ("A", None, "A-X1"),
+        ],
+    )
+    def test_extending_label_fits(self, label: str, parent: str | None, node: str) -> None:
+        from yallhap.isogg import _fits_under
+
+        assert _fits_under(label, parent, node)
+
+    @pytest.mark.parametrize(
+        ("label", "parent", "node"),
+        [
+            ("E2b", "E1b1b1a1a1b1a1~", "E-X1"),  # another subclade of E
+            ("E1b10", "E1b1", "E-X1"),  # 10 is not 1 followed by 0
+            ("E1b1", "E1b10", "E-X1"),
+            ("R1a", "R1b", "R-X1"),
+            ("R1b1a", "R1b1b", "R-X1"),
+            ("R1", "R1b", "R-X1"),  # shorter than its parent's label
+            ("E2b", "E1b1b1a1a1b1a1~", "E"),
+            ("R1b", None, "E-X1"),
+        ],
+    )
+    def test_other_subclade_label_is_refused(
+        self, label: str, parent: str | None, node: str
+    ) -> None:
+        from yallhap.isogg import _fits_under
+
+        assert not _fits_under(label, parent, node)
