@@ -85,7 +85,8 @@ def _config(opts: Opts) -> Opts:
         "damage_rate": opts.get("damage_rate", 0.1),
         "max_tolerance": opts.get("max_tolerance", 3),
         "min_path_derived": opts.get(
-            "min_path_derived", yallhap.classifier.DEFAULT_MIN_PATH_DERIVED
+            "min_path_derived",
+            yallhap.classifier.default_min_path_derived(opts.get("bayesian", False)),
         ),
     }
 
