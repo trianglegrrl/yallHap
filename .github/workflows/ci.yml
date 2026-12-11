@@ -5,18 +5,23 @@ name: CI
 # runs on pull requests as its own job, which branch protection must NOT
 # require, and on pushes to main and nightly, with the full Python matrix.
 on:
+  # Branches only: a version tag runs these jobs through release.yml instead
   push:
+    branches: ["**"]
   pull_request:
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+# The event is part of the group, so a nightly run and a push to main don't
+# cancel each other; main's runs are never cancelled.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"

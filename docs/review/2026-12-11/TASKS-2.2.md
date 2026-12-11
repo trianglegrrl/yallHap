@@ -113,59 +113,59 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 ## 2.2 gate: wrong results and silent failures
 
 - [x] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
-  _(SR-1, PG-11; P0; verified)_  
+  _(SR-1, PG-11; P0; verified)_
   `liftover.py:81-97`, `cli.py:1025-1050,1166`. Fix: `lift_ybrowse` calls `_check_chain_direction` for both
   targets (hg19 too); pin the sha256 of the three chains and verify existing files instead of skipping them.
   Test: `lift_ybrowse` with `tests/fixtures/liftover/chm13v2-grch38.chrY.chain` raises; `download --t2t` over a
   reversed chain exits non-zero; M269 20,577,481 lifts to 21,452,686 (fast).
 - [x] **B6b** `--max-tolerance` counts ancestral calls along the whole path, so more data gives a shallower
-  `--ancient` call _(PG-1; P1; verified)_  
+  `--ancient` call _(PG-1; P1; verified)_
   `classifier.py:787-792,867-871`. Full coverage, 0.2% flips: `--ancient` exact 58/80 to 26/80. Fix: per
   Decision 3. Test: minitree sample at 100% coverage with 3-6 scattered path flips keeps its exact call under
   `--ancient` (fast); `--ancient` exact at full coverage not below the heuristic (VM, K6b).
 - [x] **A11b** BAM mode reads only the first tree SNP's alleles at a position, losing derived reads of the others
-  _(PG-4, PD-12; P1; verified)_  
+  _(PG-4, PD-12; P1; verified)_
   `classifier.py:482-486` (`setdefault`), `bam.py:360-365`. PG counts 5,287 such positions in the current
   tree; the 1.0 review counted 5,613. GRCh38 chrY:13,860,659 (A2790 C>A, MF12209 C>T) with 8 T reads gives no
   variant. Fix: pile up base counts once per position and score each SNP against its own alleles. Test: a
   pysam BAM reading T at that two-allele site equals the same sample as a VCF, call and counts (fast).
 - [x] **A14b** One or two derived calls give a Bayesian `ROOT` at posterior ~0.99, exit 0, `ok` in batch
-  _(PR-2; P1; verified)_  
+  _(PR-2; P1; verified)_
   `bayesian.py:430-451`, `classifier.py:561-566`, `cli.py:561,979`. The call flips to the leaf when GQ 99 is
   added. 28 such calls in the published AADR run, scored "ancestor". Fix: per Decision 1, a `ROOT`
   representative (or any node above the first branch with a derived call) is `NA`/`low_evidence`. Test: one and
   two derived sites, both engines, GQ absent and 99: never a leaf or `ROOT` at >= 0.9 (fast).
 - [x] **G2** No `call_status` or minimum-evidence floor: one derived site gives a heuristic leaf at support 1.0
-  _(PR-3, PR-2, PG-5; P1; verified)_  
+  _(PR-3, PR-2, PG-5; P1; verified)_
   `classifier.py:827-836` (final `or candidates` fallback); `grep call_status src` is empty. Fix: per
   Decision 1: `call_status` (ok / low_evidence / no_call), `--min-path-derived` with back-off, warnings. Test:
   the sparse one-site case returns the backed-off node or `NA` with `low_evidence` (fast).
-- [x] **A9b** ISOGG labels from another subclade for 1,184 YFull nodes _(PG-6; P1; verified)_  
+- [x] **A9b** ISOGG labels from another subclade for 1,184 YFull nodes _(PG-6; P1; verified)_
   `isogg.py:189-201` (`_fits_under` compares leading letters only: `E2b` under `E1b1b1a1a1b1a1~`). Fix: accept a
   label only when it extends the parent's (after stripping `~`); a listed exception where ISOGG and YFull
   topologies differ. Test: every minitree label extends its parent's (fast); full-tree count of violations
   with a ceiling falling to ~0 (VM).
-- [x] **A8b** `--damage-rescale` penalises only the false-derived direction _(PG-7; P2; verified)_  
+- [x] **A8b** `--damage-rescale` penalises only the false-derived direction _(PG-7; P2; verified)_
   `classifier.py:715-720`, `ancient.apply_damage_rescale`. A derived C read as ancestral T at T>C sites (25.8%
   of sites) is not rescaled. Fix: rescale any T or A call at a C/T or G/A site. Test: `--damage-rescale
   moderate --min-quality 20`: a T at a T>C site with GQ 30 is set aside and the call changes (fast).
   Also: `--damage-rescale` does nothing on BAM input (`quality` is None there); warn or refuse the combination.
 - [x] **B3b** Resuming a stale `.part` splices yesterday's file onto today's; a complete `.part` can never finish
-  _(SR-2, SR-11; P1; verified)_  
+  _(SR-2, SR-11; P1; verified)_
   `download.py:95-104,99`. YBrowse has no checksum to catch it. Fix: store ETag/Last-Modified beside the
   `.part`, resume with `If-Range`, restart on 200, no validator or a different `Content-Range` total; accept a
   416 whose total equals the `.part` size; `--force` deletes `.part`. Test: local `http.server` with Range: a
   changed ETag restarts, complete `.part` + 416 is accepted, `--force` discards (fast).
 - [x] **B5b** `batch --threads >1` turns a setup error into "process pool terminated abruptly", exit 1
-  _(SR-3; P1; verified)_  
+  _(SR-3; P1; verified)_
   `cli.py:119-142,925-940`. With `--threads 1` the same input exits 11 with the real cause. Fix: validate the
   tree and DB once in the parent before the pool; store and re-raise initializer errors; exit with their code.
   Test: `batch --threads 2` with an HTML DB and with a wrong `-r` exits 11 with the real message (fast, ~2 s).
-- [x] **B8** `classify -o` can overwrite its input; outputs are not written atomically _(SR-7; P2; verified)_  
+- [x] **B8** `classify -o` can overwrite its input; outputs are not written atomically _(SR-7; P2; verified)_
   `cli.py:231,548,554,972`. Fix: refuse an output that resolves to any input, tree, DB or index; write `.part`
   then `os.replace`; `batch` writes rows to a `.part` as they finish. Test: `-o` equal to the input exits
   non-zero and leaves the input unchanged (fast).
-- [x] **M1b** BAM Y-contig choice depends on `PYTHONHASHSEED` _(SR-9, AI-8; P2; verified)_  
+- [x] **M1b** BAM Y-contig choice depends on `PYTHONHASHSEED` _(SR-9, AI-8; P2; verified)_
   `bam.py:66,117-121` (a set; `vcf.py:123` was fixed). Choosing `chrY` when reads are on `Y` gives `NA`. Fix: one
   shared ordered tuple; error when two Y contigs have reads. Test: a BAM with `Y` and `chrY` under two
   `PYTHONHASHSEED`s in subprocesses gives the same contig or an error; same VCF and BAM under 4 seeds give
@@ -173,7 +173,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## 2.2 gate: tests, CI and verification
 
-- [x] **K2** One option matrix across entry points _(AI-1, PD-9, PD K2 grid, SR VM equivalence; P1; verified)_  
+- [x] **K2** One option matrix across entry points _(AI-1, PD-9, PD K2 grid, SR VM equivalence; P1; verified)_
   `cli.py:459-473,506-510,886-898`. All 8 `batch` engine options and 4 `classify` options survive mutation.
   Fix: port PD's `equiv_impl.py`: per option (`--ancient`, `--transversions-only`, `--damage-rescale`,
   `--bayesian`, `--prior`, `--error-rate`, `--damage-rate`, `--min-quality`, `--min-depth`, `--max-tolerance`,
@@ -182,18 +182,18 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   output. Test: the matrix itself (fast, ~1.5-3 s trimmed; PD measured ~20 s for the full 16-set grid with
   spawn); `classify` = `batch` = API, threads 1 = 8, VCF = BAM, T2T CSV = runtime lift on 50-200 real-tree
   samples (VM, ~2 min).
-- [x] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
+- [x] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_
   `classifier.py:626` (GQ), `:457-461` (BAM depth), `cli.py:112` (ancient `min_quality` 0), `max_tolerance`
   `<=`, credible-set `>=`. Mutants #10, #12, #17, #18, #27, #31 survive. Fix: GQ alone below/at/above
   `--min-quality`; DP at `--min-depth`; BAM depth at the terminal sites; tolerance equal to the contradiction
   count; credible-set mass exactly 0.95; damage-rescale threshold (fast, ~0.3 s).
-- [x] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
+- [x] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_
   `classifier.py:587` (call listed as its own alternative), `:906-930`; `bayesian.py:63,141,490`. Fix: one
   hand-worked heuristic sample with exact `support_score` and QC1-3; one Bayesian sample with posterior to 4 dp,
   `credible_set_95`, alternatives excluding the call, edge-length zero-length weight, ancient error floor.
   Kills #15, #22, #24, #28 (fast, ~0.2 s).
 - [x] **K6** Simulation slice and property tests on the minitree _(AI-3, AI-16, PR fast 3-4, PG fast 1-3; P1;
-  verified)_  
+  verified)_
   `tests/minitree.py:true_calls` makes every candidate perfectly consistent, so ranking never matters. Fix:
   seeded noisy and sparse samples: 40 targets x density {1.0, 0.3} x error {0, 0.02}; at 1.0/0 heuristic exact on
   every branch with >= 2 sites and Bayesian exact on all; off-lineage 0 at error 0; adding a derived site on the
@@ -201,7 +201,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   --bayesian`, with plain `--bayesian`'s outcome asserted as documented. Bounds from a VM run with margin. Kills
   #3-#9, #19, #20 (fast, ~3 s).
 - [ ] **K6b** Full-tree simulation and calibration tier _(PG slow, PR-6 + PR slow 5, PD slow, AI slow 1, SR slow;
-  P1; verified)_  
+  P1; verified)_
   Real YFull tree and pinned bundle (2026.10), genotypes simulated from the tree, seeded; load once and fork
   workers (~2-3 GB each). Per batch: ~1,000 targets x {modern 0.2% flip, UDG 2% damage at 10% sites, non-UDG
   15% damage at 10%, 2% sites} x 4 configs x {GRCh38, GRCh37, T2T}; gates: Bayesian exact at full coverage
@@ -214,45 +214,45 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   Also (review of B6b): per-branch `--max-tolerance` is a flat count, so a backbone branch with hundreds of sites at ~1% error can still drop every candidate below it; simulate `--ancient` at 1% error on the full tree, and compare the rate rule of Decision 3.
   Also (G2 sweep, 2026-12-11): at 0.1% of sites called and 1% error the heuristic calls the wrong lineage for 173 of 200 men at floor 1 and 65 of its 77 calls at floor 3, while the Bayesian engine stays ~88% on lineage at any floor. Measure on the full grid, and have the docs (C-tasks) send very sparse samples to `--bayesian`.
 - [x] **K3** Delete placeholder tests and the 9 dead skips; fix the tests that pass on `ROOT` _(AI-5, AI-6, AI-7,
-  SR-17, PG-12; P2; verified)_  
+  SR-17, PG-12; P2; verified)_
   `tests/test_cli.py:58-196`, `test_integration.py:17-35,44,73-123`, `test_minitree.py:378,430-440`,
   `test_bam.py:702-708,792`, `test_classifier.py:320-508`, `test_isogg.py:81`, `test_snps.py:238-319`,
   `test_validation.py:261`, `conftest.py:52-54`. Fix: per Decision 5; move the NA-vs-NA parallel tests onto the
   minitree or delete; the A8 test asserts the exact node or a maximum depth deficit (fast; ~30 tests removed).
-- [x] **K5** CI fast lanes under 3 minutes _(SR-4, SR-5, AI-14, SR-18, PD CI; P1; verified)_  
+- [x] **K5** CI fast lanes under 3 minutes _(SR-4, SR-5, AI-14, SR-18, PD CI; P1; verified)_
   `.github/workflows/ci.yml:13-19`. Fix: Linux only per push and PR, on every branch; `concurrency:
   cancel-in-progress`, `timeout-minutes: 10`, `cache: pip`; one `lint` job (black, ruff, mypy, shellcheck, tool
   versions from a constraints file); `test` cells per Decision 7 with `pytest -n auto -W error`, no `-v`;
   `filterwarnings = ["error"]` and fix `TestTsvOut.vcf` (pytest 10); `permissions: contents: read`; SHA-pinned
   actions off Node 20; codecov `files:`; macOS per Decision 6. Test: CI wall time on the next 5 runs (fast).
-- [x] **K4** Coverage gate and mutation testing _(AI tool results, AI-14, SR-5; P2; verified)_  
+- [x] **K4** Coverage gate and mutation testing _(AI tool results, AI-14, SR-5; P2; verified)_
   89% today; 34 of 55 hand mutants survive. Fix: `--cov-fail-under` per Decision 8 on one cell; mutmut on
   `classifier.py`, `bayesian.py`, `scoring.py` and the CLI wiring, per Decision 9, failing when the kill rate drops
   or a new survivor appears in a changed file; a changed-line coverage check (fast gate; nightly mutation).
-- [ ] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_  
+- [ ] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
   reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON
   (Decision 10). Test: the fast run excludes the markers; the VM script fails on a missing file (VM).
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
-  reproducibility; P1; verified)_  
+  reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
   equals `docs/validation/*.md`; a table of each quoted percentage tied to a JSON key; `docs/output.md` exit
   table equals `EXIT_CODES_HELP` and the codes `cli.py` uses; add `VALIDATION_TESTING.md` to the
   documented-commands test (fast, ~0.3 s).
 - [ ] **K11** Performance record and count-based guards _(PD slow, PD fast, PD-1, PD-3, PD-4, PD-7; P2;
-  verified)_  
+  verified)_
   Fix: fast guards on counts, not time: `read_batch`/`classify` keep only tree-position variants (with F9); no
   index holds more names than the tree uses (with F1); `BranchLikelihood` only for reached nodes (with F4). VM:
   baseline JSON of startup time and peak RSS per build, per-sample time (variant-only, all-sites, both
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
-- [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_  
+- [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
   changes (fast, ~60 s); both end to end against the CI-built wheel on the full reference: single and
   multi-sample VCF, BAM, an NA sample, T2T; merged TSV equals the CLI's (VM, ~5 min); image-pin check after
-  the bioconda build (release).  
+  the bioconda build (release).
   Done: `.github/workflows/pipelines.yml` (when `pipelines/**`, `src/**` or the fixture change, and on dispatch)
   pins Snakemake 9.27.2 and Nextflow 25.04.7 (launcher sha256-checked), installs yallhap from the checkout, and
   runs `snakemake -n`, `snakemake`, `nextflow -stub` and `nextflow` on the minitree fixture (five samples: three
@@ -264,7 +264,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   PR's wheel, `snakemake`/`nextflow` fed the real tree and SNP database); at release, after the bioconda
   build, that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
   run of each workflow with `-profile docker`/`--use-conda`.
-- [ ] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_  
+- [ ] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
   Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin
   `gh-action-pypi-publish`; the installed-wheel smoke test runs `classify` and `batch` on the minitree; sdist
@@ -277,7 +277,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## 2.2 gate: honest reporting
 
-- [ ] **C4b** Re-score AADR against the attainable node, per configuration _(PR-1, PG-3; P1; verified)_  
+- [ ] **C4b** Re-score AADR against the attainable node, per configuration _(PR-1, PG-3; P1; verified)_
   `scripts/score_attainable.py:73-82,93`, `results/aadr_v66p1/summary_attainable.json`. The committed JSON
   re-files 12-233 lineage departures per config as "descendant" (Bayesian 1.5% shown, 2.7% true; ancient
   2.0% vs 4.1%). The attainable node is shared by all configs though `--ancient` and `--transversions-only`
@@ -285,42 +285,42 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   with the AADR VCF; re-render guide, skill and README. Test: unit test with a sister-of-label call (done in
   2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
-  verified)_  
+  verified)_
   `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
   `4135d61` and `3b8d415` changed calls and fields since. Fix: `validate_concordance.py` refuses a dirty tree
   or a version that doesn't match the tag; per Decision 14 re-run all four datasets at the release commit and
   diff `calls.tsv`, listing changed calls in the CHANGELOG (release, ~1.5 h on 56 workers per PR).
-- [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_  
+- [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
   `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
   Fix: delete them and the script per Decision 11; correct the density description. Test: K10 (fast).
-- [ ] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_  
+- [ ] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_
   `scripts/power_analysis_ancient.py:82-92,252-254`: first-letter metric, not a power analysis. Fix: per
   Decision 11. Test: `test_scripts.py` list updated (fast).
-- [ ] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_  
+- [ ] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_
   AADR Bayesian uniform at posterior >= 0.999 is on another lineage 0.9% [0.5-1.8]; simulation with GQ 99 at
   1% density and 3% error: exact 51%, other lineage 12%, at mean posterior 0.66. Fix: render a reliability
   table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is
   Later. Test: K10 covers the rendered table (fast).
 - [ ] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
-  verified)_  
+  verified)_
   `docs/output.md:134`, `skill/references/reading-output.md:30`, `guide.md` "The Bayesian engine",
   `SKILL.md:65`. The posterior of X is X plus its unobserved region, not a clade posterior; no GQ halves each
   LLR; `--ancient` floors the error at 0.05; AD enters only as a weight. Fix: one sentence each; mark the
   "want a probability" row uncalibrated. Test: K10 (fast).
 - [ ] **G10** Document the heuristic's single-site floor and report where it stopped _(PG-5, AI-16; P1;
-  verified)_  
+  verified)_
   `classifier.py:32-38,817-824`. Fix: per Decision 4, state it in `docs/output.md` and the skill's
   `reading-output.md`; add `stopped_above` (deepest derived single-site child). Test: at density 1.0/error 0
   every heuristic miss is a 1-site branch and `stopped_above` names it (fast, in K6).
-- [ ] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_  
+- [ ] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_
   `scripts/validate_concordance.py:105-112,123`: every config uses the first one's filters (`min_depth=1`,
   `min_quality=20`); `--ancient` gives min-quality 0. Fix: per-config CLI options, recorded per config in
   `summary.json`. Test: unit test of the recorded options (fast); effect shows in the C8 re-run (release).
-- [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_  
+- [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
   `stats.py:21-39`. Fix: Newcombe (or Tango) paired 95% CI per McNemar row. Test: against a published worked
   example (fast).
-- [ ] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_  
+- [ ] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_
   `render_validation.py:124-133` "Short by" shows negatives and `None`; `median_levels_label_below_attainable`
   is a median over all men (0); `VALIDATION_TESTING.md` "gives the uniform prior's calls" should be "all but
   one". Fix those. Test: render tests (fast).
