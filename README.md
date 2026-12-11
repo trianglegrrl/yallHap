@@ -139,7 +139,7 @@ the `tree_version` and reference bundle your results name:
 @software{yallhap,
   author = {Hardie, Alaina},
   title = {yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference},
-  version = {2.0.0},
+  version = {2.1.0},
   year = {2026},
   url = {https://github.com/trianglegrrl/yallhap}
 }

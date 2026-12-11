@@ -5,7 +5,7 @@ description: Use when the user wants the Y-chromosome (Y-DNA) haplogroup of a ma
 
 # yallHap
 
-This skill documents yallHap 2.0.0.
+This skill documents yallHap 2.1.0.
 
 yallHap places a man's Y chromosome on the YFull tree (about 70,000 haplogroups). It reads
 an indexed VCF, or an indexed BAM whose reads it counts itself, and calls with one of two

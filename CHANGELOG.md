@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 2.1.0 (2026-12-11)
+
 ### Added
 
 - `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).

@@ -15,8 +15,8 @@ process YALLHAP_CLASSIFY {
     label 'process_low'
 
     // Keep both in step with the yallHap release (tests/test_pipelines.py checks)
-    conda 'bioconda::yallhap=2.0.0'
-    container 'quay.io/biocontainers/yallhap:2.0.0--pyhdfd78af_0'
+    conda 'bioconda::yallhap=2.1.0'
+    container 'quay.io/biocontainers/yallhap:2.1.0--pyhdfd78af_0'
 
     publishDir "${params.outdir}/individual", mode: 'copy'
 
