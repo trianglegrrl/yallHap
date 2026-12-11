@@ -296,6 +296,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   can't use all sites. Fix: compute the attainable node per configuration from the sites it uses; re-score
   with the AADR VCF; re-render guide, skill and README. Test: unit test with a sister-of-label call (done in
   2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
+  _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
+  configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
+  transitions, the heuristic's `--ancient` drops C<->T and G<->A sites, a cautious simplification of its
+  per-genotype filter). _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_
   `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
