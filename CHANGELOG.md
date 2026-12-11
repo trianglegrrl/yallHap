@@ -19,6 +19,12 @@
 
 ### Fixed
 
+- An ISOGG label from another subclade could name a YFull node: the check compared only
+  leading letters, so `E2b` was accepted under a parent labelled `E1b1b1a1a1b1a1~`; the
+  review counted 1,184 such nodes. A label is now accepted only when it extends the
+  parent's label by ISOGG's letter and number steps (`E1b1` under `E1b`, but not `E1b10`
+  under `E1b1`), ignoring a trailing `~`. A refused label falls back to the parent's, as
+  before. (A9b)
 - BAM input read each position only for the alleles of the first tree SNP there. Where
   SNPs at one position have different derived alleles (GRCh38 chrY:13,860,659 has A2790
   C>A and MF12209 C>T; the review counted 5,287 such positions), reads of the other

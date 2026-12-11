@@ -659,3 +659,25 @@ class TestMinimumEvidence:
 
         assert call.haplogroup in tree.path_to_root("R-M269")
         assert call.call_status == "ok"
+
+
+class TestISOGGLabelsNest:
+    """Task A9b: every mapped label extends its parent's mapped label."""
+
+    def test_label_extends_parent_label(self, tree, mapper) -> None:
+        from yallhap.isogg import clade_letters, label_extends
+
+        bad = {}
+        for node in tree.iter_depth_first():
+            label = mapper.to_isogg(node.name)
+            parent = mapper.to_isogg(node.parent_name) if node.parent_name else None
+            if label is None or parent is None or label == parent:
+                continue
+            # a label may also start the node's own clade letters (K under IJK)
+            starts_clade = clade_letters(label) not in (
+                clade_letters(parent),
+                "",
+            ) and clade_letters(label) == clade_letters(node.name)
+            if not label_extends(label, parent) and not starts_clade:
+                bad[node.name] = (parent, label)
+        assert bad == {}

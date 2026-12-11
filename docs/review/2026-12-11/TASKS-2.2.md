@@ -130,7 +130,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:827-836` (final `or candidates` fallback); `grep call_status src` is empty. Fix: per
   Decision 1: `call_status` (ok / low_evidence / no_call), `--min-path-derived` with back-off, warnings. Test:
   the sparse one-site case returns the backed-off node or `NA` with `low_evidence` (fast).
-- [ ] **A9b** ISOGG labels from another subclade for 1,184 YFull nodes _(PG-6; P1; verified)_  
+- [x] **A9b** ISOGG labels from another subclade for 1,184 YFull nodes _(PG-6; P1; verified)_  
   `isogg.py:189-201` (`_fits_under` compares leading letters only: `E2b` under `E1b1b1a1a1b1a1~`). Fix: accept a
   label only when it extends the parent's (after stripping `~`); a listed exception where ISOGG and YFull
   topologies differ. Test: every minitree label extends its parent's (fast); full-tree count of violations
