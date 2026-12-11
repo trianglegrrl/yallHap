@@ -137,7 +137,7 @@ def _comparison(**extra: float) -> dict:
 
 
 def _summary(comparison: dict) -> dict:
-    rates = {r: 0.0 for r in ("exact", "ancestor", "descendant", "incompatible", "no_call")}
+    rates = dict.fromkeys(("exact", "ancestor", "descendant", "incompatible", "no_call"), 0.0)
     rates["on_lineage"] = 0.0
     cell = {"n": 1, "rates": rates, "ci95": {"exact": [0.0, 0.0], "on_lineage": [0.0, 0.0]}}
     return {
