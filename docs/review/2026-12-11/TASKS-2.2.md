@@ -306,7 +306,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
   `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
   Fix: delete them and the script per Decision 11; correct the density description. Test: K10 (fast).
-- [ ] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_
+- [x] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_
   `scripts/power_analysis_ancient.py:82-92,252-254`: first-letter metric, not a power analysis. Fix: per
   Decision 11. Test: `test_scripts.py` list updated (fast).
 - [ ] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_
