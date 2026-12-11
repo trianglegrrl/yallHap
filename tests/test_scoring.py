@@ -404,3 +404,23 @@ class TestMinSupportThreshold:
         assert score.weight > 0.7
         assert score.support_ratio is not None
         assert score.support_ratio > 0.7
+
+
+class TestGqAbsentWeights:
+    """G9: the weights the docs describe for a site's log-likelihood ratio."""
+
+    ERROR = 0.001
+
+    def test_no_gq_and_no_ad_halves_the_ratio(self) -> None:
+        weight = compute_variant_weight(None, None, self.ERROR)
+
+        assert weight == pytest.approx(0.5 * (1 - self.ERROR))
+
+    def test_no_gq_with_full_ad_support_scales_it_by_about_0_7(self) -> None:
+        weight = compute_variant_weight(None, 1.0, self.ERROR)
+
+        assert weight == pytest.approx((0.5 * 1.0 * (1 - self.ERROR)) ** 0.5)
+        assert 0.70 < weight < 0.71
+
+    def test_gq_99_leaves_the_ratio_nearly_whole(self) -> None:
+        assert compute_variant_weight(99, None, self.ERROR) == pytest.approx(0.999, abs=1e-3)
