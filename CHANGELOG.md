@@ -9,6 +9,13 @@
 ### Changed
 
 - The README is short; the guide, output format and Python API are in `docs/` (D8).
+- For ancient genotype calls such as the AADR's, the docs and skill now advise
+  `--bayesian --min-depth 1`, and `--ancient` only for calls that still carry damage.
+  On AADR v66.p1, `--ancient` lowered how often both engines reached the deepest node the
+  data support (Bayesian 69.8% to 62.2%, heuristic 32.1% to 22.3%). The benchmark doesn't
+  test calls that carry damage.
+- `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
+  `batch --threads` starts worker processes, each with its own copy of the reference data.
 
 ## 2.0.0 (2026-12-02)
 
