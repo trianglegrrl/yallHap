@@ -182,3 +182,5 @@ CLAUDE.md
 evals/skill/*/files/
 mutants/
 rerun/
+perf_latest.json
+perf_work/

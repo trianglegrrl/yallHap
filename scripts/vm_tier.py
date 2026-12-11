@@ -71,6 +71,23 @@ STEPS: list[tuple[str, list[str]]] = [
             *[arg for ceiling in NESTING_CEILINGS for arg in ("--ceiling", ceiling)],
         ],
     ),
+    (
+        "perf-record",
+        [
+            "{python}",
+            "{repo}/scripts/perf_record.py",
+            "--data",
+            "{data}",
+            "--out",
+            "{repo}/perf_latest.json",
+            "--workdir",
+            "{repo}/perf_work",
+            "--batch-samples",
+            "100",
+            "--baseline",
+            "{repo}/results/perf/popmix-fast-c3-highcpu-44.json",
+        ],
+    ),
 ]
 
 
