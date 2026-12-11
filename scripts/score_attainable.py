@@ -101,6 +101,12 @@ def attainable_nodes(
     return nodes
 
 
+def median_gap(gap: Counter[int]) -> int | None:
+    """Median levels a label lies below its attainable node, over the men for whom it does."""
+    short = sorted(Counter({k: v for k, v in gap.items() if k > 0}).elements())
+    return short[len(short) // 2] if short else None
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
@@ -148,7 +154,7 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
         ),
         "label_equals_attainable": gap[0],
         "label_deeper_than_attainable": sum(v for k, v in gap.items() if k > 0),
-        "median_levels_label_below_attainable": sorted(gap.elements())[len(samples) // 2],
+        "median_levels_label_below_attainable": median_gap(gap),
         "results_by_config": {
             c: summarize(
                 score_against_attainable(tree, r["label_node"], node, r[f"{c}.call"])

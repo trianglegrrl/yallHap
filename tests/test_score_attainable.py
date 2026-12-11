@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import gzip
 import importlib.util
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -97,3 +98,13 @@ class TestPerConfigAttainable:
         nodes = mod.attainable_nodes(tree, ["B"], rows, np.array([[True], [False]]))
 
         assert nodes == ["A"]
+
+
+class TestMedianGap:
+    """The median levels a label lies below its attainable node counts only men who fall short."""
+
+    def test_men_at_the_label_do_not_pull_it_to_zero(self) -> None:
+        assert _load().median_gap(Counter([0, 0, 0, 0, 3, 5, 4])) == 4
+
+    def test_no_man_short_is_none(self) -> None:
+        assert _load().median_gap(Counter([0, 0])) is None

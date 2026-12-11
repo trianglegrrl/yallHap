@@ -356,6 +356,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `render_validation.py:124-133` "Short by" shows negatives and `None`; `median_levels_label_below_attainable`
   is a median over all men (0); `VALIDATION_TESTING.md` "gives the uniform prior's calls" should be "all but
   one". Fix those. Test: render tests (fast).
+  _Done in code:_ `score_attainable.py` now takes `median_levels_label_below_attainable` over the men whose label
+  lies below their attainable node only (`null` when none); the committed `summary_attainable.json` files
+  still say 0 until the release re-score.
 
 ## Should do
 
