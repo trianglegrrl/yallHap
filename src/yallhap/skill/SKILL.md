@@ -84,8 +84,8 @@ Then read `haplogroup`, `confidence_type`, `confidence` and `snp_stats` from
 
 ## Reading the result in one minute
 
-- `haplogroup` is a YFull node name such as `R-L21`, or `NA` when no branch had a derived
-  call.
+- `haplogroup` is a YFull node name such as `R-L21`, or `NA`; `call_status` says why
+  (`no_call`: nothing derived; `low_evidence`: too little or too inconsistent).
 - `confidence_type` says what `confidence` is. A `support_score` (heuristic) measures how
   consistent the calls are, not the chance the call is right: a handful of sites can
   score 1.0. A `posterior` (Bayesian) is uncalibrated and can be over-confident on sparse

@@ -599,3 +599,70 @@ class TestLowEvidenceThroughTheCli:
         assert res.exit_code == 0
         assert [r["status"] for r in _rows(out)] == ["ok", "low_evidence"]
         assert "NA (low_evidence)" in res.output
+
+
+class TestOutputGuardsReview:
+    """B8 review: guards a writable directory and the data directory's files."""
+
+    def test_an_unwritable_directory_fails_before_the_run(
+        self, l21_vcf: Path, tmp_path: Path
+    ) -> None:
+        ro = tmp_path / "ro"
+        ro.mkdir()
+        out = ro / "r.json"
+        out.write_text("old\n")
+        out.chmod(0o666)
+        ro.chmod(0o555)
+        try:
+            res = CliRunner().invoke(
+                cli.main, ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-o", str(out)]
+            )
+        finally:
+            ro.chmod(0o755)
+
+        assert res.exit_code == 2, res.output
+        assert "Classifying" not in res.output
+        assert out.read_text() == "old\n"
+
+    def test_the_default_isogg_list_is_guarded(self, l21_vcf: Path, tmp_path: Path) -> None:
+        import shutil
+
+        data = tmp_path / "data"
+        data.mkdir()
+        isogg = data / "isogg_snps_grch38.txt"
+        shutil.copy(MINITREE_DIR.parent / "sample_isogg.txt", isogg)
+        before = isogg.read_bytes()
+        res = CliRunner().invoke(
+            cli.main,
+            ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "--isogg"]
+            + ["--data-dir", str(data), "-o", str(isogg)],
+        )
+
+        assert res.exit_code == 2, res.output
+        assert isogg.read_bytes() == before
+
+
+def test_a_tolerance_na_is_explained_as_inconsistent() -> None:
+    # G2 review N3: --max-tolerance can leave no candidate, with no counts to report
+    from yallhap.classifier import CALL_LOW_EVIDENCE, HaplogroupCall
+
+    na = HaplogroupCall(sample="S", haplogroup="NA", confidence=0.0, call_status=CALL_LOW_EVIDENCE)
+
+    assert "--max-tolerance" in cli._na_note(na, 3)
+    assert "0 derived" not in cli._na_note(na, 3)
+
+
+def test_atomic_write_keeps_a_symlink_and_the_mode(tmp_path: Path) -> None:
+    # B8 review N8
+    target = tmp_path / "real.json"
+    target.write_text("old\n")
+    target.chmod(0o640)
+    link = tmp_path / "link.json"
+    link.symlink_to(target)
+
+    with cli._atomic_write(link) as f:
+        f.write("new\n")
+
+    assert link.is_symlink()
+    assert target.read_text() == "new\n"
+    assert target.stat().st_mode & 0o777 == 0o640

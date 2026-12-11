@@ -42,8 +42,8 @@ DAMAGE = {"C": "T", "G": "A"}
 COLUMNS = (EXACT, ANCESTOR, DESCENDANT, INCOMPATIBLE, NO_CALL)
 
 
-def simulate(sites, path, f, flip, damage, rng):  # type: ignore[no-untyped-def]
-    """One man's calls: position -> Variant."""
+def simulate(sites, path, f, flip, damage, rng, gq=None):  # type: ignore[no-untyped-def]
+    """One man's calls: position -> Variant, with genotype quality gq (None: no GQ)."""
     calls = {}
     for pos, entries in sites.items():
         if rng.random() >= f:
@@ -55,7 +55,7 @@ def simulate(sites, path, f, flip, damage, rng):  # type: ignore[no-untyped-def]
         base = other if rng.random() < flip else true
         if base in DAMAGE and rng.random() < damage:
             base = DAMAGE[base]
-        calls[pos] = Variant("Y", pos, base, (), genotype=0)
+        calls[pos] = Variant("Y", pos, base, (), genotype=0, quality=gq)
     return calls
 
 
@@ -65,6 +65,12 @@ def simulate(sites, path, f, flip, damage, rng):  # type: ignore[no-untyped-def]
 @click.option("--reference", type=click.Choice(["grch37", "grch38"]), default="grch38")
 @click.option("--men", type=click.IntRange(min=1), default=80, show_default=True)
 @click.option("--seed", type=int, default=7, show_default=True)
+@click.option(
+    "--gq",
+    type=click.IntRange(min=0),
+    default=None,
+    help="Genotype quality on every call [default: none, as in a VCF without GQ]",
+)
 @click.option(
     "--min-path-derived",
     type=click.IntRange(min=1),
@@ -84,6 +90,7 @@ def main(
     reference: str,
     men: int,
     seed: int,
+    gq: int | None,
     min_path_derived: int | None,
     scenarios: tuple[str, ...],
 ) -> None:
@@ -114,13 +121,13 @@ def main(
         started = time.time()
         for i, target in enumerate(targets):
             rng = random.Random(f"{seed}:{name}:{i}")
-            calls = simulate(sites, set(tree.path_to_root(target)), f, flip, damage, rng)
+            calls = simulate(sites, set(tree.path_to_root(target)), f, flip, damage, rng, gq)
             for config, classifier in classifiers.items():
                 call = classifier.classify_variants(calls, f"man{i}").haplogroup
                 counts[config][score(tree, target, call).relation] += 1
         click.echo(
             f"\n### {name}: {f:g} of sites called, error {flip:g}, damage {damage:g}"
-            f" ({men} men, floor {min_path_derived or 'default'}, {time.time() - started:.0f} s)\n"
+            f" ({men} men, floor {min_path_derived or 'default'}, GQ {gq}, {time.time() - started:.0f} s)\n"
         )
         click.echo("| Configuration | Exact | Ancestor | Descendant | Other lineage | No call |")
         click.echo("|---|---:|---:|---:|---:|---:|")

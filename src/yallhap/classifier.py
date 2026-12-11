@@ -561,13 +561,12 @@ class HaplogroupClassifier:
 
         haplogroup_scores = self._score_haplogroups(variants)
         best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
-        alternatives = self._get_alternatives(haplogroup_scores, "NA")
         if best_hg == "NA":
             return self._no_call(
                 sample_name,
                 SUPPORT_SCORE,
                 self._na_status(haplogroup_scores),
-                alternatives=alternatives,
+                alternatives=self._get_alternatives(haplogroup_scores, "NA"),
             )
         # Fewer derived calls on the chosen path than the floor: one or two stray
         # calls (an error, a contaminant read) don't place a sample. The choice
@@ -579,7 +578,7 @@ class HaplogroupClassifier:
                 sample_name,
                 SUPPORT_SCORE,
                 CALL_LOW_EVIDENCE,
-                alternatives=alternatives,
+                alternatives=self._get_alternatives(haplogroup_scores, "NA"),
                 snp_stats=self._snp_stats(best_hg, haplogroup_scores),
             )
 

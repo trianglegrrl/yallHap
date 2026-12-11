@@ -299,7 +299,8 @@ def _check_writable(
         raise click.BadParameter(f"directory {parent} does not exist", param_hint=hint)
     if output.exists() and not os.access(output, os.W_OK):
         raise click.BadParameter(f"{output} is not writable", param_hint=hint)
-    if not output.exists() and not os.access(parent, os.W_OK):
+    # Outputs are written as <output>.part beside the output, then renamed
+    if not os.access(parent, os.W_OK):
         raise click.BadParameter(f"directory {parent} is not writable", param_hint=hint)
 
 
@@ -309,10 +310,14 @@ def _atomic_write(path: Path) -> Iterator[TextIO]:
     Write to path.part and rename it over path when done, so a failed or interrupted
     write leaves any old file whole and no partial one behind.
     """
+    # Write through a symlinked output to its target, and keep an old file's mode
+    path = path.resolve() if path.is_symlink() else path
     part = path.with_name(path.name + ".part")
     try:
         with open(part, "w") as f:
             yield f
+        if path.exists():
+            os.chmod(part, path.stat().st_mode & 0o7777)
         os.replace(part, path)
     finally:
         part.unlink(missing_ok=True)
@@ -519,6 +524,10 @@ def classify(
     """
     try:
         reads = [input_file, tree, snp_db, isogg_db]
+        if isogg and isogg_db is None:
+            reads.append(data_dir / "isogg_snps_grch38.txt")
+        if reference == "t2t":
+            reads.extend((data_dir / "liftover").glob("*"))
         _check_writable(output, reads=reads)
         _check_writable(tsv_out, "--tsv-out", reads=reads)
         if tsv_out is not None and output is not None and tsv_out.resolve() == output.resolve():
@@ -1063,6 +1072,11 @@ BATCH_COLUMNS = ["input", "status", *CALL_COLUMNS, "error"]
 
 def _na_note(result: HaplogroupCall, min_path_derived: int) -> str:
     """Why a classify result is NA, for stderr."""
+    if result.call_status == CALL_LOW_EVIDENCE and result.snp_stats.path_derived == 0:
+        return (
+            "No call (low_evidence): the derived calls are too inconsistent to place the "
+            "sample; in heuristic --ancient mode, see --max-tolerance."
+        )
     if result.call_status == CALL_LOW_EVIDENCE:
         return (
             f"No call (low_evidence): {result.snp_stats.path_derived} derived calls on the "

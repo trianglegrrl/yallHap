@@ -726,8 +726,9 @@ class TestMinimumEvidence:
 
         assert (call.haplogroup, call.call_status) == ("NA", "no_call")
 
-    def test_a_weak_lineage_does_not_beat_a_supported_one(self, tree, snp_db, tmp_path) -> None:
-        # three derived calls on the R-M269 path, one stray derived call on E-M2's branch
+    def test_exactly_the_floor_plus_a_stray_call_is_ok(self, tree, snp_db, tmp_path) -> None:
+        # three derived calls on the R-M269 path (the floor exactly: guards `<` in
+        # _below_floor) and one stray derived call on E-M2's branch
         clf = _classifier(tree, snp_db, min_path_derived=3)
         r_sites = [
             pos
