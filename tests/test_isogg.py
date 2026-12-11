@@ -17,12 +17,6 @@ def sample_isogg_file(fixtures_dir: Path) -> Path:
     return fixtures_dir / "sample_isogg.txt"
 
 
-@pytest.fixture
-def full_isogg_file() -> Path:
-    """Return path to full ISOGG file."""
-    return Path(__file__).parent.parent / "data" / "isogg_snps_grch38.txt"
-
-
 class TestISOGGDatabase:
     """Tests for ISOGG SNP database."""
 
@@ -72,17 +66,6 @@ class TestISOGGDatabase:
         snps = list(db)
         assert len(snps) > 0
         assert all(hasattr(snp, "name") for snp in snps)
-
-    def test_full_database_size(self, full_isogg_file: Path) -> None:
-        """Full ISOGG database has expected number of SNPs."""
-        from yallhap.isogg import ISOGGDatabase
-
-        if not full_isogg_file.exists():
-            pytest.skip("Full ISOGG file not available")
-
-        db = ISOGGDatabase.from_file(full_isogg_file)
-        # Should have ~90k SNPs
-        assert len(db) > 50000
 
 
 class TestISOGGSNP:

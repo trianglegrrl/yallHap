@@ -148,6 +148,31 @@ class TestBatchSharesClassifyFilters:
         assert row["haplogroup"] == _classify_tsv(str(lowdp_vcf))["haplogroup"]
 
 
+class TestMaxToleranceOption:
+    """B6: --max-tolerance reaches the classifier from both classify and batch."""
+
+    @pytest.fixture
+    def flipped_vcf(self, tmp_path: Path) -> Path:
+        clf = HaplogroupClassifier(
+            load_tree(), load_snp_db("grch38"), reference="grch38", min_depth=1
+        )
+        calls = true_calls(clf, "R-L21")
+        for pos, _ in clf._node_to_snp_info["R-M269"][:2]:  # two true-path sites read ancestral
+            calls[pos] = 0
+        return write_vcf(tmp_path / "flip.vcf.gz", site_alleles(clf), {"S1": calls})
+
+    @pytest.mark.parametrize(("tolerance", "expected"), [("3", "R-L21"), ("1", "R-P297")])
+    def test_classify_and_batch_apply_it(
+        self, flipped_vcf: Path, tmp_path: Path, tolerance: str, expected: str
+    ) -> None:
+        options = ("--ancient", "--max-tolerance", tolerance)
+        assert _classify_tsv(str(flipped_vcf), *options)["haplogroup"] == expected
+
+        code, rows = _batch(str(flipped_vcf), *options, output=tmp_path / "o.tsv")
+        assert code == 0
+        assert [r["haplogroup"] for r in rows] == [expected]
+
+
 class TestPriorOption:
     """Task A10: --prior edge-length reaches the Bayesian engine from the CLI."""
 

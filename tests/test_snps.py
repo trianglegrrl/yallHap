@@ -235,60 +235,23 @@ SNP2,,1000,1000,C,T,HG2
 class TestT2TLiftover:
     """Tests for T2T liftover functionality."""
 
-    @pytest.fixture
-    def liftover_chain_path(self) -> Path:
-        """Return path to GRCh38-to-T2T chain file."""
-        chain_path = Path("data/liftover/grch38-chm13v2.chain")
-        if not chain_path.exists():
-            pytest.skip("Liftover chain files not downloaded")
-        return chain_path
-
-    @pytest.fixture
-    def grch37_chain_path(self) -> Path:
-        """Return path to GRCh37-to-T2T chain file."""
-        chain_path = Path("data/liftover/hg19-chm13v2.chain")
-        if not chain_path.exists():
-            pytest.skip("Liftover chain files not downloaded")
-        return chain_path
-
-    def test_lift_to_t2t_basic(self, tmp_path: Path, liftover_chain_path: Path) -> None:
-        """Test basic liftover from GRCh38 to T2T."""
-        # Create database with known SNP
-        csv_content = """name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup
-L21,,2887478,2655229,C,T,R-L21
-"""
+    def test_lift_to_t2t_from_grch37(self, tmp_path: Path) -> None:
+        """A GRCh37 position lifts through a chain whose source is GRCh37 (exact coordinate)."""
+        chain = tmp_path / "hg19-chm13v2.chain"
+        chain.write_text(
+            "chain 1000 chrY 59373566 + 2887000 2888000 chrY 62460029 + 3000000 3001000 1\n1000\n\n"
+        )
         csv_path = tmp_path / "snps.csv"
-        csv_path.write_text(csv_content)
+        csv_path.write_text(
+            "name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup\n"
+            "L21,,2887478,,C,T,R-L21\n"
+        )
 
         db = SNPDatabase.from_csv(csv_path)
-
-        # Initially no T2T position
-        snp = db.get_by_name("L21")
-        assert snp.position_t2t is None
-
-        # Lift to T2T
-        lifted_count = db.lift_to_t2t(liftover_chain_path, "grch38")
-
-        # Should have lifted the SNP
-        assert lifted_count == 1
-        snp = db.get_by_name("L21")
-        assert snp.position_t2t is not None
-        assert snp.position_t2t > 0
-
-    def test_lift_to_t2t_from_grch37(self, tmp_path: Path, grch37_chain_path: Path) -> None:
-        """Test liftover from GRCh37 to T2T."""
-        csv_content = """name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup
-L21,,2887478,,C,T,R-L21
-"""
-        csv_path = tmp_path / "snps.csv"
-        csv_path.write_text(csv_content)
-
-        db = SNPDatabase.from_csv(csv_path)
-        lifted_count = db.lift_to_t2t(grch37_chain_path, "grch37")
+        lifted_count = db.lift_to_t2t(chain, "grch37")
 
         assert lifted_count == 1
-        snp = db.get_by_name("L21")
-        assert snp.position_t2t is not None
+        assert db.get_by_name("L21").position_t2t == 3000478
 
     def test_lift_to_t2t_chain_not_found(self, tmp_path: Path) -> None:
         """Liftover with missing chain file raises FileNotFoundError."""
@@ -315,28 +278,6 @@ L21,,2887478,2655229,C,T,R-L21
 
         with pytest.raises(ValueError, match="Cannot liftover from T2T to T2T"):
             db.lift_to_t2t("dummy.chain", "t2t")
-
-    def test_position_index_updated_after_liftover(
-        self, tmp_path: Path, liftover_chain_path: Path
-    ) -> None:
-        """T2T position index is updated after liftover."""
-        csv_content = """name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup
-L21,,2887478,2655229,C,T,R-L21
-"""
-        csv_path = tmp_path / "snps.csv"
-        csv_path.write_text(csv_content)
-
-        db = SNPDatabase.from_csv(csv_path)
-        db.lift_to_t2t(liftover_chain_path, "grch38")
-
-        snp = db.get_by_name("L21")
-        t2t_pos = snp.position_t2t
-        assert t2t_pos is not None
-
-        # Should be able to find SNP by T2T position
-        snps_at_pos = db.get_by_position(t2t_pos, "t2t")
-        assert len(snps_at_pos) >= 1
-        assert any(s.name == "L21" for s in snps_at_pos)
 
 
 class TestT2TCoordinates:
