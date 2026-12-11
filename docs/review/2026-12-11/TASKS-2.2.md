@@ -302,7 +302,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `4135d61` and `3b8d415` changed calls and fields since. Fix: `validate_concordance.py` refuses a dirty tree
   or a version that doesn't match the tag; per Decision 14 re-run all four datasets at the release commit and
   diff `calls.tsv`, listing changed calls in the CHANGELOG (release, ~1.5 h on 56 workers per PR).
-- [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
+- [x] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
   `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
   Fix: delete them and the script per Decision 11; correct the density description. Test: K10 (fast).

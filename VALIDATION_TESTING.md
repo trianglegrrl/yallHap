@@ -263,60 +263,8 @@ are withdrawn.
 `scripts/6_ancient_comparison.sh` run yallHap, Yleaf and pathPhynder on the 9 ancient
 samples. Their paths default to the machine they were written on; set `BASE_DIR`,
 `VCF_DIR`, `OUTPUT_DIR`, `TREE`, `SNP_DB` and the like in the environment to override
-them. The findings below come from the earlier `gather_validation_and_comparative_data.py`
-run and have not been repeated with the current code.
-
-**Key findings from tool comparison:**
-- yhaplo misclassifies Kennewick Man (calls CT instead of Q)
-- Yleaf correctly classifies all 9 samples with QC 1.0, matching ground truth exactly for 2/9 samples (VK287, VK292)
-  - **Note:** Initial macOS testing returned "NA" for all samples due to a known multiprocessing bug ([GitHub issue #34](https://github.com/genid/Yleaf/issues/34)). Results require applying a workaround on macOS/Windows.
-- pathPhynder achieves deepest resolution but requires BAM input and is slower
-- yallHap Bayesian mode matches ground truth in 4/9 samples vs 1/9 for heuristic
-
-## ISOGG Validation
-
-The ISOGG nomenclature mapping was validated on AADR samples with published ISOGG haplogroup annotations.
-
-### Validation Results (6,750 samples with ≥4% variant density)
-
-| Metric | Count | Percentage |
-|--------|-------|------------|
-| Exact match | 1,358 | 20.1% |
-| Prefix match | 5,143 | 76.2% |
-| Major clade match | 101 | 1.5% |
-| Mismatch | 148 | 2.2% |
-| **Compatible (exact + prefix)** | **6,501** | **96.3%** |
-
-**Match Type Definitions:**
-- **Exact match**: Normalized ISOGG strings are identical
-- **Prefix match**: One is a prefix of the other (e.g., R1b vs R1b1a1b1a1a)
-- **Major clade match**: Same first letter but different subclades (e.g., R1a vs R1b)
-- **Mismatch**: Different major clades (e.g., I2 vs R1b)
-
-### Mismatch Analysis
-
-The 148 mismatches (2.2%) fall into two main categories:
-
-1. **Ancestral stops not captured by string prefix matching** (~45 samples):
-   - H→F (17): F is ancestral to GHIJK; phylogenetically correct
-   - Q→P (16): P is ancestral to QR; phylogenetically correct
-   - R→P (12): P is ancestral to R; phylogenetically correct
-
-2. **Cross-clade conflicts** (~100 samples):
-   - I→O (10), I→R (7), S→R (6), R→I (5), Q→R (5), etc.
-   - These likely reflect ground truth errors, low-confidence calls, or ISOGG database gaps
-
-**Key Insight**: Many "mismatches" are phylogenetically correct because ISOGG string matching doesn't recognize that F is ancestral to H, or P is ancestral to Q/R.
-
-### Running ISOGG Validation
-
-```bash
-# Full validation with ≥4% density filter (default)
-python scripts/validate_isogg.py --threads 12
-
-# Without density filter (includes low-coverage samples)
-python scripts/validate_isogg.py --no-density-filter --threads 12
-```
+them. No comparison of the tools' calls is published: an earlier one is withdrawn (see the
+CHANGELOG).
 
 ## ISOGG Output
 
@@ -369,15 +317,12 @@ On modern genomes the two engines agree with the labels equally well. On ancient
 Bayesian engine calls much closer to what the data supports, and leaves the label's
 lineage somewhat more often.
 
-### Variant Density Metric
+### Call Density Metric
 
-Variant density is calculated as:
-
-```
-variant_density = (called_variants / total_variants_in_VCF) × 100%
-```
-
-This is computed directly from the chrY VCF and cached in `data/ancient/aadr_variant_density.json` for efficiency. It provides a more reliable stratification metric than coverage metadata, which is only available for a subset of AADR samples.
+Call density is the share of the VCF's sites at which a sample has a call, computed from
+the chrY VCF by `call_density` in `scripts/validate_concordance.py` on every run (nothing is
+cached). It stratifies the validation tables, and is a more reliable stratifier than
+coverage metadata, which exists for only a subset of AADR samples.
 
 ## Validation Scripts Reference
 

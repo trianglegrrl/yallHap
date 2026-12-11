@@ -100,8 +100,6 @@ OTHER_FIGURES = [
     r"(?:Quality cut by )?(?<![\d.])(?:50|25|75)% for",
     r"Cut by 75% for C>T and G>A calls, 50% for",
     r">= 50% of the sites",
-    r"≥4% (?:variant )?density",
-    r"× 100%",
     # docs/validation/simulation.md: the scenario settings the simulation was run with
     r"untreated ones \(15%\)",
     r"(?<![\d.])10% of sites called",
@@ -115,11 +113,6 @@ OTHER_FIGURES = [
     r"at 99\.81% of its sites",
     r"agree at only 93%",
     r"gives 99\.83% for plus-strand hits and 72% for minus-strand",
-    # VALIDATION_TESTING.md's ISOGG section predates the results/ directory: no JSON
-    r"\| (?:Exact|Prefix|Major clade) match \|[^|]*\|[^|]*\|",
-    r"\| Mismatch \|[^|]*\|[^|]*\|",
-    r"\| \*\*Compatible \(exact \+ prefix\)\*\* \|[^|]*\|[^|]*\|",
-    r"mismatches \(2\.2%\)",
 ]
 SCANNED = [
     "README.md",

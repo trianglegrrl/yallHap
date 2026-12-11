@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Withdrawn
+
+- The ISOGG "96.3% compatible" figure (VALIDATION_TESTING.md) and the "4/9 ancient samples"
+  comparison with yhaplo, Yleaf and pathPhynder. The 96.3% counted a call as compatible
+  when one name was a text prefix of the other, a lenient metric, over a sample set chosen by
+  a density cutoff made after seeing the results; the 4/9 came from `classify_batch` when it
+  ran only the heuristic. `scripts/validate_isogg.py` and `scripts/power_analysis_ancient.py`
+  (a first-letter metric) are deleted; the Zenodo record keeps its own copy (C10, C11).
+
 ### Changed
 
 - The development extras need `pytest-xdist` (the tests run with `pytest -n auto`), and the
