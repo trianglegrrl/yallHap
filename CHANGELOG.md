@@ -4,6 +4,12 @@
 
 ### Changed
 
+- The docs and the skill say what the Bayesian posterior is (the called node plus its
+  unobserved region, not a clade posterior, and uncalibrated), how GQ and `--error-rate`
+  enter (no GQ halves each log-likelihood ratio; the default can be over-confident with GQ;
+  `--ancient` floors the error at 0.05; AD is only a weight), and advise `--bayesian` for
+  very sparse samples. The simulation counts they quote are in
+  `results/simulation/g2_sweep.json` (G9).
 - The JSON has `stopped_above`: for a heuristic call, the deepest single-site branch below
   it whose one SNP is derived, which the heuristic's single-site floor keeps it from
   calling (`null` when there is none, and for Bayesian calls and no-calls). The TSV has no

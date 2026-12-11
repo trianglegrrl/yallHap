@@ -314,7 +314,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   1% density and 3% error: exact 51%, other lineage 12%, at mean posterior 0.66. Fix: render a reliability
   table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is
   Later. Test: K10 covers the rendered table (fast).
-- [ ] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
+- [x] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
   verified)_
   `docs/output.md:134`, `skill/references/reading-output.md:30`, `guide.md` "The Bayesian engine",
   `SKILL.md:65`. The posterior of X is X plus its unobserved region, not a clade posterior; no GQ halves each

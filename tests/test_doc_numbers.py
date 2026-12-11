@@ -381,3 +381,38 @@ def test_published_tables_are_what_the_script_renders(dataset) -> None:
     ).read_text() == rendered, (
         f"docs/validation/{dataset}.md is out of date: run scripts/render_validation.py"
     )
+
+
+# The G2 sweep's counts are not percentages, so the scans above don't see them. Each
+# sentence the docs quote is built from results/simulation/g2_sweep.json and must appear.
+def _sweep_sentences() -> dict[str, list[str]]:
+    sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
+    men, sparse, gq = sweep["men"], sweep["sparse"], sweep["gq"]
+    plain = gq["plain_bayesian_off_lineage"]
+    ancient = gq["ancient_bayesian_gq99_off_lineage"]
+    sparse_sentence = (
+        f"the heuristic called the wrong lineage for {sparse['heuristic_floor_1_off_lineage']} "
+        f"of {men} men at a floor of 1, and for {sparse['heuristic_floor_3_off_lineage']} of "
+        f"its {sparse['heuristic_floor_3_calls']} calls at a floor of 3"
+    )
+    gq_sentence = (
+        f"put {plain['error_0.002']['no_gq']} of {men} men on the wrong lineage without GQ and "
+        f"{plain['error_0.002']['gq99']} with GQ 99 "
+        f"({plain['error_0.01']['no_gq']} and {plain['error_0.01']['gq99']} at an error rate "
+        f"of one in a hundred); "
+        f"with `--ancient` the same men fell to {ancient['error_0.002']} and "
+        f"{ancient['error_0.01']}"
+    )
+    assert 0.85 <= sparse["bayesian_on_lineage_about"] < 0.95, "docs say about nine in ten"
+    return {
+        "src/yallhap/skill/references/troubleshooting.md": [sparse_sentence],
+        "docs/output.md": [gq_sentence],
+        "src/yallhap/skill/references/reading-output.md": [gq_sentence],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "sentence"), [(n, s) for n, ss in _sweep_sentences().items() for s in ss]
+)
+def test_simulation_sweep_counts_are_the_json_values(name, sentence) -> None:
+    assert sentence in _flat(name)

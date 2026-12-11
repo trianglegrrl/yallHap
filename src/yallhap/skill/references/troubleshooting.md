@@ -46,5 +46,9 @@ In order of likelihood:
   without `--ancient` ([ancient-dna](ancient-dna.md)).
 - On another lineage: check `path_ancestral`; many ancestral calls on the path suggest
   contamination (`--estimate-contamination`) or the wrong build.
+- Very sparse sample (about one site in a thousand called): use `--bayesian`. In a
+  simulation of 200 men with an error rate of one in a hundred, the heuristic called the wrong lineage
+  for 173 of 200 men at a floor of 1, and for 65 of its 77 calls at a floor of 3, while
+  `--bayesian` stayed on the lineage for about nine men in ten at any floor.
 - Confidence 1.0 on little evidence: expected for `support_score`; see
   [reading-output](reading-output.md).

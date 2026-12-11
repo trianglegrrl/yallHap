@@ -153,6 +153,20 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
   given the calls, the error and damage rates and the prior. It has not been calibrated
   against known truth, and can be over-confident for sparse, noisy samples.
 
+What the posterior is. The posterior of a haplogroup X covers X plus its unobserved
+region: the branches below X that no tested site in the sample separates from it. It is
+not a clade posterior, the probability that the sample belongs to the clade X.
+
+How the error enters. Without genotype quality (GQ), which is the case for most AADR and
+1000 Genomes files and for every BAM, each site's log-likelihood ratio is halved, so the
+default `--error-rate` 0.001 acts like an error rate near 0.03. With GQ, the site's
+error comes from it and the default `--error-rate` can be over-confident when the true
+error is higher. At one site in 200 called and an error rate of one in 500, plain
+`--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82 with GQ 99 (16 and 90
+at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8, because
+`--ancient` floors the error at 0.05. Allelic depth (AD) enters only as a weight on a
+site's evidence, not as read counts.
+
 | Score | Name | Description |
 |-------|------|-------------|
 | QC1 | Backbone | Share of the branches on the path with any call that have a derived call |

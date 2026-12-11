@@ -33,6 +33,16 @@ holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_stat
 - `posterior` (Bayesian): the posterior probability of the called haplogroup. It is not
   calibrated against known truth and can be over-confident for sparse, noisy samples.
 
+The posterior of a haplogroup X covers X plus its unobserved region (the branches below X
+that no tested site separates from it); it is not a clade posterior. Without GQ (most
+AADR and 1000 Genomes files, every BAM) each site's log-likelihood ratio is halved, so the
+default `--error-rate` 0.001 acts like an error rate near 0.03. With GQ the default can
+be over-confident when the true error is higher: at one site in 200 called and an error
+rate of one in 500, plain `--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82
+with GQ 99 (16 and 90 at an error rate of one in a hundred); with `--ancient` the same
+men fell to 13 and 8, because `--ancient` floors the error at 0.05. AD enters only as a
+weight on a site's evidence.
+
 Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`
 small) is weak whatever its confidence. Many `path_ancestral` calls contradict it and may
 mean contamination or the wrong build.
