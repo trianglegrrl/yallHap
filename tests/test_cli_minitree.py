@@ -434,3 +434,80 @@ class TestBatchSetupErrors:
 
         assert res.exit_code in (10, 11), res.output
         assert "terminated abruptly" not in res.output
+
+
+class TestOutputGuards:
+    """B8: an output path never overwrites an input, and outputs are written whole."""
+
+    @pytest.mark.parametrize("which", ["input", "index", "tree", "db"])
+    def test_classify_refuses_to_overwrite_what_it_reads(
+        self, l21_vcf: Path, tmp_path: Path, which: str
+    ) -> None:
+        import shutil
+
+        vcf = tmp_path / "s.vcf.gz"
+        shutil.copy(l21_vcf, vcf)
+        shutil.copy(str(l21_vcf) + ".tbi", str(vcf) + ".tbi")
+        tree = tmp_path / "tree.json"
+        db = tmp_path / "snps.csv"
+        shutil.copy(TREE, tree)
+        shutil.copy(DB38, db)
+        target = {"input": vcf, "index": Path(str(vcf) + ".tbi"), "tree": tree, "db": db}[which]
+        before = target.read_bytes()
+
+        res = CliRunner().invoke(
+            cli.main,
+            ["classify", str(vcf), "-t", str(tree), "-s", str(db), "-o", str(target)],
+        )
+
+        assert res.exit_code == 2, res.output
+        assert "reads" in res.output
+        assert target.read_bytes() == before
+
+    def test_tsv_out_is_guarded_too(self, l21_vcf: Path, tmp_path: Path) -> None:
+        import shutil
+
+        vcf = tmp_path / "s.vcf.gz"
+        shutil.copy(l21_vcf, vcf)
+        shutil.copy(str(l21_vcf) + ".tbi", str(vcf) + ".tbi")
+        before = vcf.read_bytes()
+        res = CliRunner().invoke(
+            cli.main,
+            ["classify", str(vcf), "-t", TREE, "-s", DB38, "--tsv-out", str(vcf)],
+        )
+
+        assert res.exit_code == 2
+        assert vcf.read_bytes() == before
+
+    def test_batch_refuses_to_overwrite_an_input(
+        self, three_vcfs: list[Path], tmp_path: Path
+    ) -> None:
+        import shutil
+
+        vcf = tmp_path / "b.vcf.gz"
+        shutil.copy(three_vcfs[1], vcf)
+        before = vcf.read_bytes()
+        res = CliRunner().invoke(
+            cli.main,
+            ["batch", str(three_vcfs[0]), str(vcf), "-t", TREE, "-s", DB38, "-o", str(vcf)],
+        )
+
+        assert res.exit_code == 2
+        assert vcf.read_bytes() == before
+
+    def test_a_failed_write_keeps_the_old_output(
+        self, l21_vcf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        out = tmp_path / "r.json"
+        out.write_text("old\n")
+
+        def boom(*_args, **_kwargs):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(cli.json, "dump", boom)
+        CliRunner().invoke(
+            cli.main, ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-o", str(out)]
+        )
+
+        assert out.read_text() == "old\n"
+        assert not list(tmp_path.glob("*.part"))

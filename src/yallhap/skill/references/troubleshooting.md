@@ -6,7 +6,7 @@
 |------|----------------|-----|
 | 1 | (`classify`) result written, `haplogroup` is `NA` | See "An NA call" below |
 | 1 | (`batch`) rows with `status` `error` | Read each row's `error` (an unindexed VCF, say); the other rows are good |
-| 2 | `Error: Invalid value for ...` | A flag's value is wrong, a path doesn't exist (`Path '...' does not exist`), or the output path can't be written; the message names the option. In `batch`, one missing path stops the whole run and writes no TSV |
+| 2 | `Error: Invalid value for ...` | A flag's value is wrong, a path doesn't exist (`Path '...' does not exist`), or the output path can't be written or is one of the command's own inputs; the message names the option. In `batch`, one missing path stops the whole run and writes no TSV |
 | 10 | `Error: File not found: T2T liftover chains not found ...` | Run `yallhap download --t2t` with the same `--data-dir`, or set `YALLHAP_DATA` |
 | 11 | `... has no index (.tbi or .csi)` | `bgzip` the VCF if needed, then `tabix -p vcf FILE` |
 | 11 | `... has no index (.bai)` | `samtools index FILE` |

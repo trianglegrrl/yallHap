@@ -151,7 +151,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `cli.py:119-142,925-940`. With `--threads 1` the same input exits 11 with the real cause. Fix: validate the
   tree and DB once in the parent before the pool; store and re-raise initializer errors; exit with their code.
   Test: `batch --threads 2` with an HTML DB and with a wrong `-r` exits 11 with the real message (fast, ~2 s).
-- [ ] **B8** `classify -o` can overwrite its input; outputs are not written atomically _(SR-7; P2; verified)_  
+- [x] **B8** `classify -o` can overwrite its input; outputs are not written atomically _(SR-7; P2; verified)_  
   `cli.py:231,548,554,972`. Fix: refuse an output that resolves to any input, tree, DB or index; write `.part`
   then `os.replace`; `batch` writes rows to a `.part` as they finish. Test: `-o` equal to the input exits
   non-zero and leaves the input unchanged (fast).

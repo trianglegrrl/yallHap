@@ -10,7 +10,9 @@ import json
 import os
 import sys
 import traceback
+from collections.abc import Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, NoReturn, TextIO, TypedDict
@@ -246,11 +248,38 @@ data_dir_option = click.option(
 )
 
 
-def _check_writable(output: Path | None, option: str = "--output") -> None:
-    """Fail before the run if the output file can't be created or overwritten."""
+INDEX_SUFFIXES = (".tbi", ".csi", ".bai", ".crai")
+
+
+def _read_paths(paths: Iterable[Path | None]) -> list[Path]:
+    """The files a command reads: each path given, and any index beside it."""
+    found = []
+    for path in paths:
+        if path is None:
+            continue
+        found.append(path)
+        found.extend(Path(f"{path}{suffix}") for suffix in INDEX_SUFFIXES)
+        found.extend(path.with_suffix(suffix) for suffix in (".bai", ".crai"))
+    return [p for p in found if p.exists()]
+
+
+def _check_writable(
+    output: Path | None, option: str = "--output", reads: Iterable[Path | None] = ()
+) -> None:
+    """
+    Fail before the run if the output can't be created or overwritten, or is a file
+    the command reads (an input, its index, the tree or a database).
+    """
     if output is None:
         return
     hint = f"'{option}'"
+    if output.exists():
+        for path in _read_paths(reads):
+            if os.path.samefile(output, path):
+                raise click.BadParameter(
+                    f"{output} is a file this command reads; give the output its own path",
+                    param_hint=hint,
+                )
     if output.is_dir():
         raise click.BadParameter(f"{output} is a directory", param_hint=hint)
     parent = output.parent if str(output.parent) else Path(".")
@@ -260,6 +289,21 @@ def _check_writable(output: Path | None, option: str = "--output") -> None:
         raise click.BadParameter(f"{output} is not writable", param_hint=hint)
     if not output.exists() and not os.access(parent, os.W_OK):
         raise click.BadParameter(f"directory {parent} is not writable", param_hint=hint)
+
+
+@contextmanager
+def _atomic_write(path: Path) -> Iterator[TextIO]:
+    """
+    Write to path.part and rename it over path when done, so a failed or interrupted
+    write leaves any old file whole and no partial one behind.
+    """
+    part = path.with_name(path.name + ".part")
+    try:
+        with open(part, "w") as f:
+            yield f
+        os.replace(part, path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -462,8 +506,9 @@ def classify(
     Use the SNP database (-s) and reference (-r) that match the input's build.
     """
     try:
-        _check_writable(output)
-        _check_writable(tsv_out, "--tsv-out")
+        reads = [input_file, tree, snp_db, isogg_db]
+        _check_writable(output, reads=reads)
+        _check_writable(tsv_out, "--tsv-out", reads=reads)
         if tsv_out is not None and output is not None and tsv_out.resolve() == output.resolve():
             raise click.BadParameter(
                 "is the same file as --output; give the TSV its own path",
@@ -583,13 +628,13 @@ def classify(
 
         # Output result
         if output:
-            with open(output, "w") as f:
+            with _atomic_write(output) as f:
                 _write_result(result, f, output_format, extra_data)
             click.echo(f"Result written to {output}", err=True)
         else:
             _write_result(result, sys.stdout, output_format, extra_data)
         if tsv_out:
-            with open(tsv_out, "w") as f:
+            with _atomic_write(tsv_out) as f:
                 _write_result(result, f, "tsv", extra_data)
             click.echo(f"TSV written to {tsv_out}", err=True)
 
@@ -926,7 +971,7 @@ def batch(
     try:
         if not vcf_files:
             raise click.UsageError("batch needs at least one VCF file")
-        _check_writable(output)
+        _check_writable(output, reads=[*vcf_files, tree, snp_db])
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
 
         # Process files
@@ -1011,7 +1056,7 @@ def _write_batch_tsv(
 
     status is ok, no_call (classified as NA) or error (the error column says why).
     """
-    with open(output, "w") as f:
+    with _atomic_write(output) as f:
         f.write("\t".join(BATCH_COLUMNS) + "\n")
         for vcf, outcome in zip(inputs, outcomes, strict=True):
             if isinstance(outcome, Exception):

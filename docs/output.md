@@ -120,7 +120,7 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed (an `NA` there is a row with status `low_evidence` or `no_call`, not a failure) |
-| 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written |
+| 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written or is a file the command reads (an input, its index, the tree or a database) |
 | 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
 | 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
 | 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |

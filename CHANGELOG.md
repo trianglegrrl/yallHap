@@ -19,6 +19,10 @@
 
 ### Fixed
 
+- `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
+  index, the tree or a database, and overwrote it. Such an output is now refused with
+  exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed
+  run leaves an earlier output whole (B8).
 - `batch --threads` above 1 reported a setup error, such as an unusable SNP database or
   missing T2T chains, as "a process in the process pool was terminated abruptly" and
   exited 1. The classifier is now built once before the workers start, so the error
