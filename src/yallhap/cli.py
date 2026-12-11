@@ -1227,7 +1227,8 @@ def _check_yfull_release(
     "--force",
     "-f",
     is_flag=True,
-    help="Force re-download even if files exist; discards partial downloads",
+    help="Force re-download even if files exist; discards partial downloads. "
+    "Not used with --bundle",
 )
 def download(
     output_dir: Path,
@@ -1330,8 +1331,9 @@ def download(
         # --force starts every file over, so no stale .part may be resumed
         for f in files_to_download:
             discard_partial(f["path"])
-        for stale in output_dir.glob("tree_*.zip.part*"):
-            stale.unlink()
+        for pattern in ("tree_*.zip.part", "tree_*.zip.part.meta"):
+            for stale in output_dir.glob(pattern):
+                stale.unlink()
         discard_partial(tree_path)
 
     # An empty leftover from an older interrupted download doesn't count

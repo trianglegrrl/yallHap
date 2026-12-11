@@ -172,8 +172,15 @@ class TestFetch:
 class RangeServer:
     """A real local HTTP server with Range, If-Range and 416 support, whose file can change."""
 
-    def __init__(self, body: bytes, etag: str | None = '"v1"', cut_at: int | None = None):
+    def __init__(
+        self,
+        body: bytes,
+        etag: str | None = '"v1"',
+        cut_at: int | None = None,
+        honor_if_range: bool = True,
+    ):
         self.body = body
+        self.honor_if_range = honor_if_range
         self.etag = etag
         self.cut_at = cut_at  # the first full-length response stops sending here
         self.requests: list[dict[str, str]] = []
@@ -188,7 +195,8 @@ class RangeServer:
                 body, total = outer.body, len(outer.body)
                 start, status = 0, 200
                 rng = self.headers.get("Range")
-                if rng and self.headers.get("If-Range", outer.etag) == outer.etag:
+                same = self.headers.get("If-Range", outer.etag) == outer.etag
+                if rng and (same or not outer.honor_if_range):
                     start = int(rng.split("=")[1].rstrip("-"))
                     if start >= total:
                         self.send_response(416)
@@ -255,7 +263,7 @@ class TestResumeValidation:
         download.fetch(server.url, dest, "f", progress=False)
 
         assert dest.read_bytes() == NEW
-        assert server.requests[-1].get("If-Range") == '"v1"'
+        assert server.requests[-2].get("If-Range") == '"v1"'
         assert not list(tmp_path.glob("f.csv.part*"))
 
     def test_unchanged_file_resumes(self, tmp_path, range_server) -> None:
@@ -309,6 +317,70 @@ class TestResumeValidation:
         assert dest.read_bytes() == OLD
 
 
+class TestResumeEdgeCases:
+    """B3b review: a 206 that doesn't validate must never leave a tail-only file."""
+
+    def test_server_ignoring_if_range_cannot_splice_a_changed_file(
+        self, tmp_path, range_server
+    ) -> None:
+        server = range_server(OLD, cut_at=60)
+        dest = tmp_path / "f.csv"
+        with pytest.raises(OSError):
+            download.fetch(server.url, dest, "f", retries=1, progress=False)
+
+        server.body, server.etag, server.honor_if_range = NEW + b"more", '"v2"', False
+        download.fetch(server.url, dest, "f", progress=False)
+
+        assert dest.read_bytes() == NEW + b"more"
+
+    def test_unknown_total_is_not_resumed(self, tmp_path, monkeypatch) -> None:
+        full = bytes(range(256)) * 40
+        calls: list[dict[str, str]] = []
+
+        def get(url, **kwargs):  # noqa: ARG001
+            headers = kwargs.get("headers") or {}
+            calls.append(headers)
+            if len(calls) == 1:  # no Content-Length, then the connection resets
+                resp = FakeResponse(full[:4000], 200, {"ETag": '"v1"'})
+                inner = resp.iter_content
+
+                def reset(chunk_size: int = 8192):
+                    yield from inner(chunk_size)
+                    raise download.requests.exceptions.ChunkedEncodingError("reset")
+
+                resp.iter_content = reset  # type: ignore[method-assign]
+                return resp
+            start = int(headers["Range"].split("=")[1].rstrip("-")) if "Range" in headers else 0
+            rng = {"Content-Range": f"bytes {start}-{len(full) - 1}/{len(full)}"} if start else {}
+            return FakeResponse(full[start:], 206 if start else 200, {"ETag": '"v1"', **rng})
+
+        monkeypatch.setattr(download.requests, "get", get)
+        dest = tmp_path / "f.bin"
+
+        download.fetch("https://x/f", dest, "f", progress=False)
+
+        assert dest.read_bytes() == full
+
+    def test_weak_etag_is_not_a_validator(self, tmp_path, range_server) -> None:
+        server = range_server(OLD, etag='W/"v1"', cut_at=60)
+        dest = tmp_path / "f.csv"
+        with pytest.raises(OSError):
+            download.fetch(server.url, dest, "f", retries=1, progress=False)
+
+        download.fetch(server.url, dest, "f", progress=False)
+
+        assert dest.read_bytes() == OLD
+        assert "Range" not in server.requests[-1]
+        assert "If-Range" not in server.requests[-1]
+
+    def test_requests_ask_for_unencoded_bytes(self, tmp_path, range_server) -> None:
+        server = range_server(OLD)
+
+        download.fetch(server.url, tmp_path / "f.csv", "f", progress=False)
+
+        assert server.requests[0]["Accept-Encoding"] == "identity"
+
+
 class TestDownloadCommand:
     def test_empty_leftover_is_refetched_and_manifest_written(self, tmp_path, monkeypatch) -> None:
         _serve(monkeypatch, FakeServer())
@@ -329,13 +401,17 @@ class TestDownloadCommand:
         for name in ("ybrowse_snps_grch38.csv.part", "ybrowse_snps_grch38.csv.part.meta"):
             (tmp_path / name).write_bytes(b'STALE{"validator": "\\"fake\\""}')
         (tmp_path / "tree_14.06.0.zip.part").write_bytes(b"STALE")
+        (tmp_path / "tree_14.06.0.zip.part.meta").write_bytes(b"{}")
+        keep = tmp_path / "tree_notes.zip.partial"
+        keep.write_bytes(b"mine")
 
         res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path), "--force"])
 
         assert res.exit_code == 0, res.output
         assert all("Range" not in headers for headers in server.requests)
         assert (tmp_path / "ybrowse_snps_grch38.csv").read_bytes() == HG38_CSV
-        assert not list(tmp_path.rglob("*.part*"))
+        assert not list(tmp_path.rglob("*.part")) + list(tmp_path.rglob("*.part.meta"))
+        assert keep.exists()
 
     def test_failure_says_rerun_fetches_only_the_rest(self, tmp_path, monkeypatch) -> None:
         _serve(monkeypatch, FakeServer(truncate_first=99))

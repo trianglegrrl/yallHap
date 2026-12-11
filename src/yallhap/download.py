@@ -118,23 +118,32 @@ def _content_range_total(header: str | None) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def _validator(response: requests.Response) -> str | None:
+    """What identifies this version of the file for If-Range: a strong ETag, else Last-Modified."""
+    etag = response.headers.get("ETag")
+    if etag and not etag.startswith("W/"):
+        return etag
+    return response.headers.get("Last-Modified")
+
+
 def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) -> None:
     """
     One attempt: append to `part` from where it stopped, then check it is complete.
 
     A partial file is resumed only if the server vouches that it is the same file:
-    the ETag or Last-Modified stored beside it goes out as If-Range, and the
-    response must be a 206 whose total matches the stored one. Anything else
-    (no stored validator, a 200, a different total) starts over from zero.
+    the strong ETag or Last-Modified stored beside it goes out as If-Range, and
+    the response must be a 206 whose total matches the stored one. Anything else
+    (no stored validator or total, a 200, a different total) starts over from zero.
+    Bytes are requested unencoded, since Range counts encoded bytes.
     """
     have = part.stat().st_size if part.exists() else 0
     meta = _read_meta(part)
     validator = meta.get("validator")
-    if have and not isinstance(validator, str):
+    if have and not (isinstance(validator, str) and isinstance(meta.get("total"), int)):
         have = 0  # nothing says what this partial file is a part of
-    headers: dict[str, str] = {}
+    headers = {"Accept-Encoding": "identity"}
     if have and isinstance(validator, str):
-        headers = {"Range": f"bytes={have}-", "If-Range": validator}
+        headers.update({"Range": f"bytes={have}-", "If-Range": validator})
     response = requests.get(url, stream=True, timeout=timeout, headers=headers)
     try:
         if have and response.status_code == 416:
@@ -145,19 +154,22 @@ def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) 
             ):
                 _meta_path(part).unlink(missing_ok=True)
                 return  # the partial file is the whole file
+            response.close()
             _discard(part)  # it doesn't fit the server's file: start over
             return _fetch_once(url, part, label, timeout, progress)
         response.raise_for_status()
         total = _content_range_total(response.headers.get("Content-Range"))
         if have and (response.status_code != 206 or total != meta.get("total")):
-            have = 0  # the file changed, or the server ignored the range: start over
+            # the file changed, or the server ignored the range: start over
+            response.close()
+            _discard(part)
+            return _fetch_once(url, part, label, timeout, progress)
         expected = _expected_size(response, have)
         if not have:
             _meta_path(part).write_text(
                 json.dumps(
                     {
-                        "validator": response.headers.get("ETag")
-                        or response.headers.get("Last-Modified"),
+                        "validator": _validator(response),
                         "total": expected,
                     }
                 )

@@ -227,7 +227,8 @@ Options:
   --bundle BUNDLE                 Fetch and verify a reference bundle instead of the current
                                   upstream files: a published name such as 2026.10, or a manifest
                                   file or https:// URL
-  -f, --force                     Force re-download even if files exist; discards partial downloads
+  -f, --force                     Force re-download even if files exist; discards partial downloads.
+                                  Not used with --bundle
   -h, --help                      Show this message and exit.
 ```
 
