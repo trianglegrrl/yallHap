@@ -10,6 +10,7 @@
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
   "call_status": "ok",
+  "stopped_above": null,
   "confidence": 0.97,
   "confidence_type": "support_score",
   "reference": "grch38",
@@ -55,6 +56,7 @@ The values are illustrative, and the checksums are shortened.
 | `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
 | `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
+| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, which the heuristic never calls (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -73,6 +75,18 @@ holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_statu
 (`contamination_ci_low`, `contamination_ci_high`), and the `contamination_sites` and
 `contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
 lineage is invisible.
+
+## The single-site floor
+
+The heuristic never calls a branch defined by a single SNP: one derived call there could
+be an error, so it needs at least two derived calls on the branch it calls. About one of
+every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
+the branch above it, which is on the right lineage but less deep, and `stopped_above`
+names the single-site branch it stopped short of. Taken with the call, `path` and
+`stopped_above` give the lineage down to that branch. The floor trades terminal branches
+for fewer wrong lineages: in the simulation behind it, dropping the floor put 16 of 150
+samples on the wrong lineage at an ancient-DNA error rate. For terminal branches, use `--bayesian`, which
+has no such floor (its `stopped_above` is always `null`).
 
 ## Reproducibility
 
