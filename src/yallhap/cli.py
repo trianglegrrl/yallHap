@@ -36,6 +36,7 @@ from yallhap.download import (
     record,
 )
 from yallhap.liftover import (
+    CHAIN_SHA256,
     HG38_TO_HG19_CHAIN,
     LIFTED_PREFIX,
     TARGETS,
@@ -43,6 +44,7 @@ from yallhap.liftover import (
     LiftSummary,
     is_lifted_file,
     lift_ybrowse,
+    unpublished_chain,
 )
 from yallhap.skill_install import install_skill
 from yallhap.snps import SNPDatabase
@@ -1022,6 +1024,36 @@ def _fetch_unmirrored(manifest: dict, output_dir: Path) -> list[str]:
     return changed
 
 
+def _needs_fetch(path: Path) -> bool:
+    """Whether a file must be downloaded: missing, or a chain that isn't the published one."""
+    if not is_present(path):
+        return True
+    pin = CHAIN_SHA256.get(path.name)
+    if pin is None:
+        return False
+    sha256 = file_sha256(path)
+    if sha256 == pin:
+        return False
+    click.echo(
+        f"Replacing {path.name}: it is not the published chain "
+        f"(sha256 {sha256[:12]}..., expected {pin[:12]}...)",
+        err=True,
+    )
+    return True
+
+
+def _check_pin(result: FetchResult) -> None:
+    """Delete a downloaded chain that isn't the published one and raise OSError."""
+    pin = CHAIN_SHA256.get(result.path.name)
+    if pin is None or result.sha256 == pin:
+        return
+    result.path.unlink()
+    raise OSError(
+        f"{result.path.name} from {result.url} has sha256 {result.sha256[:12]}..., but the "
+        f"published chain has {pin[:12]}...; it was not kept"
+    )
+
+
 def _build_lifted(output_dir: Path, target: str) -> FetchResult:
     """Lift the downloaded GRCh38 SNP file to `target` (see yallhap.liftover)."""
     chain_name, _, filename = TARGETS[target]
@@ -1033,6 +1065,12 @@ def _build_lifted(output_dir: Path, target: str) -> FetchResult:
     missing = [name for name, path in sources.items() if not is_present(path)]
     if missing:
         raise FileNotFoundError(f"needs {', '.join(missing)}")
+    pin = CHAIN_SHA256[chain_file]
+    if file_sha256(chain) != pin:
+        raise ValueError(
+            f"liftover/{chain_file} is not the published chain (expected sha256 {pin[:12]}...); "
+            "not lifting from it"
+        )
 
     click.echo(f"Building {target} SNP positions by liftover from GRCh38...", err=True)
     summary: LiftSummary = lift_ybrowse(hg38, chain, dest, target)
@@ -1134,6 +1172,19 @@ def download(
         _download_bundle(bundle_source, output_dir)
         return
 
+    # A lifted file built from a chain that isn't the published one (yallHap
+    # 2.1.0 lifted T2T with whatever chain was on disk) is removed and rebuilt
+    for target, (_, _, name) in TARGETS.items():
+        chain = unpublished_chain(output_dir / name)
+        if chain is not None and (output_dir / name).exists():
+            click.echo(
+                f"Removing {name}: it was lifted with a {chain} that is not the published one. "
+                "Rebuilding it.",
+                err=True,
+            )
+            (output_dir / name).unlink()
+            t2t = t2t or target == "t2t"
+
     # Define files to download
     tree_path = output_dir / "yfull_tree.json"
     tree_pending = (
@@ -1177,7 +1228,7 @@ def download(
             )
 
     # An empty leftover from an older interrupted download doesn't count
-    pending = [f for f in files_to_download if force or not is_present(f["path"])]
+    pending = [f for f in files_to_download if force or _needs_fetch(f["path"])]
     # Lifted files are rebuilt when an input changed; a GRCh37 file that
     # YBrowse exported (frozen in 2017) is replaced too
     lift_targets = ["grch37", "t2t"] if t2t else ["grch37"]
@@ -1219,7 +1270,9 @@ def download(
 
     for f in pending:
         try:
-            completed.append(fetch(f["url"], f["path"], f["label"]))
+            result = fetch(f["url"], f["path"], f["label"])
+            _check_pin(result)
+            completed.append(result)
             click.echo(f"  Saved to {f['path']}", err=True)
         except OSError as e:
             click.echo(f"  Failed: {e}", err=True)

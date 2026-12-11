@@ -109,6 +109,14 @@ class TestCreate:
         with pytest.raises(ValueError, match="lifted from a different"):
             bundle.create_bundle(data_dir, "2026.10", [MIRROR])
 
+    def test_a_chain_that_is_not_the_published_one_is_refused(self, data_dir: Path) -> None:
+        chain = data_dir / "liftover" / "grch38-chm13v2.chain"
+        chain.parent.mkdir()
+        chain.write_text("chain 1 chrY 62460029 + 0 1 chrY 57227415 + 0 1 1\n1\n\n")
+
+        with pytest.raises(ValueError, match="grch38-chm13v2.chain"):
+            bundle.create_bundle(data_dir, "2026.12", ["https://m/"])
+
     def test_name_must_be_a_plain_word(self, data_dir: Path) -> None:
         with pytest.raises(ValueError):
             bundle.create_bundle(data_dir, "../x", [MIRROR])

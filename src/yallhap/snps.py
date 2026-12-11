@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from yallhap.checksum import file_sha256
-from yallhap.liftover import LIFTED_PREFIX
+from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
+from yallhap.liftover import CHRY_LENGTH, LIFTED_PREFIX, check_chain, unpublished_chain
 
 if TYPE_CHECKING:
     pass
@@ -109,9 +110,18 @@ class SNPDatabase:
 
         Raises:
             ValueError: If no SNP with a position could be read, as happens with
-                an empty file, a saved error page or the wrong kind of file
+                an empty file, a saved error page or the wrong kind of file; or
+                if MANIFEST.json beside the file records that it was lifted with
+                a chain other than the published one
         """
         path = Path(path)
+        chain = unpublished_chain(path)
+        if chain is not None:
+            rebuild = "yallhap download --t2t" if "chm13" in chain else "yallhap download"
+            raise ValueError(
+                f"{path.name} was lifted with {chain}, which is not the published chain, so its "
+                f"positions may be wrong. Run '{rebuild}' to rebuild it."
+            )
         with open(path, newline="") as f:
             header = next(csv.reader(f), [])
 
@@ -582,11 +592,6 @@ def consistent_sites(
     return sites, conflicts
 
 
-# chrY length in each supported assembly (also a chain's tName size)
-CHRY_LENGTH: dict[str, int] = {"grch37": 59373566, "grch38": 57227415, "t2t": 62460029}
-_BUILD_LABEL = {"grch37": "GRCh37/hg19", "grch38": "GRCh38/hg38", "t2t": "T2T-CHM13v2"}
-
-
 def check_chry_length(length: int | None, reference: ReferenceGenome, source: str) -> None:
     """
     Raise ValueError when an input's chrY length belongs to another build.
@@ -607,17 +612,5 @@ def check_chry_length(length: int | None, reference: ReferenceGenome, source: st
 
 
 def _check_chain_direction(chain_path: Path, source_reference: ReferenceGenome) -> None:
-    """Raise ValueError unless the chain maps FROM the given reference's chrY."""
-    expected = CHRY_LENGTH[source_reference]
-    with chain_path.open() as f:
-        for line in f:
-            fields = line.split()
-            if fields and fields[0] == "chain" and fields[2] in ("chrY", "Y"):
-                if int(fields[3]) != expected:
-                    raise ValueError(
-                        f"Chain {chain_path.name} has the wrong direction: its source chrY is "
-                        f"{fields[3]} bp, but {source_reference} chrY is {expected} bp. "
-                        f"Use the {source_reference}-to-CHM13v2 chain."
-                    )
-                return
-    raise ValueError(f"Chain {chain_path.name} has no chrY chain")
+    """Raise ValueError unless the chain maps chrY from the given reference to T2T."""
+    check_chain(chain_path, source_reference, "t2t")

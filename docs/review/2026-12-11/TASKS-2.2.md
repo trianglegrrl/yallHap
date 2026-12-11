@@ -102,7 +102,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## 2.2 gate: wrong results and silent failures
 
-- [ ] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
+- [x] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
   _(SR-1, PG-11; P0; verified)_  
   `liftover.py:81-97`, `cli.py:1025-1050,1166`. Fix: `lift_ybrowse` calls `_check_chain_direction` for both
   targets (hg19 too); pin the sha256 of the three chains and verify existing files instead of skipping them.

@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `yallhap download --t2t` lifted the T2T SNP file with whatever chain was on disk. yallHap
+  1.x saved the reversed CHM13-to-GRCh38 chain under the name `grch38-chm13v2.chain`, so an
+  upgraded data directory got wrong T2T positions (M269 at 19,670,919 instead of 21,452,686)
+  and exit 0 (A1b). The three chains are now pinned by sha256: one already on disk that
+  doesn't match is replaced, a downloaded one that doesn't match is deleted and the download
+  fails, and nothing is lifted from a chain that doesn't match. Every lift also checks that
+  the chain maps chrY from GRCh38 to the target build, by the chrY lengths at both ends.
+  A lifted file whose `MANIFEST.json` record shows another chain is removed and rebuilt by
+  any `yallhap download`, and refused when loaded, with the command that rebuilds it; so a
+  wrong T2T file written by 2.0 or 2.1 is caught on upgrade, by the CLI and by
+  `SNPDatabase.load`. The check reads that record, so a lifted file copied away from its
+  `MANIFEST.json` isn't checked: re-run `yallhap download --t2t` in its directory instead. `bundle create` refuses a chain
+  that isn't the published one. If UCSC ever republishes `hg38ToHg19.over.chain.gz`,
+  downloads fail with a sha256 message until the pin is updated.
+
 ## 2.1.0 (2026-12-11)
 
 ### Added

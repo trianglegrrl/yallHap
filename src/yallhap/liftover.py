@@ -21,6 +21,8 @@ cover are all counted.
 from __future__ import annotations
 
 import csv
+import gzip
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +44,19 @@ TARGETS = {
     "grch37": ("hg38ToHg19", "hg19ChrY", "ybrowse_snps_grch37.csv"),
     "t2t": ("grch38-chm13v2", "t2tChrY", "ybrowse_snps_t2t.csv"),
 }
+
+# sha256 of the published chains. A file already on disk is checked against
+# these, not just found: yallHap 1.x saved the reversed CHM13 -> GRCh38 chain
+# under the name grch38-chm13v2.chain.
+CHAIN_SHA256 = {
+    "hg38ToHg19.over.chain.gz": "14a712e8e147d9fc8e9d87d51977b46f6f8ddb93efbe5d0843d86b6205f587b1",
+    "grch38-chm13v2.chain": "2a4086a9fda2cbc035ac354b5034dd5fd89f45c1213e046b55ab1b9aaf7b5d2b",
+    "hg19-chm13v2.chain": "63516480fe3b752c35b9e9e08df550c4e595975104a83ccae4716db4cade8b5c",
+}
+
+# chrY length in each build, which identifies the build at either end of a chain
+CHRY_LENGTH: dict[str, int] = {"grch37": 59373566, "grch38": 57227415, "t2t": 62460029}
+BUILD_LABEL = {"grch37": "GRCh37/hg19", "grch38": "GRCh38/hg38", "t2t": "T2T-CHM13v2"}
 
 # Date of YBrowse's last hg19 export, for the warning when it is still used
 YBROWSE_HG19_FROZEN = "2017-12-17"
@@ -90,11 +105,18 @@ def lift_ybrowse(hg38_csv: Path, chain: Path, dest: Path, target: str) -> LiftSu
 
     Returns:
         LiftSummary with per-outcome row counts
+
+    Raises:
+        ValueError: If the chain doesn't map chrY from GRCh38 to `target`
     """
     from pyliftover import LiftOver
 
+    check_chain(chain, "grch38", target)
     chain_name, seqid, _ = TARGETS[target]
-    lo = LiftOver(str(chain))
+    try:
+        lo = LiftOver(str(chain))
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
+        raise ValueError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
     counts = dict.fromkeys(
         ("rows", "lifted", "unmapped", "other_strand", "multiple", "other_contig", "invalid"), 0
     )
@@ -120,6 +142,73 @@ def lift_ybrowse(hg38_csv: Path, chain: Path, dest: Path, target: str) -> LiftSu
                 writer.writerow(lifted)
     os.replace(part, dest)
     return LiftSummary(**counts)
+
+
+def check_chain(chain: Path, source: str, target: str) -> None:
+    """
+    Raise ValueError unless `chain` maps chrY from `source` to `target`.
+
+    The builds are recognised by the chrY lengths in the first chrY-to-chrY
+    chain. Plain and gzipped chains are both read.
+    """
+    sizes = _chry_chain_sizes(chain)
+    if sizes is None:
+        raise ValueError(f"Chain {chain.name} has no chrY chain")
+    source_len, target_len = sizes
+    if source_len != CHRY_LENGTH[source]:
+        raise ValueError(
+            f"Chain {chain.name} has the wrong direction or source: its source chrY is "
+            f"{source_len:,} bp, but {BUILD_LABEL[source]} chrY is {CHRY_LENGTH[source]:,} bp. "
+            f"Use the {BUILD_LABEL[source]} to {BUILD_LABEL[target]} chain."
+        )
+    if target_len != CHRY_LENGTH[target]:
+        raise ValueError(
+            f"Chain {chain.name} maps to the wrong build: its target chrY is {target_len:,} bp, "
+            f"but {BUILD_LABEL[target]} chrY is {CHRY_LENGTH[target]:,} bp."
+        )
+
+
+def _chry_chain_sizes(chain: Path) -> tuple[int, int] | None:
+    """(source, target) chrY sizes from the first chrY-to-chrY chain header, if any."""
+    with chain.open("rb") as raw:
+        gzipped = raw.read(2) == b"\x1f\x8b"
+    opener = gzip.open if gzipped else open
+    try:
+        with opener(chain, "rt") as f:
+            for line in f:
+                fields = line.split()
+                if (
+                    len(fields) > 8
+                    and fields[0] == "chain"
+                    and fields[2] in ("chrY", "Y")
+                    and fields[7] in ("chrY", "Y")
+                ):
+                    return int(fields[3]), int(fields[8])
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
+        raise ValueError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
+    return None
+
+
+def unpublished_chain(lifted: Path) -> str | None:
+    """
+    The chain a lifted file was built from, when it isn't the published one.
+
+    Reads the file's record in MANIFEST.json beside it (written by 'yallhap
+    download'). Returns None when there is no readable record.
+    """
+    try:
+        manifest = json.loads((lifted.parent / "MANIFEST.json").read_text())
+    except (OSError, ValueError):
+        return None
+    entry = manifest.get(lifted.name) if isinstance(manifest, dict) else None
+    derived = entry.get("derived_from") if isinstance(entry, dict) else None
+    if not isinstance(derived, dict):
+        return None
+    for rel, sha256 in derived.items():
+        pin = CHAIN_SHA256.get(Path(rel).name)
+        if pin is not None and sha256 != pin:
+            return str(rel)
+    return None
 
 
 def is_lifted_file(path: Path) -> bool:

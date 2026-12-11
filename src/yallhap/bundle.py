@@ -27,6 +27,7 @@ from datetime import date
 from pathlib import Path
 
 from yallhap.checksum import file_sha256
+from yallhap.liftover import CHAIN_SHA256
 
 BUNDLE_FILE = "BUNDLE.json"
 BUNDLE_FORMAT = 1
@@ -82,6 +83,7 @@ def create_bundle(data_dir: Path, name: str, base_urls: Iterable[str]) -> Path:
     }
     if not files:
         raise ValueError(f"no reference files in {data_dir}; run 'yallhap download' first")
+    _check_chains(files)
     _check_derived(files, data_dir)
 
     manifest = {
@@ -96,6 +98,17 @@ def create_bundle(data_dir: Path, name: str, base_urls: Iterable[str]) -> Path:
     path.write_text(text)
     (data_dir / BUNDLE_FILE).write_text(text)
     return path
+
+
+def _check_chains(files: dict[str, dict[str, object]]) -> None:
+    """Raise ValueError for a liftover chain that isn't the published one."""
+    for rel, entry in files.items():
+        pin = CHAIN_SHA256.get(Path(rel).name)
+        if pin is not None and entry["sha256"] != pin:
+            raise ValueError(
+                f"{rel} is not the published chain (expected sha256 {pin[:12]}...); "
+                "run 'yallhap download' to replace it"
+            )
 
 
 def _present(data_dir: Path) -> list[str]:

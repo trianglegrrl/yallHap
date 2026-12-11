@@ -15,6 +15,7 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_ca
 from yallhap import cli
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.download import FetchResult
+from yallhap.liftover import CHAIN_SHA256
 
 TREE = str(MINITREE_DIR / "tree.json")
 DB38 = str(MINITREE_DIR / "snps_grch38.csv")
@@ -348,7 +349,8 @@ class TestDataDirectory:
         def fake_fetch(url: str, path: Path, _label: str, **_k) -> FetchResult:
             fetched.append((url, path))
             path.write_text("x")
-            return FetchResult(url, path, 1, "0" * 64)
+            # a chain is fetched as the published file, so it passes the pin
+            return FetchResult(url, path, 1, CHAIN_SHA256.get(path.name, "0" * 64))
 
         monkeypatch.setattr(cli, "fetch", fake_fetch)
         monkeypatch.setattr(
