@@ -1,11 +1,11 @@
 # Build the sdist and wheel, check them, and publish to PyPI when a version
 # tag (v1.2.3) is pushed. Running it by hand (workflow_dispatch) builds and
-# checks without publishing.
+# checks without publishing: only a push publishes.
 #
 # Publishing uses PyPI trusted publishing: on pypi.org, the yallhap project
 # trusts this repository, workflow file release.yml and environment "pypi".
-# A release candidate tag (v1.2.3rc1) goes to TestPyPI instead, through
-# environment "testpypi".
+# A pre-release tag (v1.2.3rc1, a, b or .dev: the rule of scripts/check_release.py
+# --route) goes to TestPyPI instead, through environment "testpypi".
 name: release
 
 on:
@@ -24,6 +24,8 @@ jobs:
   build:
     needs: ci
     runs-on: ubuntu-latest
+    outputs:
+      route: ${{ steps.route.outputs.route }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -48,6 +50,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: python scripts/check_release.py --tag "$TAG" --changelog
 
+      # pypi for a release, testpypi for any pre-release
+      - name: Where this version publishes
+        id: route
+        run: echo "route=$(python scripts/check_release.py --route)" >> "$GITHUB_OUTPUT"
+
       # The wheel has no timestamps of its own beyond SOURCE_DATE_EPOCH, so a
       # second build from the same commit must give the same bytes
       - name: The wheel builds reproducibly
@@ -57,37 +64,13 @@ jobs:
           second=$(sha256sum /tmp/second/*.whl | cut -d' ' -f1)
           test "$first" = "$second" || { echo "two builds of this commit gave different wheels: $first $second"; exit 1; }
 
-      # Each file is installed on its own into a clean venv: the wheel as users
-      # get it, the sdist to build from source
-      - name: The wheel and the sdist install and run
+      # Each file is installed on its own into a clean venv (the wheel as users get
+      # it, the sdist to build from source), classifies and batches the minitree
+      # fixture, and the tests pass from the sdist
+      - name: The wheel and the sdist install and run, and the tests pass from the sdist
         env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          for kind in whl tar.gz; do
-            python -m venv "/tmp/run-$kind"
-            "/tmp/run-$kind/bin/pip" install -q dist/*."$kind"
-            cd /tmp
-            installed=$("/tmp/run-$kind/bin/yallhap" --version)
-            echo "$kind: $installed"
-            version=$("/tmp/run-$kind/bin/python" -c "import yallhap; print(yallhap.__version__)")
-            case "$installed" in *"$version"*) ;; *) echo "--version says '$installed', not $version"; exit 1;; esac
-            if [ "${GITHUB_REF_TYPE}" = tag ] && [ "v$version" != "$TAG" ]; then
-              echo "tag $TAG but the $kind installs $version"; exit 1
-            fi
-            "/tmp/run-$kind/bin/yallhap" --help > /dev/null
-            "/tmp/run-$kind/bin/yallhap" classify --help > /dev/null
-            "/tmp/run-$kind/bin/yallhap" install-skill --dest "/tmp/skill-$kind"
-            test -s "/tmp/skill-$kind/SKILL.md" || { echo "the $kind did not carry the skill files"; exit 1; }
-            cd "$GITHUB_WORKSPACE"
-          done
-
-      - name: The tests pass from the sdist
-        run: |
-          mkdir /tmp/sdist && tar -xzf dist/*.tar.gz -C /tmp/sdist --strip-components=1
-          cd /tmp/sdist
-          python -m venv .venv
-          .venv/bin/pip install -q ".[dev]"
-          .venv/bin/python -m pytest -q --no-cov
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: scripts/smoke_dist.sh dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -96,7 +79,7 @@ jobs:
 
   publish:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, 'rc')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.route == 'pypi'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -112,7 +95,7 @@ jobs:
 
   testpypi:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, 'rc')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.route == 'testpypi'
     runs-on: ubuntu-latest
     environment:
       name: testpypi

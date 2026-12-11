@@ -137,10 +137,11 @@ jobs:
 
       - run: pytest -n auto -W error
 
-  # Pushes to main and the nightly run: macOS and the full Python range
+  # Pushes to main, the nightly run and a release (a version tag, through
+  # release.yml): macOS and the full Python range
   full-matrix:
     name: ${{ matrix.os }} Python ${{ matrix.python-version }}
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -161,9 +162,11 @@ jobs:
 
       - run: pytest -n auto -W error
 
-  # Ensure package builds correctly
-  build:
-    name: Build package
+  # The package as users get it, on every run (and so before a release): both files
+  # build, pass twine, install into clean venvs and classify the minitree fixture,
+  # and the test suite passes from the sdist
+  dist:
+    name: Build and smoke-test the package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -180,3 +183,6 @@ jobs:
           pip install build twine
           python -m build
           twine check --strict dist/*
+
+      - name: Install the wheel and the sdist, and test from the sdist
+        run: scripts/smoke_dist.sh dist

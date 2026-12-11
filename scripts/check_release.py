@@ -3,6 +3,7 @@
 
     check_release.py --tag v2.1.0          the tag names the package's version
     check_release.py --changelog           CHANGELOG.md has a dated section for the version
+    check_release.py --route               print where it publishes: pypi, or testpypi for a pre-release
 
 The version is the one written in src/yallhap/__init__.py. A pre-release version
 (2.2.0rc1) needs no changelog section: its notes are the next release's.
@@ -43,10 +44,16 @@ def check_changelog(text: str, version: str) -> str | None:
     return None
 
 
+def route(version: str) -> str:
+    """PyPI for a release, TestPyPI for any pre-release (a, b, rc, dev): the rule check_changelog uses."""
+    return "testpypi" if PRERELEASE.search(version) else "pypi"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tag", help="the git tag being released, e.g. v2.1.0")
     parser.add_argument("--changelog", action="store_true", help="check CHANGELOG.md")
+    parser.add_argument("--route", action="store_true", help="print pypi or testpypi")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root")
     args = parser.parse_args(argv)
 
@@ -57,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.changelog:
         problems.append(check_changelog((args.root / "CHANGELOG.md").read_text(), version))
     failed = [p for p in problems if p]
+    if args.route and not failed:
+        print(route(version))
+        return 0
     for problem in failed:
         print(f"error: {problem}", file=sys.stderr)
     if not failed:

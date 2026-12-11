@@ -264,16 +264,20 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   PR's wheel, `snakemake`/`nextflow` fed the real tree and SNP database); at release, after the bioconda
   build, that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
   run of each workflow with `-profile docker`/`--use-conda`.
-- [ ] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
+- [x] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
   Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin
   `gh-action-pypi-publish`; the installed-wheel smoke test runs `classify` and `batch` on the minitree; sdist
   tests and wheel smoke on PRs too (`dist` job). Test: two builds give the same sha256 (release); `dist` job
   (fast, ~60 s); rc from TestPyPI classifies the fixture (release).
-  Done so far (not ticked): SHA-pinned actions, tag = version and dated CHANGELOG section
-  (`scripts/check_release.py`), wheel and sdist installed into clean venvs, reproducible wheel with
-  `SOURCE_DATE_EPOCH`. Still open: `workflow_call` CI before publish, `classify`/`batch` smoke on the
-  minitree, the `dist` job on PRs, sdist byte-reproducibility.
+  Done: SHA-pinned actions, tag = version and dated CHANGELOG section (`scripts/check_release.py`), publish
+  `needs:` CI through `workflow_call` (and only a `push` publishes; a pre-release tag of any kind, a/b/rc/dev,
+  goes to TestPyPI by `check_release.py --route`), reproducible wheel with `SOURCE_DATE_EPOCH`, and
+  `scripts/smoke_dist.sh`: wheel and sdist installed into clean venvs, `classify` and `batch` on the minitree
+  fixture with the haplogroups asserted, and the tests run from the sdist. The same script runs in ci.yml's
+  `dist` job on every push and pull request. A tag runs the full matrix, macOS included.
+  Known gap, recorded: the sdist is not byte-reproducible (only the wheel's two builds are compared).
+  Still to do at the first release candidate: that the rc installed from TestPyPI classifies the fixture.
 
 ## 2.2 gate: honest reporting
 

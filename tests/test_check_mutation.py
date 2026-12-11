@@ -11,6 +11,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).parent.parent / "scripts" / "check_mutation.py"
 spec = importlib.util.spec_from_file_location("check_mutation", SCRIPT)
 assert spec is not None and spec.loader is not None
@@ -100,8 +102,86 @@ def test_provisional_module_is_only_checked_for_completeness(tmp_path: Path) -> 
     ]
 
 
+def test_suspicious_and_crashed_mutants_are_left_out_of_killed_and_total(tmp_path: Path) -> None:
+    got = _module(
+        {
+            **{f"p.m.x_f__mutmut_{i}": KILLED for i in range(100)},
+            "p.m.x_g__mutmut_1": 35,  # suspicious
+            "p.m.x_g__mutmut_2": -11,  # segfault
+        },
+        tmp_path,
+    )
+    assert (got["killed"], got["total"]) == (100, 100)
+    assert got["excluded"] == ["p.m.x_g__mutmut_1", "p.m.x_g__mutmut_2"]
+    assert got["survivors_by_function"] == {}
+    # 2 of 102 is within the cap
+    assert check_mutation.compare({"m.py": got}, {"m.py": got}) == []
+
+
+def test_too_many_suspicious_mutants_fail_and_are_listed(tmp_path: Path) -> None:
+    codes = {f"p.m.x_f__mutmut_{i}": KILLED for i in range(10)}
+    codes["p.m.x_g__mutmut_1"] = 35
+    got = _module(codes, tmp_path)
+    problems = check_mutation.compare({"m.py": got}, {"m.py": got})
+    assert problems == ["m.py: 1 mutants ended suspicious or crashed (cap 2%): p.m.x_g__mutmut_1"]
+
+
+def test_a_module_with_no_usable_result_fails_without_dividing_by_zero(tmp_path: Path) -> None:
+    base = _module({"p.m.x_f__mutmut_1": KILLED}, tmp_path)
+    empty = _module({"p.m.x_f__mutmut_1": 35}, tmp_path)
+    problems = check_mutation.compare({"m.py": base}, {"m.py": empty})
+    assert "m.py: no mutant gave a usable result" in problems
+
+
+def test_a_module_not_in_the_baseline_fails(tmp_path: Path) -> None:
+    run = _module({"p.m.x_f__mutmut_1": KILLED}, tmp_path)
+    assert check_mutation.compare({}, {"new.py": run}) == [
+        "new.py: in this run but not in the baseline (run with --update)"
+    ]
+
+
+def _run_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> int:
+    mutants = tmp_path / "mutants"
+    (mutants / "src" / "yallhap").mkdir(parents=True)
+    (mutants / "src" / "yallhap" / "a.py.meta").write_text(
+        json.dumps({"exit_code_by_key": {"p.a.x_f__mutmut_1": KILLED}})
+    )
+    source = tmp_path / "src"
+    source.mkdir(exist_ok=True)
+    (source / "a.py").write_text("x = 1\n")
+    argv = ["--baseline", str(tmp_path / "base.json"), "--mutants-dir", str(mutants)]
+    monkeypatch.setattr("sys.argv", ["check_mutation", *argv, "--source-dir", str(source), *extra])
+    return check_mutation.main()
+
+
+def test_update_keeps_modules_that_were_not_in_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = {"killed": 3, "total": 4, "survivors_by_function": {}, "source_sha256": "z"}
+    (tmp_path / "base.json").write_text(json.dumps({"other.py": other}))
+    assert _run_main(tmp_path, monkeypatch, "--update") == 0
+    written = json.loads((tmp_path / "base.json").read_text())
+    assert sorted(written) == ["a.py", "other.py"]
+    assert written["other.py"] == other
+    assert "excluded" not in written["a.py"] and "unchecked" not in written["a.py"]
+
+
+def test_provisional_run_prints_the_would_be_baseline_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    provisional = {"killed": 0, "total": 1, "survivors_by_function": {}, "provisional": True}
+    (tmp_path / "base.json").write_text(json.dumps({"a.py": {**provisional, "source_sha256": ""}}))
+    assert _run_main(tmp_path, monkeypatch) == 0
+    out = capsys.readouterr().out
+    entry = json.loads(out[out.index("{") : out.rindex("}") + 1])
+    assert entry["a.py"]["killed"] == 1 and "provisional" not in entry["a.py"]
+
+
 def test_committed_baseline_is_well_formed() -> None:
-    baseline = json.loads((SCRIPT.parent.parent / ".github" / "mutation-baseline.json").read_text())
+    path = SCRIPT.parent.parent / ".github" / "mutation-baseline.json"
+    if not path.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    baseline = json.loads(path.read_text())
     assert sorted(baseline) == ["bayesian.py", "classifier.py", "cli.py", "scoring.py"]
     for name, module in baseline.items():
         if module.get("provisional"):

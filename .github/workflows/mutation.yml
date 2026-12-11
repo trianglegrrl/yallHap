@@ -15,9 +15,11 @@ on:
 permissions:
   contents: read
 
+# The event is part of the group, so a nightly run and a push don't cancel each
+# other; main's runs are never cancelled.
 concurrency:
-  group: mutation-${{ github.ref }}
-  cancel-in-progress: true
+  group: mutation-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
@@ -52,3 +54,13 @@ jobs:
 
       - name: Compare with the baseline
         run: python scripts/check_mutation.py
+
+      # A provisional baseline entry is replaced by the numbers of a full run: the
+      # run prints them, and these files let one be promoted without a rerun
+      - name: Keep mutmut's results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutmut-meta
+          path: mutants/**/*.meta
+          if-no-files-found: warn

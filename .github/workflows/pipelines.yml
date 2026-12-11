@@ -32,9 +32,11 @@ on:
 permissions:
   contents: read
 
+# The event is part of the group, so a nightly run and a push don't cancel each
+# other; main's runs are never cancelled.
 concurrency:
-  group: pipelines-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: pipelines-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"

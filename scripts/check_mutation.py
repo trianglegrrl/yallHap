@@ -19,7 +19,13 @@ A baseline entry with "provisional": true (a module whose first full run hasn't
 happened yet) only gets check 3; the run prints its numbers so --update can
 record them.
 
-Timeouts count as killed. Mutants no test reaches count as survivors.
+Exit statuses (mutmut.stats.status_by_exit_code): 1, 3 (pytest failed), 37 (type
+check) and the timeouts 24, -24, 36, 152, 255 count as killed; 0, 5 and 33 (no
+test reaches the mutant) count as survivors. Any other code (35 "suspicious",
+-9 and -11 segfaults, 34 skipped, 2 interrupted, codes mutmut doesn't know) says
+nothing about the tests, so the mutant is left out of both killed and total and
+its key is printed. More than EXCLUDED_CAP of a module's mutants being left out
+fails the run: the kill rate would no longer mean much.
 
 Usage:
     python scripts/check_mutation.py             # compare; exit 1 on a regression
@@ -41,8 +47,9 @@ MUTANTS = ROOT / "mutants"
 SOURCE = Path("src") / "yallhap"
 
 # mutmut's exit codes: see mutmut.stats.status_by_exit_code
-KILLED = {1, 3, 24, -24, 36, 152, 255}
+KILLED = {1, 3, 24, -24, 36, 37, 152, 255}
 SURVIVED = {0, 5, 33}
+EXCLUDED_CAP = 0.02  # of a module's mutants
 RATE_TOLERANCE = 1e-9
 
 
@@ -55,14 +62,18 @@ def read_module(meta_path: Path, source_path: Path) -> dict:
     """Killed/total, per-function survivors and the source hash of one module."""
     codes = json.loads(meta_path.read_text())["exit_code_by_key"]
     unchecked = sorted(key for key, code in codes.items() if code is None)
+    excluded = sorted(
+        key for key, code in codes.items() if code is not None and code not in KILLED | SURVIVED
+    )
     survivors = Counter(_function(key) for key, code in codes.items() if code in SURVIVED)
     killed = sum(1 for code in codes.values() if code in KILLED)
     return {
         "killed": killed,
-        "total": len(codes),
+        "total": len(codes) - len(excluded),
         "survivors_by_function": dict(sorted(survivors.items())),
         "source_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
         "unchecked": unchecked,
+        "excluded": excluded,
     }
 
 
@@ -78,7 +89,10 @@ def read_run(mutants_dir: Path, source_dir: Path) -> dict[str, dict]:
 
 def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
     """Why the run is worse than the baseline; empty when it is not."""
-    problems = []
+    problems = [
+        f"{name}: in this run but not in the baseline (run with --update)"
+        for name in sorted(set(run) - set(baseline))
+    ]
     for name, base in sorted(baseline.items()):
         now = run.get(name)
         if now is None:
@@ -86,6 +100,15 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
             continue
         if now["unchecked"]:
             problems.append(f"{name}: {len(now['unchecked'])} mutants were not checked")
+        if now["total"] == 0:
+            problems.append(f"{name}: no mutant gave a usable result")
+            continue
+        left_out = len(now["excluded"])
+        if left_out > EXCLUDED_CAP * (now["total"] + left_out):
+            problems.append(
+                f"{name}: {left_out} mutants ended suspicious or crashed (cap {EXCLUDED_CAP:.0%}): "
+                + ", ".join(now["excluded"])
+            )
         if base.get("provisional"):
             continue
         old_rate = base["killed"] / base["total"]
@@ -107,9 +130,14 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
     return problems
 
 
+def _entry(module: dict) -> dict:
+    """The baseline entry for a module: what the run measured, minus run-only fields."""
+    return {k: v for k, v in module.items() if k not in ("unchecked", "excluded")}
+
+
 def _summary(run: dict[str, dict]) -> str:
     return "\n".join(
-        f"  {name}: {m['killed']}/{m['total']} killed ({m['killed'] / m['total']:.1%})"
+        f"  {name}: {m['killed']}/{m['total']} killed ({m['killed'] / max(m['total'], 1):.1%})"
         for name, m in sorted(run.items())
     )
 
@@ -139,13 +167,31 @@ def main() -> int:
         return 2
     print(_summary(run))
 
+    for name, module in sorted(run.items()):
+        if module["excluded"]:
+            print(f"left out of {name}: {', '.join(module['excluded'])}")
+
     if args.update:
-        kept = {name: {k: v for k, v in m.items() if k != "unchecked"} for name, m in run.items()}
-        args.baseline.write_text(json.dumps(kept, indent=2, sort_keys=True) + "\n")
+        unchecked = {name: m["unchecked"] for name, m in run.items() if m["unchecked"]}
+        if unchecked:
+            print(
+                f"refusing to update: mutants not checked in {sorted(unchecked)}", file=sys.stderr
+            )
+            return 1
+        # Modules not in this run (a partial run) keep their entries
+        merged = json.loads(args.baseline.read_text()) if args.baseline.exists() else {}
+        merged.update({name: _entry(m) for name, m in run.items()})
+        args.baseline.write_text(json.dumps(merged, indent=2, sort_keys=True) + "\n")
         print(f"wrote {args.baseline}")
         return 0
 
-    problems = compare(json.loads(args.baseline.read_text()), run)
+    baseline = json.loads(args.baseline.read_text())
+    for name, module in sorted(run.items()):
+        if baseline.get(name, {}).get("provisional"):
+            # CI uploads the .meta files; this entry replaces the provisional one
+            print(f"would-be baseline for {name}:")
+            print(json.dumps({name: _entry(module)}, indent=2, sort_keys=True))
+    problems = compare(baseline, run)
     for problem in problems:
         print(f"FAIL {problem}", file=sys.stderr)
     return 1 if problems else 0

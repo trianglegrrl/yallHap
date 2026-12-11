@@ -41,6 +41,11 @@ SNPS = MINITREE_DIR / "snps_grch38.csv"
 SAMPLES = {"S1": "R-L21", "S2": "J-Y8975", "S3": "E-M2", "S4": None}
 # The sheet row for S5 names the second sample of a two-sample VCF
 MULTI = {"S5": "R-DF90"}
+# What each sample is called: S2's calls are J-Y8975's, and the call names that node
+# J-Y9274; S4 has no calls
+EXPECTED = {"S1": "R-L21", "S2": "J-Y9274", "S3": "E-M2", "S4": "NA", "S5": "R-DF90"}
+# Columns only `yallhap batch` writes: the merged TSV is per sample, not per file
+BATCH_ONLY = {"input", "status", "error"}
 
 
 def prepare(out: Path) -> None:
@@ -87,23 +92,41 @@ def compare(out: Path, results: Path) -> None:
         check=True,
     )
 
-    def rows(path: Path) -> dict[str, dict[str, str]]:
-        with open(path, newline="") as handle:
-            return {row["sample"]: row for row in csv.DictReader(handle, delimiter="\t")}
+    problems = tsv_problems(batch_tsv, results)
+    if problems:
+        sys.exit("merged TSV differs from yallhap batch:\n" + "\n".join(problems))
+    print(f"{results}: equal to yallhap batch, haplogroups as expected")
 
-    expected, got = rows(batch_tsv), rows(results)
-    if list(got) != list(expected):
-        sys.exit(f"samples differ: {list(got)} != {list(expected)}")
-    shared = [c for c in next(iter(got.values())) if c in next(iter(expected.values()))]
-    bad = [
-        f"{name}.{column}: {got[name][column]!r} != {expected[name][column]!r}"
-        for name in expected
-        for column in shared
-        if got[name][column] != expected[name][column]
+
+def tsv_problems(batch_tsv: Path, results: Path) -> list[str]:
+    """How `results` differs from the batch TSV: header, rows and expected calls."""
+
+    def read(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+        with open(path, newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            return list(reader.fieldnames or []), list(reader)
+
+    want_header, want_rows = read(batch_tsv)
+    want_header = [c for c in want_header if c not in BATCH_ONLY]
+    header, rows = read(results)
+    if header != want_header:
+        return [f"columns differ: {header} != {want_header}"]
+    names = [row["sample"] for row in rows]
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    if duplicates:
+        return [f"duplicate samples: {duplicates}"]
+    if names != [row["sample"] for row in want_rows]:
+        return [f"samples differ: {names} != {[row['sample'] for row in want_rows]}"]
+    problems = [
+        f"{got['sample']}.{column}: {got[column]!r} != {want[column]!r}"
+        for got, want in zip(rows, want_rows, strict=True)
+        for column in header
+        if got[column] != want[column]
     ]
-    if not shared or bad:
-        sys.exit("merged TSV differs from yallhap batch:\n" + "\n".join(bad))
-    print(f"{results}: {len(got)} samples, {len(shared)} columns, equal to yallhap batch")
+    called = {row["sample"]: row["haplogroup"] for row in rows}
+    if called != EXPECTED:
+        problems.append(f"haplogroups {called} != expected {EXPECTED}")
+    return problems
 
 
 def main() -> None:
