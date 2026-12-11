@@ -139,6 +139,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:715-720`, `ancient.apply_damage_rescale`. A derived C read as ancestral T at T>C sites (25.8%
   of sites) is not rescaled. Fix: rescale any T or A call at a C/T or G/A site. Test: `--damage-rescale
   moderate --min-quality 20`: a T at a T>C site with GQ 30 is set aside and the call changes (fast).
+  Also: `--damage-rescale` does nothing on BAM input (`quality` is None there); warn or refuse the combination.
 - [ ] **B3b** Resuming a stale `.part` splices yesterday's file onto today's; a complete `.part` can never finish
   _(SR-2, SR-11; P1; verified)_  
   `download.py:95-104,99`. YBrowse has no checksum to catch it. Fix: store ETag/Last-Modified beside the
@@ -200,6 +201,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   damage x GQ {absent, 99} x 4 configs, 500 men per cell): reliability bins, ECE, incompatible rate at
   confidence >= 0.95/0.99; fail if incompatible-at->=0.99 exceeds 1% or ECE regresses. Reports' size
   estimates differ: PG under 5 min, SR ~5 min, PD 10-15 min, AI 15-40 min, PR 30-40 min (VM).
+  Also (review of B6b): per-branch `--max-tolerance` is a flat count, so a backbone branch with hundreds of sites at ~1% error can still drop every candidate below it; simulate `--ancient` at 1% error on the full tree, and compare the rate rule of Decision 3.
 - [ ] **K3** Delete placeholder tests and the 9 dead skips; fix the tests that pass on `ROOT` _(AI-5, AI-6, AI-7,
   SR-17, PG-12; P2; verified)_  
   `tests/test_cli.py:58-196`, `test_integration.py:17-35,44,73-123`, `test_minitree.py:378,430-440`,
@@ -339,6 +341,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **D5** Remove dead code _(AI-10; P2; verified)_ `ancient.py:110-240`, `snps.py:158-184,323-343`,
   `bayesian.py:344-354`, `isogg.py:409`, `classifier.py:272-285,607`, `_find_best_haplogroup`'s unused
   parameter and return value.
+  Also: `ancient.DamageFilter.filter_variants` and `TransversionOnlyFilter.filter_variants` judge a Variant by `alt[0]` only and have no callers.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
   906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;

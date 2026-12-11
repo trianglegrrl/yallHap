@@ -882,3 +882,52 @@ class TestSharedPositions:
         assert call_haploid_allele((0, 4, 4)) is None
         assert call_haploid_allele((1, 4, 3)) == 1
         assert call_haploid_allele((0, 0, 0)) is None
+
+    def test_reads_of_both_derived_alleles_are_counted_by_allele(self, tmp_path: Path) -> None:
+        from yallhap.contamination import allele_reads
+
+        clf = self._setup()
+        header = pysam.AlignmentHeader.from_dict(
+            {
+                "HD": {"VN": "1.6", "SO": "coordinate"},
+                "SQ": [{"SN": "chrY", "LN": 57227415}],
+                "RG": [{"ID": "rg1", "SM": "S1"}],
+            }
+        )
+        bam = tmp_path / "mixed.bam"
+        with pysam.AlignmentFile(str(bam), "wb", header=header) as out:
+            for i, base in enumerate("C" + "A" * 0 + "T" * 6):
+                read = pysam.AlignedSegment(header)
+                read.query_name = f"r{i}"
+                read.query_sequence = base
+                read.flag = 0
+                read.reference_id = 0
+                read.reference_start = 99
+                read.mapping_quality = 60
+                read.cigar = [(0, 1)]
+                read.query_qualities = pysam.qualitystring_to_array("I")
+                read.set_tag("RG", "rg1")
+                out.write(read)
+        pysam.index(str(bam))
+
+        variant = clf.read_bam_variants(bam)[0][100]
+
+        assert (variant.ref, variant.alt) == ("C", ("A", "T"))
+        assert variant.allele_depth == (1, 0, 6)
+        assert variant.called_allele == "T"
+        assert variant.support_ratio == 6 / 7
+        assert allele_reads(variant, "T") == 6
+
+    def test_alleles_differing_only_in_case_are_one_allele(self) -> None:
+        from yallhap.snps import SNP
+
+        clf = self._setup()
+        clf._snp_name_to_snp["S1"] = SNP(name="S1", position_grch38=100, ancestral="c", derived="a")
+
+        positions = clf._bam_alleles()
+
+        assert positions[100] == ["C", "A", "T"]
+        assert (clf._snp_name_to_snp["S1"].ancestral, clf._snp_name_to_snp["S1"].derived) == (
+            "C",
+            "A",
+        )

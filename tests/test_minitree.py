@@ -378,15 +378,27 @@ class TestMaxTolerance:
         # no branch has more than one; more data must not give a shallower call
         clf = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
         calls = true_calls(clf, "R-L21")
-        branches = [
-            node
+
+        def flippable(node: str) -> int | None:
+            # a site whose ancestral call ancient mode counts (not damage-like)
+            for pos, name in clf._node_to_snp_info.get(node, ()):
+                snp = clf._snp_name_to_snp[name]
+                if not clf._is_damage_like(snp, snp.ancestral):
+                    return pos
+            return None
+
+        sites = [
+            pos
             for node in tree.path_to_root("R-L21")
-            if len(clf._node_to_snp_info.get(node, ())) >= 3
+            if len(clf._node_to_snp_info.get(node, ())) >= 3 and (pos := flippable(node))
         ][:5]
-        assert len(branches) == 5
-        for node in branches:
-            calls[clf._node_to_snp_info[node][0][0]] = 0
+        assert len(sites) == 5
+        for pos in sites:
+            calls[pos] = 0
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+        scores = clf._score_haplogroups(clf._read_variants(vcf, None))
+        # the old whole-path count would exceed the tolerance; no one branch does
+        assert clf._snp_stats("R-L21", scores).path_ancestral == 5 > clf.max_tolerance
 
         assert clf.classify(vcf).haplogroup == "R-L21"
 

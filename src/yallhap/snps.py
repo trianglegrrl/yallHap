@@ -58,6 +58,11 @@ class SNP:
     derived: str = ""
     haplogroup: str = ""
 
+    def __post_init__(self) -> None:
+        # Alleles are compared with VCF and pileup bases, which are upper case
+        self.ancestral = self.ancestral.upper()
+        self.derived = self.derived.upper()
+
     def get_position(self, reference: ReferenceGenome) -> int | None:
         """Get position for specified reference genome."""
         if reference == "grch37":

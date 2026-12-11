@@ -501,22 +501,25 @@ class HaplogroupClassifier:
         """
         from yallhap.bam import BAMReader
 
-        snp_positions: dict[int, list[str]] = {}
-        for snp_info in self._node_to_snp_info.values():
-            for pos, snp_name in snp_info:
-                snp = self._snp_name_to_snp[snp_name]
-                alleles = snp_positions.setdefault(pos, [])
-                for allele in (snp.ancestral, snp.derived):
-                    if allele not in alleles:
-                        alleles.append(allele)
-
         with BAMReader(
             bam_path,
             min_base_quality=min_base_quality,
             min_mapping_quality=min_mapping_quality,
         ) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
-            return reader.get_variants_at_snp_positions(snp_positions), reader.sample
+            return reader.get_variants_at_snp_positions(self._bam_alleles()), reader.sample
+
+    def _bam_alleles(self) -> dict[int, list[str]]:
+        """Position -> every allele the tree's SNPs there use, upper case, first SNP's ancestral first."""
+        positions: dict[int, list[str]] = {}
+        for snp_info in self._node_to_snp_info.values():
+            for pos, snp_name in snp_info:
+                snp = self._snp_name_to_snp[snp_name]
+                alleles = positions.setdefault(pos, [])
+                for allele in (snp.ancestral.upper(), snp.derived.upper()):
+                    if allele not in alleles:
+                        alleles.append(allele)
+        return positions
 
     def lineage_sites(self, haplogroup: str) -> list[tuple[int, SNP]]:
         """
