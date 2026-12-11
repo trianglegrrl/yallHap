@@ -172,7 +172,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   output. Test: the matrix itself (fast, ~1.5-3 s trimmed; PD measured ~20 s for the full 16-set grid with
   spawn); `classify` = `batch` = API, threads 1 = 8, VCF = BAM, T2T CSV = runtime lift on 50-200 real-tree
   samples (VM, ~2 min).
-- [ ] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
+- [x] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
   `classifier.py:626` (GQ), `:457-461` (BAM depth), `cli.py:112` (ancient `min_quality` 0), `max_tolerance`
   `<=`, credible-set `>=`. Mutants #10, #12, #17, #18, #27, #31 survive. Fix: GQ alone below/at/above
   `--min-quality`; DP at `--min-depth`; BAM depth at the terminal sites; tolerance equal to the contradiction
