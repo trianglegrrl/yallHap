@@ -130,14 +130,15 @@ class TestWorkflowsMatchTheCli:
             assert len(re.findall(rf"params\.{name}\b", used)) >= 1, f"params.{name} is never used"
 
 
+@pytest.fixture(scope="module")
+def vcf(tmp_path_factory) -> Path:
+    clf = HaplogroupClassifier(load_tree(), load_snp_db(), reference="grch38")
+    calls = {"S1": true_calls(clf, "R-L21")}
+    return write_vcf(tmp_path_factory.mktemp("tsvout") / "s.vcf.gz", site_alleles(clf), calls)
+
+
 class TestTsvOut:
     """`classify --tsv-out` writes the TSV row beside the main output, from one run."""
-
-    @pytest.fixture(scope="class")
-    def vcf(self, tmp_path_factory) -> Path:
-        clf = HaplogroupClassifier(load_tree(), load_snp_db(), reference="grch38")
-        calls = {"S1": true_calls(clf, "R-L21")}
-        return write_vcf(tmp_path_factory.mktemp("tsvout") / "s.vcf.gz", site_alleles(clf), calls)
 
     def _run(self, *args: str):
         return CliRunner().invoke(cli.main, ["classify", *args, "-t", TREE, "-s", SNPS])
