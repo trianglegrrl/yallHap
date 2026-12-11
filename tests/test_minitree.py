@@ -10,9 +10,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
+from minitree import (
+    MINITREE_DIR,
+    load_snp_db,
+    load_tree,
+    site_alleles,
+    true_calls,
+    write_bam,
+    write_vcf,
+)
 
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.liftover import CHRY_LENGTH
 
 
 @pytest.fixture(scope="module")
@@ -809,3 +818,25 @@ class TestISOGGLabelsNest:
         """E-V38 is E1b1a1~; its child M329 is E1b1a2a~, not its sibling's label."""
         assert mapper.to_isogg("E-V38") == "E1b1a1~"
         assert mapper.to_isogg("E-M329") == "E1b1a2a~"
+
+
+def test_grch37_bam_with_a_bare_y_contig_is_called_and_named_from_the_read_group(
+    tree, tmp_path: Path
+) -> None:
+    """A GRCh37 BAM names chrY "Y"; its sample name is the @RG SM, not the file name."""
+    clf = HaplogroupClassifier(
+        tree, load_snp_db("grch37"), reference="grch37", min_depth=1, min_quality=0
+    )
+    bam = write_bam(
+        tmp_path / "file_name.bam",
+        site_alleles(clf),
+        true_calls(clf, "R-L21"),
+        sample="NA12345",
+        contig="Y",
+        contig_length=CHRY_LENGTH["grch37"],
+    )
+
+    call = clf.classify_from_bam(bam)
+
+    assert call.haplogroup == "R-L21"
+    assert call.sample == "NA12345"

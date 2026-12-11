@@ -7,11 +7,12 @@ probability `error`. Each call is scored against the target: exact, on the true 
 (ancestor), off it (descendant or incompatible), or NA. NA is counted apart from off-lineage:
 the evidence floor (`min_path_derived`) turns a call with too few path-derived calls into NA.
 
-Bounds: measured over seeds 1-12 of this sample, then set with margin. A minimum exact count
-is the lowest seen minus 4 (10% of 40 targets); a maximum off-lineage count is the highest
-seen plus 2 (the heuristic and Bayesian floors differ because they err differently). At error
-0 the off-lineage bound is exactly 0: with no flips, nothing may land off the lineage.
-The seed is fixed, so a run never varies.
+Bounds: measured over seeds 1-12 (40 targets each), then set with a margin of 1 target
+beyond the observed range: a minimum exact count is the lowest seen over the 12 seeds minus
+1, a maximum off-lineage count the highest seen plus 1 (the engines differ because they err
+differently). At error 0 the off-lineage bound is exactly 0: with no flips, nothing may land
+off the lineage; Bayesian full coverage at error 0 is exact for all 40. The test runs
+seed 1 only, so a run never varies.
 """
 
 from __future__ import annotations
@@ -41,16 +42,16 @@ ENGINES = {"heuristic": {}, "bayesian": {"bayesian": True}}
 
 # (density, error, engine) -> (minimum exact, maximum off-lineage)
 BOUNDS = {
-    (1.0, 0.0, "heuristic"): (24, 0),
-    (1.0, 0.02, "heuristic"): (19, 2),
-    (0.3, 0.0, "heuristic"): (7, 0),
-    (0.3, 0.02, "heuristic"): (8, 3),
-    (1.0, 0.0, "bayesian"): (40, 0),
-    (1.0, 0.02, "bayesian"): (34, 4),
-    (0.3, 0.0, "bayesian"): (23, 0),
-    (0.3, 0.02, "bayesian"): (20, 6),
+    (1.0, 0.0, "heuristic"): (27, 0),  # seen over 12 seeds: exact 28-34, off 0
+    (1.0, 0.02, "heuristic"): (25, 1),  # exact 26-33, off 0
+    (0.3, 0.0, "heuristic"): (11, 0),  # exact 12-21, off 0
+    (0.3, 0.02, "heuristic"): (8, 1),  # exact 9-18, off 0
+    (1.0, 0.0, "bayesian"): (40, 0),  # exact 40, off 0
+    (1.0, 0.02, "bayesian"): (37, 2),  # exact 38-40, off 0-1
+    (0.3, 0.0, "bayesian"): (26, 0),  # exact 27-32, off 0
+    (0.3, 0.02, "bayesian"): (24, 3),  # exact 25-32, off 0-2
 }
-MAX_NA = 2  # seen: at most 1 at density 0.3, none at 1.0
+MAX_NA = 1  # seen over 12 seeds: none in any cell
 
 
 @pytest.fixture(scope="module")
@@ -183,9 +184,9 @@ def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_do
     """
     15% deamination at 30% of sites, 3 x 40 targets. The guide and ancient-dna.md say plain
     `--bayesian` puts more men on another lineage than `--ancient --bayesian` (16 against 6
-    of 80 on the real tree); on the minitree the same direction holds, 53 against 18 of
-    480 over seeds 1-12 (12 against 4 of 120 over seeds 1-3, the ones run here). Bounds for the
-    ancient engines: the highest seen over seeds 1-3 (4 and 0) plus 2.
+    of 80 on the real tree); on the minitree the same direction holds, 43 against 14 of
+    480 over seeds 1-12 (12 against 6 of 120 over seeds 1-3, the ones run here). Bounds for the
+    ancient engines: the highest seen over seeds 1-3 (6 and 0) plus 1.
     """
     off = {
         name: _tally(
@@ -200,27 +201,26 @@ def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_do
         for name, clf in classifiers.items()
     }
 
-    assert off["bayesian_ancient"] <= 6, off
-    assert off["heuristic_ancient"] <= 2, off
+    assert off["bayesian_ancient"] <= 7, off
+    assert off["heuristic_ancient"] <= 1, off
     assert off["bayesian"] > off["bayesian_ancient"], off
 
 
-# Pinned counts (exact, ancestor, descendant, incompatible, NA) for the heuristic over seeds
-# 1-3 (120 targets) at cells where the ranking rules decide the call: the floors above
-# cannot see a change that moves a few calls between exact and ancestor. Not bounds: any
-# change to the heuristic's ranking moves these, so update them on purpose, from a run.
+# Pinned counts (exact, ancestor, descendant, incompatible, NA) over seeds 1-3 (120 targets)
+# at cells where the ranking rules decide the call: the floors above cannot see a change
+# that moves a few calls between exact and ancestor. Not bounds: any change to the engine's
+# ranking moves these, so update them on purpose, from a run.
 PINNED = {
-    (1.0, 0.1, "heuristic_ancient"): (32, 86, 0, 0, 2),
-    (1.0, 0.2, "heuristic"): (24, 81, 2, 13, 0),
-    (0.5, 0.2, "heuristic"): (23, 87, 2, 8, 0),
-    (0.3, 0.1, "heuristic"): (34, 83, 2, 1, 0),
+    (1.0, 0.1, "heuristic_ancient"): (43, 73, 0, 2, 2),
+    (1.0, 0.2, "heuristic"): (32, 63, 4, 21, 0),
+    (0.5, 0.2, "heuristic"): (23, 90, 0, 7, 0),
+    (0.3, 0.1, "heuristic"): (32, 88, 0, 0, 0),
+    (0.5, 0.2, "bayesian"): (74, 16, 7, 23, 0),
 }
 
 
 @pytest.mark.parametrize("cell", PINNED, ids=str)
-def test_heuristic_ranking_is_pinned_where_noise_decides_it(
-    tree, classifiers, alleles, truth, cell
-):
+def test_ranking_is_pinned_where_noise_decides_it(tree, classifiers, alleles, truth, cell):
     density, error, engine = cell
     clf = classifiers[engine]
     counts = _tally(
@@ -232,3 +232,19 @@ def test_heuristic_ranking_is_pinned_where_noise_decides_it(
     )
     got = tuple(counts[k] for k in (EXACT, "ancestor", "descendant", "incompatible", "NA"))
     assert got == PINNED[cell]
+
+
+def test_noisy_and_damaged_calls_do_not_depend_on_the_order_of_the_input(
+    classifiers, alleles, truth
+) -> None:
+    """The draws follow position order, not whatever order a classifier built its dict in."""
+    clf = classifiers["heuristic"]
+    target = sorted(truth)[5]
+    shuffled = dict(reversed(list(truth[target].items())))
+
+    assert noisy_calls(clf, target, 0.3, 0.02, random.Random(1), shuffled) == noisy_calls(
+        clf, target, 0.3, 0.02, random.Random(1), truth[target]
+    )
+    assert damaged_calls(alleles, shuffled, 0.15, random.Random(1)) == damaged_calls(
+        alleles, truth[target], 0.15, random.Random(1)
+    )

@@ -49,13 +49,14 @@ METRICS = {
 }
 #: (document, the table's header line, the column holding the key, columns -> (metric, dataset))
 #: A column's dataset of None means the row's own.
+_CONCORDANCE = (
+    "| Dataset | Men | Configuration |",
+    {3: ("exact", None), 4: ("attainable", None), 5: ("on_lineage", None)}
+    | {6: ("other_lineage", None)},
+)
 TABLES = [
-    (
-        "README.md",
-        "| Dataset | Men | Configuration |",
-        {3: ("exact", None), 4: ("attainable", None), 5: ("on_lineage", None)}
-        | {6: ("other_lineage", None)},
-    ),
+    ("README.md", *_CONCORDANCE),
+    ("docs/validation/README.md", *_CONCORDANCE),
     (
         "VALIDATION_TESTING.md",
         "| Dataset | Configuration | Exact |",
@@ -84,27 +85,40 @@ TABLES = [
 ]
 #: Percentages that are not validation results, by the text around them
 OTHER_FIGURES = [
-    r"95% (?:intervals|Wilson|of the posterior)",
+    r"(?<![\d.])95% (?:intervals|Wilson|of the posterior)",
     r"holding 95%",
     r"with a 95% interval",
     r"its 95% interval",
-    r"99\.92% of them match",  # lift-over chain agreement, docs/guide.md
-    r"calls 10% of each man's sites with 0\.5% errors",  # the simulation (docs/validation/simulation.md)
+    r"(?<![\d.])99\.92% of them match",  # lift-over chain agreement, docs/guide.md
+    r"calls 10% of each man's sites with 0\.5% errors",  # simulation.md
     r"\| (?:15|2)% \((?:un|UDG-)treated\)",
     r"With only 2% of sites called \(5% damage\)",
-    r"15% damage",
-    r"2% damage",
-    r"2% of sites called",
-    r"60% of (?:the )?markers",
-    r"(?:Quality cut by )?(?:50|25|75)% for",
+    r"(?<![\d.])15% damage",
+    r"(?<![\d.])2% damage",
+    r"(?<![\d.])2% of sites called",
+    r"(?<![\d.])60% of (?:the )?markers",
+    r"(?:Quality cut by )?(?<![\d.])(?:50|25|75)% for",
     r"Cut by 75% for C>T and G>A calls, 50% for",
     r">= 50% of the sites",
     r"≥4% (?:variant )?density",
     r"× 100%",
+    # docs/validation/simulation.md: the scenario settings the simulation was run with
+    r"untreated ones \(15%\)",
+    r"(?<![\d.])10% of sites called",
+    r"(?<![\d.])5% damage",
+    # REFERENCE_DATA.md: reference-file facts and a women-versus-men chrY screen, not results
+    r"call at 50% or more of the chrY sites \(the women have under 1%",
+    r"\(93%\), and mostly a neighbouring node for the rest",
+    r"\(39%\)",  # the same screen without the site restriction
+    r"\(99\.97%\)",  # 2017 file against the lift
+    r"\(99\.92%\)",  # T2T base check
+    r"at 99\.81% of its sites",
+    r"agree at only 93%",
+    r"gives 99\.83% for plus-strand hits and 72% for minus-strand",
     # VALIDATION_TESTING.md's ISOGG section predates the results/ directory: no JSON
-    r"\| (?:Exact|Prefix|Major clade) match \|.*\|",
-    r"\| Mismatch \|.*\|",
-    r"\| \*\*Compatible \(exact \+ prefix\)\*\* \|.*\|",
+    r"\| (?:Exact|Prefix|Major clade) match \|[^|]*\|[^|]*\|",
+    r"\| Mismatch \|[^|]*\|[^|]*\|",
+    r"\| \*\*Compatible \(exact \+ prefix\)\*\* \|[^|]*\|[^|]*\|",
     r"mismatches \(2\.2%\)",
 ]
 SCANNED = [
@@ -113,6 +127,9 @@ SCANNED = [
     "docs/output.md",
     "docs/python-api.md",
     "VALIDATION_TESTING.md",
+    "REFERENCE_DATA.md",
+    "docs/validation/README.md",
+    "docs/validation/simulation.md",
     "src/yallhap/skill/SKILL.md",
     *sorted(
         p.relative_to(REPO).as_posix() for p in (REPO / "src/yallhap/skill/references").glob("*.md")
@@ -232,7 +249,38 @@ def _quoted_prose() -> list[tuple[str, str]]:
         f"mostly when fewer than about {edge} of chrY sites are called",
     ]
     assert max(heuristic[b] for b in high) < 0.01  # "under 1% above"
+
+    def attainable(config: str) -> str:
+        return _pct(_rate(aadr, config, "attainable"))
+
+    def other(config: str) -> str:
+        return _pct(_rate(aadr, config, "other_lineage"))
+
     return [
+        (
+            "docs/validation/README.md",
+            f"deeper than yhaplo does ({ahead('1kg_phase3', 'heuristic')} heuristic, "
+            f"{ahead('1kg_phase3', 'bayes_uniform')} Bayesian)",
+        ),
+        (
+            "docs/validation/README.md",
+            f"reaches it for {attainable('bayes_uniform')} of men and the heuristic for "
+            f"{attainable('heuristic')}",
+        ),
+        (
+            "docs/validation/README.md",
+            f"({other('bayes_uniform')} of men against {other('heuristic')}, scored against",
+        ),
+        (
+            "docs/validation/README.md",
+            f"to {attainable('bayes_ancient')} and {attainable('heuristic_ancient')}, but",
+        ),
+        (
+            "docs/validation/README.md",
+            f"than at ~4x ({ahead('gnomad_v312_1kg', 'heuristic')} heuristic, "
+            f"{ahead('gnomad_v312_1kg', 'bayes_uniform')} Bayesian)",
+        ),
+        ("docs/validation/README.md", f"for {_range(hgdp).replace('-', '% to ')} of them"),
         ("README.md", f"mostly when under about {edge} of chrY sites are called"),
         ("README.md", guide[1]),
         ("docs/guide.md", guide[2]),
@@ -288,7 +336,26 @@ def test_no_other_percentage_is_quoted(name) -> None:
     for figure in OTHER_FIGURES:
         text = re.sub(figure, "", text)
 
-    assert re.findall(r".{20}\d%.{10}", text) == []
+    stray = [
+        text[max(0, m.start() - 30) : m.end() + 20]
+        for m in re.finditer(r"\d+(?:\.\d+)?\s*(?:%|percent)", text)
+    ]
+    assert stray == []
+
+
+@pytest.mark.parametrize(
+    ("name", "header", "columns"),
+    TABLES,
+    ids=lambda v: v if isinstance(v, str) and v.endswith(".md") else None,
+)
+def test_checked_tables_are_rectangular_and_fully_mapped(name, header, columns) -> None:
+    """A row with a missing cell, or a percentage in a column we don't check, fails here."""
+    line = next(x for x in _text(name).splitlines() if x.startswith(header))
+    width = len(line.strip().strip("|").split("|"))
+    for cells in _table_rows(name, header):
+        assert len(cells) == width, f"{name}: short row {cells}"
+        for index, cell in enumerate(cells):
+            assert "%" not in cell or index in columns, f"{name}: unchecked {cell!r} in {cells}"
 
 
 def _renderer():

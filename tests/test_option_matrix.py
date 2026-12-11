@@ -164,6 +164,9 @@ VCF_CASES = [
     ),
     ("min-quality", "lowgq", {"min_quality": 30}, {}),
     ("min-depth", "lowdp", {"min_depth": 3}, {}),
+    # above the input's depth 5, so the call is lost; a `batch` that dropped the option
+    # would fall back to the class's own default of 1 and still call the sample
+    ("min-depth-above", "lowdp", {"min_depth": 6}, {"min_depth": 1}),
     ("max-tolerance", "flipped", {"ancient": True, "max_tolerance": 0}, {"ancient": True}),
     ("min-path-derived", "hq", {"min_path_derived": 500}, {}),
 ]

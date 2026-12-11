@@ -73,7 +73,9 @@ def noisy_calls(
     (the target's `true_calls`) to skip recomputing it.
     """
     noisy: dict[int, Call] = {}
-    for pos, call in (truth if truth is not None else true_calls(clf, target)).items():
+    full = truth if truth is not None else true_calls(clf, target)
+    for pos in sorted(full):  # position order, so the draws don't depend on dict order
+        call = full[pos]
         if rng.random() >= density:
             continue
         noisy[pos] = 1 - call if rng.random() < error else call  # type: ignore[operator]
@@ -91,7 +93,8 @@ def damaged_calls(
     that is neither allele leaves the site out.
     """
     damaged: dict[int, Call] = {}
-    for pos, call in calls.items():
+    for pos in sorted(calls):  # position order, so the draws don't depend on dict order
+        call = calls[pos]
         if call is None:
             continue
         anc, der = alleles[pos]
@@ -169,16 +172,20 @@ def write_bam(
     depth: int = 10,
     contamination: float = 0.0,
     sample: str = "S1",
+    contig: str = "chrY",
+    contig_length: int = 57227415,
 ) -> Path:
     """
-    Write an indexed GRCh38 chrY BAM with `depth` one-base reads at each called site.
+    Write an indexed chrY BAM (GRCh38 by default) with `depth` one-base reads at each called site.
+
+    `contig` and `contig_length` name the build, e.g. "Y" and 59373566 for GRCh37.
 
     With `contamination`, that share of each site's reads carries the other allele.
     """
     header = pysam.AlignmentHeader.from_dict(
         {
             "HD": {"VN": "1.6", "SO": "coordinate"},
-            "SQ": [{"SN": "chrY", "LN": 57227415}],
+            "SQ": [{"SN": contig, "LN": contig_length}],
             "RG": [{"ID": "rg1", "SM": sample}],
         }
     )

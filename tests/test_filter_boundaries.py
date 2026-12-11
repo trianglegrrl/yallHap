@@ -5,6 +5,10 @@ Every test turns the other filters off (GQ absent or --min-quality 0, depth 1)
 and puts a sample exactly at, one below and one above a threshold, so a `<`
 written as `<=` (or the reverse) changes the call. The sample is R-L21's whole
 lineage, derived: with all of it the call is R-L21, with none of it NA.
+
+One exception: TestMaxTolerance runs in ancient mode, so damage handling is on. It is
+isolated all the same, because its flipped calls are transversions, which damage cannot
+produce, and the ancient filter leaves them alone.
 """
 
 from __future__ import annotations

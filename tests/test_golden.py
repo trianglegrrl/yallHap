@@ -121,6 +121,21 @@ class TestHeuristicGolden:
         )
         assert (stats.path_derived, stats.path_ancestral) == (8, 4)
 
+    def test_qc1_counts_a_branch_with_one_derived_call(self, tree, snp_db, tmp_path: Path) -> None:
+        # E-P147 has exactly one derived call (and no ancestral one) on E-P177's path, so
+        # QC1 = branches with a derived call / branches with any call = E-P177, E-P147,
+        # E-M5479 yes, E (0/2) no = 3/4; a test of `derived > 1` would give 2/4.
+        clf = _classifier(tree, snp_db)
+        derived = _sites(clf, "E-M5479")[:3] + _sites(clf, "E-P147")[:1] + _sites(clf, "E-P177")[:3]
+        vcf = write_vcf(
+            tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": _calls(derived, _sites(clf, "E")[:2])}
+        )
+
+        call = clf.classify(vcf)
+
+        assert call.haplogroup == "E-P177"
+        assert call.qc_scores.qc1_backbone == pytest.approx(3 / 4)
+
 
 class TestBayesianGolden:
     """
