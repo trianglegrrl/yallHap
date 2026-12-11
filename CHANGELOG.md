@@ -19,6 +19,11 @@
 
 ### Fixed
 
+- `--damage-rescale` penalised a call by the change from the ancestral allele, so it
+  caught a damaged derived T at a C>T site but not a damaged ancestral T at a T>C site
+  (a derived C read as T). It now penalises the change from the site's other allele to
+  the call, in both directions. `classify` says when `--damage-rescale` is given for a
+  BAM, where there is no genotype quality to rescale (A8b).
 - BAM input read each position only for the alleles of the first tree SNP there. Where
   SNPs at one position have different derived alleles (GRCh38 chrY:13,860,659 has A2790
   C>A and MF12209 C>T; the review counted 5,287 such positions), reads of the other

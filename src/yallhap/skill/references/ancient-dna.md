@@ -55,7 +55,7 @@ above). The Bayesian engine leaves it at every share: 1.8-6.3% with `--bayesian`
 ## Damage rescaling
 
 `--damage-rescale moderate` (or `aggressive`) lowers the genotype quality of calls that
-could be damage, so weak ones fall below `--min-quality`. It does nothing unless
+could be damage, derived or ancestral (a T at a C>T site or at a T>C site), so weak ones fall below `--min-quality`. It does nothing unless
 `--min-quality` is above 0, and `--ancient` sets that to 0, so give both. It needs
 genotype qualities (GQ): on a BAM, or a VCF without GQ, it does nothing:
 

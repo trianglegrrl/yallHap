@@ -135,7 +135,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   label only when it extends the parent's (after stripping `~`); a listed exception where ISOGG and YFull
   topologies differ. Test: every minitree label extends its parent's (fast); full-tree count of violations
   with a ceiling falling to ~0 (VM).
-- [ ] **A8b** `--damage-rescale` penalises only the false-derived direction _(PG-7; P2; verified)_  
+- [x] **A8b** `--damage-rescale` penalises only the false-derived direction _(PG-7; P2; verified)_  
   `classifier.py:715-720`, `ancient.apply_damage_rescale`. A derived C read as ancestral T at T>C sites (25.8%
   of sites) is not rescaled. Fix: rescale any T or A call at a C/T or G/A site. Test: `--damage-rescale
   moderate --min-quality 20`: a T at a T>C site with GQ 30 is set aside and the call changes (fast).

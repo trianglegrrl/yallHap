@@ -521,6 +521,12 @@ def classify(
                     "the BAM's read groups",
                     err=True,
                 )
+            if damage_rescale != "none":
+                click.echo(
+                    "Note: --damage-rescale is ignored for BAM input; a pileup has no "
+                    "genotype quality to rescale. Use --ancient or --transversions-only",
+                    err=True,
+                )
             result = classifier.classify_from_bam(
                 input_file,
                 min_base_quality=min_base_quality,

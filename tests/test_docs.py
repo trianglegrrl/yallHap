@@ -213,6 +213,13 @@ class TestBamMessages:
         assert result["sample"] == "SAMPLE1"
         assert "--sample is ignored for BAM input" in printed
 
+    def test_damage_rescale_is_reported_as_unused(self, inputs, tmp_path) -> None:
+        # A8b: a BAM pileup has no genotype quality to rescale
+        code, _, printed = _classify(tmp_path, str(inputs["bam"]), "--damage-rescale", "moderate")
+
+        assert code == 0
+        assert "--damage-rescale is ignored for BAM input" in printed
+
     def test_progress_line(self, inputs, tmp_path) -> None:
         _, _, printed = _classify(tmp_path, str(inputs["bam"]))
 

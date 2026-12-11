@@ -659,3 +659,35 @@ class TestMinimumEvidence:
 
         assert call.haplogroup in tree.path_to_root("R-M269")
         assert call.call_status == "ok"
+
+
+class TestDamageRescaleBothDirections:
+    """A8b: --damage-rescale penalises a damage-like call whichever allele it is."""
+
+    @staticmethod
+    def _site(anc: str, der: str, called: str, gq: int = 30):
+        from yallhap.snps import SNP
+        from yallhap.vcf import Variant
+
+        snp = SNP(name="S", position_grch38=100, ancestral=anc, derived=der)
+        genotype = 0 if called == anc else 1
+        return snp, Variant(
+            chrom="Y", position=100, ref=anc, alt=(der,), genotype=genotype, quality=gq
+        )
+
+    @pytest.mark.parametrize(
+        "anc, der, called, usable",
+        [
+            ("T", "C", "T", False),  # a derived C deaminated reads as the ancestral T
+            ("A", "G", "A", False),  # the same on the other strand
+            ("C", "T", "T", False),  # a damage-like derived T, penalised before too
+            ("T", "C", "C", True),  # T>C read as C is not deamination: 25% off, 22.5 >= 20
+            ("A", "T", "A", True),  # transversion: never penalised
+        ],
+    )
+    def test_damage_like_calls_fall_below_min_quality(
+        self, tree, snp_db, anc, der, called, usable
+    ) -> None:
+        clf = _classifier(tree, snp_db, damage_rescale="moderate", min_quality=20)
+
+        assert clf._site_usable(*self._site(anc, der, called)) is usable

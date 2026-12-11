@@ -276,7 +276,8 @@ yallhap classify ancient.vcf.gz \
 
 ### Damage rescaling
 
-`--damage-rescale` lowers the genotype quality of calls that could be damage, so that
+`--damage-rescale` lowers the genotype quality of calls that could be damage (a derived T
+at a C>T site, or an ancestral T at a T>C site, and their G>A and A>G mirrors), so that
 weak ones fall below `--min-quality` while the rest stay:
 
 ```bash
