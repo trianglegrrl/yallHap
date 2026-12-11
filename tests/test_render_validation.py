@@ -59,7 +59,17 @@ class TestRenderAttainable:
     def test_states_how_often_the_label_is_out_of_reach(self) -> None:
         text = _load().render_attainable(ATTAINABLE)
         assert "4 of 10" in text
-        assert "-4" in text  # median depth deficit of ancestor calls
+        # levels short are shown as positive counts, not the stored negative depth deficit
+        assert "| 4 |" in text
+        assert "-4" not in text
+
+    def test_short_by_is_a_dash_where_there_is_no_ancestor_call(self) -> None:
+        none = {**_result(0.9, 0.0), "median_ancestor_depth_deficit": None}
+        text = _load().render_attainable(
+            {**ATTAINABLE, "results_by_config": {"bayes_uniform": none}}
+        )
+        assert "None" not in text
+        assert "| – |" in text
 
     def test_flags_a_summary_scored_before_the_sister_branch_fix(self) -> None:
         text = _load().render_attainable(ATTAINABLE)

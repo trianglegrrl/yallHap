@@ -332,7 +332,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
   `stats.py:21-39`. Fix: Newcombe (or Tango) paired 95% CI per McNemar row. Test: against a published worked
   example (fast).
-- [ ] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_
+- [x] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_
   `render_validation.py:124-133` "Short by" shows negatives and `None`; `median_levels_label_below_attainable`
   is a median over all men (0); `VALIDATION_TESTING.md` "gives the uniform prior's calls" should be "all but
   one". Fix those. Test: render tests (fast).

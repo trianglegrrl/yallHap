@@ -121,7 +121,7 @@ def render_attainable(summary: dict) -> str:
         f"For {summary['label_deeper_than_attainable']:,} of {n:,} men the label is deeper than",
         "any node with a called site on its path, so no call from this data could match it.",
         "Here each call is scored against that attainable node instead. The last column is",
-        "the median number of levels an ancestor call stops short.",
+        "the median number of levels an ancestor call stops short (a dash where there are none).",
         "",
         "| Configuration | " + " | ".join(LABELS[r] for r in RELATIONS) + " | Short by |",
         "|---|" + "---:|" * (len(RELATIONS) + 1),
@@ -131,7 +131,8 @@ def render_attainable(summary: dict) -> str:
         cells = [
             _pct(rates[r]) + (_ci(ci[r]) if r in ("exact", "on_lineage") else "") for r in RELATIONS
         ]
-        cells.append(str(result["median_ancestor_depth_deficit"]))
+        deficit = result["median_ancestor_depth_deficit"]
+        cells.append("–" if deficit is None else str(abs(deficit)))
         lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
     if "off the label's lineage" not in summary.get("metric", ""):
         lines += [

@@ -71,17 +71,17 @@ Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.
 For 4,218 of 10,993 men the label is deeper than
 any node with a called site on its path, so no call from this data could match it.
 Here each call is scored against that attainable node instead. The last column is
-the median number of levels an ancestor call stops short.
+the median number of levels an ancestor call stops short (a dash where there are none).
 
 | Configuration | Exact | Ancestor | Descendant | Other lineage | No call | On lineage | Short by |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Heuristic | 32.1% (31.3–33.0) | 61.9% | 5.0% | 0.7% | 0.2% | 99.1% (98.9–99.3) | -4 |
-| Heuristic, ancient | 22.3% (21.5–23.1) | 73.3% | 3.4% | 0.6% | 0.4% | 99.1% (98.9–99.2) | -5 |
-| Heuristic, ancient, transversions only | 16.5% (15.8–17.2) | 79.2% | 3.1% | 0.6% | 0.7% | 98.7% (98.5–98.9) | -6 |
-| Bayesian, uniform prior | 69.8% (68.9–70.6) | 1.9% | 26.6% | 1.5% | 0.2% | 98.3% (98.0–98.5) | -4 |
-| Bayesian, edge-length prior | 69.8% (68.9–70.6) | 1.9% | 26.5% | 1.5% | 0.2% | 98.3% (98.0–98.5) | -4 |
-| Bayesian, ancient | 62.2% (61.3–63.1) | 7.9% | 27.7% | 2.0% | 0.2% | 97.8% (97.5–98.0) | -3 |
-| Bayesian, ancient, transversions only | 39.2% (38.3–40.1) | 41.5% | 16.6% | 2.1% | 0.7% | 97.3% (96.9–97.6) | -3 |
+| Heuristic | 32.1% (31.3–33.0) | 61.9% | 5.0% | 0.7% | 0.2% | 99.1% (98.9–99.3) | 4 |
+| Heuristic, ancient | 22.3% (21.5–23.1) | 73.3% | 3.4% | 0.6% | 0.4% | 99.1% (98.9–99.2) | 5 |
+| Heuristic, ancient, transversions only | 16.5% (15.8–17.2) | 79.2% | 3.1% | 0.6% | 0.7% | 98.7% (98.5–98.9) | 6 |
+| Bayesian, uniform prior | 69.8% (68.9–70.6) | 1.9% | 26.6% | 1.5% | 0.2% | 98.3% (98.0–98.5) | 4 |
+| Bayesian, edge-length prior | 69.8% (68.9–70.6) | 1.9% | 26.5% | 1.5% | 0.2% | 98.3% (98.0–98.5) | 4 |
+| Bayesian, ancient | 62.2% (61.3–63.1) | 7.9% | 27.7% | 2.0% | 0.2% | 97.8% (97.5–98.0) | 3 |
+| Bayesian, ancient, transversions only | 39.2% (38.3–40.1) | 41.5% | 16.6% | 2.1% | 0.7% | 97.3% (96.9–97.6) | 3 |
 
 The Descendant, Other lineage and On lineage columns predate a scoring fix in
 2.1.0: a call on a sister branch of the label, below the attainable node, was

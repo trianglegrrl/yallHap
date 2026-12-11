@@ -48,14 +48,12 @@ Summary (from the tables linked above):
   lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
   heuristic, 91% Bayesian); the engines don't differ significantly (exact: 31 vs 56
   discordant men, Holm p = 0.097). Heuristic ancient mode stops above the label for 72%
-  of these men, against 25% on the Phase 3 genotypes; Bayesian ancient mode gives the
-  uniform prior's calls.
+  of these men, against 25% on the Phase 3 genotypes; Bayesian ancient mode has the
+  uniform prior's relation to the label for all but one man.
 - On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
   on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
   8 vs 7 discordant men, Holm p = 1). With whole-genome data no label is deeper than the
   data can show, so on gnomAD the attainable node is the label.
-- The ISOGG comparison below predates these runs and has not been re-run with the
-  current code.
 
 ### Reproducing the concordance results
 
