@@ -18,11 +18,12 @@
 - A call needs `--min-path-derived` (default 3) derived calls on its path from the root.
   The heuristic called a leaf at support 1.0 from one derived site, and the Bayesian
   engine called the root at posterior ~0.99 from one or two (28 such calls in the
-  published AADR run). Candidates below the floor are dropped, so a well-supported
-  lineage wins over a stray call elsewhere; with none left the result is `NA`,
-  `low_evidence`. A Bayesian call on the root is `NA`, `low_evidence`, whatever the
-  floor (A14b, G2). Sparse ancient samples that were called from one or two sites are
-  now `NA`.
+  published AADR run). The engines choose a call as before; when it has fewer derived
+  calls on its path than the floor, the result is `NA`, `low_evidence`, and keeps that
+  call's counts in `snp_stats` and the candidates in `alternative_calls`. A Bayesian
+  call on the root is `NA`, `low_evidence`, whatever the floor (A14b, G2). Sparse
+  samples that were called from one or two sites are now `NA`; `classify` and `batch`
+  say so on stderr.
 
 ### Fixed
 

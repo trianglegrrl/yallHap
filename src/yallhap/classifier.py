@@ -124,7 +124,7 @@ class HaplogroupCall:
         log_likelihood: Log-likelihood of best path (when using --bayesian)
         reference_data: Which reference files produced the call (release, sha256s)
         call_status: "ok"; "low_evidence" (NA: derived calls too few, fewer than
-            min_path_derived on any candidate's path, or too inconsistent to
+            min_path_derived on the chosen call's path, or too inconsistent to
             place the sample); or "no_call" (NA: no derived call at any tree site)
     """
 
@@ -544,8 +544,27 @@ class HaplogroupClassifier:
 
         haplogroup_scores = self._score_haplogroups(variants)
         best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
+        alternatives = self._get_alternatives(haplogroup_scores, "NA")
         if best_hg == "NA":
-            return self._no_call(sample_name, SUPPORT_SCORE, self._na_status(haplogroup_scores))
+            return self._no_call(
+                sample_name,
+                SUPPORT_SCORE,
+                self._na_status(haplogroup_scores),
+                alternatives=alternatives,
+            )
+        # Fewer derived calls on the chosen path than the floor: one or two stray
+        # calls (an error, a contaminant read) don't place a sample. The choice
+        # itself is not changed: dropping shallow candidates instead hands the call
+        # to a deeper one whose path is the same backbone plus one stray call.
+        # The rejected call's counts and the candidates stay in the result.
+        if self._below_floor(best_hg, haplogroup_scores):
+            return self._no_call(
+                sample_name,
+                SUPPORT_SCORE,
+                CALL_LOW_EVIDENCE,
+                alternatives=alternatives,
+                snp_stats=self._snp_stats(best_hg, haplogroup_scores),
+            )
 
         path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
         defining_snps: list[str] = []
@@ -606,11 +625,14 @@ class HaplogroupClassifier:
         # derived calls on its path than the floor places him no better. (A tree
         # with no SNP names has no sites to count, so only the root rule applies.)
         best_hg = posteriors[0][0]
-        if best_hg == self.tree.root.name or (
-            self._sites_at_pos
-            and self._snp_stats(best_hg, scores).path_derived < self.min_path_derived
-        ):
-            return self._no_call(sample_name, POSTERIOR, CALL_LOW_EVIDENCE)
+        if best_hg == self.tree.root.name or self._below_floor(best_hg, scores):
+            return self._no_call(
+                sample_name,
+                POSTERIOR,
+                CALL_LOW_EVIDENCE,
+                alternatives=posteriors[:5],
+                snp_stats=self._snp_stats(best_hg, scores),
+            )
 
         # Get best haplogroup and credible set
         best_hg, best_prob = posteriors[0]
@@ -648,22 +670,50 @@ class HaplogroupClassifier:
             log_likelihood=None,  # Could add if needed
         )
 
+    def _below_floor(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
+        """Fewer than min_path_derived derived calls on the path to a haplogroup.
+
+        A tree with no SNP names has no sites to count, so the floor doesn't apply.
+        """
+        return (
+            bool(self._sites_at_pos)
+            and self._snp_stats(haplogroup, scores).path_derived < self.min_path_derived
+        )
+
     @staticmethod
     def _na_status(scores: dict[str, dict[str, int]]) -> str:
-        """Why a result is NA: no derived call at all, or too little to place the sample."""
-        has_derived = any(counts["derived"] for counts in scores.values())
+        """Why a result is NA: no derived call at all, or too little to place the sample.
+
+        Calls heuristic ancient mode set aside as possible damage count as derived
+        here: the sample had them, they just weren't trusted.
+        """
+        has_derived = any(
+            counts.get("derived", 0) + counts.get("damage", 0) for counts in scores.values()
+        )
         return CALL_LOW_EVIDENCE if has_derived else CALL_NO_CALL
 
     def _no_call(
-        self, sample_name: str, confidence_type: str, status: str = CALL_NO_CALL
+        self,
+        sample_name: str,
+        confidence_type: str,
+        status: str = CALL_NO_CALL,
+        alternatives: list[tuple[str, float]] | None = None,
+        snp_stats: SNPStats | None = None,
     ) -> HaplogroupCall:
-        """The result for a sample the engine cannot place (see HaplogroupCall.call_status)."""
+        """
+        The result for a sample the engine cannot place (see HaplogroupCall.call_status).
+
+        A low_evidence result keeps the evidence: the rejected call's counts in
+        snp_stats and the candidates in alternative_calls.
+        """
         return HaplogroupCall(
             sample=sample_name,
             haplogroup="NA",
             confidence=0.0,
             confidence_type=confidence_type,
             call_status=status,
+            alternatives=alternatives or [],
+            snp_stats=snp_stats or SNPStats(),
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
@@ -855,14 +905,6 @@ class HaplogroupClassifier:
                 for c in candidates
                 if self._max_branch_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
             ]
-
-        # A candidate needs min_path_derived derived calls on its path: one or two
-        # stray derived calls (an error, a contaminant read) are not a call
-        candidates = [
-            c
-            for c in candidates
-            if self._snp_stats(c[0], haplogroup_scores).path_derived >= self.min_path_derived
-        ]
 
         if not candidates:
             return "NA", 0.0, QCScores(), SNPStats()

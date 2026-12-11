@@ -6,7 +6,7 @@
 |-------|---------|
 | `yallhap_version`, `sample`, `reference` | The yallHap version, the sample's name and the `-r` build |
 | `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA`; see [troubleshooting](troubleshooting.md) |
-| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on any candidate's path) or too inconsistent to place the sample, `no_call` when no tree site was derived |
+| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
 | `confidence`, `confidence_type` | See below |
 | `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_tested`, `path_derived`, `path_ancestral`, `path_missing`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
 | `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; always present, with `null` values for Bayesian calls and no-calls |

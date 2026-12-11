@@ -550,3 +550,52 @@ def test_a_worker_setup_error_is_raised_for_each_file(
 
     with pytest.raises(FileNotFoundError):
         cli._classify_file(tmp_path / "s.vcf.gz")
+
+
+class TestLowEvidenceThroughTheCli:
+    """G2 review: low_evidence reaches the JSON, TSV, batch status, stderr and exit code."""
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def sparse_vcf(cls, tmp_path_factory: pytest.TempPathFactory) -> Path:
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        positions = [pos for pos, _ in clf._node_to_snp_info["R-L21"]][:2]
+        out = tmp_path_factory.mktemp("sparse") / "two.vcf.gz"
+        return write_vcf(out, site_alleles(clf), {"S1": dict.fromkeys(positions, 1)})
+
+    def test_classify(self, sparse_vcf: Path, tmp_path: Path) -> None:
+        out, tsv = tmp_path / "r.json", tmp_path / "r.tsv"
+        res = CliRunner().invoke(
+            cli.main,
+            ["classify", str(sparse_vcf), "-t", TREE, "-s", DB38, "--min-depth", "1"]
+            + ["-o", str(out), "--tsv-out", str(tsv)],
+        )
+
+        assert res.exit_code == 1
+        assert "low_evidence" in res.output and "--min-path-derived 3" in res.output
+        result = json.loads(out.read_text())
+        assert (result["call_status"], result["min_path_derived"]) == ("low_evidence", 3)
+        assert _rows(tsv)[0]["call_status"] == "low_evidence"
+
+    def test_option_reaches_the_classifier(self, sparse_vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "r.json"
+        res = CliRunner().invoke(
+            cli.main,
+            ["classify", str(sparse_vcf), "-t", TREE, "-s", DB38, "--min-depth", "1"]
+            + ["--min-path-derived", "2", "-o", str(out)],
+        )
+
+        assert res.exit_code == 0
+        assert json.loads(out.read_text())["call_status"] == "ok"
+
+    def test_batch(self, sparse_vcf: Path, l21_vcf: Path, tmp_path: Path) -> None:
+        out = tmp_path / "b.tsv"
+        res = CliRunner().invoke(
+            cli.main,
+            ["batch", str(l21_vcf), str(sparse_vcf), "-t", TREE, "-s", DB38, "-o", str(out)]
+            + ["--min-depth", "1"],
+        )
+
+        assert res.exit_code == 0
+        assert [r["status"] for r in _rows(out)] == ["ok", "low_evidence"]
+        assert "NA (low_evidence)" in res.output

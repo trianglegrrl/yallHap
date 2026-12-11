@@ -36,7 +36,7 @@ In order of likelihood:
    than `--max-tolerance` (default 3) ancestral calls on any one branch of its path, so a contaminated or
    noisy sample can end with none left.
 5. `low_evidence`: fewer than `--min-path-derived` (default 3) derived calls on the path
-   to any candidate. This is usually a very sparse sample; lowering the floor gives a
+   to the best call (`snp_stats.path_derived`, with the candidates in `alternative_calls`). This is usually a very sparse sample; lowering the floor gives a
    call resting on one or two sites, which may be an error or a contaminant read.
 
 ## A call that looks wrong

@@ -638,6 +638,37 @@ class TestMinimumEvidence:
         assert call.haplogroup == "NA"
         assert call.call_status == "low_evidence"
 
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_low_evidence_keeps_the_evidence(self, tree, snp_db, tmp_path: Path, bayesian) -> None:
+        # G2 review: a low_evidence NA says what it saw, unlike an empty sample
+        clf = _classifier(tree, snp_db, bayesian=bayesian, min_path_derived=3)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 2, 99))
+
+        assert call.call_status == "low_evidence"
+        assert call.snp_stats.path_derived == 2
+        assert self.LEAF in [name for name, _ in call.alternatives]
+
+    def test_damage_set_aside_is_low_evidence_not_no_call(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # G2 review: heuristic --ancient counts damage-like derived calls as damage;
+        # the sample still had derived calls, so it is low_evidence as in Bayesian
+        clf = _classifier(tree, snp_db, ancient_mode=True, min_path_derived=3)
+        damage_like = [
+            pos
+            for pos, name in (site for node in clf._node_to_snp_info.values() for site in node)
+            if clf._is_damage_like(clf._snp_name_to_snp[name], clf._snp_name_to_snp[name].derived)
+        ][:2]
+        assert len(damage_like) == 2
+        vcf = write_vcf(
+            tmp_path / "d.vcf.gz", site_alleles(clf), {"S1": dict.fromkeys(damage_like, 1)}
+        )
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == ("NA", "low_evidence")
+
     def test_a_bayesian_root_call_is_low_evidence(
         self, tree, snp_db, tmp_path, monkeypatch
     ) -> None:

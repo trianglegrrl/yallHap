@@ -54,7 +54,7 @@ The values are illustrative, and the checksums are shortened.
 | `yallhap_version` | The yallHap version that made the call |
 | `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
-| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on any candidate's path) or too inconsistent to place the sample, `no_call` when no tree site was derived |
+| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |

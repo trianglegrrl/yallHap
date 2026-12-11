@@ -24,6 +24,8 @@ from yallhap import __version__
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.bundle import create_bundle
 from yallhap.classifier import (
+    CALL_LOW_EVIDENCE,
+    CALL_OK,
     DEFAULT_MIN_PATH_DERIVED,
     POSTERIOR,
     HaplogroupCall,
@@ -650,6 +652,7 @@ def classify(
         # Only use non-zero exit for actual failures, not informational states
         # Low confidence is informational - users should check the output
         if result.haplogroup == "NA":
+            click.echo(_na_note(result, min_path_derived), err=True)
             sys.exit(EXIT_NO_CALL)
         else:
             sys.exit(0)  # Success (confidence level is in the output)
@@ -1055,11 +1058,23 @@ def batch(
 BATCH_COLUMNS = ["input", "status", *CALL_COLUMNS, "error"]
 
 
+def _na_note(result: HaplogroupCall, min_path_derived: int) -> str:
+    """Why a classify result is NA, for stderr."""
+    if result.call_status == CALL_LOW_EVIDENCE:
+        return (
+            f"No call (low_evidence): {result.snp_stats.path_derived} derived calls on the "
+            f"best path, fewer than --min-path-derived {min_path_derived}, or too "
+            "inconsistent to place the sample. See alternative_calls."
+        )
+    return "No call: no tree site was derived after the filters."
+
+
 def _echo_outcome(vcf: Path, outcome: HaplogroupCall | Exception) -> None:
     if isinstance(outcome, Exception):
         click.echo(f"  {vcf.name}: ERROR {outcome}", err=True)
     else:
-        click.echo(f"  {vcf.name}: {outcome.haplogroup}", err=True)
+        status = "" if outcome.call_status == CALL_OK else f" ({outcome.call_status})"
+        click.echo(f"  {vcf.name}: {outcome.haplogroup}{status}", err=True)
 
 
 def _write_batch_tsv(
