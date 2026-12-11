@@ -259,6 +259,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `gh-action-pypi-publish`; the installed-wheel smoke test runs `classify` and `batch` on the minitree; sdist
   tests and wheel smoke on PRs too (`dist` job). Test: two builds give the same sha256 (release); `dist` job
   (fast, ~60 s); rc from TestPyPI classifies the fixture (release).
+  Done so far (not ticked): SHA-pinned actions, tag = version and dated CHANGELOG section
+  (`scripts/check_release.py`), wheel and sdist installed into clean venvs, reproducible wheel with
+  `SOURCE_DATE_EPOCH`. Still open: `workflow_call` CI before publish, `classify`/`batch` smoke on the
+  minitree, the `dist` job on PRs, sdist byte-reproducibility.
 
 ## 2.2 gate: honest reporting
 
