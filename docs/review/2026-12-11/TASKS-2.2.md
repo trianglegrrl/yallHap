@@ -281,7 +281,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   fixture with the haplogroups asserted, and the tests run from the sdist. The same script runs in ci.yml's
   `dist` job on every push and pull request. A tag runs the full matrix, macOS included.
   Known gap, recorded: the sdist is not byte-reproducible (only the wheel's two builds are compared).
-  Still to do at the first release candidate: that the rc installed from TestPyPI classifies the fixture.
+  Release candidate (2026-12-11): tag `v2.1.1rc1` on a scratch commit (run 48885782344) ran CI with the
+  full matrix, built, routed to TestPyPI and published the wheel and sdist by trusted publishing (after the
+  owner added the TestPyPI publisher; the first attempt, run 48884744576, failed with `invalid-publisher`).
+  `yallhap==2.1.1rc1` installed from TestPyPI into a clean venv calls S1-S5 of the minitree fixture as
+  expected (R-L21, J-Y9274, E-M2, NA, R-DF90). The tag and scratch branch were deleted afterwards.
 
 ## 2.2 gate: honest reporting
 
