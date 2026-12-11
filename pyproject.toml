@@ -155,10 +155,13 @@ source_paths = [
 ]
 also_copy = [
     "src/yallhap/",
-    "README.md",
     "CHANGELOG.md",
     "CITATION.cff",
+    "README.md",
+    "REFERENCE_DATA.md",
+    "TASKS.md",
     "VALIDATION_TESTING.md",
+    "ZENODO_MANIFEST.md",
     "docs/",
     "scripts/",
     "pipelines/",

@@ -110,3 +110,18 @@ def test_committed_baseline_is_well_formed() -> None:
         assert (
             sum(module["survivors_by_function"].values()) <= module["total"] - module["killed"]
         ), name
+
+
+def test_mutmut_copies_every_top_level_doc() -> None:
+    # Tests read the top-level docs; mutmut runs them from mutants/, which holds only
+    # what also_copy names, so a doc missing there fails every nightly run
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.10
+        import tomli as tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    also_copy = tomllib.loads((root / "pyproject.toml").read_text())["tool"]["mutmut"]["also_copy"]
+    docs = sorted(p.name for p in [*root.glob("*.md"), *root.glob("*.cff")])
+
+    assert [d for d in docs if d not in also_copy] == []
