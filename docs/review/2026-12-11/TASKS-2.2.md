@@ -75,6 +75,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**
+   **Measured on K6b and decided 2026-12-11: (b), the binomial test, for 2.2 (task B6c).** At full coverage and
+   1% error the flat count of 3 left heuristic `--ancient` with no call for 144 of 300 men (backbone branches
+   with hundreds of sites always gather a few errors); a binomial test at P < 0.001 would have removed 6.
 4. **Should the heuristic call single-site branches?** (G10; PG-5, AI-16). 10,258 nodes (15%) have one site
    and can never be the heuristic's call. Options: keep the A13 floor and document it; call a single-site
    branch when nothing on the path contradicts it. **Agreed: keep the floor for 2.2 (A13's evidence: no floor put
@@ -126,6 +129,14 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    (`7ab675c`) but never tagged or published. **Agreed 2026-12-11: no 2.1.0 release; the next release is
    2.2.0.** At the version bump, the CHANGELOG's `## 2.1.0` section folds into `## 2.2.0`, with a line saying
    2.1.0 was not released, and README, CITATION and the pipeline pins go from 2.1.0 to 2.2.0.
+
+16. **Bayesian `--ancient` on non-UDG data** (K6b). 4.0-4.8% of men off lineage across the three builds,
+   against K6b's 2% gate (UDG 0.8-1.6%; plain Bayesian 20-22%). **Decided 2026-12-11: keep the 2% gate and fix
+   the model before 2.2 (task M3): find the cause first, then fix it.**
+17. **GQ in the Bayesian model** (K6b grid; G9). With GQ 99 the plain Bayesian call is over-confident: 13 of 216
+   grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
+   2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error
+   rate allows; it changes calls, so it has its own review and goes into the 2.2.0 re-run.**
 
 ## 2.2 gate: wrong results and silent failures
 
