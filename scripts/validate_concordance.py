@@ -224,14 +224,38 @@ def density_bin(density: float) -> str:
     return "?"
 
 
-def _git_sha() -> str | None:
+def _git(repo: Path, *args: str) -> str | None:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ["git", *args], cwd=repo, capture_output=True, text=True, check=True
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        sha_file = Path(__file__).resolve().parent.parent / "GIT_SHA"
-        return sha_file.read_text().strip() if sha_file.exists() else None
+        return None
+
+
+def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, object]:
+    """
+    The commit the numbers come from, refusing a tree that is not a release (C8).
+
+    Published numbers must come from a clean tree whose HEAD carries the tag
+    v<version> of the package that ran. Otherwise this raises, unless
+    allow_dirty (development); the summary then records dirty=true.
+    """
+    commit = _git(repo, "rev-parse", "HEAD")
+    if commit is None:
+        problems = [f"{repo} is not a git checkout (or git is not installed)"]
+    else:
+        problems = []
+        if _git(repo, "status", "--porcelain", "--untracked-files=no"):
+            problems.append("the git tree has uncommitted changes")
+        if f"v{version}" not in (_git(repo, "tag", "--points-at", "HEAD") or "").split():
+            problems.append(f"HEAD is not tagged v{version} (the package's version)")
+    if problems and not allow_dirty:
+        raise click.UsageError(
+            "; ".join(problems) + ". Run from a clean checkout at the release tag "
+            "(--allow-dirty for development; the summary then says dirty)."
+        )
+    return {"commit": commit, "dirty": bool(problems)}
 
 
 @click.command()
@@ -249,6 +273,11 @@ def _git_sha() -> str | None:
 @click.option("--workers", type=int, default=12, show_default=True)
 @click.option("--chunk", type=int, default=500, show_default=True)
 @click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
+@click.option(
+    "--allow-dirty",
+    is_flag=True,
+    help="Run from a dirty tree or an untagged commit (development; recorded as dirty)",
+)
 def main(
     vcf: Path,
     anno: Path | None,
@@ -260,10 +289,12 @@ def main(
     workers: int,
     chunk: int,
     limit: int | None,
+    allow_dirty: bool,
 ) -> None:
     """Classify the labelled men with every configuration and score the calls."""
     if (anno is None) == (labels is None):
         raise click.UsageError("give exactly one of --anno and --labels")
+    state = release_state(Path(__file__).resolve().parent.parent, __version__, allow_dirty)
     started = time.time()
     out.mkdir(parents=True, exist_ok=True)
     tree = Tree.from_json(bundle / "yfull_tree.json")
@@ -311,7 +342,9 @@ def main(
         ),
         "reference_build": reference,
         "yallhap_version": __version__,
-        "git_sha": _git_sha(),
+        "commit": state["commit"],
+        "git_sha": state["commit"],
+        "dirty": state["dirty"],
         "python": platform.python_version(),
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),

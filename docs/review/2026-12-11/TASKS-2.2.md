@@ -302,6 +302,21 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `4135d61` and `3b8d415` changed calls and fields since. Fix: `validate_concordance.py` refuses a dirty tree
   or a version that doesn't match the tag; per Decision 14 re-run all four datasets at the release commit and
   diff `calls.tsv`, listing changed calls in the CHANGELOG (release, ~1.5 h on 56 workers per PR).
+  _Code done:_ `validate_concordance.py` refuses a dirty tracked tree or a HEAD not tagged `v<package version>`
+  (`--allow-dirty` for development, recorded as `dirty: true`) and records `commit` and `dirty` in
+  `summary.json`. _Remaining (release, VM):_ at the 2.2.0 tag, from a clean checkout, the one command for all
+  four datasets (data paths are arguments; results go to `rerun/`, never over `results/`):
+
+      scripts/rerun_validation.sh --bundle BUNDLE_DIR --workers 56 \
+          --aadr-vcf AADR.chrY.vcf.gz --aadr-anno AADR.anno \
+          --1kg-vcf 1KG.chrY.vcf.gz --1kg-labels 1kg_yhaplo.tsv \
+          --gnomad-1kg-vcf G1KG.chrY.vcf.gz --gnomad-1kg-labels gnomad_1kg_labels.tsv \
+          --gnomad-hgdp-vcf GHGDP.chrY.vcf.gz --gnomad-hgdp-labels hgdp_yhaplo.tsv
+
+  It prints, per dataset, whether `calls.tsv` equals the committed one and writes `rerun/<name>.calls.diff`.
+  Then list the changed calls in the CHANGELOG and copy `rerun/<name>/` over `results/<name>/`. Note C7: the
+  re-run also changes the non-ancient configurations' filters to the CLI's (`min_depth` 10), so expect
+  changed calls on the dense datasets from that, not only from classifier changes.
 - [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
   `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
