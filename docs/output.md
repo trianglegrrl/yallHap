@@ -10,6 +10,7 @@
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
   "call_status": "ok",
+  "stopped_above": null,
   "confidence": 0.97,
   "confidence_type": "support_score",
   "reference": "grch38",
@@ -55,6 +56,7 @@ The values are illustrative, and the checksums are shortened.
 | `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
 | `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
+| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, which the heuristic never calls (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -73,6 +75,18 @@ holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_statu
 (`contamination_ci_low`, `contamination_ci_high`), and the `contamination_sites` and
 `contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
 lineage is invisible.
+
+## The single-site floor
+
+The heuristic never calls a branch defined by a single SNP: one derived call there could
+be an error, so it needs at least two derived calls on the branch it calls. About one of
+every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
+the branch above it, which is on the right lineage but less deep, and `stopped_above`
+names the single-site branch it stopped short of. Taken with the call, `path` and
+`stopped_above` give the lineage down to that branch. The floor trades terminal branches
+for fewer wrong lineages: in the simulation behind it, dropping the floor put 16 of 150
+samples on the wrong lineage at an ancient-DNA error rate. For terminal branches, use `--bayesian`, which
+has no such floor (its `stopped_above` is always `null`).
 
 ## Reproducibility
 
@@ -138,6 +152,23 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 - **`posterior`** (`--bayesian`). The posterior probability of the called haplogroup
   given the calls, the error and damage rates and the prior. It has not been calibrated
   against known truth, and can be over-confident for sparse, noisy samples.
+
+What the posterior is. The posterior of a haplogroup X covers X plus its unobserved
+region: the branches below X that no tested site in the sample separates from it. It is
+not a clade posterior, the probability that the sample belongs to the clade X.
+
+How the error enters. Without genotype quality (GQ), which is the case for most AADR and
+1000 Genomes files and for every BAM, each site's log-likelihood ratio is halved when the
+VCF has no allelic depth (AD), so the default `--error-rate` 0.001 acts like an error
+rate near 0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support
+(the square root of 0.5), which acts like an error rate near 0.008. No site's weight
+falls below 0.1. With GQ, the site's
+error comes from it and the default `--error-rate` can be over-confident when the true
+error is higher. At one site in 200 called and an error rate of one in 500, plain
+`--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82 with GQ 99 (16 and 90
+at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8, because
+`--ancient` floors the error at 0.05. AD enters only as a weight on a
+site's evidence, not as read counts.
 
 | Score | Name | Description |
 |-------|------|-------------|

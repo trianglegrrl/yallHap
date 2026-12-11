@@ -140,6 +140,10 @@ class HaplogroupCall:
         call_status: "ok"; "low_evidence" (NA: derived calls too few, fewer than
             min_path_derived on the chosen call's path, or too inconsistent to
             place the sample); or "no_call" (NA: no derived call at any tree site)
+        stopped_above: Heuristic engine only: the deepest single-site branch below
+            the call whose one site is derived, which the single-site floor
+            (BRANCH_MIN_DERIVED) kept the call from reaching; None when there is
+            none, and always None for Bayesian calls and no-calls
     """
 
     sample: str
@@ -158,6 +162,7 @@ class HaplogroupCall:
     log_likelihood: float | None = None
     reference_data: dict[str, object] = field(default_factory=dict)
     call_status: str = CALL_OK
+    stopped_above: str | None = None
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
@@ -167,6 +172,7 @@ class HaplogroupCall:
             "sample": self.sample,
             "haplogroup": self.haplogroup,
             "call_status": self.call_status,
+            "stopped_above": self.stopped_above,
             "confidence": self.confidence,
             "confidence_type": self.confidence_type,
             "reference": self.reference,
@@ -599,7 +605,26 @@ class HaplogroupClassifier:
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
+            stopped_above=self._stopped_above(best_hg, haplogroup_scores),
         )
+
+    def _stopped_above(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> str | None:
+        """
+        The deepest single-site branch below a call whose one site is derived.
+
+        The heuristic never calls a branch with one site (BRANCH_MIN_DERIVED), so a
+        sample derived there is called at the branch above. Ties in depth go to the
+        first by name.
+        """
+        stopped = [
+            node
+            for node in self.tree.iter_depth_first(haplogroup)
+            if len(self._node_to_snp_info.get(node.name, ())) == 1
+            and scores[node.name]["derived"] == 1
+        ]
+        if not stopped:
+            return None
+        return min(stopped, key=lambda node: (-node.depth, node.name)).name
 
     def _classify_bayesian(
         self,

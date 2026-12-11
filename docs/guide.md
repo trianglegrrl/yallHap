@@ -319,6 +319,15 @@ the likelihood. `--prior` is `uniform` or `edge-length`, which weights each hapl
 the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
 men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 
+The posterior is not calibrated. The posterior of a haplogroup covers it plus its
+unobserved region, the branches below it that no tested site separates from it; it is not
+a clade posterior. Without GQ and AD each site's log-likelihood ratio is halved, so the default
+`--error-rate` acts like about 0.03 (with AD and no GQ it is scaled by about 0.7 at full
+read support); with GQ the default can be over-confident when the
+true error is higher. `--ancient` floors the error at 0.05, and allelic depth enters only
+as a weight on a site's evidence. [output.md](output.md#confidence-and-quality-scores)
+has the simulation figures.
+
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
 genotype calls it reached the deepest node the data can show for 69.8% of men, against

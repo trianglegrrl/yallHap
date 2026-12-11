@@ -155,6 +155,57 @@ class TestFullCoverageNoError:
         assert one_site, "fixture: sample should include single-site branches"
         assert set(one_site) == {"ancestor"}
 
+    def test_every_heuristic_miss_is_a_single_site_branch_and_stopped_above_names_it(
+        self, classifiers, alleles
+    ) -> None:
+        # Every minitree node, not the sample: the single-site chains are long, so the
+        # deepest derived single-site branch below the call is the target itself
+        clf = classifiers["heuristic"]
+        misses = 0
+        for target in sorted(clf._node_to_snp_info):
+            called = clf.classify_variants(as_variants(alleles, true_calls(clf, target)), "s")
+            if called.haplogroup == target:
+                assert called.stopped_above is None, target
+                continue
+            misses += 1
+            assert len(clf._node_to_snp_info[target]) == 1, target
+            assert called.stopped_above == target, target
+            assert called.to_dict()["stopped_above"] == target
+        assert misses > 10, "fixture: the minitree should have many single-site branches"
+
+    def test_stopped_above_is_the_first_by_name_among_the_deepest(self, classifiers, alleles):
+        clf = classifiers["heuristic"]
+        calls = true_calls(clf, "J-Y9272")
+        for sibling in ("J-Y518335", "J-Y10937", "J-Z20775"):
+            calls.update({pos: 1 for pos, _ in clf._node_to_snp_info[sibling]})
+
+        called = clf.classify_variants(as_variants(alleles, calls), "s")
+
+        assert called.haplogroup == "J-Y9272"
+        assert called.stopped_above == "J-Y10937"
+
+    def test_a_branch_with_two_sites_is_not_stopped_above_when_one_is_derived(
+        self, classifiers, alleles
+    ) -> None:
+        clf = classifiers["heuristic"]
+        calls = true_calls(clf, "J-Y9272")
+        first_site = clf._node_to_snp_info["J-Y9274"][0][0]
+        assert len(clf._node_to_snp_info["J-Y9274"]) >= 2
+        calls[first_site] = 1
+
+        called = clf.classify_variants(as_variants(alleles, calls), "s")
+
+        assert called.haplogroup == "J-Y9272"
+        assert called.stopped_above is None
+
+    def test_bayesian_calls_have_no_stopped_above(self, classifiers, alleles) -> None:
+        clf = classifiers["bayesian"]
+        called = clf.classify_variants(as_variants(alleles, true_calls(clf, "R-U106")), "s")
+
+        assert called.haplogroup == "R-U106"
+        assert called.stopped_above is None
+        assert called.to_dict()["stopped_above"] is None
+
     def test_bayesian_is_exact_on_every_target(self, classifiers, alleles, targets) -> None:
         clf = classifiers["bayesian"]
         for target in targets:
