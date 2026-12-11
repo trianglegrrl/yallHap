@@ -1,0 +1,284 @@
+"""
+scripts/sim_tier.py: the full-tree simulation tier's gates, calibration maths and CLI (K6b).
+
+The gate and calibration logic is checked on synthetic counts; one small
+end-to-end run on the minitree fixture checks the wiring (summary, calls TSV,
+golden diff, exit code).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from tests.minitree import MINITREE_DIR
+
+SCRIPTS = Path(__file__).parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+_SPEC = importlib.util.spec_from_file_location("sim_tier", SCRIPTS / "sim_tier.py")
+assert _SPEC is not None and _SPEC.loader is not None
+sim_tier = importlib.util.module_from_spec(_SPEC)
+sys.modules["sim_tier"] = sim_tier  # the worker pool pickles functions by module name
+_SPEC.loader.exec_module(sim_tier)
+
+ZERO = dict.fromkeys(("exact", "ancestor", "descendant", "incompatible", "no_call"), 0)
+
+
+def _counts(**kwargs: int) -> dict[str, int]:
+    return {**ZERO, **kwargs}
+
+
+def _cells(**overrides: dict[str, int]) -> dict[str, dict[str, int]]:
+    """Cells that pass every gate, with some replaced."""
+    good = {
+        "b|modern_full|Bayesian": _counts(exact=100),
+        "b|modern_full|Bayesian, ancient": _counts(exact=100),
+        "b|modern_full|Heuristic": _counts(exact=90, ancestor=10),
+        "b|modern_full|Heuristic, ancient": _counts(exact=95, ancestor=5),
+        "b|udg|Heuristic, ancient": _counts(exact=50, incompatible=1, ancestor=49),
+        "b|udg|Bayesian, ancient": _counts(exact=50, ancestor=50),
+    }
+    good.update(
+        {k.replace("__", "|").replace("_ancient", ", ancient"): v for k, v in overrides.items()}
+    )
+    return good
+
+
+def _failed(cells: dict[str, dict[str, int]]) -> set[str]:
+    return {g["name"] for g in sim_tier.evaluate_gates(cells) if g["passed"] is False}
+
+
+def test_good_cells_pass_every_gate() -> None:
+    gates = sim_tier.evaluate_gates(_cells())
+    assert len(gates) == 5
+    assert all(g["passed"] for g in gates)
+
+
+def test_bayesian_exact_gate_sits_at_99_percent() -> None:
+    at = _cells(**{"b__modern_full__Bayesian": _counts(exact=99, ancestor=1)})
+    below = _cells(**{"b__modern_full__Bayesian": _counts(exact=98, ancestor=2)})
+    assert _failed(at) == set()
+    assert _failed(below) == {"bayesian_exact_at_full_coverage"}
+
+
+def test_off_lineage_gate_sits_at_2_percent() -> None:
+    at = _cells(**{"b__udg__Heuristic_ancient": _counts(exact=98, incompatible=2)})
+    above = _cells(**{"b__udg__Heuristic_ancient": _counts(exact=97, incompatible=3)})
+    assert _failed(at) == set()
+    assert _failed(above) == {"off_lineage:udg:Heuristic, ancient"}
+
+
+def test_off_lineage_counts_incompatible_only() -> None:
+    cells = _cells(**{"b__udg__Heuristic_ancient": _counts(ancestor=50, descendant=50)})
+    assert _failed(cells) == set()
+
+
+def test_ancient_below_plain_at_full_coverage_fails() -> None:
+    cells = _cells(**{"b__modern_full__Heuristic_ancient": _counts(exact=80, ancestor=20)})
+    assert _failed(cells) == {"ancient_not_below:Heuristic"}
+
+
+def test_ancient_equal_to_plain_passes() -> None:
+    cells = _cells(**{"b__modern_full__Heuristic_ancient": _counts(exact=90, ancestor=10)})
+    assert _failed(cells) == set()
+
+
+def test_gates_are_per_build_and_skip_cells_not_run() -> None:
+    cells = {**_cells(), "other|modern_full|Bayesian": _counts(exact=50, incompatible=50)}
+    gates = sim_tier.evaluate_gates(cells)
+    assert {g["build"] for g in gates if g["passed"] is False} == {"other"}
+
+
+def test_tally_counts_relations_per_cell() -> None:
+    rows = [
+        ("b", "s", "0", "A", "c", "A", "exact"),
+        ("b", "s", "1", "A", "c", "B", "incompatible"),
+        ("b", "s", "2", "A", "c", "A", "exact"),
+    ]
+    assert sim_tier.tally(rows) == {"b|s|c": _counts(exact=2, incompatible=1)}
+
+
+def test_golden_diff_reports_changed_and_missing_calls() -> None:
+    rows = [("b", "s", "0", "A", "c", "A", "exact"), ("b", "s", "1", "A", "c", "B", "ancestor")]
+    same = [rows[0]]
+    changed = [("b", "s", "0", "A", "c", "Z", "exact")]
+    missing = [("b", "s", "9", "A", "c", "A", "exact")]
+    assert sim_tier.diff_golden(rows, same) == []
+    assert len(sim_tier.diff_golden(rows, changed)) == 1
+    assert sim_tier.diff_golden(rows, missing)[0].startswith("missing")
+
+
+def test_golden_subset_keeps_the_first_men_of_every_cell() -> None:
+    rows = [("b", "s", str(i), "A", "c", "A", "exact") for i in range(60)]
+    assert len(sim_tier.golden_subset(rows, 50)) == 50
+    assert sim_tier.golden_subset(rows, 50)[-1][2] == "49"
+
+
+def test_perfectly_calibrated_bins_have_zero_ece() -> None:
+    pairs = [(0.75, True)] * 3 + [(0.75, False)]
+    assert sim_tier.expected_calibration_error(sim_tier.reliability_bins(pairs)) == pytest.approx(0)
+
+
+def test_overconfident_calls_have_ece_equal_to_the_gap() -> None:
+    pairs = [(0.95, True)] * 5 + [(0.95, False)] * 5
+    assert sim_tier.expected_calibration_error(sim_tier.reliability_bins(pairs)) == pytest.approx(
+        0.45
+    )
+
+
+def test_over_and_underconfidence_do_not_cancel() -> None:
+    pairs = [(0.95, False)] * 2 + [(0.05, True)] * 2
+    assert sim_tier.expected_calibration_error(sim_tier.reliability_bins(pairs)) == pytest.approx(
+        0.95
+    )
+
+
+def test_bins_put_confidence_one_in_the_last_bin_and_weight_by_count() -> None:
+    bins = sim_tier.reliability_bins([(1.0, True), (0.05, False), (0.05, False)])
+    assert [b["n"] for b in bins] == [2, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+    assert bins[-1]["accuracy"] == 1.0
+    # ECE: (2 * |0.05 - 0| + 1 * |1 - 1|) / 3
+    assert sim_tier.expected_calibration_error(bins) == pytest.approx(0.1 / 3)
+
+
+def test_ece_of_no_calls_is_zero() -> None:
+    assert sim_tier.expected_calibration_error(sim_tier.reliability_bins([])) == 0.0
+
+
+def test_incompatible_at_threshold_includes_the_boundary() -> None:
+    triples = [(0.99, "incompatible"), (0.99, "exact"), (0.98, "incompatible"), (1.0, "exact")]
+    got = sim_tier.incompatible_at(triples, 0.99)
+    assert (got["n"], got["incompatible"]) == (3, 1)
+    assert got["rate"] == pytest.approx(1 / 3)
+
+
+def test_grid_cell_ignores_no_calls_in_calibration() -> None:
+    cell = sim_tier.grid_cell_summary([(0.0, "no_call"), (1.0, "exact"), (1.0, "ancestor")])
+    assert cell["no_call"] == 1
+    assert cell["ece_exact"] == pytest.approx(0.5)
+    assert cell["ece_on_lineage"] == pytest.approx(0)
+
+
+def _grid_cell(rate_n: int, wrong: int, ece: float) -> dict:
+    return {
+        "incompatible_at": {"0.99": {"n": rate_n, "incompatible": wrong, "rate": wrong / rate_n}},
+        "ece_on_lineage": ece,
+    }
+
+
+def test_grid_gate_fails_on_incompatible_above_1_percent_at_99() -> None:
+    cells = {"b|k|Bayesian": _grid_cell(100, 2, 0.0), "b|k|Heuristic": _grid_cell(100, 50, 0.0)}
+    gates = sim_tier.evaluate_grid_gates(cells, None)
+    assert [(g["cell"], g["passed"]) for g in gates] == [("b|k|Bayesian", False)]
+
+
+def test_grid_gate_fails_when_ece_rises_past_the_baseline() -> None:
+    cells = {"b|k|Bayesian": _grid_cell(100, 0, 0.10)}
+    ok = sim_tier.evaluate_grid_gates(cells, {"b|k|Bayesian": {"ece_on_lineage": 0.095}})
+    worse = sim_tier.evaluate_grid_gates(cells, {"b|k|Bayesian": {"ece_on_lineage": 0.05}})
+    assert all(g["passed"] for g in ok)
+    assert [g["name"] for g in worse if not g["passed"]] == ["ece_not_regressed"]
+
+
+def test_help_lists_the_data_out_and_grid_options() -> None:
+    result = CliRunner().invoke(sim_tier.main, ["--help"])
+    assert result.exit_code == 0
+    for option in ("--data", "--out", "--grid", "--golden"):
+        assert option in result.output
+
+
+def _data_dir(tmp_path: Path) -> Path:
+    """A --data directory made of the minitree fixture, under the names the tier reads."""
+    data = tmp_path / "data"
+    data.mkdir()
+    shutil.copy(MINITREE_DIR / "tree.json", data / "yfull_tree.json")
+    shutil.copy(MINITREE_DIR / "snps_grch38.csv", data / "ybrowse_snps_grch38.csv")
+    return data
+
+
+def test_a_small_run_writes_summary_and_calls_and_matches_its_own_golden(tmp_path: Path) -> None:
+    data, out, golden = _data_dir(tmp_path), tmp_path / "s.json", tmp_path / "golden.tsv"
+    args = [
+        "--data",
+        str(data),
+        "--out",
+        str(out),
+        "--builds",
+        "grch38",
+        "--men",
+        "4",
+        "--workers",
+        "1",
+        "--golden",
+        str(golden),
+    ]
+    first = CliRunner().invoke(sim_tier.main, [*args, "--update-golden"])
+    summary = json.loads(out.read_text())
+    assert summary["cells"] and summary["golden"]["changed"] == 0
+    assert summary["commit"] and "wall_seconds" in summary
+    assert len(sim_tier.read_calls(out.with_suffix(".calls.tsv"))) == 4 * 4 * 4
+    assert golden.exists()
+    assert first.exit_code in (0, 1)  # gates may fail on a 4-man sample
+    again = CliRunner().invoke(sim_tier.main, args)
+    assert json.loads(out.read_text())["golden"]["changed"] == 0
+    assert again.exit_code == first.exit_code
+
+
+def test_a_changed_golden_call_fails_the_run(tmp_path: Path) -> None:
+    data, out, golden = _data_dir(tmp_path), tmp_path / "s.json", tmp_path / "golden.tsv"
+    args = [
+        "--data",
+        str(data),
+        "--out",
+        str(out),
+        "--builds",
+        "grch38",
+        "--men",
+        "3",
+        "--workers",
+        "1",
+        "--golden",
+        str(golden),
+    ]
+    CliRunner().invoke(sim_tier.main, [*args, "--update-golden"])
+    lines = golden.read_text().splitlines()
+    cols = lines[1].split("\t")
+    cols[5] = "NOT_A_NODE"
+    golden.write_text("\n".join([lines[0], "\t".join(cols), *lines[2:]]) + "\n")
+    result = CliRunner().invoke(sim_tier.main, args)
+    assert result.exit_code == 1
+    assert json.loads(out.read_text())["golden"]["changed"] == 1
+
+
+@pytest.mark.vm
+def test_a_small_run_on_the_real_tree_and_chain_of_grch38(tmp_path: Path) -> None:
+    """20 men on the full YFull tree: every cell is filled and the summary is written."""
+    from tests.conftest import require_data
+
+    data = require_data("yfull_tree.json").parent
+    require_data("ybrowse_snps_grch38.csv")
+    out = tmp_path / "s.json"
+    CliRunner().invoke(
+        sim_tier.main,
+        [
+            "--data",
+            str(data),
+            "--out",
+            str(out),
+            "--builds",
+            "grch38",
+            "--men",
+            "20",
+            "--workers",
+            "2",
+        ],
+    )
+    summary = json.loads(out.read_text())
+    assert len(summary["cells"]) == 16
+    assert all(sum(c.values()) == 20 for c in summary["cells"].values())

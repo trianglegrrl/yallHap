@@ -1,0 +1,530 @@
+{
+ "builds": [
+  "grch38",
+  "grch37",
+  "t2t"
+ ],
+ "cells": {
+  "grch37|modern_full|Bayesian": {
+   "ancestor": 0,
+   "descendant": 0,
+   "exact": 100,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|modern_full|Bayesian, ancient": {
+   "ancestor": 0,
+   "descendant": 0,
+   "exact": 100,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|modern_full|Heuristic": {
+   "ancestor": 19,
+   "descendant": 0,
+   "exact": 81,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|modern_full|Heuristic, ancient": {
+   "ancestor": 40,
+   "descendant": 0,
+   "exact": 59,
+   "incompatible": 0,
+   "no_call": 1
+  },
+  "grch37|non_udg|Bayesian": {
+   "ancestor": 107,
+   "descendant": 5,
+   "exact": 87,
+   "incompatible": 51,
+   "no_call": 0
+  },
+  "grch37|non_udg|Bayesian, ancient": {
+   "ancestor": 192,
+   "descendant": 3,
+   "exact": 45,
+   "incompatible": 10,
+   "no_call": 0
+  },
+  "grch37|non_udg|Heuristic": {
+   "ancestor": 216,
+   "descendant": 0,
+   "exact": 28,
+   "incompatible": 6,
+   "no_call": 0
+  },
+  "grch37|non_udg|Heuristic, ancient": {
+   "ancestor": 237,
+   "descendant": 0,
+   "exact": 13,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|sparse_2pct|Bayesian": {
+   "ancestor": 231,
+   "descendant": 0,
+   "exact": 17,
+   "incompatible": 2,
+   "no_call": 0
+  },
+  "grch37|sparse_2pct|Bayesian, ancient": {
+   "ancestor": 233,
+   "descendant": 0,
+   "exact": 6,
+   "incompatible": 11,
+   "no_call": 0
+  },
+  "grch37|sparse_2pct|Heuristic": {
+   "ancestor": 248,
+   "descendant": 0,
+   "exact": 2,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|sparse_2pct|Heuristic, ancient": {
+   "ancestor": 248,
+   "descendant": 0,
+   "exact": 2,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch37|udg|Bayesian": {
+   "ancestor": 153,
+   "descendant": 1,
+   "exact": 87,
+   "incompatible": 9,
+   "no_call": 0
+  },
+  "grch37|udg|Bayesian, ancient": {
+   "ancestor": 195,
+   "descendant": 4,
+   "exact": 49,
+   "incompatible": 2,
+   "no_call": 0
+  },
+  "grch37|udg|Heuristic": {
+   "ancestor": 226,
+   "descendant": 0,
+   "exact": 23,
+   "incompatible": 1,
+   "no_call": 0
+  },
+  "grch37|udg|Heuristic, ancient": {
+   "ancestor": 235,
+   "descendant": 0,
+   "exact": 15,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|modern_full|Bayesian": {
+   "ancestor": 0,
+   "descendant": 0,
+   "exact": 100,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|modern_full|Bayesian, ancient": {
+   "ancestor": 0,
+   "descendant": 1,
+   "exact": 99,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|modern_full|Heuristic": {
+   "ancestor": 30,
+   "descendant": 0,
+   "exact": 70,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|modern_full|Heuristic, ancient": {
+   "ancestor": 49,
+   "descendant": 0,
+   "exact": 49,
+   "incompatible": 0,
+   "no_call": 2
+  },
+  "grch38|non_udg|Bayesian": {
+   "ancestor": 121,
+   "descendant": 3,
+   "exact": 74,
+   "incompatible": 52,
+   "no_call": 0
+  },
+  "grch38|non_udg|Bayesian, ancient": {
+   "ancestor": 196,
+   "descendant": 2,
+   "exact": 41,
+   "incompatible": 11,
+   "no_call": 0
+  },
+  "grch38|non_udg|Heuristic": {
+   "ancestor": 221,
+   "descendant": 0,
+   "exact": 19,
+   "incompatible": 10,
+   "no_call": 0
+  },
+  "grch38|non_udg|Heuristic, ancient": {
+   "ancestor": 238,
+   "descendant": 0,
+   "exact": 12,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|sparse_2pct|Bayesian": {
+   "ancestor": 230,
+   "descendant": 0,
+   "exact": 17,
+   "incompatible": 3,
+   "no_call": 0
+  },
+  "grch38|sparse_2pct|Bayesian, ancient": {
+   "ancestor": 235,
+   "descendant": 0,
+   "exact": 7,
+   "incompatible": 8,
+   "no_call": 0
+  },
+  "grch38|sparse_2pct|Heuristic": {
+   "ancestor": 248,
+   "descendant": 0,
+   "exact": 2,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|sparse_2pct|Heuristic, ancient": {
+   "ancestor": 248,
+   "descendant": 0,
+   "exact": 2,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|udg|Bayesian": {
+   "ancestor": 151,
+   "descendant": 1,
+   "exact": 87,
+   "incompatible": 11,
+   "no_call": 0
+  },
+  "grch38|udg|Bayesian, ancient": {
+   "ancestor": 195,
+   "descendant": 1,
+   "exact": 50,
+   "incompatible": 4,
+   "no_call": 0
+  },
+  "grch38|udg|Heuristic": {
+   "ancestor": 220,
+   "descendant": 0,
+   "exact": 30,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "grch38|udg|Heuristic, ancient": {
+   "ancestor": 235,
+   "descendant": 0,
+   "exact": 15,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|modern_full|Bayesian": {
+   "ancestor": 0,
+   "descendant": 0,
+   "exact": 100,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|modern_full|Bayesian, ancient": {
+   "ancestor": 0,
+   "descendant": 0,
+   "exact": 100,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|modern_full|Heuristic": {
+   "ancestor": 31,
+   "descendant": 0,
+   "exact": 69,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|modern_full|Heuristic, ancient": {
+   "ancestor": 44,
+   "descendant": 0,
+   "exact": 56,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|non_udg|Bayesian": {
+   "ancestor": 113,
+   "descendant": 6,
+   "exact": 77,
+   "incompatible": 54,
+   "no_call": 0
+  },
+  "t2t|non_udg|Bayesian, ancient": {
+   "ancestor": 195,
+   "descendant": 2,
+   "exact": 41,
+   "incompatible": 12,
+   "no_call": 0
+  },
+  "t2t|non_udg|Heuristic": {
+   "ancestor": 220,
+   "descendant": 0,
+   "exact": 24,
+   "incompatible": 6,
+   "no_call": 0
+  },
+  "t2t|non_udg|Heuristic, ancient": {
+   "ancestor": 236,
+   "descendant": 0,
+   "exact": 14,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|sparse_2pct|Bayesian": {
+   "ancestor": 229,
+   "descendant": 0,
+   "exact": 19,
+   "incompatible": 2,
+   "no_call": 0
+  },
+  "t2t|sparse_2pct|Bayesian, ancient": {
+   "ancestor": 233,
+   "descendant": 0,
+   "exact": 9,
+   "incompatible": 8,
+   "no_call": 0
+  },
+  "t2t|sparse_2pct|Heuristic": {
+   "ancestor": 248,
+   "descendant": 0,
+   "exact": 2,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|sparse_2pct|Heuristic, ancient": {
+   "ancestor": 249,
+   "descendant": 0,
+   "exact": 1,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|udg|Bayesian": {
+   "ancestor": 157,
+   "descendant": 1,
+   "exact": 81,
+   "incompatible": 11,
+   "no_call": 0
+  },
+  "t2t|udg|Bayesian, ancient": {
+   "ancestor": 198,
+   "descendant": 2,
+   "exact": 47,
+   "incompatible": 3,
+   "no_call": 0
+  },
+  "t2t|udg|Heuristic": {
+   "ancestor": 228,
+   "descendant": 0,
+   "exact": 22,
+   "incompatible": 0,
+   "no_call": 0
+  },
+  "t2t|udg|Heuristic, ancient": {
+   "ancestor": 238,
+   "descendant": 0,
+   "exact": 12,
+   "incompatible": 0,
+   "no_call": 0
+  }
+ },
+ "commit": "unknown",
+ "full_coverage_men": 100,
+ "gates": [
+  {
+   "build": "grch37",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.008,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.04,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": false,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": -0.22000000000000008,
+   "name": "ancient_not_below:Heuristic",
+   "passed": false,
+   "threshold": 0.0
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "ancient_not_below:Bayesian",
+   "passed": true,
+   "threshold": 0.0
+  },
+  {
+   "build": "grch38",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.016,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.044,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": false,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": -0.20999999999999996,
+   "name": "ancient_not_below:Heuristic",
+   "passed": false,
+   "threshold": 0.0
+  },
+  {
+   "build": "grch38",
+   "measured": -0.010000000000000009,
+   "name": "ancient_not_below:Bayesian",
+   "passed": false,
+   "threshold": 0.0
+  },
+  {
+   "build": "t2t",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.012,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.048,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": false,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": -0.1299999999999999,
+   "name": "ancient_not_below:Heuristic",
+   "passed": false,
+   "threshold": 0.0
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "ancient_not_below:Bayesian",
+   "passed": true,
+   "threshold": 0.0
+  }
+ ],
+ "golden": {
+  "changed": 0,
+  "examples": [],
+  "file": "results/sim_tier_golden.tsv"
+ },
+ "men": 250,
+ "mode": "batch",
+ "passed": false,
+ "peak_rss_gb": 4.34,
+ "scenarios": {
+  "modern_full": {
+   "damage": 0.0,
+   "error": 0.002,
+   "f": 1.0
+  },
+  "non_udg": {
+   "damage": 0.15,
+   "error": 0.005,
+   "f": 0.1
+  },
+  "sparse_2pct": {
+   "damage": 0.0,
+   "error": 0.002,
+   "f": 0.02
+  },
+  "udg": {
+   "damage": 0.02,
+   "error": 0.005,
+   "f": 0.1
+  }
+ },
+ "seed": 7,
+ "wall_seconds": 915.8,
+ "workers": 12
+}

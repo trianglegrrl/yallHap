@@ -164,6 +164,10 @@ results/*
 !results/1kg_phase3/
 !results/gnomad_v312_1kg/
 !results/gnomad_v312_hgdp/
+# K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
+!results/sim_tier_batch.json
+!results/sim_tier_golden.tsv
+!results/sim_tier_grid.json
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz

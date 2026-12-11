@@ -71,6 +71,23 @@ STEPS: list[tuple[str, list[str]]] = [
             *[arg for ceiling in NESTING_CEILINGS for arg in ("--ceiling", ceiling)],
         ],
     ),
+    (
+        "full-tree-simulation",
+        [
+            "{python}",
+            "{repo}/scripts/sim_tier.py",
+            "--data",
+            "{data}",
+            "--out",
+            "{repo}/results/sim_tier_batch.json",
+            "--calls-out",
+            "{repo}/results/sim_tier_batch.calls.tsv",
+            "--golden",
+            "{repo}/results/sim_tier_golden.tsv",
+            "--workers",
+            "12",
+        ],
+    ),
 ]
 
 
