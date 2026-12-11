@@ -15,11 +15,15 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from yallhap.tree import Tree
+from yallhap.tree import Node, Tree
 
 # ISOGG writes some clades under two names, the letter shortcut first:
 # "P1orK2b2a" is P1, also known as K2b2a; "P1~orK2b2a~" is the same, placed approximately
 ALIAS_LABEL = re.compile(r"([A-Z]+[a-z0-9]*~?)or([A-Z]+[a-z0-9]*~?)")
+
+# A vote stands for its subtree with this many votes, at this multiple of the runner-up's
+MIN_CLEAR_VOTES = 3
+CLEAR_MARGIN = 2
 
 # Mapping status of a YFull haplogroup
 MAPPED = "mapped"  # an ISOGG name
@@ -186,49 +190,74 @@ def clade_letters(name: str) -> str:
     return match.group(0) if match else ""
 
 
+def _tokens(name: str) -> list[str]:
+    """ISOGG's steps: capitals, one lowercase letter, or a number ("O2a1ia" -> O, 2, a, 1, i, a)."""
+    return re.findall(r"[A-Z]+|[a-z]|[0-9]+", name)
+
+
 def _label_token_paths(label: str) -> list[list[str]]:
     """
     Token paths of the names in an ISOGG label, for comparing lineages.
 
-    "E1b1b~" is E, 1, b, 1, b; the "~" is dropped. "P1orK2b2a" gives one path
-    per alias. The bracketed old name in "NO1[K1a1]" is ignored: the path is
-    that of NO1.
+    "E1b1b" is E, 1, b, 1, b. "P1orK2b2a" gives one path per alias. The
+    bracketed old name in "NO1[K1a1]" is ignored: the path is that of NO1. A
+    range label such as "A0-T" covers the clades that start with its letters
+    ("A0", "A1", "A00"), so its path is those letters.
     """
-    names = [re.sub(r"\[.*\]", "", alias) for alias in alias_names(label)]
-    return [re.findall(r"[A-Z]+|[a-z]+|[0-9]+", name.rstrip("~")) for name in names]
+    paths: list[list[str]] = []
+    for alias in alias_names(label):
+        name = re.sub(r"\[.*\]", "", alias)
+        if "-" in name:
+            paths.append(_tokens(name.split("-")[0])[:1])
+            continue
+        paths.append(_tokens(name.rstrip("~")))
+    return paths
 
 
-def label_extends(label: str, parent: str) -> bool:
+def label_extends(label: str, parent: str, deep: bool = False) -> bool:
     """
     Whether ISOGG label `label` is `parent` or a descendant of it by name.
 
     Compares ISOGG's alternating letter/number tokens, so "E1b1" extends "E1b"
     but "E1b10" does not extend "E1b1". A trailing "~" (ISOGG's mark for an
-    approximate placement) is ignored on both labels.
+    approximate placement) is ignored on `label`. On `parent` it also lets the
+    label extend the parent's path minus its last step, so "E1b1a2a~" fits
+    under "E1b1a1~" (a near sibling that ISOGG placed approximately); the
+    label may then be at most one step longer than the parent's full path,
+    unless `deep` lifts that limit.
     """
-    return any(
-        child[: len(path)] == path
-        for path in _label_token_paths(parent)
-        for child in _label_token_paths(label)
-    )
+    children = _label_token_paths(label)
+    for path in _label_token_paths(parent):
+        if any(child[: len(path)] == path for child in children):
+            return True
+        if "~" in parent:
+            near = path[:-1]
+            if len(path) > 1 and any(
+                child[: len(near)] == near and (deep or len(child) <= len(path) + 1)
+                for child in children
+            ):
+                return True
+    return False
 
 
-def _fits_under(label: str, parent: str | None, node_name: str) -> bool:
+def _fits_under(label: str, parent: str | None, node_name: str, deep: bool = False) -> bool:
     """
     Whether an ISOGG label can name a YFull node whose parent is labelled `parent`.
 
-    The label must extend the parent's label ("R1b1a" under "R1b"), or start
-    the node's own clade letters where the parent's differ ("R" for YFull "R"
+    The label must extend the parent's label ("R1b1a" under "R1b"; see
+    `label_extends`), or start the node's own clade where the parent's letters
+    differ: a name of at most letters plus one level ("R" or "R1" for YFull "R"
     under "K2b2"). A label from another subclade of the parent's clade ("E2b"
     under "E1b1b1a1a1b1a1~") comes from a recurrent SNP or a list error and is
-    refused.
+    refused. `deep` lifts the depth limit under a "~" parent. A "*" at the end of a YFull name ("K-M2335*") is ignored.
     """
     letters = clade_letters(label)
     if parent is None:
         return letters == clade_letters(node_name)
-    if label_extends(label, parent):
+    if label_extends(label, parent, deep):
         return True
-    return letters != clade_letters(parent) and letters == clade_letters(node_name)
+    starts_clade = len(_label_token_paths(label)[0]) <= 2
+    return starts_clade and letters != clade_letters(parent) and letters == clade_letters(node_name)
 
 
 class ISOGGMapper:
@@ -375,18 +404,99 @@ class ISOGGMapper:
         Each node takes the label its own SNPs support when that label fits
         under its parent's label (see `_fits_under`); otherwise it inherits the
         parent's label, so nodes without ISOGG SNPs roll up to an ancestor.
+
+        A parent's label is weak when no SNP of its own name decided it and its
+        vote was thin or close (see `_vote_is_clear`), or when it was inherited
+        from such a node. Under a weak parent, a child whose own
+        name decides a label may instead fit under the nearest ancestor label
+        that is not weak, so a poor pick does not spread to the children.
         """
+        anchor: dict[str, str | None] = {}  # nearest label at or above a node that is not weak
         for node in self.tree.iter_depth_first():
             parent = self._yfull_to_isogg.get(node.parent_name) if node.parent_name else None
-            label = self._label_for_node(node.name, node.snps, parent) or parent
+            above = anchor.get(node.parent_name) if node.parent_name else None
+            base = parent
+            label = self._label_for_node(node.name, node.snps, parent)
+            if label is not None:
+                label = self._prefer_child_extended(node, label, parent)
+            if label is None and above is not None and above != parent:
+                base = above
+                label = self._label_for_node(node.name, node.snps, above)
+                if label is not None and not self._decided_by_name(node.name, label):
+                    label = None
+            solid = label is not None and (
+                self._decided_by_name(node.name, label) or self._vote_is_clear(node, label, base)
+            )
+            label = label or parent
+            anchor[node.name] = label if solid else above
             if label:
                 self._yfull_to_isogg[node.name] = label
+
+    def _prefer_child_extended(self, node: Node, label: str, parent: str | None) -> str:
+        """
+        Among the labels of a node's name-giving SNP that fit under its parent,
+        prefer one that a child's own label extends, so a child is not refused
+        for the shorter label the parent happened to pick.
+        """
+        if "-" not in node.name or not self._decided_by_name(node.name, label):
+            return label
+        own = [
+            hg
+            for hg in self._snp_to_isogg_all.get(node.name.split("-", 1)[1], ())
+            if _fits_under(hg, parent, node.name)
+        ]
+        children = self._child_labels(node.name)
+
+        def extended(candidate: str) -> bool:
+            return any(label_extends(hg, candidate) for hg in children)
+
+        if extended(label):
+            return label
+        return min((hg for hg in own if extended(hg)), key=lambda hg: (len(hg), hg), default=label)
+
+    def _child_labels(self, name: str) -> list[str]:
+        """Labels of the name-giving SNPs of a node's children."""
+        if name not in self.tree:
+            return []
+        return [
+            hg
+            for child in self.tree.get_children(name)
+            if "-" in child.name
+            for hg in self._snp_to_isogg_all.get(child.name.split("-", 1)[1], ())
+        ]
+
+    def _child_confirms(self, name: str, label: str) -> bool:
+        """Whether a child's own label lies below `label`, which then fits the subtree."""
+        return any(hg != label and label_extends(hg, label) for hg in self._child_labels(name))
+
+    def _vote_is_clear(self, node: Node, label: str, parent: str | None) -> bool:
+        """
+        Whether `label` won the node's SNP vote clearly enough to stand for its subtree.
+
+        It needs MIN_CLEAR_VOTES votes and CLEAR_MARGIN times the runner-up's.
+        On the full tree 1 or 2 votes decide 5,700 nodes and 11 to 10 is typical
+        of the picks that spread (A-Y25015); 3 or more at 2:1 leaves the rest.
+        """
+        counts = Counter(
+            hg
+            for snp in self._parse_snps_from_node(node.name, node.snps)
+            if (hg := self._get_isogg_for_snp(snp, lambda hg: _fits_under(hg, parent, node.name)))
+        )
+        runner_up = max((n for hg, n in counts.items() if hg != label), default=0)
+        return counts[label] >= MIN_CLEAR_VOTES and counts[label] >= CLEAR_MARGIN * runner_up
+
+    def _decided_by_name(self, name: str, label: str) -> bool:
+        """Whether `label` is the node's own ISOGG name, or one its name-giving SNP has."""
+        own_snp = name.split("-", 1)[1] if "-" in name else None
+        return label == name or label in self._snp_to_isogg_all.get(own_snp or "", ())
 
     def _label_for_node(self, name: str, snps: list[str], parent: str | None) -> str | None:
         """ISOGG label supported by a node's own name or SNPs, if one fits under `parent`."""
 
         def accept(label: str) -> bool:
-            return _fits_under(label, parent, name)
+            return _fits_under(label, parent, name) or (
+                _fits_under(label, parent, name, deep=True) and self._child_confirms(name, label)
+            )
 
         # A clade-named node ("R1b", "NO", "A0-T") may itself be an ISOGG name
         if name in self._isogg_hgs and accept(name):

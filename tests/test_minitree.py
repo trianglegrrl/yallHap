@@ -781,22 +781,20 @@ class TestDamageRescaleBothDirections:
 
 
 class TestISOGGLabelsNest:
-    """Task A9b: every mapped label extends its parent's mapped label."""
+    """Task A9b: every mapped label fits under its parent's mapped label."""
 
-    def test_label_extends_parent_label(self, tree, mapper) -> None:
-        from yallhap.isogg import clade_letters, label_extends
+    def test_label_fits_under_parent_label(self, tree, mapper) -> None:
+        from yallhap.isogg import _fits_under
 
         bad = {}
         for node in tree.iter_depth_first():
             label = mapper.to_isogg(node.name)
             parent = mapper.to_isogg(node.parent_name) if node.parent_name else None
-            if label is None or parent is None or label == parent:
-                continue
-            # a label may also start the node's own clade letters (K under IJK)
-            starts_clade = clade_letters(label) not in (
-                clade_letters(parent),
-                "",
-            ) and clade_letters(label) == clade_letters(node.name)
-            if not label_extends(label, parent) and not starts_clade:
+            if label is not None and not _fits_under(label, parent, node.name):
                 bad[node.name] = (parent, label)
         assert bad == {}
+
+    def test_approximate_parent_does_not_force_sibling_label(self, mapper) -> None:
+        """E-V38 is E1b1a1~; its child M329 is E1b1a2a~, not its sibling's label."""
+        assert mapper.to_isogg("E-V38") == "E1b1a1~"
+        assert mapper.to_isogg("E-M329") == "E1b1a2a~"
