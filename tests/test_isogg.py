@@ -465,6 +465,16 @@ class TestLabelFitsUnderParent:
             ("K2b2a", "P1orK2b2a", "P-X1"),  # either alias name may be extended
             ("NO1", "NO[K2a]", "NO1"),
             ("A", None, "A-X1"),
+            # "~" marks an approximate placement: a sibling clade's label fits too
+            ("E1b1a2a~", "E1b1a1~", "E-M329"),
+            ("E1b1a2", "E1b1a1~orE1b1a~", "E-M329"),
+            # a range label covers every clade it spans
+            ("A1", "A0-T", "A1"),
+            ("A0", "A00-T", "A0-T"),
+            ("R1b", "A0-T", "R-X1"),
+            ("B", "A0-T", "B-M60"),
+            ("R1", "K2b2", "R-X1"),  # letters plus one level start a clade
+            ("DE", "CF", "DE"),
         ],
     )
     def test_extending_label_fits(self, label: str, parent: str | None, node: str) -> None:
@@ -483,6 +493,10 @@ class TestLabelFitsUnderParent:
             ("R1", "R1b", "R-X1"),  # shorter than its parent's label
             ("E2b", "E1b1b1a1a1b1a1~", "E"),
             ("R1b", None, "E-X1"),
+            ("E1b1a2a~", "E1b1a1", "E-M329"),  # an exact parent is a hard prefix
+            ("E2b", "E1b1a1~", "E-M329"),
+            ("R1b1a1b1a1a2c1a1d5a", "K2b2", "R"),  # too deep to start a clade
+            ("E2b", "DE", "E-M96"),
         ],
     )
     def test_other_subclade_label_is_refused(

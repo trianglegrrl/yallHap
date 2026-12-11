@@ -44,8 +44,12 @@
   leading letters, so `E2b` was accepted under a parent labelled `E1b1b1a1a1b1a1~`; the
   review counted 1,184 such nodes. A label is now accepted only when it extends the
   parent's label by ISOGG's letter and number steps (`E1b1` under `E1b`, but not `E1b10`
-  under `E1b1`), ignoring a trailing `~`. A refused label falls back to the parent's, as
-  before. (A9b)
+  under `E1b1`), ignoring a trailing `~`. A parent whose own label ends in `~` (an
+  approximate placement) also accepts labels that extend it minus its last step, so
+  `E1b1a2a~` still names E-M329 under `E1b1a1~`. A range label such as `A0-T` covers every
+  clade, and a label may start a new clade only as letters plus one level. A refused
+  label falls back to the parent's, as before. `scripts/isogg_nesting_report.py` counts
+  violations on a full tree. (A9b)
 - A BAM whose header lists two Y contigs (`Y` and `chrY`) picked one in hash order, so
   with some `PYTHONHASHSEED` values it took the contig without reads and gave `NA`. The
   BAM and VCF readers now share one ordered list of Y contig names. The BAM reader uses the

@@ -186,16 +186,32 @@ def clade_letters(name: str) -> str:
     return match.group(0) if match else ""
 
 
-def _label_token_paths(label: str) -> list[list[str]]:
+def _tokens(name: str) -> list[str]:
+    """ISOGG's alternating letter/number steps: "E1b10" -> E, 1, b, 10."""
+    return re.findall(r"[A-Z]+|[a-z]+|[0-9]+", name)
+
+
+def _label_token_paths(label: str, as_parent: bool = False) -> list[list[str]]:
     """
     Token paths of the names in an ISOGG label, for comparing lineages.
 
-    "E1b1b~" is E, 1, b, 1, b; the "~" is dropped. "P1orK2b2a" gives one path
-    per alias. The bracketed old name in "NO1[K1a1]" is ignored: the path is
-    that of NO1.
+    "E1b1b" is E, 1, b, 1, b. "P1orK2b2a" gives one path per alias. The
+    bracketed old name in "NO1[K1a1]" is ignored: the path is that of NO1. A
+    range label such as "A0-T" spans every clade, so its path is empty. With
+    `as_parent`, an approximate name ("~") also gives its path minus the last
+    step, since ISOGG's placement may be off by one step.
     """
-    names = [re.sub(r"\[.*\]", "", alias) for alias in alias_names(label)]
-    return [re.findall(r"[A-Z]+|[a-z]+|[0-9]+", name.rstrip("~")) for name in names]
+    paths: list[list[str]] = []
+    for alias in alias_names(label):
+        name = re.sub(r"\[.*\]", "", alias)
+        if "-" in name:
+            paths.append([])
+            continue
+        path = _tokens(name.rstrip("~"))
+        paths.append(path)
+        if as_parent and name.endswith("~") and len(path) > 1:
+            paths.append(path[:-1])
+    return paths
 
 
 def label_extends(label: str, parent: str) -> bool:
@@ -204,11 +220,13 @@ def label_extends(label: str, parent: str) -> bool:
 
     Compares ISOGG's alternating letter/number tokens, so "E1b1" extends "E1b"
     but "E1b10" does not extend "E1b1". A trailing "~" (ISOGG's mark for an
-    approximate placement) is ignored on both labels.
+    approximate placement) is ignored on `label`. On `parent` it also lets the
+    label extend the parent's path minus its last step, so "E1b1a2a~" fits
+    under "E1b1a1~" (a sibling clade that ISOGG placed approximately).
     """
     return any(
         child[: len(path)] == path
-        for path in _label_token_paths(parent)
+        for path in _label_token_paths(parent, as_parent=True)
         for child in _label_token_paths(label)
     )
 
@@ -217,18 +235,20 @@ def _fits_under(label: str, parent: str | None, node_name: str) -> bool:
     """
     Whether an ISOGG label can name a YFull node whose parent is labelled `parent`.
 
-    The label must extend the parent's label ("R1b1a" under "R1b"), or start
-    the node's own clade letters where the parent's differ ("R" for YFull "R"
+    The label must extend the parent's label ("R1b1a" under "R1b"; see
+    `label_extends`), or start the node's own clade where the parent's letters
+    differ: a name of at most letters plus one level ("R" or "R1" for YFull "R"
     under "K2b2"). A label from another subclade of the parent's clade ("E2b"
     under "E1b1b1a1a1b1a1~") comes from a recurrent SNP or a list error and is
-    refused.
+    refused. A "*" at the end of a YFull name ("K-M2335*") is ignored.
     """
     letters = clade_letters(label)
     if parent is None:
         return letters == clade_letters(node_name)
     if label_extends(label, parent):
         return True
-    return letters != clade_letters(parent) and letters == clade_letters(node_name)
+    starts_clade = len(_label_token_paths(label)[0]) <= 2
+    return starts_clade and letters != clade_letters(parent) and letters == clade_letters(node_name)
 
 
 class ISOGGMapper:
