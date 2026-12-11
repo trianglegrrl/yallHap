@@ -58,7 +58,7 @@ process YALLHAP_CLASSIFY {
     stub:
     """
     echo '{"sample": "${sample_id}", "haplogroup": "R-M343", "confidence": 0.95, "confidence_type": "support_score"}' > ${sample_id}.json
-    printf 'sample\\thaplogroup\\tconfidence\\tconfidence_type\\tqc1\\tqc2\\tqc3\\tderived\\tancestral\\tmissing\\tpath_derived\\tpath_ancestral\\tpath_missing\\n' > ${sample_id}.tsv
-    printf '${sample_id}\\tR-M343\\t0.9500\\tsupport_score\\t0.9500\\t0.9500\\t0.9500\\t3\\t0\\t0\\t100\\t2\\t10\\n' >> ${sample_id}.tsv
+    printf 'sample\\thaplogroup\\tcall_status\\tconfidence\\tconfidence_type\\tqc1\\tqc2\\tqc3\\tderived\\tancestral\\tmissing\\tpath_derived\\tpath_ancestral\\tpath_missing\\n' > ${sample_id}.tsv
+    printf '${sample_id}\\tR-M343\\tok\\t0.9500\\tsupport_score\\t0.9500\\t0.9500\\t0.9500\\t3\\t0\\t0\\t100\\t2\\t10\\n' >> ${sample_id}.tsv
     """
 }

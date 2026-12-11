@@ -247,12 +247,23 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   baseline JSON of startup time and peak RSS per build, per-sample time (variant-only, all-sites, both
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
-- [ ] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_  
+- [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_  
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
   changes (fast, ~60 s); both end to end against the CI-built wheel on the full reference: single and
   multi-sample VCF, BAM, an NA sample, T2T; merged TSV equals the CLI's (VM, ~5 min); image-pin check after
-  the bioconda build (release).
+  the bioconda build (release).  
+  Done: `.github/workflows/pipelines.yml` (when `pipelines/**`, `src/**` or the fixture change, and on dispatch)
+  pins Snakemake 9.27.2 and Nextflow 25.04.7 (launcher sha256-checked), installs yallhap from the checkout, and
+  runs `snakemake -n`, `snakemake`, `nextflow -stub` and `nextflow` on the minitree fixture (five samples: three
+  calls, one NA, one picked from a two-sample VCF). `scripts/pipeline_fixture.py compare` checks each merged TSV
+  equals `yallhap batch` on the same inputs. `scripts/check_pipeline_pins.py` (and its fast tests) checks the
+  Nextflow module, manifest and conda env pin the package version. Snakemake was run locally; Nextflow was run
+  locally only with `-stub` (Docker `nextflow/nextflow`, amd64), so its real run is first exercised by CI.
+  Still to do: the full-reference runs on the VM (single and multi-sample VCF, BAM, T2T, ~5 min, against the
+  PR's wheel, `snakemake`/`nextflow` fed the real tree and SNP database); at release, after the bioconda
+  build, that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
+  run of each workflow with `-profile docker`/`--use-conda`.
 - [ ] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_  
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
   Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin

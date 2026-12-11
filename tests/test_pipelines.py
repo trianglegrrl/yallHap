@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,7 +23,8 @@ import yallhap
 from yallhap import cli
 from yallhap.classifier import HaplogroupClassifier
 
-PIPELINES = Path(__file__).parent.parent / "pipelines"
+ROOT = Path(__file__).parent.parent
+PIPELINES = ROOT / "pipelines"
 WORKFLOW_FILES = [
     PIPELINES / "nextflow" / "main.nf",
     PIPELINES / "nextflow" / "modules" / "yallhap.nf",
@@ -36,6 +40,13 @@ ALL_FILES = [
 ]
 TREE = str(MINITREE_DIR / "tree.json")
 SNPS = str(MINITREE_DIR / "snps_grch38.csv")
+
+
+def _run_pin_check(root: Path) -> subprocess.CompletedProcess[str]:
+    script = ROOT / "scripts" / "check_pipeline_pins.py"
+    return subprocess.run(
+        [sys.executable, str(script), "--root", str(root)], capture_output=True, text=True
+    )
 
 
 def _options(command: str) -> set[str]:
@@ -81,11 +92,46 @@ class TestWorkflowsMatchTheCli:
         assert "qc4" not in text
 
     def test_pins_the_version_being_released(self) -> None:
-        version = re.escape(yallhap.__version__)
-        module = WORKFLOW_FILES[1].read_text()
-        assert re.search(rf"quay\.io/biocontainers/yallhap:{version}--", module)
-        assert re.search(rf"bioconda::yallhap={version}\b", module)
-        assert re.search(rf"- yallhap={version}\n", WORKFLOW_FILES[5].read_text())
+        result = _run_pin_check(ROOT)
+
+        assert result.returncode == 0, result.stderr
+        assert yallhap.__version__ in result.stdout
+
+    @pytest.mark.parametrize(
+        "relative",
+        [
+            "nextflow/modules/yallhap.nf",
+            "nextflow/nextflow.config",
+            "snakemake/envs/yallhap.yaml",
+        ],
+    )
+    def test_pin_check_catches_a_forgotten_bump(self, relative: str, tmp_path: Path) -> None:
+        """A release that bumps only the package fails on whichever pin it left behind."""
+        shutil.copytree(PIPELINES, tmp_path / "pipelines")
+        (tmp_path / "src" / "yallhap").mkdir(parents=True)
+        (tmp_path / "src" / "yallhap" / "__init__.py").write_text('__version__ = "9.9.9"\n')
+        assert _run_pin_check(tmp_path).returncode == 1  # all three still pin the old one
+        for other in (
+            PIPELINES / "nextflow" / "modules" / "yallhap.nf",
+            PIPELINES / "nextflow" / "nextflow.config",
+            PIPELINES / "snakemake" / "envs" / "yallhap.yaml",
+        ):
+            if not str(other).endswith(relative):
+                path = tmp_path / "pipelines" / other.relative_to(PIPELINES)
+                path.write_text(path.read_text().replace(yallhap.__version__, "9.9.9"))
+
+        result = _run_pin_check(tmp_path)
+
+        assert result.returncode == 1
+        assert result.stderr.splitlines()
+        assert all(line.startswith(relative) for line in result.stderr.splitlines()), result.stderr
+
+    def test_the_stub_writes_the_columns_classify_writes(self) -> None:
+        """`nextflow -stub` is the CI check of the wiring, so its TSV has the real header."""
+        stub = WORKFLOW_FILES[1].read_text().split("stub:")[1]
+        (header,) = re.findall(r"printf '(sample[^']*?)(?:\\\\n)?' >", stub)
+
+        assert header.split("\\\\t") == cli.CALL_COLUMNS
 
     def test_classify_runs_once_per_sample(self) -> None:
         """Each sample used to be classified twice, once per output format."""
