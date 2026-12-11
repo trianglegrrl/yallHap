@@ -471,7 +471,8 @@ class TestLabelFitsUnderParent:
             # a range label covers every clade it spans
             ("A1", "A0-T", "A1"),
             ("A0", "A00-T", "A0-T"),
-            ("R1b", "A0-T", "R-X1"),
+            ("A00", "A000-T", "A00"),
+            ("O2a1b1a1a1a1ia", "O2a1b1a1a1a1i", "O-SK1692"),  # "ia" is two steps
             ("B", "A0-T", "B-M60"),
             ("R1", "K2b2", "R-X1"),  # letters plus one level start a clade
             ("DE", "CF", "DE"),
@@ -497,6 +498,12 @@ class TestLabelFitsUnderParent:
             ("E2b", "E1b1a1~", "E-M329"),
             ("R1b1a1b1a1a2c1a1d5a", "K2b2", "R"),  # too deep to start a clade
             ("E2b", "DE", "E-M96"),
+            # "~" lets a near sibling in, not a deeper label from another subclade
+            ("J1a2a1a2d2b2a2a1~", "J1a2a1a2d1~", "J-Z28195"),
+            ("C2a1a3a1e2", "C2a1a3b~", "C-SK1074"),
+            ("E1b1b1b2a1a1a1a1e~", "E1b1b1b2a1a1a2~", "E-PF6751"),
+            ("R1b", "A0-T", "R-X1"),  # a range label does not cover other clades' labels
+            ("B1a", "A0-T", "B-M60"),
         ],
     )
     def test_other_subclade_label_is_refused(
@@ -505,3 +512,45 @@ class TestLabelFitsUnderParent:
         from yallhap.isogg import _fits_under
 
         assert not _fits_under(label, parent, node)
+
+
+class TestWeakParentLabelDoesNotSpread:
+    """Task A9b review: a parent's vote-picked label must not refuse a child's own label."""
+
+    def _tree(self):
+        return _node(
+            "A-M1",
+            "M1",
+            [_node("A-Y1", "S1, S2", [_node("A-P28", "P28"), _node("A-X9", "X9")])],
+        )
+
+    def test_child_own_label_fits_the_strong_grandparent(self, tmp_path: Path) -> None:
+        rows = [("M1", "A1b1a"), ("S1", "A1b1a1a2b~"), ("S2", "A1b1a1a2b~"), ("P28", "A1b1a1a1")]
+        mapper = _mapper(tmp_path, rows, self._tree())
+
+        assert mapper.to_isogg("A-Y1") == "A1b1a1a2b~"
+        assert mapper.to_isogg("A-P28") == "A1b1a1a1"
+
+    def test_other_subclade_label_is_still_refused_under_a_weak_parent(
+        self, tmp_path: Path
+    ) -> None:
+        rows = [("M1", "A1b1a"), ("S1", "A1b1a1a2b~"), ("S2", "A1b1a1a2b~"), ("X9", "A1b2")]
+        mapper = _mapper(tmp_path, rows, self._tree())
+
+        assert mapper.to_isogg("A-X9") == "A1b1a1a2b~"
+
+    def test_parent_prefers_the_candidate_its_child_extends(self, tmp_path: Path) -> None:
+        """N-Z16975 has two labels for its SNP; its child N-Z16976 is under the longer one."""
+        tree = _node("N-M1", "M1", [_node("N-S1", "S1", [_node("N-S2", "S2")])])
+        rows = [("M1", "N1"), ("S1", "N1a3"), ("S1", "N1a7~"), ("S2", "N1a7b~")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("N-S1") == "N1a7~"
+        assert mapper.to_isogg("N-S2") == "N1a7b~"
+
+    def test_parent_keeps_its_label_when_no_child_decides(self, tmp_path: Path) -> None:
+        tree = _node("N-M1", "M1", [_node("N-S1", "S1", [_node("N-S2", "S2")])])
+        rows = [("M1", "N1"), ("S1", "N1a3"), ("S1", "N1a7~"), ("S2", "N1b")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("N-S1") == "N1a3"

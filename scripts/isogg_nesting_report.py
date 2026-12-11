@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """
-Report how well ISOGG labels nest under their parents on a full YFull tree (A9b).
+Report ISOGG labelling problems on a full YFull tree (A9b).
 
-Maps every YFull node to an ISOGG label and prints JSON with:
-  violations: nodes whose label does not fit under their parent's label
+Maps every YFull node to an ISOGG label and prints JSON with counts, and the
+first nodes of each kind, for checks that can move when the mapping changes:
+
+  skipped_own_label: the node's label is not among its own SNPs' labels, yet one
+      of those fits under the grandparent's label (a parent's weak label spread)
+  deep_minus_one: the label fits only under the "~" parent's path minus its last
+      step, and is two or more steps deeper than the parent's full path
+  tokenizer_refusals: the node's own label was refused although the parent's name
+      is a plain string prefix of it that ends in a letter step ("...a1i" under
+      "...a1ia")
   inherited: nodes whose own label was refused, so they took the parent's
-  changed_from_letters_only: nodes labelled differently than under the old rule,
-      which compared leading letters only
 
 Usage:
     python scripts/isogg_nesting_report.py --tree yfull_tree.json --isogg-db isogg_snps_grch38.txt
@@ -15,32 +21,48 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import click
 
-from yallhap import isogg
-from yallhap.isogg import ISOGGDatabase, ISOGGMapper, _fits_under, clade_letters
+from yallhap.isogg import ISOGGDatabase, ISOGGMapper, _fits_under, alias_names
 from yallhap.tree import Tree
 
-
-def _letters_only(label: str, parent: str | None, node_name: str) -> bool:
-    """The rule before A9b."""
-    letters = clade_letters(label)
-    if parent is None:
-        return letters == clade_letters(node_name)
-    return letters in (clade_letters(parent), clade_letters(node_name))
+SAMPLE = 25
 
 
-def _old_mapping(tree: Tree, db: ISOGGDatabase) -> dict[str, str | None]:
-    """Labels under the letters-only rule."""
-    current = isogg._fits_under
-    isogg._fits_under = _letters_only
-    try:
-        mapper = ISOGGMapper(tree, db)
-        return {node.name: mapper.to_isogg(node.name) for node in tree.iter_depth_first()}
-    finally:
-        isogg._fits_under = current
+def _paths(label: str) -> list[list[str]]:
+    """Single-letter step paths of a label's names, without "~" or bracketed old names."""
+    names = [re.sub(r"\[.*\]", "", alias).rstrip("~") for alias in alias_names(label)]
+    return [re.findall(r"[A-Z]+|[a-z]|[0-9]+", name) for name in names if "-" not in name]
+
+
+def _is_deep_minus_one(label: str, parent: str) -> bool:
+    """Whether `label` extends only the "~" parent's path minus its last step, by 2+ steps."""
+    if "~" not in parent:
+        return False
+    for path in _paths(parent):
+        for child in _paths(label):
+            if (
+                child[: len(path)] != path
+                and child[: len(path) - 1] == path[:-1]
+                and len(child) - len(path) >= 2
+            ):
+                return True
+    return False
+
+
+def _is_letter_boundary_prefix(label: str, parent: str) -> bool:
+    """Whether the parent's name is a string prefix of `label` ending in a letter step."""
+    prefix = re.sub(r"\[.*\]", "", parent).rstrip("~")
+    name = re.sub(r"\[.*\]", "", label).rstrip("~")
+    return (
+        len(name) > len(prefix)
+        and name.startswith(prefix)
+        and prefix[-1:].islower()
+        and name[len(prefix)].islower()
+    )
 
 
 @click.command()
@@ -54,39 +76,59 @@ def _old_mapping(tree: Tree, db: ISOGGDatabase) -> dict[str, str | None]:
     "--isogg-db", required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path)
 )
 def main(tree_path: Path, isogg_db: Path) -> None:
-    """Print JSON counts and lists of ISOGG nesting violations for a tree."""
+    """Print JSON counts and samples of ISOGG labelling problems for a tree."""
     tree = Tree.from_json(tree_path)
-    db = ISOGGDatabase.from_file(isogg_db)
-    mapper = ISOGGMapper(tree, db)
-    old = _old_mapping(tree, db)
+    mapper = ISOGGMapper(tree, ISOGGDatabase.from_file(isogg_db))
 
-    violations: list[dict[str, str | None]] = []
+    skipped: list[dict[str, str | None]] = []
+    deep: list[dict[str, str | None]] = []
+    tokenizer: list[dict[str, str | None]] = []
     inherited: list[dict[str, str | None]] = []
-    changed: list[dict[str, str | None]] = []
+    nodes = 0
     for node in tree.iter_depth_first():
+        nodes += 1
         label = mapper.to_isogg(node.name)
         parent = mapper.to_isogg(node.parent_name) if node.parent_name else None
-        if label is not None and not _fits_under(label, parent, node.name):
-            violations.append({"node": node.name, "parent_label": parent, "label": label})
-        if old[node.name] != label:
-            changed.append({"node": node.name, "old": old[node.name], "new": label})
-        if parent is not None and mapper._label_for_node(node.name, node.snps, parent) is None:
+        grandparent_name = tree.get(node.parent_name).parent_name if node.parent_name else None
+        grandparent = mapper.to_isogg(grandparent_name) if grandparent_name else None
+
+        own_labels = {
+            hg
+            for snp in mapper._parse_snps_from_node(node.name, node.snps)
+            for hg in mapper._snp_to_isogg_all.get(snp, ())
+        }
+        if (
+            label is not None
+            and grandparent is not None
+            and label not in own_labels
+            and any(
+                hg != grandparent and _fits_under(hg, grandparent, node.name) for hg in own_labels
+            )
+        ):
+            skipped.append({"node": node.name, "label": label, "grandparent": grandparent})
+
+        if label is not None and parent is not None and _is_deep_minus_one(label, parent):
+            deep.append({"node": node.name, "label": label, "parent": parent})
+
+        if parent is not None and label == parent:
             snps = mapper._parse_snps_from_node(node.name, node.snps)
             own_snp = node.name.split("-", 1)[1] if "-" in node.name else None
             refused = mapper._find_isogg_for_node_snps(snps, None, own_snp)
-            if refused is None and node.name in mapper._isogg_hgs:
-                refused = node.name
-            if refused is not None:
+            if refused is not None and refused != parent:
                 inherited.append({"node": node.name, "refused": refused, "label": label})
+                if _is_letter_boundary_prefix(refused, parent):
+                    tokenizer.append({"node": node.name, "refused": refused, "parent": parent})
 
     report = {
-        "nodes": sum(1 for _ in tree.iter_depth_first()),
-        "violations_count": len(violations),
+        "nodes": nodes,
+        "skipped_own_label_count": len(skipped),
+        "deep_minus_one_count": len(deep),
+        "tokenizer_refusals_count": len(tokenizer),
         "inherited_count": len(inherited),
-        "changed_count": len(changed),
-        "violations": violations,
-        "inherited": inherited,
-        "changed_from_letters_only": changed,
+        "skipped_own_label": skipped[:SAMPLE],
+        "deep_minus_one": deep[:SAMPLE],
+        "tokenizer_refusals": tokenizer[:SAMPLE],
+        "inherited": inherited[:SAMPLE],
     }
     click.echo(json.dumps(report, indent=2))
 

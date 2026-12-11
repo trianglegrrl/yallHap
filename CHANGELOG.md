@@ -46,8 +46,11 @@
   parent's label by ISOGG's letter and number steps (`E1b1` under `E1b`, but not `E1b10`
   under `E1b1`), ignoring a trailing `~`. A parent whose own label ends in `~` (an
   approximate placement) also accepts labels that extend it minus its last step, so
-  `E1b1a2a~` still names E-M329 under `E1b1a1~`. A range label such as `A0-T` covers every
-  clade, and a label may start a new clade only as letters plus one level. A refused
+  `E1b1a2a~` still names E-M329 under `E1b1a1~`, if it is at most one step longer. A range
+  label such as `A0-T` covers only the clades that start with its letters, a label may start a
+  new clade only as letters plus one level, and `ia` is read as the two steps `i`, `a`. A
+  child whose own SNP names a label is no longer refused for a parent's label picked by vote
+  (A-P28, A-M51), and a parent prefers the label its child extends (N-Z16975). A refused
   label falls back to the parent's, as before. `scripts/isogg_nesting_report.py` counts
   violations on a full tree. (A9b)
 - A BAM whose header lists two Y contigs (`Y` and `chrY`) picked one in hash order, so
