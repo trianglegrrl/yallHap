@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import click
@@ -54,7 +55,7 @@ def _pct(rate: float | None) -> str:
     return "–" if rate is None else f"{100 * rate:.1f}%"
 
 
-def _ci(ci: list[float] | None) -> str:
+def _ci(ci: Sequence[float] | None) -> str:
     return "" if not ci else f" ({100 * ci[0]:.1f}–{100 * ci[1]:.1f})"
 
 

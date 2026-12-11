@@ -6,12 +6,19 @@ from __future__ import annotations
 
 import gzip
 import importlib.util
+import inspect
+import json
 import shutil
 import subprocess
 from pathlib import Path
 
 import click
 import pytest
+from click.testing import CliRunner
+from minitree import MINITREE_DIR, write_vcf
+
+import yallhap
+from yallhap.classifier import HaplogroupClassifier
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "validate_concordance.py"
 
@@ -93,10 +100,11 @@ def _git(repo: Path, *args: str) -> str:
 
 
 @pytest.fixture
-def repo(tmp_path: Path) -> Path:
-    """A git repo with one commit tagged v2.2.0."""
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A git repo with one commit tagged v2.2.0, whose src/ the package is imported from."""
     if shutil.which("git") is None:
         pytest.skip("git is not installed")
+    monkeypatch.setattr(yallhap, "__file__", str(tmp_path / "src" / "yallhap" / "__init__.py"))
     _git(tmp_path, "init", "-q")
     (tmp_path / "a.txt").write_text("a")
     _git(tmp_path, "add", "a.txt")
@@ -139,6 +147,23 @@ class TestReleaseState:
         assert state["dirty"] is True
         assert state["commit"] == _git(repo, "rev-parse", "HEAD")
 
+    def test_package_imported_from_elsewhere_is_refused(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+    ) -> None:
+        elsewhere = tmp_path_factory.mktemp("site-packages") / "yallhap" / "__init__.py"
+        monkeypatch.setattr(yallhap, "__file__", str(elsewhere))
+
+        with pytest.raises(click.UsageError, match="imported from"):
+            _load().release_state(repo, "2.2.0", allow_dirty=False)
+
+    def test_package_elsewhere_is_allowed_and_dirty_with_allow_dirty(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+    ) -> None:
+        elsewhere = tmp_path_factory.mktemp("site-packages") / "yallhap" / "__init__.py"
+        monkeypatch.setattr(yallhap, "__file__", str(elsewhere))
+
+        assert _load().release_state(repo, "2.2.0", allow_dirty=True)["dirty"] is True
+
     def test_not_a_git_checkout_is_refused(self, tmp_path: Path) -> None:
         if shutil.which("git") is None:
             pytest.skip("git is not installed")
@@ -173,6 +198,145 @@ class TestSupportScoreColumn:
 
         header, row = (line.split("\t") for line in path.read_text().splitlines())
         record = dict(zip(header, row, strict=True))
+        assert record["bayes_uniform.posterior"] == "0.900000"
         assert record["heuristic.support_score"] == "0.5000"
         assert record["heuristic_ancient.support_score"] == "0.5000"
         assert not any(h.startswith("bayes") and h.endswith("support_score") for h in header)
+
+
+class TestPosteriorPrecision:
+    """Posteriors are written to six decimals, so a bin edge at 0.999 isn't decided by rounding (G5)."""
+
+    def test_a_posterior_just_under_a_bin_edge_stays_under_it(self, tmp_path: Path) -> None:
+        mod = _load()
+        outcome = type("O", (), {"relation": "exact", "depth_difference": 0})()
+        calls = {
+            c: {"S1": {"haplogroup": "R", "posterior": 0.998996, "support_score": None}}
+            for c in mod.CONFIGS
+        }
+        outcomes = {c: {"S1": outcome} for c in mod.CONFIGS}
+        men = {"S1": {"data_type": "", "date_bp": "", "label": "R"}}
+        path = tmp_path / "calls.tsv"
+
+        mod._write_calls(path, ["S1"], men, {"S1": 1.0}, {"S1": "R"}, calls, outcomes)
+
+        header, row = (line.split("\t") for line in path.read_text().splitlines())
+        assert dict(zip(header, row, strict=True))["bayes_uniform.posterior"] == "0.998996"
+
+
+class _FakeClassifier:
+    """Records which configuration read the VCF."""
+
+    reads: list[str] = []
+
+    def __init__(self, config: str) -> None:
+        self.config = config
+
+    def read_batch(self, _vcf: str, samples: list[str]) -> dict[str, dict]:
+        self.reads.append(self.config)
+        return {s: {} for s in samples}
+
+    def classify_variants(self, _variants: dict, _sample: str):  # type: ignore[no-untyped-def]
+        stats = type("S", (), {"derived": 0, "ancestral": 0})()
+        return type(
+            "C",
+            (),
+            {
+                "haplogroup": "NA",
+                "posterior": None,
+                "confidence": 0.0,
+                "confidence_type": "support_score",
+                "snp_stats": stats,
+            },
+        )()
+
+
+class TestClassifyReadsPerFilterGroup:
+    """Each group of configurations with the same filters shares one read made with those filters (C7)."""
+
+    def test_every_filter_group_is_read_with_its_own_filters(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        mod = _load()
+        reads: list[str] = []
+        _FakeClassifier.reads = reads
+        monkeypatch.setattr(mod, "_classifier", _FakeClassifier)
+
+        results = mod._classify("x.vcf.gz", ["S1", "S2"])
+
+        options = mod.config_options()
+        read_filters = sorted((options[c]["min_depth"], options[c]["min_quality"]) for c in reads)
+        assert read_filters == sorted(mod.filter_groups())
+        assert set(results) == set(mod.CONFIGS)
+        assert all(len(rows) == 2 for rows in results.values())
+
+
+class _InlinePool:
+    """A stand-in for ProcessPoolExecutor that runs in this process (the module isn't importable)."""
+
+    def __init__(self, _workers: int, initializer, initargs) -> None:  # type: ignore[no-untyped-def]
+        initializer(*initargs)
+
+    def __enter__(self) -> _InlinePool:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def submit(self, fn, *args):  # type: ignore[no-untyped-def]
+        result = fn(*args)
+        return type("F", (), {"result": lambda _self: result})()
+
+
+class TestMain:
+    """summary.json records the options the configurations ran with (C7)."""
+
+    def test_configs_are_the_cli_options_not_the_bare_config_flags(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        mod = _load()
+        monkeypatch.setattr(mod, "ProcessPoolExecutor", _InlinePool)
+        bundle = tmp_path / "bundle"
+        bundle.mkdir()
+        shutil.copy(MINITREE_DIR / "tree.json", bundle / "yfull_tree.json")
+        shutil.copy(MINITREE_DIR / "snps_grch37.csv", bundle / "ybrowse_snps_grch37.csv")
+        pos = 14496387  # F3's only SNP
+        vcf = write_vcf(
+            tmp_path / "m.vcf.gz", {pos: ("C", "T")}, {"S1": {pos: 1}}, contig_length=59373566
+        )
+        labels = tmp_path / "labels.tsv"
+        labels.write_text("S1\tF3\n")
+        out = tmp_path / "out"
+
+        result = CliRunner().invoke(
+            mod.main,
+            ["--vcf", str(vcf), "--labels", str(labels), "--bundle", str(bundle)]
+            + ["--out", str(out), "--workers", "1", "--allow-dirty"],
+        )
+
+        assert result.exit_code == 0, result.output
+        summary = json.loads((out / "summary.json").read_text())
+        assert summary["configs"] == mod.config_options()
+        assert summary["configs"]["heuristic"]["min_depth"] == 10
+        assert summary["n_samples"] == 1
+
+
+class TestCliDefaultsMatchTheClassifier:
+    """The configurations rely on the CLI's defaults equalling the library's (C7)."""
+
+    @pytest.mark.parametrize(
+        ("cli_param", "argument"),
+        [
+            ("error_rate", "error_rate"),
+            ("damage_rate", "damage_rate"),
+            ("max_tolerance", "max_tolerance"),
+            ("min_path_derived", "min_path_derived"),
+            ("damage_rescale", "damage_rescale"),
+            ("prior_type", "prior_type"),
+        ],
+    )
+    def test_default_is_the_same(self, cli_param: str, argument: str) -> None:
+        cli_default = {p.name: p.default for p in _load().cli_classify.params}[cli_param]
+        signature = inspect.signature(HaplogroupClassifier.__init__)
+
+        assert cli_default == signature.parameters[argument].default
