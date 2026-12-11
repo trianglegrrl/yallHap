@@ -407,30 +407,52 @@ def test_reliability_table_counts_are_the_calls(dataset) -> None:
 
 
 # The G2 sweep's counts are not percentages, so the scans above don't see them. Each
-# sentence the docs quote is built from results/simulation/g2_sweep.json and must appear.
+# sentence the docs quote is built from the raw counts in results/simulation/g2_sweep.json
+# and must appear. "Off lineage" is the incompatible column; "calls" are men with a call.
 def _sweep_sentences() -> dict[str, list[str]]:
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
-    men, sparse, gq = sweep["men"], sweep["sparse"], sweep["gq"]
-    plain = gq["plain_bayesian_off_lineage"]
-    ancient = gq["ancient_bayesian_gq99_off_lineage"]
+    men = sweep["men"]
+    cells = {cell["id"]: cell["counts"] for cell in sweep["cells"]}
+    for counts in cells.values():
+        for row in counts.values():
+            assert sum(row.values()) == men, row
+
+    def off(cell: str, config: str) -> int:
+        return cells[cell][config]["incompatible"]
+
+    def calls(cell: str, config: str) -> int:
+        return men - cells[cell][config]["no_call"]
+
+    def on(cell: str, config: str) -> int:
+        row = cells[cell][config]
+        return row["exact"] + row["ancestor"] + row["descendant"]
+
+    def gq(error: str, config: str, quality: str) -> int:
+        return off(f"sparse_error{error}_damage0.05_{quality}", config)
+
     sparse_sentence = (
-        f"the heuristic called the wrong lineage for {sparse['heuristic_floor_1_off_lineage']} "
-        f"of {men} men at a floor of 1, and for {sparse['heuristic_floor_3_off_lineage']} of "
-        f"its {sparse['heuristic_floor_3_calls']} calls at a floor of 3"
+        f"the heuristic called the wrong lineage for {off('ultra_sparse_floor1', 'Heuristic')} "
+        f"of {men} men at a floor of 1, and for {off('ultra_sparse_floor3', 'Heuristic')} of "
+        f"its {calls('ultra_sparse_floor3', 'Heuristic')} calls at a floor of 3, while "
+        f"{on('ultra_sparse_floor1', 'Bayesian')} of `--bayesian`'s "
+        f"{calls('ultra_sparse_floor1', 'Bayesian')} calls at a floor of 1 and "
+        f"{on('ultra_sparse_floor3', 'Bayesian')} of its {calls('ultra_sparse_floor3', 'Bayesian')} "
+        f"at a floor of 3 stayed on the lineage"
     )
     gq_sentence = (
-        f"put {plain['error_0.002']['no_gq']} of {men} men on the wrong lineage without GQ and "
-        f"{plain['error_0.002']['gq99']} with GQ 99 "
-        f"({plain['error_0.01']['no_gq']} and {plain['error_0.01']['gq99']} at an error rate "
+        f"put {gq('0.002', 'Bayesian', 'nogq')} of {men} men on the wrong lineage without GQ and "
+        f"{gq('0.002', 'Bayesian', 'gq99')} with GQ 99 "
+        f"({gq('0.01', 'Bayesian', 'nogq')} and {gq('0.01', 'Bayesian', 'gq99')} at an error rate "
         f"of one in a hundred); "
-        f"with `--ancient` the same men fell to {ancient['error_0.002']} and "
-        f"{ancient['error_0.01']}"
+        f"with `--ancient` the same men fell to {gq('0.002', 'Bayesian, ancient', 'gq99')} and "
+        f"{gq('0.01', 'Bayesian, ancient', 'gq99')}"
     )
-    assert (
-        0.85 <= sparse["bayesian_on_lineage_about"] < 0.95
-    ), "docs say about nine in ten of its calls"
+    trouble_gq = (
+        f"{gq('0.002', 'Bayesian', 'gq99')} of {men} men on the wrong lineage with GQ 99 "
+        f"against {gq('0.002', 'Bayesian', 'nogq')} without GQ"
+    )
     return {
-        "src/yallhap/skill/references/troubleshooting.md": [sparse_sentence],
+        "src/yallhap/skill/references/troubleshooting.md": [sparse_sentence, trouble_gq],
         "docs/output.md": [gq_sentence],
         "src/yallhap/skill/references/reading-output.md": [gq_sentence],
     }

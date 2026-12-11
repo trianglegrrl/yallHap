@@ -65,6 +65,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    0.8%), not the halved one. GQ does not set the site's error either: the ratio always uses `--error-rate`
    (floored at 0.05 with `--ancient`, which also applies the damage model); GQ only weights the site, near 1 at GQ 99.
    The 13 and 8 are both GQ 99 cells (errors 0.002 and 0.01).
+   _Re-run (G9 review, 2026-12-11, `results/simulation/g2_sweep.json`, seed 7, 200 men, deamination 0.05):_ the
+   heuristic figures reproduce exactly (173 of 200 at floor 1; 65 of 77 at floor 3); the Bayesian on-lineage
+   share is 161 of 179 calls at floor 1 and 48 of 56 at floor 3 (was "about 88%"; the 57-63% GQ 99 share at 0.1% of
+   sites was not re-run). The GQ cells did not reproduce: the hand-recorded 18 and 82 (16 and 90 at 1% error)
+   are 8 and 76 (18 and 101); the `--ancient` GQ 99 cells 13 and 8 are 3 and 12. They depend strongly on the
+   deamination rate, which the hand record did not keep (0 to 0.15 are in the JSON). The docs quote the re-run.
+   "Off lineage" counts the incompatible column only.
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**

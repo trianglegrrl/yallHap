@@ -1,21 +1,996 @@
 {
-  "description": "Full-tree simulation sweep recorded on 2026-12-11 (G2): 200 men simulated from the YFull tree, classified by scripts/simulate_calls.py. Only the figures the docs quote are kept; the grid that replaces them is K6b.",
-  "source": "docs/review/2026-12-11/TASKS-2.2.md, Decisions 1 and 2 and the K6b note",
-  "men": 200,
-  "sparse": {
-    "sites_called": "one in a thousand",
-    "error_rate": 0.01,
-    "heuristic_floor_1_off_lineage": 173,
-    "heuristic_floor_3_off_lineage": 65,
-    "heuristic_floor_3_calls": 77,
-    "bayesian_on_lineage_about": 0.88
-  },
-  "gq": {
-    "sites_called": "one in 200",
-    "plain_bayesian_off_lineage": {
-      "error_0.002": {"no_gq": 18, "gq99": 82},
-      "error_0.01": {"no_gq": 16, "gq99": 90}
+ "description": "Simulation sweep behind the figures quoted in docs/output.md, the skill's reading-output.md and troubleshooting.md (G2, G9). Raw counts from scripts/simulate_calls.py, one entry per scenario and configuration; the docs' figures are derived from these counts in tests/test_doc_numbers.py. Entries with quoted=false are the same sparse scenarios at other deamination rates, kept because the earlier hand-recorded figures could not be reproduced at 0.05 and the Bayesian engine's off-lineage count with GQ 99 depends strongly on it.",
+ "tool": "scripts/simulate_calls.py",
+ "commit": "b7cf4fff4d0dac996a5e7fc837be4221c33fe780",
+ "date": "2026-12-11",
+ "seed": 7,
+ "men": 200,
+ "reference": "grch38",
+ "tree": "YFull 14.06.0 (yfull_tree.json)",
+ "snp_db": "ybrowse_snps_grch38.csv",
+ "run_on": "popmix-fast, run from a git archive of the commit",
+ "columns": [
+  "exact",
+  "ancestor",
+  "descendant",
+  "incompatible",
+  "no_call"
+ ],
+ "off_lineage": "incompatible only: the call is neither the true branch nor an ancestor or descendant of it (yallhap.evaluation.ON_LINEAGE is exact, ancestor, descendant). 'Calls' means men with a call, 200 minus no_call.",
+ "cells": [
+  {
+   "id": "sparse_error0.002_damage0.05_gq99",
+   "quoted": true,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.05,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e002=0.005,0.002,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 187,
+     "descendant": 0,
+     "incompatible": 6,
+     "no_call": 6
     },
-    "ancient_bayesian_gq99_off_lineage": {"error_0.002": 13, "error_0.01": 8}
+    "Heuristic, ancient": {
+     "exact": 3,
+     "ancestor": 164,
+     "descendant": 0,
+     "incompatible": 17,
+     "no_call": 16
+    },
+    "Bayesian": {
+     "exact": 5,
+     "ancestor": 118,
+     "descendant": 1,
+     "incompatible": 76,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 1,
+     "ancestor": 196,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0.05_nogq",
+   "quoted": true,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.05,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e002=0.005,0.002,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 187,
+     "descendant": 0,
+     "incompatible": 6,
+     "no_call": 6
+    },
+    "Heuristic, ancient": {
+     "exact": 3,
+     "ancestor": 164,
+     "descendant": 0,
+     "incompatible": 17,
+     "no_call": 16
+    },
+    "Bayesian": {
+     "exact": 2,
+     "ancestor": 190,
+     "descendant": 0,
+     "incompatible": 8,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 190,
+     "descendant": 0,
+     "incompatible": 10,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.05_gq99",
+   "quoted": true,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.05,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e01=0.005,0.01,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 189,
+     "descendant": 0,
+     "incompatible": 7,
+     "no_call": 4
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 139,
+     "descendant": 0,
+     "incompatible": 33,
+     "no_call": 28
+    },
+    "Bayesian": {
+     "exact": 3,
+     "ancestor": 96,
+     "descendant": 0,
+     "incompatible": 101,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 188,
+     "descendant": 0,
+     "incompatible": 12,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.05_nogq",
+   "quoted": true,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.05,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e01=0.005,0.01,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 189,
+     "descendant": 0,
+     "incompatible": 7,
+     "no_call": 4
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 139,
+     "descendant": 0,
+     "incompatible": 33,
+     "no_call": 28
+    },
+    "Bayesian": {
+     "exact": 1,
+     "ancestor": 181,
+     "descendant": 0,
+     "incompatible": 18,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 182,
+     "descendant": 0,
+     "incompatible": 18,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "ultra_sparse_floor1",
+   "quoted": true,
+   "sites_called": 0.001,
+   "error_rate": 0.01,
+   "damage_rate": 0.05,
+   "gq": null,
+   "min_path_derived": 1,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--min-path-derived",
+    "1",
+    "--scenario",
+    "ultra=0.001,0.01,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 27,
+     "descendant": 0,
+     "incompatible": 173,
+     "no_call": 0
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 36,
+     "descendant": 0,
+     "incompatible": 158,
+     "no_call": 6
+    },
+    "Bayesian": {
+     "exact": 0,
+     "ancestor": 161,
+     "descendant": 0,
+     "incompatible": 18,
+     "no_call": 21
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 162,
+     "descendant": 0,
+     "incompatible": 6,
+     "no_call": 32
+    }
+   }
+  },
+  {
+   "id": "ultra_sparse_floor3",
+   "quoted": true,
+   "sites_called": 0.001,
+   "error_rate": 0.01,
+   "damage_rate": 0.05,
+   "gq": null,
+   "min_path_derived": 3,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--min-path-derived",
+    "3",
+    "--scenario",
+    "ultra=0.001,0.01,0.05"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 12,
+     "descendant": 0,
+     "incompatible": 65,
+     "no_call": 123
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 7,
+     "descendant": 0,
+     "incompatible": 28,
+     "no_call": 165
+    },
+    "Bayesian": {
+     "exact": 0,
+     "ancestor": 48,
+     "descendant": 0,
+     "incompatible": 8,
+     "no_call": 144
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 43,
+     "descendant": 0,
+     "incompatible": 0,
+     "no_call": 157
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0.15_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.15,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e002=0.005,0.002,0.15"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 172,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 8
+    },
+    "Heuristic, ancient": {
+     "exact": 4,
+     "ancestor": 153,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 24
+    },
+    "Bayesian": {
+     "exact": 4,
+     "ancestor": 53,
+     "descendant": 2,
+     "incompatible": 141,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 1,
+     "ancestor": 187,
+     "descendant": 0,
+     "incompatible": 12,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0.15_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.15,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e002=0.005,0.002,0.15"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 172,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 8
+    },
+    "Heuristic, ancient": {
+     "exact": 4,
+     "ancestor": 153,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 24
+    },
+    "Bayesian": {
+     "exact": 2,
+     "ancestor": 165,
+     "descendant": 0,
+     "incompatible": 33,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 181,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0.1_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.1,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e002=0.005,0.002,0.1"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 179,
+     "descendant": 0,
+     "incompatible": 12,
+     "no_call": 8
+    },
+    "Heuristic, ancient": {
+     "exact": 4,
+     "ancestor": 157,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 20
+    },
+    "Bayesian": {
+     "exact": 4,
+     "ancestor": 76,
+     "descendant": 2,
+     "incompatible": 118,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 1,
+     "ancestor": 193,
+     "descendant": 0,
+     "incompatible": 6,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0.1_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.1,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e002=0.005,0.002,0.1"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 179,
+     "descendant": 0,
+     "incompatible": 12,
+     "no_call": 8
+    },
+    "Heuristic, ancient": {
+     "exact": 4,
+     "ancestor": 157,
+     "descendant": 0,
+     "incompatible": 19,
+     "no_call": 20
+    },
+    "Bayesian": {
+     "exact": 2,
+     "ancestor": 175,
+     "descendant": 0,
+     "incompatible": 23,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 187,
+     "descendant": 0,
+     "incompatible": 13,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.0,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e002=0.005,0.002,0"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 190,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 6
+    },
+    "Heuristic, ancient": {
+     "exact": 2,
+     "ancestor": 167,
+     "descendant": 0,
+     "incompatible": 15,
+     "no_call": 16
+    },
+    "Bayesian": {
+     "exact": 6,
+     "ancestor": 180,
+     "descendant": 1,
+     "incompatible": 13,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 1,
+     "ancestor": 195,
+     "descendant": 0,
+     "incompatible": 4,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.002_damage0_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.002,
+   "damage_rate": 0.0,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e002=0.005,0.002,0"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 1,
+     "ancestor": 190,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 6
+    },
+    "Heuristic, ancient": {
+     "exact": 2,
+     "ancestor": 167,
+     "descendant": 0,
+     "incompatible": 15,
+     "no_call": 16
+    },
+    "Bayesian": {
+     "exact": 2,
+     "ancestor": 196,
+     "descendant": 0,
+     "incompatible": 2,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 191,
+     "descendant": 0,
+     "incompatible": 9,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.15_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.15,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e01=0.005,0.01,0.15"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 167,
+     "descendant": 0,
+     "incompatible": 26,
+     "no_call": 7
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 133,
+     "descendant": 0,
+     "incompatible": 37,
+     "no_call": 30
+    },
+    "Bayesian": {
+     "exact": 3,
+     "ancestor": 56,
+     "descendant": 1,
+     "incompatible": 140,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 185,
+     "descendant": 0,
+     "incompatible": 15,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.15_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.15,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e01=0.005,0.01,0.15"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 167,
+     "descendant": 0,
+     "incompatible": 26,
+     "no_call": 7
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 133,
+     "descendant": 0,
+     "incompatible": 37,
+     "no_call": 30
+    },
+    "Bayesian": {
+     "exact": 1,
+     "ancestor": 163,
+     "descendant": 0,
+     "incompatible": 36,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 176,
+     "descendant": 0,
+     "incompatible": 24,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.1_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.1,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e01=0.005,0.01,0.1"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 182,
+     "descendant": 0,
+     "incompatible": 11,
+     "no_call": 7
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 137,
+     "descendant": 0,
+     "incompatible": 33,
+     "no_call": 30
+    },
+    "Bayesian": {
+     "exact": 3,
+     "ancestor": 69,
+     "descendant": 0,
+     "incompatible": 128,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 186,
+     "descendant": 0,
+     "incompatible": 14,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0.1_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.1,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e01=0.005,0.01,0.1"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 182,
+     "descendant": 0,
+     "incompatible": 11,
+     "no_call": 7
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 137,
+     "descendant": 0,
+     "incompatible": 33,
+     "no_call": 30
+    },
+    "Bayesian": {
+     "exact": 1,
+     "ancestor": 174,
+     "descendant": 0,
+     "incompatible": 25,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 176,
+     "descendant": 0,
+     "incompatible": 24,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0_gq99",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.0,
+   "gq": 99,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--gq",
+    "99",
+    "--scenario",
+    "e01=0.005,0.01,0"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 192,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 5
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 143,
+     "descendant": 0,
+     "incompatible": 32,
+     "no_call": 25
+    },
+    "Bayesian": {
+     "exact": 3,
+     "ancestor": 145,
+     "descendant": 0,
+     "incompatible": 52,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 1,
+     "ancestor": 196,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 0
+    }
+   }
+  },
+  {
+   "id": "sparse_error0.01_damage0_nogq",
+   "quoted": false,
+   "sites_called": 0.005,
+   "error_rate": 0.01,
+   "damage_rate": 0.0,
+   "gq": null,
+   "min_path_derived": null,
+   "args": [
+    "--tree",
+    "yfull_tree.json",
+    "--snp-db",
+    "ybrowse_snps_grch38.csv",
+    "--reference",
+    "grch38",
+    "--men",
+    "200",
+    "--seed",
+    "7",
+    "--scenario",
+    "e01=0.005,0.01,0"
+   ],
+   "counts": {
+    "Heuristic": {
+     "exact": 0,
+     "ancestor": 192,
+     "descendant": 0,
+     "incompatible": 3,
+     "no_call": 5
+    },
+    "Heuristic, ancient": {
+     "exact": 0,
+     "ancestor": 143,
+     "descendant": 0,
+     "incompatible": 32,
+     "no_call": 25
+    },
+    "Bayesian": {
+     "exact": 2,
+     "ancestor": 189,
+     "descendant": 0,
+     "incompatible": 9,
+     "no_call": 0
+    },
+    "Bayesian, ancient": {
+     "exact": 0,
+     "ancestor": 191,
+     "descendant": 0,
+     "incompatible": 9,
+     "no_call": 0
+    }
+   }
   }
+ ]
 }

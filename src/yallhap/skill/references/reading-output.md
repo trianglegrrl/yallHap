@@ -41,9 +41,9 @@ halved when the call has no AD, so the default `--error-rate` 0.001 acts like an
 rate near 0.03; with AD and no GQ (every BAM) it is scaled by about 0.7 at full read
 support (near 0.008). No site's weight falls below 0.1. With GQ 99 the weight is near 1,
 so the default can be over-confident when the true error is higher: at one site in 200
-called and an error rate of one in 500, plain `--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82
-with GQ 99 (16 and 90 at an error rate of one in a hundred); with `--ancient` the same
-men fell to 13 and 8 (both with GQ 99, at one in 500 and one in a hundred), because
+called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76
+with GQ 99 (18 and 101 at an error rate of one in a hundred); with `--ancient` the same
+men fell to 3 and 12 (both with GQ 99, at one in 500 and one in a hundred), because
 `--ancient` floors the error at 0.05 and also models deamination damage (rate 0.1). AD
 enters only as a weight on a site's evidence.
 

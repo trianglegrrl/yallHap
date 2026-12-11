@@ -47,12 +47,12 @@ In order of likelihood:
 - On another lineage: check `path_ancestral`; many ancestral calls on the path suggest
   contamination (`--estimate-contamination`) or the wrong build.
 - Very sparse sample (about one site in a thousand called): use `--bayesian`. In a
-  simulation of 200 men with an error rate of one in a hundred, the heuristic called the wrong lineage
-  for 173 of 200 men at a floor of 1, and for 65 of its 77 calls at a floor of 3, while
-  about nine in ten of `--bayesian`'s calls stayed on the lineage at any floor.
+  simulation of 200 men with an error rate of one in a hundred and a deamination rate of 0.05, the heuristic called the wrong lineage
+  for 173 of 200 men at a floor of 1, and for 65 of its 77 calls at a floor of 3, while 161 of `--bayesian`'s 179 calls at a floor of 1 and 48 of its 56 at a floor of 3 stayed on the lineage.
+  (Wrong lineage: neither the true branch nor above or below it.)
 - Bayesian call on the wrong lineage with GQ present: with GQ the posterior is
-  over-confident when the true error is above `--error-rate` (at one site in 200 called
-  and an error rate of one in 500, 82 of 200 men on the wrong lineage with GQ 99 against
-  18 without GQ). Raise `--error-rate`, or use `--ancient`, which floors it at 0.05.
+  over-confident when the true error is above `--error-rate` (at one site in 200 called,
+  an error rate of one in 500 and a deamination rate of 0.05, 76 of 200 men on the wrong lineage with GQ 99 against
+  8 without GQ). Raise `--error-rate`, or use `--ancient`, which floors it at 0.05.
 - Confidence 1.0 on little evidence: expected for `support_score`; see
   [reading-output](reading-output.md).

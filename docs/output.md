@@ -170,9 +170,9 @@ root of 0.5), which acts like an error rate near 0.008. BAM calls are in this se
 they carry the read counts as AD and no GQ. No site's weight falls below 0.1. With GQ the
 weight is near 1 (at GQ 99), so the ratio is the full one at `--error-rate`, and the
 default can be over-confident when the true error is higher: GQ does not make the site's
-error larger. At one site in 200 called and an error rate of one in 500, plain
-`--bayesian` put 18 of 200 men on the wrong lineage without GQ and 82 with GQ 99 (16 and 90
-at an error rate of one in a hundred); with `--ancient` the same men fell to 13 and 8
+error larger. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
+`--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76 with GQ 99 (18 and 101
+at an error rate of one in a hundred); with `--ancient` the same men fell to 3 and 12
 (both with GQ 99, at error rates of one in 500 and one in a hundred), because `--ancient`
 floors the error at 0.05 and also models deamination damage (rate `--damage-rate`, default
 0.1). AD enters only as a weight on a site's evidence, not as read counts.
