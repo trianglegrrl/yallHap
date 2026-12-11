@@ -159,4 +159,8 @@ def test_release_workflow_publishes_by_trusted_publishing() -> None:
     assert "id-token: write" in text
     assert "pypa/gh-action-pypi-publish@" in text
     assert "secrets." not in text and "password:" not in text
-    assert "github.ref_name" in text and "yallhap.__version__" in text
+    assert "github.ref_name" in text and "check_release.py --tag" in text
+    # Only a push publishes, and a pre-release goes to TestPyPI by check_release.py's rule
+    assert text.count("github.event_name == 'push'") == 2
+    assert "needs.build.outputs.route == 'pypi'" in text
+    assert "needs.build.outputs.route == 'testpypi'" in text

@@ -61,3 +61,26 @@ def test_version_is_read_from_the_package() -> None:
 
     init = Path(check_release.ROOT) / "src/yallhap/__init__.py"
     assert check_release.package_version(init.read_text()) == yallhap.__version__
+
+
+@pytest.mark.parametrize(
+    ("version", "where"),
+    [
+        ("2.1.0", "pypi"),
+        ("2.2.0rc1", "testpypi"),
+        ("2.2.0a1", "testpypi"),
+        ("2.2.0b2", "testpypi"),
+        ("2.2.0.dev3", "testpypi"),
+    ],
+)
+def test_prereleases_route_to_testpypi(version: str, where: str) -> None:
+    assert check_release.route(version) == where
+
+
+def test_route_flag_prints_only_the_destination(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "src/yallhap").mkdir(parents=True)
+    (tmp_path / "src/yallhap/__init__.py").write_text('__version__ = "3.0.0rc1"\n')
+    assert check_release.main(["--root", str(tmp_path), "--route"]) == 0
+    assert capsys.readouterr().out == "testpypi\n"
