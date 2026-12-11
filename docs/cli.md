@@ -61,9 +61,9 @@ Options:
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER               Number of worker processes, each with its own copy of the
                                   reference data [default: 1]
-  --max-tolerance INTEGER         Maximum ancestral calls on the called path in heuristic ancient
-                                  mode; the Bayesian engine weighs contradictions in its likelihood
-                                  instead [default: 3]
+  --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
+                                  heuristic ancient mode; the Bayesian engine weighs contradictions
+                                  in its likelihood instead [default: 3]
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
   -h, --help                      Show this message and exit.
@@ -153,9 +153,9 @@ Options:
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
                                   at the called lineage's sites, with a 95% interval (VCF needs AD;
                                   a lower bound, since a same-lineage contaminant is invisible)
-  --max-tolerance INTEGER         Maximum ancestral calls on the called path in heuristic ancient
-                                  mode; the Bayesian engine weighs contradictions in its likelihood
-                                  instead [default: 3]
+  --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
+                                  heuristic ancient mode; the Bayesian engine weighs contradictions
+                                  in its likelihood instead [default: 3]
   --isogg                         Include ISOGG haplogroup name in output
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]

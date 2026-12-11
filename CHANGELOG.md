@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- `--max-tolerance` counted ancestral calls along the whole path, so more coverage gave a
+  shallower heuristic `--ancient` call: with every site called and 0.2% of calls flipped,
+  exact calls fell from 42 of 80 simulated men to 28. It now counts per branch: a candidate
+  is dropped when any one branch of its path has more than `--max-tolerance` ancestral
+  calls. Flipped calls no longer cost exact calls in that simulation (42 of 80, as with none
+  flipped) (B6b).
 - `yallhap download --t2t` lifted the T2T SNP file with whatever chain was on disk. yallHap
   1.x saved the reversed CHM13-to-GRCh38 chain under the name `grch38-chm13v2.chain`, so an
   upgraded data directory got wrong T2T positions (M269 at 19,670,919 instead of 21,452,686)

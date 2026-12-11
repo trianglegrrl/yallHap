@@ -220,7 +220,7 @@ class HaplogroupClassifier:
             damage_rate: Ancient DNA damage rate for Bayesian mode
             prior_type: Prior type for Bayesian mode ("uniform" or "edge-length")
             max_tolerance: In ancient mode, the most ancestral calls allowed on
-                the path from the root to a called haplogroup
+                any one branch of the path from the root to a called haplogroup
         """
         self.tree = tree
         self.snp_db = snp_db
@@ -782,13 +782,15 @@ class HaplogroupClassifier:
                 )
                 candidates.append((hg, confidence, qc, stats))
 
-        # Ancient mode tolerates a few contradicting (ancestral) calls on the path,
-        # from damage or low coverage, but no more than max_tolerance in total
+        # Ancient mode tolerates a few contradicting (ancestral) calls from damage
+        # or low coverage: at most max_tolerance on any one branch of the path.
+        # A total over the path would grow with coverage and make more data give
+        # a shallower call.
         if self.ancient_mode:
             candidates = [
                 c
                 for c in candidates
-                if self._path_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
+                if self._max_branch_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
             ]
 
         if not candidates:
@@ -864,10 +866,14 @@ class HaplogroupClassifier:
         best_hg, best_confidence, best_qc, best_stats = selected[0]
         return best_hg, best_confidence, best_qc, best_stats
 
-    def _path_ancestral(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> int:
-        """Ancestral calls on the branches from the root down to a haplogroup."""
-        return sum(
-            scores.get(name, {}).get("ancestral", 0) for name in self.tree.path_to_root(haplogroup)
+    def _max_branch_ancestral(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> int:
+        """The most ancestral calls on any one branch from the root down to a haplogroup."""
+        return max(
+            (
+                scores.get(name, {}).get("ancestral", 0)
+                for name in self.tree.path_to_root(haplogroup)
+            ),
+            default=0,
         )
 
     def _calculate_path_score(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> float:
@@ -998,8 +1004,8 @@ def classify(
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine
         damage_rate: Damage rate for the Bayesian engine
-        max_tolerance: Most ancestral calls allowed on the called path in
-            heuristic ancient mode
+        max_tolerance: Most ancestral calls allowed on any one branch of the
+            called path in heuristic ancient mode
 
     Returns:
         HaplogroupCall with classification result

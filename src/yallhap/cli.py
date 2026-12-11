@@ -365,7 +365,8 @@ def main(debug: bool) -> None:
     "--max-tolerance",
     type=int,
     default=3,
-    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
+    help="Maximum ancestral calls on any one branch of the called path in heuristic "
+    "ancient mode; the "
     "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
 )
 @click.option(
@@ -844,7 +845,8 @@ def _write_result(
     "--max-tolerance",
     type=int,
     default=3,
-    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
+    help="Maximum ancestral calls on any one branch of the called path in heuristic "
+    "ancient mode; the "
     "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
 )
 @data_dir_option

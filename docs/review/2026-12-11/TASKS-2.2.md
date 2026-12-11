@@ -108,7 +108,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   targets (hg19 too); pin the sha256 of the three chains and verify existing files instead of skipping them.
   Test: `lift_ybrowse` with `tests/fixtures/liftover/chm13v2-grch38.chrY.chain` raises; `download --t2t` over a
   reversed chain exits non-zero; M269 20,577,481 lifts to 21,452,686 (fast).
-- [ ] **B6b** `--max-tolerance` counts ancestral calls along the whole path, so more data gives a shallower
+- [x] **B6b** `--max-tolerance` counts ancestral calls along the whole path, so more data gives a shallower
   `--ancient` call _(PG-1; P1; verified)_  
   `classifier.py:787-792,867-871`. Full coverage, 0.2% flips: `--ancient` exact 58/80 to 26/80. Fix: per
   Decision 3. Test: minitree sample at 100% coverage with 3-6 scattered path flips keeps its exact call under

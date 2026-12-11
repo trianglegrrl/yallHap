@@ -373,6 +373,23 @@ class TestMaxTolerance:
         strict_call = strict.classify(vcf).haplogroup
         assert strict_call in tree.path_to_root("R-M269")[1:]
 
+    def test_scattered_flips_at_full_coverage_keep_the_call(self, tree, snp_db, tmp_path) -> None:
+        # B6b: one ancestral read on each of five path branches is five in total, but
+        # no branch has more than one; more data must not give a shallower call
+        clf = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
+        calls = true_calls(clf, "R-L21")
+        branches = [
+            node
+            for node in tree.path_to_root("R-L21")
+            if len(clf._node_to_snp_info.get(node, ())) >= 3
+        ][:5]
+        assert len(branches) == 5
+        for node in branches:
+            calls[clf._node_to_snp_info[node][0][0]] = 0
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        assert clf.classify(vcf).haplogroup == "R-L21"
+
     def test_cli_passes_tolerance_to_both_commands(self) -> None:
         from click.testing import CliRunner
 

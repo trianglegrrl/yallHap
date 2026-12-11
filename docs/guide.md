@@ -247,7 +247,7 @@ figures by share of sites called.
 
 With `--ancient` alone, the heuristic sets aside every call that deamination could have
 produced from the site's other allele, and allows at most `--max-tolerance` (default 3)
-ancestral calls on the called path:
+ancestral calls on any one branch of the called path:
 
 ```bash
 yallhap classify ancient.vcf.gz \

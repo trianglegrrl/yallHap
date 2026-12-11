@@ -31,7 +31,7 @@
 3. A female sample (its VCF usually still declares chrY), or a VCF with only chrY sites
    the tree doesn't use.
 4. Heuristic `--ancient` dropped every candidate: it rejects any haplogroup with more
-   than `--max-tolerance` (default 3) ancestral calls on its path, so a contaminated or
+   than `--max-tolerance` (default 3) ancestral calls on any one branch of its path, so a contaminated or
    noisy sample can end with none left.
 
 ## A call that looks wrong

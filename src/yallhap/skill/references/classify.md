@@ -29,7 +29,7 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 | `--error-rate` | 0.001 | Sequencing error rate in the Bayesian likelihood |
 | `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
 | `--estimate-contamination` | off | Estimate contamination by another man's DNA, with a 95% interval; a lower bound. A VCF needs AD |
-| `--max-tolerance` | 3 | Ancestral calls allowed on the called path in heuristic ancient mode |
+| `--max-tolerance` | 3 | Ancestral calls allowed on any one branch of the called path in heuristic ancient mode |
 | `--isogg` | off | Add an ISOGG name; see [isogg](isogg.md) |
 | `--data-dir` | ./data | Where `download` put the ISOGG lists and liftover chains; also `YALLHAP_DATA` |
 | `--isogg-db` | none | An ISOGG SNP file (pathPhynder format); implies `--isogg` |
