@@ -50,9 +50,7 @@ SOURCE = Path("src") / "yallhap"
 KILLED = {1, 3, 24, -24, 36, 37, 152, 255}
 SURVIVED = {0, 5, 33}
 EXCLUDED_CAP = 0.02  # of a module's mutants
-# A rate may dip by up to 1 point: which mutants come back suspicious (left out) varies
-# from run to run. A new survivor is still caught per function, with no slack.
-RATE_TOLERANCE = 0.01
+RATE_TOLERANCE = 1e-9
 
 
 def _function(mutant_key: str) -> str:
@@ -68,11 +66,13 @@ def read_module(meta_path: Path, source_path: Path) -> dict:
         key for key, code in codes.items() if code is not None and code not in KILLED | SURVIVED
     )
     survivors = Counter(_function(key) for key, code in codes.items() if code in SURVIVED)
+    excluded_by_function = Counter(_function(key) for key in excluded)
     killed = sum(1 for code in codes.values() if code in KILLED)
     return {
         "killed": killed,
         "total": len(codes) - len(excluded),
         "survivors_by_function": dict(sorted(survivors.items())),
+        "excluded_by_function": dict(sorted(excluded_by_function.items())),
         "source_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
         "unchecked": unchecked,
         "excluded": excluded,
@@ -113,8 +113,13 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
             )
         if base.get("provisional"):
             continue
-        old_rate = base["killed"] / base["total"]
-        new_rate = now["killed"] / now["total"]
+        # A suspicious or crashed mutant may be killed or survive in the next run, either
+        # way. So a mutant left out now counts as killed for the rate, and each function
+        # may have as many extra survivors as it had mutants left out in the baseline run.
+        # (the baseline's left-out mutants count as possible survivors)
+        base_left_out = sum(base.get("excluded_by_function", {}).values())
+        old_rate = base["killed"] / (base["total"] + base_left_out)
+        new_rate = (now["killed"] + left_out) / (now["total"] + left_out)
         if new_rate < old_rate - RATE_TOLERANCE:
             problems.append(
                 f"{name}: kill rate fell from {old_rate:.1%} ({base['killed']}/{base['total']}) "
@@ -122,7 +127,9 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
             )
         changed = now["source_sha256"] != base["source_sha256"]
         for function, count in now["survivors_by_function"].items():
-            allowed = base["survivors_by_function"].get(function, 0)
+            allowed = base["survivors_by_function"].get(function, 0) + base.get(
+                "excluded_by_function", {}
+            ).get(function, 0)
             if count > allowed:
                 problems.append(
                     f"{name}: new surviving mutant in {function} "

@@ -59,20 +59,41 @@ def test_fewer_kills_fails(tmp_path: Path) -> None:
     assert any("kill rate fell" in p for p in problems)
 
 
-def test_a_rate_dip_within_one_point_passes_and_a_larger_drop_fails(tmp_path: Path) -> None:
-    # bayesian.py came back 308/377 against 310/379 when two mutants turned suspicious
-    def counts(killed: int, total: int) -> dict:
-        return {
-            "killed": killed,
-            "total": total,
-            "survivors_by_function": {},
-            "unchecked": [],
-            "excluded": [],
-            "source_sha256": "",
-        }
+def test_a_mutant_flipping_to_or_from_suspicious_is_not_a_regression(tmp_path: Path) -> None:
+    # Two cli.py runs on the same code: killed -> 35, and 35 -> survived (K4 re-review)
+    base = _module(
+        {
+            "p.m.x_f__mutmut_1": KILLED,
+            "p.m.x_f__mutmut_2": KILLED,
+            "p.m.x_g__mutmut_1": 35,
+            "p.m.x_g__mutmut_2": KILLED,
+        },
+        tmp_path,
+    )
+    flipped = _module(
+        {
+            "p.m.x_f__mutmut_1": 35,
+            "p.m.x_f__mutmut_2": KILLED,
+            "p.m.x_g__mutmut_1": SURVIVED,
+            "p.m.x_g__mutmut_2": KILLED,
+        },
+        tmp_path,
+    )
+    problems = check_mutation.compare({"m.py": check_mutation._entry(base)}, {"m.py": flipped})
 
-    assert check_mutation.compare({"m.py": counts(310, 379)}, {"m.py": counts(308, 377)}) == []
-    assert check_mutation.compare({"m.py": counts(310, 379)}, {"m.py": counts(300, 379)}) != []
+    assert [p for p in problems if "cap" not in p] == []
+
+
+def test_a_real_drop_still_fails_with_mutants_left_out(tmp_path: Path) -> None:
+    base = _module({f"p.m.x_f__mutmut_{i}": KILLED for i in range(10)}, tmp_path)
+    worse = _module(
+        {**{f"p.m.x_f__mutmut_{i}": KILLED for i in range(8)}, "p.m.x_f__mutmut_8": 35}
+        | {"p.m.x_f__mutmut_9": SURVIVED},
+        tmp_path,
+    )
+    problems = check_mutation.compare({"m.py": check_mutation._entry(base)}, {"m.py": worse})
+
+    assert any("new surviving mutant" in p for p in problems)
 
 
 def test_new_survivor_in_a_function_fails_even_when_the_rate_holds(tmp_path: Path) -> None:
