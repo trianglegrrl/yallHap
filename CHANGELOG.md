@@ -15,15 +15,19 @@
   `haplogroup`, which moves every later TSV column one place right, and is `batch`'s
   `status` for rows that didn't fail, so a script filtering on `status == no_call` must
   now also take `low_evidence` (G2).
-- A call needs `--min-path-derived` (default 3) derived calls on its path from the root.
+- A call needs `--min-path-derived` derived calls on its path from the root: by default 3
+  for the heuristic and 1 for `--bayesian`, chosen from a full-tree simulation (at 0.1%
+  of sites called and 1% error, a floor of 3 turns 108 of the heuristic's 173 wrong-lineage
+  calls into NA for 15 right ones, but would cost the Bayesian engine 113 right calls to
+  avoid 10 wrong).
   The heuristic called a leaf at support 1.0 from one derived site, and the Bayesian
   engine called the root at posterior ~0.99 from one or two (28 such calls in the
   published AADR run). The engines choose a call as before; when it has fewer derived
   calls on its path than the floor, the result is `NA`, `low_evidence`, and keeps that
   call's counts in `snp_stats` and the candidates in `alternative_calls`. A Bayesian
-  call on the root is `NA`, `low_evidence`, whatever the floor (A14b, G2). Sparse
-  samples that were called from one or two sites are now `NA`; `classify` and `batch`
-  say so on stderr.
+  call on the root is `NA`, `low_evidence`, whatever the floor (A14b, G2). Heuristic
+  calls from one or two derived sites are now `NA`; `classify` and `batch` say so on
+  stderr.
 
 ### Fixed
 

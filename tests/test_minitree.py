@@ -638,6 +638,24 @@ class TestMinimumEvidence:
         assert call.haplogroup == "NA"
         assert call.call_status == "low_evidence"
 
+    @pytest.mark.parametrize("bayesian, floor", [(False, 3), (True, 1)])
+    def test_the_default_floor_depends_on_the_engine(self, tree, snp_db, bayesian, floor) -> None:
+        # From the full-tree sweep: at 0.1% of sites called and 1% error a floor of
+        # 3 turns 108 of the heuristic's 173 off-lineage calls into NA for 15 good
+        # ones, but costs the Bayesian engine 113 good calls for 10 wrong ones
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=bayesian)
+
+        assert clf.min_path_derived == floor
+
+    def test_a_bayesian_call_from_two_sites_stands_by_default(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=True, min_depth=1)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 2, 99))
+
+        assert call.call_status == "ok"
+
     @pytest.mark.parametrize("bayesian", [False, True])
     def test_low_evidence_keeps_the_evidence(self, tree, snp_db, tmp_path: Path, bayesian) -> None:
         # G2 review: a low_evidence NA says what it saw, unlike an empty sample

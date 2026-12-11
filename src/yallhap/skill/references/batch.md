@@ -28,7 +28,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--min-quality` | 20; 0 with --ancient | Minimum genotype quality (GQ) |
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
-| `--min-path-derived` | 3 | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
+| `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
 | `--max-tolerance` | 3 | Ancestral calls allowed on any one branch of the called path in heuristic ancient mode |
 | `--data-dir` | ./data | Where `download` put the liftover chains; also `YALLHAP_DATA` |
 

@@ -27,9 +27,11 @@ from yallhap.classifier import (
     CALL_LOW_EVIDENCE,
     CALL_OK,
     DEFAULT_MIN_PATH_DERIVED,
+    DEFAULT_MIN_PATH_DERIVED_BAYESIAN,
     POSTERIOR,
     HaplogroupCall,
     HaplogroupClassifier,
+    default_min_path_derived,
 )
 from yallhap.contamination import ContaminationResult
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
@@ -434,10 +436,10 @@ def main(debug: bool) -> None:
 @click.option(
     "--min-path-derived",
     type=click.IntRange(min=1),
-    default=DEFAULT_MIN_PATH_DERIVED,
-    show_default=True,
+    default=None,
     help="Fewest derived calls on the path from the root to a called haplogroup; with "
-    "fewer the result is NA with call_status low_evidence",
+    "fewer the result is NA with call_status low_evidence "
+    f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
     "--max-tolerance",
@@ -499,7 +501,7 @@ def classify(
     damage_rate: float,
     estimate_contamination: bool,
     max_tolerance: int,
-    min_path_derived: int,
+    min_path_derived: int | None,
     isogg: bool,
     data_dir: Path,
     isogg_db: Path | None,
@@ -602,9 +604,10 @@ def classify(
             result = classifier.classify(input_file, sample)
 
         # Fields the user asked for; each is written even when it has no value
+        floor = min_path_derived or default_min_path_derived(bayesian)
         extra_data: dict[str, Any] = {
             "max_tolerance": max_tolerance,
-            "min_path_derived": min_path_derived,
+            "min_path_derived": floor,
         }
         if isogg or isogg_db:
             isogg_call = (
@@ -652,7 +655,7 @@ def classify(
         # Only use non-zero exit for actual failures, not informational states
         # Low confidence is informational - users should check the output
         if result.haplogroup == "NA":
-            click.echo(_na_note(result, min_path_derived), err=True)
+            click.echo(_na_note(result, floor), err=True)
             sys.exit(EXIT_NO_CALL)
         else:
             sys.exit(0)  # Success (confidence level is in the output)
@@ -937,10 +940,10 @@ def _write_result(
 @click.option(
     "--min-path-derived",
     type=click.IntRange(min=1),
-    default=DEFAULT_MIN_PATH_DERIVED,
-    show_default=True,
+    default=None,
     help="Fewest derived calls on the path from the root to a called haplogroup; with "
-    "fewer the result is NA with call_status low_evidence",
+    "fewer the result is NA with call_status low_evidence "
+    f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
     "--max-tolerance",
@@ -968,7 +971,7 @@ def batch(
     output: Path,
     threads: int,
     max_tolerance: int,
-    min_path_derived: int,
+    min_path_derived: int | None,
     data_dir: Path,
 ) -> None:
     """

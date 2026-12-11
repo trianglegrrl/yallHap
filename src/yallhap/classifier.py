@@ -49,8 +49,22 @@ CALL_OK = "ok"
 CALL_LOW_EVIDENCE = "low_evidence"
 CALL_NO_CALL = "no_call"
 
-# Fewest derived calls on the path from the root to a called haplogroup
+# Fewest derived calls on the path from the root to a called haplogroup, by engine.
+# From the full-tree simulation (200 men, 0.1% of sites called, 1% error): a floor
+# of 3 turns 108 of the heuristic's 173 off-lineage calls into NA at the cost of 15
+# on-lineage ones, but costs the Bayesian engine 113 on-lineage calls to avoid 10
+# off-lineage ones (its calls are ~88% on lineage at any floor). The Bayesian engine
+# keeps its own guard: a call on the root is NA. Above 0.5% of sites called the
+# floor changes almost nothing.
 DEFAULT_MIN_PATH_DERIVED = 3
+DEFAULT_MIN_PATH_DERIVED_BAYESIAN = 1
+
+
+def default_min_path_derived(bayesian: bool) -> int:
+    """The evidence floor an engine uses when none is given."""
+    return DEFAULT_MIN_PATH_DERIVED_BAYESIAN if bayesian else DEFAULT_MIN_PATH_DERIVED
+
+
 # "coalescent" is the old name of the edge-length prior
 PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
@@ -216,7 +230,7 @@ class HaplogroupClassifier:
         damage_rate: float = 0.1,
         prior_type: str = "uniform",
         max_tolerance: int = 3,
-        min_path_derived: int = DEFAULT_MIN_PATH_DERIVED,
+        min_path_derived: int | None = None,
     ):
         """
         Initialize classifier.
@@ -237,8 +251,11 @@ class HaplogroupClassifier:
             max_tolerance: In ancient mode, the most ancestral calls allowed on
                 any one branch of the path from the root to a called haplogroup
             min_path_derived: Fewest derived calls on the path from the root to
-                a called haplogroup; with fewer the result is NA, low_evidence
+                a called haplogroup; with fewer the result is NA, low_evidence.
+                None: 3 for the heuristic, 1 for the Bayesian engine
         """
+        if min_path_derived is None:
+            min_path_derived = default_min_path_derived(bayesian)
         if min_path_derived < 1:
             raise ValueError(f"min_path_derived must be at least 1, not {min_path_derived}")
         self.tree = tree
@@ -1093,7 +1110,7 @@ def classify(
     error_rate: float = 0.001,
     damage_rate: float = 0.1,
     max_tolerance: int = 3,
-    min_path_derived: int = DEFAULT_MIN_PATH_DERIVED,
+    min_path_derived: int | None = None,
 ) -> HaplogroupCall:
     """
     Classify one sample from a VCF or BAM, with the defaults of `yallhap classify`.
@@ -1121,7 +1138,8 @@ def classify(
         max_tolerance: Most ancestral calls allowed on any one branch of the
             called path in heuristic ancient mode
         min_path_derived: Fewest derived calls on the path to a called
-            haplogroup; with fewer the result is NA, low_evidence
+            haplogroup; with fewer the result is NA, low_evidence. None: 3 for
+            the heuristic, 1 for the Bayesian engine
 
     Returns:
         HaplogroupCall with classification result

@@ -202,6 +202,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   confidence >= 0.95/0.99; fail if incompatible-at->=0.99 exceeds 1% or ECE regresses. Reports' size
   estimates differ: PG under 5 min, SR ~5 min, PD 10-15 min, AI 15-40 min, PR 30-40 min (VM).
   Also (review of B6b): per-branch `--max-tolerance` is a flat count, so a backbone branch with hundreds of sites at ~1% error can still drop every candidate below it; simulate `--ancient` at 1% error on the full tree, and compare the rate rule of Decision 3.
+  Also (G2 sweep, 2026-12-11): at 0.1% of sites called and 1% error the heuristic calls the wrong lineage for 173 of 200 men at floor 1 and 65 of its 77 calls at floor 3, while the Bayesian engine stays ~88% on lineage at any floor. Measure on the full grid, and have the docs (C-tasks) send very sparse samples to `--bayesian`.
 - [x] **K3** Delete placeholder tests and the 9 dead skips; fix the tests that pass on `ROOT` _(AI-5, AI-6, AI-7,
   SR-17, PG-12; P2; verified)_  
   `tests/test_cli.py:58-196`, `test_integration.py:17-35,44,73-123`, `test_minitree.py:378,430-440`,
