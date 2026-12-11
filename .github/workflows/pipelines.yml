@@ -1,0 +1,121 @@
+name: Pipelines
+
+# The Nextflow and Snakemake workflows, run for real on the minitree fixture
+# with yallhap installed from this checkout (not the pinned container or conda
+# package, which don't exist until the release). Each merged TSV must equal
+# what `yallhap batch` writes for the same inputs. The full-reference runs (BAM,
+# T2T, multi-sample cohorts) belong to the VM tier: see L9 in
+# docs/review/2026-12-11/TASKS-2.2.md.
+on:
+  push:
+    paths:
+      - "pipelines/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "scripts/check_pipeline_pins.py"
+      - "scripts/pipeline_fixture.py"
+      - "tests/minitree.py"
+      - "tests/fixtures/minitree/**"
+      - ".github/workflows/pipelines.yml"
+  pull_request:
+    paths:
+      - "pipelines/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "scripts/check_pipeline_pins.py"
+      - "scripts/pipeline_fixture.py"
+      - "tests/minitree.py"
+      - "tests/fixtures/minitree/**"
+      - ".github/workflows/pipelines.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipelines-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  # The versions the workflows were last run with
+  SNAKEMAKE_VERSION: "9.27.2"
+  NXF_VER: "25.04.7"
+  # sha256 of the v25.04.7 launcher; it fetches the NXF_VER jar on first use
+  NEXTFLOW_LAUNCHER_SHA256: "a57f804243c6fa3b1e3194ab05a054f7799b5d4423049b62bbb171530dba9fe2"
+
+jobs:
+  pipelines:
+    name: Nextflow and Snakemake
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install yallhap from this checkout, and Snakemake
+        run: pip install -e . "snakemake==${SNAKEMAKE_VERSION}"
+
+      - name: Install Nextflow
+        run: |
+          curl -fsSL -o nextflow \
+            "https://github.com/nextflow-io/nextflow/releases/download/v${NXF_VER}/nextflow"
+          echo "${NEXTFLOW_LAUNCHER_SHA256}  nextflow" | sha256sum --check
+          chmod +x nextflow
+          sudo mv nextflow /usr/local/bin/
+          nextflow -version
+
+      - name: The workflows pin the version in this checkout
+        run: python scripts/check_pipeline_pins.py
+
+      - name: Write the fixture inputs
+        run: python scripts/pipeline_fixture.py prepare "$RUNNER_TEMP/fixture"
+
+      - name: Snakemake dry run
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          snakemake -n --cores 1 \
+            -s "$GITHUB_WORKSPACE/pipelines/snakemake/Snakefile" \
+            --directory . --configfile snakemake.yaml
+
+      - name: Snakemake run
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          snakemake --cores 2 \
+            -s "$GITHUB_WORKSPACE/pipelines/snakemake/Snakefile" \
+            --directory . --configfile snakemake.yaml
+          python "$GITHUB_WORKSPACE/scripts/pipeline_fixture.py" compare . \
+            snakemake_results/yallhap_results.tsv
+
+      - name: Nextflow stub run
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          nextflow run "$GITHUB_WORKSPACE/pipelines/nextflow/main.nf" -stub -ansi-log false \
+            -work-dir work_stub \
+            --input samples.csv \
+            --tree "$GITHUB_WORKSPACE/tests/fixtures/minitree/tree.json" \
+            --snp_db "$GITHUB_WORKSPACE/tests/fixtures/minitree/snps_grch38.csv" \
+            --outdir nextflow_stub_results
+          test "$(wc -l < nextflow_stub_results/yallhap_results.tsv)" -eq 6
+
+      - name: Nextflow run
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          nextflow run "$GITHUB_WORKSPACE/pipelines/nextflow/main.nf" -ansi-log false \
+            -work-dir work \
+            --input samples.csv \
+            --tree "$GITHUB_WORKSPACE/tests/fixtures/minitree/tree.json" \
+            --snp_db "$GITHUB_WORKSPACE/tests/fixtures/minitree/snps_grch38.csv" \
+            --outdir nextflow_results
+          python "$GITHUB_WORKSPACE/scripts/pipeline_fixture.py" compare . \
+            nextflow_results/yallhap_results.tsv
