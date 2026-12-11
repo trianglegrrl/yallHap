@@ -28,7 +28,8 @@ jobs:
   mutmut:
     name: mutmut
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 19 min on 40 workers (popmix-fast, 2026-12-11); a 4-vCPU runner is slower
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

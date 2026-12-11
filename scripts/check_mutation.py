@@ -50,7 +50,9 @@ SOURCE = Path("src") / "yallhap"
 KILLED = {1, 3, 24, -24, 36, 37, 152, 255}
 SURVIVED = {0, 5, 33}
 EXCLUDED_CAP = 0.02  # of a module's mutants
-RATE_TOLERANCE = 1e-9
+# A rate may dip by up to 1 point: which mutants come back suspicious (left out) varies
+# from run to run. A new survivor is still caught per function, with no slack.
+RATE_TOLERANCE = 0.01
 
 
 def _function(mutant_key: str) -> str:

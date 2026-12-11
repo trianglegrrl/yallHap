@@ -59,6 +59,22 @@ def test_fewer_kills_fails(tmp_path: Path) -> None:
     assert any("kill rate fell" in p for p in problems)
 
 
+def test_a_rate_dip_within_one_point_passes_and_a_larger_drop_fails(tmp_path: Path) -> None:
+    # bayesian.py came back 308/377 against 310/379 when two mutants turned suspicious
+    def counts(killed: int, total: int) -> dict:
+        return {
+            "killed": killed,
+            "total": total,
+            "survivors_by_function": {},
+            "unchecked": [],
+            "excluded": [],
+            "source_sha256": "",
+        }
+
+    assert check_mutation.compare({"m.py": counts(310, 379)}, {"m.py": counts(308, 377)}) == []
+    assert check_mutation.compare({"m.py": counts(310, 379)}, {"m.py": counts(300, 379)}) != []
+
+
 def test_new_survivor_in_a_function_fails_even_when_the_rate_holds(tmp_path: Path) -> None:
     base = _module({"p.m.x_f__mutmut_1": SURVIVED, "p.m.x_g__mutmut_1": KILLED}, tmp_path)
     moved = _module(

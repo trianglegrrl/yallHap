@@ -1,6 +1,6 @@
 {
   "bayesian.py": {
-    "killed": 310,
+    "killed": 308,
     "source_sha256": "bd8ad7452730ca88dab7235d35ee551c85c1a3877d261bbdf3a59214cf682874",
     "survivors_by_function": {
       "yallhap.bayesian.x__damage_log_ratios": 13,
@@ -13,21 +13,61 @@
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1classify": 7,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1compute_posteriors": 14
     },
-    "total": 379
+    "total": 377
   },
   "classifier.py": {
-    "killed": 0,
-    "provisional": true,
+    "killed": 915,
     "source_sha256": "c21e33308a0c7ee209e563c8c660b725ed6aca9fc5d621783633134e12458bb1",
-    "survivors_by_function": {},
-    "total": 1145
+    "survivors_by_function": {
+      "yallhap.classifier.x_classify": 14,
+      "yallhap.classifier.x\u01c1HaplogroupCall\u01c1to_dict": 15,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1__init__": 9,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_build_position_index": 5,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_calculate_backbone_score": 3,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_calculate_path_score": 8,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_bayesian": 39,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_variants": 30,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_find_best_haplogroup": 42,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_get_alternatives": 11,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_max_branch_ancestral": 4,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_na_status": 9,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_no_call": 7,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_read_variants": 4,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_score_haplogroups": 3,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_site_usable": 3,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_snp_stats": 2,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1classify": 1,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1classify_batch": 4,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1classify_from_bam": 4,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1read_bam_variants": 6,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1read_batch": 1
+    },
+    "total": 1139
   },
   "cli.py": {
-    "killed": 0,
-    "provisional": true,
+    "killed": 412,
     "source_sha256": "33947fed106f6b2fde480a028b30eed84028876b044796ddb0949dc26e94b3c3",
-    "survivors_by_function": {},
-    "total": 618
+    "survivors_by_function": {
+      "yallhap.cli.x__ancient_filter_defaults": 12,
+      "yallhap.cli.x__build_lifted": 21,
+      "yallhap.cli.x__check_pin": 2,
+      "yallhap.cli.x__check_writable": 21,
+      "yallhap.cli.x__classify_file": 5,
+      "yallhap.cli.x__download_bundle": 11,
+      "yallhap.cli.x__echo_outcome": 10,
+      "yallhap.cli.x__estimate_contamination": 21,
+      "yallhap.cli.x__exit_on_error": 16,
+      "yallhap.cli.x__fetch_unmirrored": 23,
+      "yallhap.cli.x__init_worker": 1,
+      "yallhap.cli.x__load_snp_database": 3,
+      "yallhap.cli.x__na_note": 10,
+      "yallhap.cli.x__needs_fetch": 6,
+      "yallhap.cli.x__prepare_t2t_database": 21,
+      "yallhap.cli.x__read_paths": 2,
+      "yallhap.cli.x__write_batch_tsv": 10,
+      "yallhap.cli.x__write_result": 6
+    },
+    "total": 613
   },
   "scoring.py": {
     "killed": 128,
