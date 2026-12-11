@@ -133,6 +133,14 @@ def render_attainable(summary: dict) -> str:
         ]
         cells.append(str(result["median_ancestor_depth_deficit"]))
         lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
+    if "off the label's lineage" not in summary.get("metric", ""):
+        lines += [
+            "",
+            "The Descendant, Other lineage and On lineage columns predate a scoring fix in",
+            "2.1.0: a call on a sister branch of the label, below the attainable node, was",
+            "counted as a descendant. Until these are re-scored, take lineage departures from",
+            "the All men table.",
+        ]
     return "\n".join(lines) + "\n"
 
 

@@ -15,8 +15,9 @@ samples have one to three reads per site. Values you give explicitly stay.
 ## Which to use
 
 - **Libraries untreated, partly treated or unknown, AADR included:** `--ancient
-  --bayesian`. In simulation on the real tree with 15% damage, this put 6 of 80 men on
-  another lineage, against 16 for `--bayesian` alone
+  --bayesian`. In one 80-man simulation on the real tree with 15% damage, this put 6 men
+  on another lineage, against 16 for `--bayesian` alone. With only 2% of sites called it
+  helped little (4 against 5)
   ([simulation](https://github.com/trianglegrrl/yallHap/blob/main/docs/validation/simulation.md)).
 - **UDG-treated libraries, or calls known to be free of damage:** `--bayesian --min-depth
   1`. With 2% damage, `--ancient` changed no lineage (2 of 80 either way) and reached the

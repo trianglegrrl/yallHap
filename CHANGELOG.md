@@ -13,8 +13,9 @@
 - The README is short; the guide, output format and Python API are in `docs/` (D8).
 - Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
   `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
-  `docs/validation/simulation.md`), with 15% damage `--ancient` cut wrong-lineage calls
-  from 16 of 80 men to 6; with 2% damage it changed none and called shallower. The AADR
+  `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
+  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
+  sites called, it changed little and called shallower. The AADR
   benchmark can't settle the question: it scores every configuration against nodes that can
   depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
   damage.

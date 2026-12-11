@@ -82,3 +82,8 @@ the median number of levels an ancestor call stops short.
 | Bayesian, edge-length prior | 3.1% (2.0–4.9) | 0.0% | 96.3% | 0.6% | 0.0% | 99.4% (98.4–99.8) | None |
 | Bayesian, ancient | 3.1% (2.0–4.9) | 0.0% | 96.3% | 0.6% | 0.0% | 99.4% (98.4–99.8) | None |
 | Bayesian, ancient, transversions only | 4.4% (3.0–6.5) | 1.3% | 93.8% | 0.6% | 0.0% | 99.4% (98.4–99.8) | -1 |
+
+The Descendant, Other lineage and On lineage columns predate a scoring fix in
+2.1.0: a call on a sister branch of the label, below the attainable node, was
+counted as a descendant. Until these are re-scored, take lineage departures from
+the All men table.

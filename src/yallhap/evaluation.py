@@ -108,7 +108,7 @@ def score(tree: Tree, true_node: str | None, called: str | None) -> Outcome:
 
 
 def score_against_attainable(
-    tree: Tree, true_node: str, attainable: str, called: str | None
+    tree: Tree, true_node: str | None, attainable: str, called: str | None
 ) -> Outcome:
     """
     Relation of a call to the attainable node, keeping lineage departures.
@@ -124,7 +124,7 @@ def score_against_attainable(
         called: The called haplogroup; "NA" or None for no call
     """
     against_label = score(tree, true_node, called)
-    if against_label.relation == INCOMPATIBLE:
+    if against_label.relation in (INCOMPATIBLE, UNMAPPED):
         return against_label
     return score(tree, attainable, called)
 

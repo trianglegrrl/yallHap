@@ -94,7 +94,7 @@ full tables with 95% intervals and paired tests, and
 
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
 data. The heuristic leaves the label's lineage mostly when under about 4% of chrY sites are
-called (2.0-5.6% of those men on AADR); the Bayesian engine leaves it at every share
+called (2.5-5.6% of those men on AADR); the Bayesian engine leaves it at every share
 (1.8-7.5%).
 
 ## Documentation

@@ -63,7 +63,7 @@ Read only the files the task needs.
 |--------|-------|-----|
 | Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo's labels as often as the Bayesian engine did on 1000 Genomes and gnomAD. |
 | Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. |
-| Ancient, libraries untreated or unknown (AADR included) | `--ancient --bayesian` | With 15% simulated damage, put 6 of 80 men on another lineage, against 16 for `--bayesian` alone. |
+| Ancient, libraries untreated or unknown (AADR included) | `--ancient --bayesian` | In one 80-man simulation with 15% damage, put 6 men on another lineage, against 16 for `--bayesian` alone; with 2% of sites called it helped little (4 against 5). |
 | Ancient, UDG-treated libraries | `--bayesian --min-depth 1` | Calls deeper; with 2% damage `--ancient` changed no lineage (2 of 80 either way). |
 | Ancient, most conservative | `--ancient` | The heuristic put no simulated man on another lineage, but reached the exact node for at most 6 of 80. |
 | Ancient, damage a worry | add `--transversions-only` | Ignores every transition; costs resolution. |

@@ -23,6 +23,12 @@ python scripts/simulate_calls.py --tree yfull_tree.json \
 ones (15%), and `adna_sparse` for 2% of sites called with 5% damage. With 80 men per
 condition, a difference of a few men is within chance.
 
+In summary: with 10% of sites called, `--ancient` cut the Bayesian engine's wrong-lineage
+calls from 16 men to 6 at 15% damage, and changed none at 2% damage. With 2% of sites
+called it made little difference (5 against 4) and cut exact calls from 6 to 2.
+In every condition it reached the exact node less often, and the heuristic put no man
+on another lineage.
+
 ## adna_udg: 0.1 of sites called, error 0.005, damage 0.02
 
 | Configuration | Exact | Ancestor | Descendant | Other lineage | No call |

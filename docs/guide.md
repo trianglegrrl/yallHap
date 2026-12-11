@@ -199,8 +199,11 @@ each man's sites with 0.5% errors, and adds damage
 | | `--ancient --bayesian` | 19 | 2 |
 | | `--ancient` (heuristic) | 6 | 0 |
 
-On untreated libraries `--ancient` cut wrong-lineage calls from 16 men to 6. On treated
-libraries it made no difference there and only cost depth.
+In this 80-man run, on untreated libraries `--ancient` cut wrong-lineage calls from 16 men
+to 6. On treated libraries it made no difference there and only cost depth. With only 2%
+of sites called (5% damage), as for many AADR men, it didn't help either: 5 men on another
+lineage with `--bayesian`, 4 with `--ancient --bayesian`, and exact calls fell from 6 to 2.
+The heuristic put no man on another lineage in any condition.
 
 **AADR v66.p1.** These are real 1240K genotype calls, scored for agreement with labels
 from another tool. The first column is scored against the deepest node on the label's
@@ -236,7 +239,7 @@ yallhap classify ancient.vcf.gz \
 ```
 
 The heuristic leaves the label's lineage mostly when fewer than about 4% of chrY sites are
-called (2.0–5.6% of those men on AADR); the Bayesian engine leaves it at every share
+called (2.5–5.6% of those men on AADR); the Bayesian engine leaves it at every share
 (1.8–7.5%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
 figures by share of sites called.
 
