@@ -155,7 +155,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `cli.py:231,548,554,972`. Fix: refuse an output that resolves to any input, tree, DB or index; write `.part`
   then `os.replace`; `batch` writes rows to a `.part` as they finish. Test: `-o` equal to the input exits
   non-zero and leaves the input unchanged (fast).
-- [ ] **M1b** BAM Y-contig choice depends on `PYTHONHASHSEED` _(SR-9, AI-8; P2; verified)_  
+- [x] **M1b** BAM Y-contig choice depends on `PYTHONHASHSEED` _(SR-9, AI-8; P2; verified)_  
   `bam.py:66,117-121` (a set; `vcf.py:123` was fixed). Choosing `chrY` when reads are on `Y` gives `NA`. Fix: one
   shared ordered tuple; error when two Y contigs have reads. Test: a BAM with `Y` and `chrY` under two
   `PYTHONHASHSEED`s in subprocesses gives the same contig or an error; same VCF and BAM under 4 seeds give

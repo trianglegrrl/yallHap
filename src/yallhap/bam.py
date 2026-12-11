@@ -16,7 +16,7 @@ from types import TracebackType
 
 import pysam
 
-from yallhap.vcf import Variant
+from yallhap.vcf import Y_CONTIG_NAMES, Variant
 
 
 @dataclass
@@ -65,9 +65,6 @@ class BAMReader:
     This is particularly useful for ancient DNA where variant calling
     may miss low-coverage positions.
     """
-
-    # Possible Y chromosome names
-    Y_CHROMS = {"Y", "chrY", "y", "chry", "24"}
 
     def __init__(
         self,
@@ -119,12 +116,19 @@ class BAMReader:
             raise RuntimeError("BAM not opened")
 
         references = set(self._bam.references)
-        for name in self.Y_CHROMS:
-            if name in references:
-                self._y_chrom = name
-                return
+        present = [name for name in Y_CONTIG_NAMES if name in references]
+        if not present:
+            raise ValueError(f"No Y chromosome found in BAM. References: {sorted(references)}")
 
-        raise ValueError(f"No Y chromosome found in BAM. References: {references}")
+        mapped = {stat.contig: stat.mapped for stat in self._bam.get_index_statistics()}
+        with_reads = [name for name in present if mapped.get(name, 0) > 0]
+        if len(with_reads) > 1:
+            raise ValueError(
+                f"{self.path} has reads on both {' and '.join(repr(n) for n in with_reads)}; "
+                "it is unclear which is the Y chromosome. Remove the duplicate contig "
+                "(e.g. realign to one reference) and try again."
+            )
+        self._y_chrom = with_reads[0] if with_reads else present[0]
 
     def _detect_sample(self) -> None:
         """Detect sample name from BAM read groups."""

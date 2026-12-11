@@ -931,3 +931,136 @@ class TestSharedPositions:
             "C",
             "A",
         )
+
+
+# --- Y contig choice must not depend on hash order (M1b) ---------------------------
+
+_SEEDS_SNIPPET = """
+import sys
+from yallhap.bam import BAMReader
+with BAMReader(sys.argv[1]) as r:
+    print(r._y_chrom)
+"""
+
+_CLASSIFY_SNIPPET = """
+import sys
+from click.testing import CliRunner
+from yallhap import cli
+tree, db, vcf, bam = sys.argv[1:5]
+for path in (vcf, bam):
+    res = CliRunner().invoke(
+        cli.main, ["classify", path, "-t", tree, "-s", db, "-r", "grch38"]
+    )
+    print(res.exit_code)
+    print(res.stdout)
+"""
+
+
+def _bam_with_contigs(path: Path, read_contigs: tuple[str, ...]) -> Path:
+    """BAM whose header lists chrY then Y, with `chrY`/`Y` reads only on `read_contigs`."""
+    from minitree import load_snp_db, load_tree, site_alleles, true_calls
+
+    from yallhap.classifier import HaplogroupClassifier
+
+    clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+    alleles = site_alleles(clf)
+    calls = true_calls(clf, "R-L21")
+    header = pysam.AlignmentHeader.from_dict(
+        {
+            "HD": {"VN": "1.6", "SO": "coordinate"},
+            "SQ": [{"SN": "Y", "LN": 57227415}, {"SN": "chrY", "LN": 57227415}],
+            "RG": [{"ID": "rg1", "SM": "S1"}],
+        }
+    )
+    with pysam.AlignmentFile(str(path), "wb", header=header) as bam:
+        for contig in ("Y", "chrY"):
+            if contig not in read_contigs:
+                continue
+            for pos in sorted(calls):
+                anc, der = alleles[pos]
+                for i in range(10):
+                    read = pysam.AlignedSegment(header)
+                    read.query_name = f"{contig}_{pos}_{i}"
+                    read.query_sequence = der if calls[pos] == 1 else anc
+                    read.flag = 0
+                    read.reference_id = header.get_tid(contig)
+                    read.reference_start = pos - 1
+                    read.mapping_quality = 60
+                    read.cigar = [(0, 1)]
+                    read.query_qualities = pysam.qualitystring_to_array("I")
+                    read.set_tag("RG", "rg1")
+                    bam.write(read)
+    pysam.sort("-o", str(path), str(path))
+    pysam.index(str(path))
+    return path
+
+
+def _run_python(snippet: str, seed: str, *args: Path | str) -> str:
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "PYTHONHASHSEED": seed}
+    done = subprocess.run(
+        [sys.executable, "-c", snippet, *map(str, args)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return done.stdout
+
+
+class TestYContigChoice:
+    def test_reads_on_one_contig_pick_it_under_any_hash_seed(self, tmp_path: Path) -> None:
+        bam = _bam_with_contigs(tmp_path / "y_only.bam", ("Y",))
+
+        picked = {_run_python(_SEEDS_SNIPPET, seed, bam).strip() for seed in ("1", "2")}
+
+        assert picked == {"Y"}
+
+    def test_reads_on_the_other_contig_pick_that_one(self, tmp_path: Path) -> None:
+        from yallhap.bam import BAMReader
+
+        bam = _bam_with_contigs(tmp_path / "chry_only.bam", ("chrY",))
+
+        with BAMReader(bam) as reader:
+            assert reader._y_chrom == "chrY"
+
+    def test_reads_on_both_contigs_are_an_error(self, tmp_path: Path) -> None:
+        from yallhap.bam import BAMReader
+
+        bam = _bam_with_contigs(tmp_path / "both.bam", ("Y", "chrY"))
+
+        with pytest.raises(ValueError, match=r"both.*'chrY'.*'Y'|both.*'Y'.*'chrY'"):
+            BAMReader(bam).__enter__()
+
+    def test_no_reads_follow_the_fixed_order(self, tmp_path: Path) -> None:
+        from yallhap.bam import BAMReader
+
+        bam = _bam_with_contigs(tmp_path / "empty.bam", ())
+
+        with BAMReader(bam) as reader:
+            assert reader._y_chrom == "chrY"
+
+    def test_classify_json_is_byte_identical_across_hash_seeds(self, tmp_path: Path) -> None:
+        from minitree import (
+            MINITREE_DIR,
+            load_snp_db,
+            load_tree,
+            site_alleles,
+            true_calls,
+            write_vcf,
+        )
+
+        from yallhap.classifier import HaplogroupClassifier
+
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, "R-L21")})
+        bam = _bam_with_contigs(tmp_path / "s.bam", ("Y",))
+        args = (MINITREE_DIR / "tree.json", MINITREE_DIR / "snps_grch38.csv", vcf, bam)
+
+        outputs = {_run_python(_CLASSIFY_SNIPPET, seed, *args) for seed in ("0", "1", "2", "3")}
+
+        assert len(outputs) == 1
+        assert outputs.pop().count("\n0\n") >= 1
