@@ -68,6 +68,8 @@ jobs:
             min-pins: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # diff-cover needs the merge base
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -88,8 +90,21 @@ jobs:
       - name: Install
         run: pip install ${{ matrix.min-pins && '-c constraints-min.txt' || '' }} -e ".[dev]"
 
+      # The coverage floor is on one cell only (3.12): 85 is the total today
+      # (90%, with branches) less a margin that survives deleting tested
+      # dead code. Decision 8 in docs/review/2026-12-11/TASKS-2.2.md
       - name: Test
-        run: pytest -n auto -W error --cov=src/yallhap --cov-report=xml
+        run: pytest -n auto -W error --cov=src/yallhap --cov-report=xml ${{ !matrix.min-pins && '--cov-fail-under=85' || '' }}
+
+      # Lines a pull request adds or changes must be tested: 80% of them, a
+      # looser bar than the total's because a small diff swings the ratio
+      - name: Changed-line coverage
+        if: github.event_name == 'pull_request' && !matrix.min-pins
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          pip install -c constraints-dev.txt diff-cover
+          diff-cover coverage.xml --compare-branch="origin/$BASE_REF" --fail-under=80
 
       - name: Upload coverage
         if: matrix.python-version == '3.12'

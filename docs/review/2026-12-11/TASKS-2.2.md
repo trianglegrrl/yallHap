@@ -225,7 +225,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   versions from a constraints file); `test` cells per Decision 7 with `pytest -n auto -W error`, no `-v`;
   `filterwarnings = ["error"]` and fix `TestTsvOut.vcf` (pytest 10); `permissions: contents: read`; SHA-pinned
   actions off Node 20; codecov `files:`; macOS per Decision 6. Test: CI wall time on the next 5 runs (fast).
-- [ ] **K4** Coverage gate and mutation testing _(AI tool results, AI-14, SR-5; P2; verified)_  
+- [x] **K4** Coverage gate and mutation testing _(AI tool results, AI-14, SR-5; P2; verified)_  
   89% today; 34 of 55 hand mutants survive. Fix: `--cov-fail-under` per Decision 8 on one cell; mutmut on
   `classifier.py`, `bayesian.py`, `scoring.py` and the CLI wiring, per Decision 9, failing when the kill rate drops
   or a new survivor appears in a changed file; a changed-line coverage check (fast gate; nightly mutation).

@@ -177,3 +177,4 @@ CLAUDE.md
 
 # Skill eval inputs: regenerate with python evals/skill/make_files.py
 evals/skill/*/files/
+mutants/
