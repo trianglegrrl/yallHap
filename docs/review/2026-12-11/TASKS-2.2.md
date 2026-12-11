@@ -296,6 +296,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   can't use all sites. Fix: compute the attainable node per configuration from the sites it uses; re-score
   with the AADR VCF; re-render guide, skill and README. Test: unit test with a sister-of-label call (done in
   2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
+  _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
+  configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
+  transitions, the heuristic's `--ancient` drops C<->T and G<->A sites, a cautious simplification of its
+  per-genotype filter). _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_
   `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
@@ -303,6 +308,22 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   or a version that doesn't match the tag; per Decision 14 re-run all four datasets at the release commit and
   diff `calls.tsv`, listing changed calls in the CHANGELOG (release, ~1.5 h on 56 workers per PR).
 - [x] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
+  _Code done:_ `validate_concordance.py` refuses a dirty tracked tree or a HEAD not tagged `v<package version>`
+  (`--allow-dirty` for development, recorded as `dirty: true`) and records `commit` and `dirty` in
+  `summary.json`. _Remaining (release, VM):_ at the 2.2.0 tag, from a clean checkout, the one command for all
+  four datasets (data paths are arguments; results go to `rerun/`, never over `results/`):
+
+      scripts/rerun_validation.sh --bundle BUNDLE_DIR --workers 56 \
+          --aadr-vcf AADR.chrY.vcf.gz --aadr-anno AADR.anno \
+          --1kg-vcf 1KG.chrY.vcf.gz --1kg-labels 1kg_yhaplo.tsv \
+          --gnomad-1kg-vcf G1KG.chrY.vcf.gz --gnomad-1kg-labels gnomad_1kg_labels.tsv \
+          --gnomad-hgdp-vcf GHGDP.chrY.vcf.gz --gnomad-hgdp-labels hgdp_yhaplo.tsv
+
+  It prints, per dataset, whether `calls.tsv` equals the committed one and writes `rerun/<name>.calls.diff`.
+  Then list the changed calls in the CHANGELOG and copy `rerun/<name>/` over `results/<name>/`. Note C7: the
+  re-run also changes the non-ancient configurations' filters to the CLI's (`min_depth` 10), so expect
+  changed calls on the dense datasets from that, not only from classifier changes.
+- [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
   `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
   Fix: delete them and the script per Decision 11; correct the density description. Test: K10 (fast).
@@ -315,6 +336,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is
   Later. Test: K10 covers the rendered table (fast).
 - [x] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
+  _Prereq in code:_ `validate_concordance.py` now writes `<config>.support_score` for the heuristic configurations to
+  `calls.tsv`; the committed files lack it until the release re-run.
+- [ ] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
   verified)_
   `docs/output.md:134`, `skill/references/reading-output.md:30`, `guide.md` "The Bayesian engine",
   `SKILL.md:65`. The posterior of X is X plus its unobserved region, not a clade posterior; no GQ halves each
@@ -325,17 +349,20 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:32-38,817-824`. Fix: per Decision 4, state it in `docs/output.md` and the skill's
   `reading-output.md`; add `stopped_above` (deepest derived single-site child). Test: at density 1.0/error 0
   every heuristic miss is a 1-site branch and `stopped_above` names it (fast, in K6).
-- [ ] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_
+- [x] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_
   `scripts/validate_concordance.py:105-112,123`: every config uses the first one's filters (`min_depth=1`,
   `min_quality=20`); `--ancient` gives min-quality 0. Fix: per-config CLI options, recorded per config in
   `summary.json`. Test: unit test of the recorded options (fast); effect shows in the C8 re-run (release).
-- [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
+- [x] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
   `stats.py:21-39`. Fix: Newcombe (or Tango) paired 95% CI per McNemar row. Test: against a published worked
   example (fast).
 - [x] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_
   `render_validation.py:124-133` "Short by" shows negatives and `None`; `median_levels_label_below_attainable`
   is a median over all men (0); `VALIDATION_TESTING.md` "gives the uniform prior's calls" should be "all but
   one". Fix those. Test: render tests (fast).
+  _Done in code:_ `score_attainable.py` now takes `median_levels_label_below_attainable` over the men whose label
+  lies below their attainable node only (`null` when none); the committed `summary_attainable.json` files
+  still say 0 until the release re-score.
 
 ## Should do
 

@@ -5,7 +5,9 @@ Score validation calls against what each man's data can show (C1).
 Labels are often made from fuller data than the input: AADR called its
 labels from whole BAMs, but the 1240K VCF has only its chrY target sites.
 A call can't go below the deepest node on the label's path that has a site
-called in that man (yallhap.evaluation.attainable_node). This re-scores the
+called in that man and usable by the configuration (yallhap.evaluation.
+attainable_node; --transversions-only drops transitions, and the heuristic's
+--ancient sets C<->T and G<->A sites aside). This re-scores the
 calls in calls.tsv (from scripts/validate_concordance.py) against that node
 and writes summary_attainable.json beside it.
 
@@ -26,9 +28,10 @@ from pathlib import Path
 import click
 import numpy as np
 
+from yallhap.ancient import is_transversion
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.evaluation import attainable_node, score_against_attainable, summarize
-from yallhap.snps import SNPDatabase
+from yallhap.snps import SNP, SNPDatabase
 from yallhap.tree import Tree
 
 SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
@@ -52,6 +55,58 @@ def called_matrix(vcf: Path, samples: list[str]) -> tuple[dict[int, int], np.nda
     return positions, np.vstack(rows)
 
 
+# Allele pairs deamination can turn into each other (C>T, and G>A on the other strand)
+DAMAGE_PRONE = (frozenset("CT"), frozenset("GA"))
+
+
+def site_usable(options: dict[str, object], snp: SNP) -> bool:
+    """
+    Whether a configuration can use a site at all, whatever a man's genotype there is.
+
+    The heuristic's ancient mode sets aside one of the two calls at a damage-prone
+    site (the other is kept); treating the whole site as unusable is the cautious
+    end of that. The Bayesian engine models damage and keeps every site.
+    """
+    if options.get("transversions_only") and not is_transversion(snp.ancestral, snp.derived):
+        return False
+    if options.get("ancient_mode") and not options.get("bayesian"):
+        return frozenset((snp.ancestral, snp.derived)) not in DAMAGE_PRONE
+    return True
+
+
+def config_node_rows(
+    node_sites: dict[str, list[tuple[int, SNP]]],
+    positions: dict[int, int],
+    options: dict[str, object],
+) -> dict[str, list[int]]:
+    """Node -> rows of the called matrix for the sites on it that the configuration can use."""
+    return {
+        node: [
+            positions[pos] for pos, snp in sites if pos in positions and site_usable(options, snp)
+        ]
+        for node, sites in node_sites.items()
+    }
+
+
+def attainable_nodes(
+    tree: Tree, labels: list[str], node_rows: dict[str, list[int]], called: np.ndarray
+) -> list[str]:
+    """Each man's attainable node: deepest on his label's path with a usable site called."""
+    nodes = []
+    for col, label in enumerate(labels):
+        informative = {
+            n for n in tree.path_to_root(label) if any(called[r, col] for r in node_rows.get(n, ()))
+        }
+        nodes.append(attainable_node(tree, label, informative))
+    return nodes
+
+
+def median_gap(gap: Counter[int]) -> int | None:
+    """Median levels a label lies below its attainable node, over the men for whom it does."""
+    short = sorted(Counter({k: v for k, v in gap.items() if k > 0}).elements())
+    return short[len(short) // 2] if short else None
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
@@ -68,35 +123,42 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
     configs = [c[: -len(".call")] for c in rows[0] if c.endswith(".call")]
     samples = [r["sample"] for r in rows]
     positions, called = called_matrix(vcf, samples)
-    node_rows = {
-        node: [positions[pos] for pos, _ in sites if pos in positions]
+    node_sites = {
+        node: [(pos, clf._snp_name_to_snp[name]) for pos, name in sites]
         for node, sites in clf._node_to_snp_info.items()
     }
+    summary_path = results / "summary.json"
+    config_options = (
+        json.loads(summary_path.read_text()).get("configs", {}) if (summary_path.exists()) else {}
+    )
 
-    attainable, gap = {}, Counter()
-    for col, row in enumerate(rows):
-        label = row["label_node"]
-        informative = {
-            n for n in tree.path_to_root(label) if any(called[r, col] for r in node_rows.get(n, ()))
-        }
-        attainable[row["sample"]] = attainable_node(tree, label, informative)
-        gap[tree.get(label).depth - tree.get(attainable[row["sample"]]).depth] += 1
+    labels = [r["label_node"] for r in rows]
+    attainable: dict[str, list[str]] = {}
+    for config in configs:
+        node_rows = config_node_rows(node_sites, positions, config_options.get(config, {}))
+        attainable[config] = attainable_nodes(tree, labels, node_rows, called)
+    # The label-vs-attainable gap is reported for the configuration with no site restriction
+    reference_config = next(
+        (c for c in configs if not config_options.get(c, {}).get("ancient_mode")), configs[0]
+    )
+    gap = Counter(
+        tree.get(label).depth - tree.get(node).depth
+        for label, node in zip(labels, attainable[reference_config], strict=True)
+    )
 
     summary = {
         "results": results.name,
         "metric": (
-            "relation of the call to the deepest node on the label's path with a called site; "
-            "a call off the label's lineage is incompatible"
+            "relation of the call to the deepest node on the label's path with a called site "
+            "the configuration can use; a call off the label's lineage is incompatible"
         ),
         "label_equals_attainable": gap[0],
         "label_deeper_than_attainable": sum(v for k, v in gap.items() if k > 0),
-        "median_levels_label_below_attainable": sorted(gap.elements())[len(samples) // 2],
+        "median_levels_label_below_attainable": median_gap(gap),
         "results_by_config": {
             c: summarize(
-                score_against_attainable(
-                    tree, r["label_node"], attainable[r["sample"]], r[f"{c}.call"]
-                )
-                for r in rows
+                score_against_attainable(tree, r["label_node"], node, r[f"{c}.call"])
+                for r, node in zip(rows, attainable[c], strict=True)
             )
             for c in configs
         },

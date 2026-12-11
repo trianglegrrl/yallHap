@@ -39,8 +39,10 @@ Examples:
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import gzip
+import io
 import json
 import platform
 import subprocess
@@ -54,13 +56,15 @@ import click
 import numpy as np
 
 from yallhap import __version__
-from yallhap.classifier import HaplogroupClassifier
+from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
+from yallhap.cli import _ancient_filter_defaults
+from yallhap.cli import classify as cli_classify
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
 from yallhap.snps import SNPDatabase
 from yallhap.stats import holm, mcnemar_exact
 from yallhap.tree import Tree
 
-# name -> HaplogroupClassifier options (on top of reference grch37, min_depth 1)
+# name -> HaplogroupClassifier options (the filters are the CLI's, see config_options)
 CONFIGS: dict[str, dict[str, object]] = {
     "heuristic": {},
     "heuristic_ancient": {"ancient_mode": True},
@@ -93,6 +97,36 @@ _WORKER: dict[str, object] = {}
 SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
 
 
+def config_options() -> dict[str, dict[str, object]]:
+    """
+    Every configuration's classifier options, filters included, as the CLI sets them (C7).
+
+    The depth and quality filters come from the CLI's own defaults for the
+    configuration's --ancient, so `yallhap classify --ancient` and its row here
+    use the same ones.
+    """
+    defaults = {p.name: p.default for p in cli_classify.params}
+    options: dict[str, dict[str, object]] = {}
+    for name, own in CONFIGS.items():
+        ctx = click.Context(cli_classify)
+        for param in ("min_depth", "min_quality"):
+            ctx.set_parameter_source(param, click.core.ParameterSource.DEFAULT)
+        with ctx, contextlib.redirect_stderr(io.StringIO()):  # drop the CLI's "Note:" lines
+            min_depth, min_quality = _ancient_filter_defaults(
+                bool(own.get("ancient_mode")), defaults["min_depth"], defaults["min_quality"]
+            )
+        options[name] = {**own, "min_depth": min_depth, "min_quality": min_quality}
+    return options
+
+
+def filter_groups() -> dict[tuple[int, int], list[str]]:
+    """Configurations by (min_depth, min_quality): those in a group can share one VCF read."""
+    groups: dict[tuple[int, int], list[str]] = {}
+    for name, opts in config_options().items():
+        groups.setdefault((int(opts["min_depth"]), int(opts["min_quality"])), []).append(name)  # type: ignore[call-overload]
+    return groups
+
+
 def _init_worker(bundle: str, reference: str) -> None:
     _WORKER["tree"] = Tree.from_json(Path(bundle) / "yfull_tree.json")
     _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
@@ -107,8 +141,7 @@ def _classifier(config: str) -> HaplogroupClassifier:
             _WORKER["tree"],  # type: ignore[arg-type]
             _WORKER["db"],  # type: ignore[arg-type]
             reference=_WORKER["reference"],  # type: ignore[arg-type]
-            min_depth=1,
-            **CONFIGS[config],  # type: ignore[arg-type]
+            **config_options()[config],  # type: ignore[arg-type]
         )
     return classifiers[config]
 
@@ -116,25 +149,26 @@ def _classifier(config: str) -> HaplogroupClassifier:
 def _classify(vcf: str, samples: list[str]) -> dict[str, list[dict[str, object]]]:
     """Every configuration's calls for one chunk of men, reading the VCF once.
 
-    Reading and converting the genotypes is most of the cost on a dense VCF, and
-    the configurations share their depth and quality filters, so the chunk is
-    read by one of them and classified by all.
+    Reading and converting the genotypes is most of the cost on a dense VCF, so
+    configurations with the same depth and quality filters share one read.
     """
-    variants = _classifier(next(iter(CONFIGS))).read_batch(vcf, samples)
     results: dict[str, list[dict[str, object]]] = {}
-    for config in CONFIGS:
-        classifier = _classifier(config)
-        calls = [classifier.classify_variants(variants[s], s) for s in samples]
-        results[config] = [
-            {
-                "sample": s,
-                "haplogroup": c.haplogroup,
-                "posterior": c.posterior,
-                "derived": c.snp_stats.derived,
-                "ancestral": c.snp_stats.ancestral,
-            }
-            for s, c in zip(samples, calls, strict=True)
-        ]
+    for configs in filter_groups().values():
+        variants = _classifier(configs[0]).read_batch(vcf, samples)
+        for config in configs:
+            classifier = _classifier(config)
+            calls = [classifier.classify_variants(variants[s], s) for s in samples]
+            results[config] = [
+                {
+                    "sample": s,
+                    "haplogroup": c.haplogroup,
+                    "posterior": c.posterior,
+                    "support_score": c.confidence if c.confidence_type == SUPPORT_SCORE else None,
+                    "derived": c.snp_stats.derived,
+                    "ancestral": c.snp_stats.ancestral,
+                }
+                for s, c in zip(samples, calls, strict=True)
+            ]
     return results
 
 
@@ -191,14 +225,38 @@ def density_bin(density: float) -> str:
     return "?"
 
 
-def _git_sha() -> str | None:
+def _git(repo: Path, *args: str) -> str | None:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ["git", *args], cwd=repo, capture_output=True, text=True, check=True
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        sha_file = Path(__file__).resolve().parent.parent / "GIT_SHA"
-        return sha_file.read_text().strip() if sha_file.exists() else None
+        return None
+
+
+def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, object]:
+    """
+    The commit the numbers come from, refusing a tree that is not a release (C8).
+
+    Published numbers must come from a clean tree whose HEAD carries the tag
+    v<version> of the package that ran. Otherwise this raises, unless
+    allow_dirty (development); the summary then records dirty=true.
+    """
+    commit = _git(repo, "rev-parse", "HEAD")
+    if commit is None:
+        problems = [f"{repo} is not a git checkout (or git is not installed)"]
+    else:
+        problems = []
+        if _git(repo, "status", "--porcelain", "--untracked-files=no"):
+            problems.append("the git tree has uncommitted changes")
+        if f"v{version}" not in (_git(repo, "tag", "--points-at", "HEAD") or "").split():
+            problems.append(f"HEAD is not tagged v{version} (the package's version)")
+    if problems and not allow_dirty:
+        raise click.UsageError(
+            "; ".join(problems) + ". Run from a clean checkout at the release tag "
+            "(--allow-dirty for development; the summary then says dirty)."
+        )
+    return {"commit": commit, "dirty": bool(problems)}
 
 
 @click.command()
@@ -216,6 +274,11 @@ def _git_sha() -> str | None:
 @click.option("--workers", type=int, default=12, show_default=True)
 @click.option("--chunk", type=int, default=500, show_default=True)
 @click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
+@click.option(
+    "--allow-dirty",
+    is_flag=True,
+    help="Run from a dirty tree or an untagged commit (development; recorded as dirty)",
+)
 def main(
     vcf: Path,
     anno: Path | None,
@@ -227,10 +290,12 @@ def main(
     workers: int,
     chunk: int,
     limit: int | None,
+    allow_dirty: bool,
 ) -> None:
     """Classify the labelled men with every configuration and score the calls."""
     if (anno is None) == (labels is None):
         raise click.UsageError("give exactly one of --anno and --labels")
+    state = release_state(Path(__file__).resolve().parent.parent, __version__, allow_dirty)
     started = time.time()
     out.mkdir(parents=True, exist_ok=True)
     tree = Tree.from_json(bundle / "yfull_tree.json")
@@ -278,13 +343,15 @@ def main(
         ),
         "reference_build": reference,
         "yallhap_version": __version__,
-        "git_sha": _git_sha(),
+        "commit": state["commit"],
+        "git_sha": state["commit"],
+        "dirty": state["dirty"],
         "python": platform.python_version(),
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
         "args": sys.argv[1:],
         "reference": _reference(bundle),
-        "configs": CONFIGS,
+        "configs": config_options(),
         "n_samples": len(samples),
         "exclusions": exclusions,
         "metric": "yallhap.evaluation: tree relation of the call to the label's node",
@@ -337,12 +404,18 @@ def _comparisons(outcomes: dict[str, dict[str, Outcome]], samples: list[str]) ->
     return rows
 
 
+def _heuristic(config: str) -> bool:
+    return not CONFIGS[config].get("bayesian")
+
+
 def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  # type: ignore[no-untyped-def]
     with open(path, "w", newline="") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
         header = ["sample", "data_type", "date_bp", "chrY_call_density", "label", "label_node"]
         for c in CONFIGS:
             header += [f"{c}.call", f"{c}.relation", f"{c}.depth_difference", f"{c}.posterior"]
+            if _heuristic(c):
+                header.append(f"{c}.support_score")
         writer.writerow(header)
         for s in samples:
             row = [s, men[s]["data_type"], men[s]["date_bp"], f"{density[s]:.4f}"]
@@ -356,6 +429,9 @@ def _write_calls(path, samples, men, density, truth, calls, outcomes) -> None:  
                     "" if o.depth_difference is None else o.depth_difference,
                     "" if posterior is None else f"{posterior:.4f}",
                 ]
+                if _heuristic(c):
+                    support = call["support_score"]
+                    row.append("" if support is None else f"{support:.4f}")
             writer.writerow(row)
 
 

@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import gzip
 import importlib.util
+from collections import Counter
 from pathlib import Path
+
+import numpy as np
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "score_attainable.py"
 
@@ -49,3 +52,59 @@ class TestCalledMatrix:
         )
         _, called = _load().called_matrix(vcf, ["A", "B"])
         assert called.tolist() == [[True, False], [False, True]]
+
+
+class TestPerConfigAttainable:
+    """The attainable node is the deepest one with a site the configuration can use (C4b)."""
+
+    @staticmethod
+    def _inputs():
+        from yallhap.snps import SNP
+        from yallhap.tree import Tree
+
+        tree = Tree.from_dict({"ROOT": ["A"], "A": ["B"]})
+        # A's branch has an A>T transversion at 5; B's only site is a C>T transition at 10
+        node_sites = {
+            "A": [(5, SNP(name="a", ancestral="A", derived="T"))],
+            "B": [(10, SNP(name="b", ancestral="C", derived="T"))],
+        }
+        positions = {5: 0, 10: 1}
+        called = np.array([[True], [True]])  # one man, both sites called
+        return tree, node_sites, positions, called
+
+    def _attainable(self, options: dict) -> str:
+        tree, node_sites, positions, called = self._inputs()
+        mod = _load()
+        rows = mod.config_node_rows(node_sites, positions, options)
+        return mod.attainable_nodes(tree, ["B"], rows, called)[0]
+
+    def test_plain_config_reaches_the_transition_branch(self) -> None:
+        assert self._attainable({}) == "B"
+
+    def test_transversions_only_cannot_use_the_transition_site(self) -> None:
+        assert self._attainable({"ancient_mode": True, "transversions_only": True}) == "A"
+
+    def test_heuristic_ancient_sets_damage_prone_sites_aside(self) -> None:
+        assert self._attainable({"ancient_mode": True}) == "A"
+
+    def test_bayesian_ancient_models_damage_and_keeps_the_site(self) -> None:
+        assert self._attainable({"bayesian": True, "ancient_mode": True}) == "B"
+
+    def test_a_site_called_in_no_man_is_not_informative(self) -> None:
+        tree, node_sites, positions, _ = self._inputs()
+        mod = _load()
+        rows = mod.config_node_rows(node_sites, positions, {})
+
+        nodes = mod.attainable_nodes(tree, ["B"], rows, np.array([[True], [False]]))
+
+        assert nodes == ["A"]
+
+
+class TestMedianGap:
+    """The median levels a label lies below its attainable node counts only men who fall short."""
+
+    def test_men_at_the_label_do_not_pull_it_to_zero(self) -> None:
+        assert _load().median_gap(Counter([0, 0, 0, 0, 3, 5, 4])) == 4
+
+    def test_no_man_short_is_none(self) -> None:
+        assert _load().median_gap(Counter([0, 0])) is None
