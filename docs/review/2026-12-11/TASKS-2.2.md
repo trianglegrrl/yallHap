@@ -231,7 +231,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   or a new survivor appears in a changed file; a changed-line coverage check (fast gate; nightly mutation).
   Baselines (2026-12-11, full run on popmix-fast, Python 3.12, 19 min on 40 workers): classifier.py 915/1139
   (80.3%), cli.py 412/613 (67.2%), bayesian.py 308/377 (81.7%), scoring.py 128/164 (78.0%); 13 mutants left out
-  as suspicious. The rate may dip 1 point run to run; any new survivor in a function fails.
+  as suspicious. Those flip between runs, so they count as killed in a run and as possible survivors in the
+  baseline; any other new survivor in a function fails.
 - [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
