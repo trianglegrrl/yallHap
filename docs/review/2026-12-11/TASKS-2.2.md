@@ -223,7 +223,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
   reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON
   (Decision 10). Test: the fast run excludes the markers; the VM script fails on a missing file (VM).
-- [ ] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
+- [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_  
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
   equals `docs/validation/*.md`; a table of each quoted percentage tied to a JSON key; `docs/output.md` exit
