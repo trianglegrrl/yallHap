@@ -5,8 +5,8 @@
 ### Changed
 
 - The development extras need `pytest-xdist` (the tests run with `pytest -n auto`), and the
-  declared minimums are now `click>=8.1.0` (8.0 prints `--help` differently from
-  `docs/cli.md`) and `pytest-xdist>=3.0.2` (3.0.0 was never released). CI runs the oldest
+  declared minimums are now `click>=8.2.0` (8.0 prints `--help` differently from
+  `docs/cli.md`; 8.1's test runner mixes stderr into stdout) and `pytest-xdist>=3.0.2` (3.0.0 was never released). CI runs the oldest
   supported Python at the minimum pins, pytest with warnings as errors, and pinned lint
   tools from `constraints-dev.txt` (K5).
 - Every result has a `call_status`: `ok`; `low_evidence`, an `NA` where there were
