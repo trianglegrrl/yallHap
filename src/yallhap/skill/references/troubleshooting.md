@@ -21,7 +21,9 @@
 
 ## An NA call
 
-`NA` means no branch had a derived call that passed the filters. In order of likelihood:
+`NA` means no haplogroup could be called. `call_status` says why: `no_call` when no tree site
+was derived after the filters, `low_evidence` when some were but too few or too inconsistent.
+In order of likelihood:
 
 1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
    need depth 10 and GQ 20. For low coverage, lower `--min-depth`; for ancient DNA use
@@ -33,6 +35,9 @@
 4. Heuristic `--ancient` dropped every candidate: it rejects any haplogroup with more
    than `--max-tolerance` (default 3) ancestral calls on any one branch of its path, so a contaminated or
    noisy sample can end with none left.
+5. `low_evidence`: fewer than `--min-path-derived` (default 3) derived calls on the path
+   to any candidate. This is usually a very sparse sample; lowering the floor gives a
+   call resting on one or two sites, which may be an error or a contaminant read.
 
 ## A call that looks wrong
 

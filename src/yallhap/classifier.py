@@ -767,13 +767,18 @@ class HaplogroupClassifier:
             and variant.quality is not None
             and called in (snp.ancestral, snp.derived)
         ):
-            # Penalise by the change from the site's other allele to the call, so a
-            # derived C deaminated to an ancestral T (at a T>C site) is caught as
-            # well as a C deaminated to a derived T (at a C>T site)
-            other = snp.ancestral if called == snp.derived else snp.derived
-            rescaled = apply_damage_rescale(
-                variant.quality, other, called, mode=self.damage_rescale
-            )
+            # A derived call is penalised by its change from the ancestral allele, as
+            # before. An ancestral call is penalised only when it could be damage: a
+            # derived C deaminated to an ancestral T (at a T>C site), or G to A
+            rescaled: float = variant.quality
+            if called == snp.derived:
+                rescaled = apply_damage_rescale(
+                    variant.quality, snp.ancestral, called, mode=self.damage_rescale
+                )
+            elif self._is_damage_like(snp, called):
+                rescaled = apply_damage_rescale(
+                    variant.quality, snp.derived, called, mode=self.damage_rescale
+                )
             if rescaled < self.min_quality:
                 return False
         return True

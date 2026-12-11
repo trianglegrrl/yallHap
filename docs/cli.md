@@ -35,8 +35,8 @@ Usage: yallhap batch [OPTIONS] [VCF_FILES]...
   Batch classify multiple VCF files.
 
   Writes one TSV with a row per input file, in input order. Each file's first sample is classified.
-  The status column is ok, no_call or error; a file that fails is recorded in its row and the others
-  still run.
+  The status column is the call's call_status (ok, low_evidence or no_call) or error; a file that
+  fails is recorded in its row and the others still run.
 
 Options:
   -t, --tree PATH                 Path to YFull tree JSON file  [required]

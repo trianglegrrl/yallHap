@@ -511,3 +511,17 @@ class TestOutputGuards:
 
         assert out.read_text() == "old\n"
         assert not list(tmp_path.glob("*.part"))
+
+
+def test_a_worker_setup_error_is_raised_for_each_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # B5b review: an error only a worker meets stays with that worker's rows
+    monkeypatch.setattr(cli, "_worker_classifier", None)
+    monkeypatch.setattr(cli, "_worker_error", None)
+    missing = tmp_path / "gone.csv"
+
+    cli._init_worker(Path(TREE), missing, {"reference": "grch38"}, tmp_path)
+
+    with pytest.raises(FileNotFoundError):
+        cli._classify_file(tmp_path / "s.vcf.gz")

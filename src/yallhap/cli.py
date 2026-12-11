@@ -69,6 +69,9 @@ class _DownloadFile(TypedDict):
 
 # Module-level classifier for worker processes (initialized by _init_worker)
 _worker_classifier: HaplogroupClassifier | None = None
+# A setup error in a worker, raised again for each file it is given, so the file's row
+# carries the real message instead of the whole pool breaking
+_worker_error: Exception | None = None
 
 
 def _is_bam_file(path: Path) -> bool:
@@ -144,8 +147,11 @@ def _init_worker(
         classifier_config: Configuration dict for HaplogroupClassifier
         data_dir: Directory of downloaded reference files (for T2T chains)
     """
-    global _worker_classifier
-    _worker_classifier = _build_classifier(tree_path, snp_db_path, classifier_config, data_dir)
+    global _worker_classifier, _worker_error
+    try:
+        _worker_classifier = _build_classifier(tree_path, snp_db_path, classifier_config, data_dir)
+    except Exception as e:  # raised per file by _classify_file
+        _worker_error = e
 
 
 def _build_classifier(
@@ -177,6 +183,8 @@ def _classify_file(vcf_path: Path) -> HaplogroupCall:
     Raises:
         RuntimeError: If worker classifier not initialized
     """
+    if _worker_error is not None:
+        raise _worker_error
     if _worker_classifier is None:
         raise RuntimeError("Worker classifier not initialized")
     return _worker_classifier.classify(vcf_path)
@@ -964,7 +972,8 @@ def batch(
     Batch classify multiple VCF files.
 
     Writes one TSV with a row per input file, in input order. Each file's first
-    sample is classified. The status column is ok, no_call or error; a file that
+    sample is classified. The status column is the call's call_status (ok, low_evidence or
+    no_call) or error; a file that
     fails is recorded in its row and the others still run.
     """
 
@@ -998,8 +1007,12 @@ def batch(
         # Build the classifier here first at any --threads, so a setup error (an
         # unusable database, missing T2T chains) exits with its own code and message
         # rather than as a worker pool that "terminated abruptly"
-        classifier = _build_classifier(tree, snp_db, classifier_config, data_dir)
-        if threads == 1:
+        classifier: HaplogroupClassifier | None = _build_classifier(
+            tree, snp_db, classifier_config, data_dir
+        )
+        actual_threads = min(threads, len(vcf_files))
+        if actual_threads == 1:
+            assert classifier is not None
             outcomes = []
             for vcf in vcf_files:
                 try:
@@ -1008,8 +1021,9 @@ def batch(
                     outcomes.append(e)
                 _echo_outcome(vcf, outcomes[-1])
         else:
-            # Parallel processing; each worker loads the database and, for T2T, lifts it
-            actual_threads = min(threads, len(vcf_files))
+            # Parallel processing; each worker loads the database and, for T2T, lifts it.
+            # Free the parent's copy first: forked workers would otherwise inherit it
+            classifier = None
             click.echo(f"Using {actual_threads} parallel workers...", err=True)
 
             with ProcessPoolExecutor(
@@ -1054,7 +1068,8 @@ def _write_batch_tsv(
     """
     Write one row per input file, in input order.
 
-    status is ok, no_call (classified as NA) or error (the error column says why).
+    status is the call's call_status (ok, low_evidence or no_call), or error (the
+    error column says why).
     """
     with _atomic_write(output) as f:
         f.write("\t".join(BATCH_COLUMNS) + "\n")

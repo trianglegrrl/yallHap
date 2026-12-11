@@ -681,8 +681,10 @@ class TestDamageRescaleBothDirections:
             ("T", "C", "T", False),  # a derived C deaminated reads as the ancestral T
             ("A", "G", "A", False),  # the same on the other strand
             ("C", "T", "T", False),  # a damage-like derived T, penalised before too
-            ("T", "C", "C", True),  # T>C read as C is not deamination: 25% off, 22.5 >= 20
+            ("T", "C", "C", False),  # a derived C at T>C: 25% off as before (18.75 < 20)
             ("A", "T", "A", True),  # transversion: never penalised
+            ("C", "T", "C", True),  # an ancestral C can't be damage: no penalty
+            ("G", "A", "G", True),  # nor an ancestral G
         ],
     )
     def test_damage_like_calls_fall_below_min_quality(
@@ -690,7 +692,8 @@ class TestDamageRescaleBothDirections:
     ) -> None:
         clf = _classifier(tree, snp_db, damage_rescale="moderate", min_quality=20)
 
-        assert clf._site_usable(*self._site(anc, der, called)) is usable
+        # GQ 25: a 25% penalty leaves 18.75 (dropped), a 50% one 12.5, none 25
+        assert clf._site_usable(*self._site(anc, der, called, gq=25)) is usable
 
 
 class TestISOGGLabelsNest:

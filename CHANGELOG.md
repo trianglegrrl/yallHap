@@ -7,7 +7,9 @@
 - Every result has a `call_status`: `ok`; `low_evidence`, an `NA` where there were
   derived calls but too few or too inconsistent to place the sample; or `no_call`, an
   `NA` with no derived call at any tree site. It is in the JSON, in the TSV after
-  `haplogroup`, and is `batch`'s `status` for rows that didn't fail (G2).
+  `haplogroup`, which moves every later TSV column one place right, and is `batch`'s
+  `status` for rows that didn't fail, so a script filtering on `status == no_call` must
+  now also take `low_evidence` (G2).
 - A call needs `--min-path-derived` (default 3) derived calls on its path from the root.
   The heuristic called a leaf at support 1.0 from one derived site, and the Bayesian
   engine called the root at posterior ~0.99 from one or two (28 such calls in the
@@ -29,9 +31,10 @@
   exits 10 or 11 with its own message, as with `--threads 1` (B5b).
 - `--damage-rescale` penalised a call by the change from the ancestral allele, so it
   caught a damaged derived T at a C>T site but not a damaged ancestral T at a T>C site
-  (a derived C read as T). It now penalises the change from the site's other allele to
-  the call, in both directions. `classify` says when `--damage-rescale` is given for a
-  BAM, where there is no genotype quality to rescale (A8b).
+  (a derived C read as T). It now also penalises an ancestral call that could be damage
+  (a T at a T>C site, an A at an A>G site); other calls are rescaled as before. `classify`
+  says when `--damage-rescale` is given for a BAM, where there is no genotype quality to
+  rescale (A8b).
 - An ISOGG label from another subclade could name a YFull node: the check compared only
   leading letters, so `E2b` was accepted under a parent labelled `E1b1b1a1a1b1a1~`; the
   review counted 1,184 such nodes. A label is now accepted only when it extends the
