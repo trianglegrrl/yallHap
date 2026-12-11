@@ -115,3 +115,23 @@ class TestAttainable:
         from yallhap.evaluation import attainable_node
 
         assert attainable_node(tree, "R-L21", set()) == ROOT
+
+
+class TestScoreAgainstAttainable:
+    """A call off the label's lineage stays off it when scored against the attainable node."""
+
+    def test_sister_of_the_label_below_the_attainable_node_is_incompatible(self, tree) -> None:
+        from yallhap.evaluation import score_against_attainable
+
+        # R1a sits under R but not on R-L21's lineage
+        outcome = score_against_attainable(tree, "R-L21", "R", "R1a")
+
+        assert outcome.relation == INCOMPATIBLE
+
+    def test_call_on_the_lineage_is_scored_against_the_attainable_node(self, tree) -> None:
+        from yallhap.evaluation import score_against_attainable
+
+        assert score_against_attainable(tree, "R-L21", "R", "R").relation == EXACT
+        assert score_against_attainable(tree, "R-L21", "R", "R-L21").relation == DESCENDANT
+        assert score_against_attainable(tree, "R-L21", "R", ROOT).relation == ANCESTOR
+        assert score_against_attainable(tree, "R-L21", "R", "NA").relation == NO_CALL

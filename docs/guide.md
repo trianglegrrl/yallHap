@@ -169,19 +169,20 @@ derived calls along a path, and the wrong one gives `NA`.
 Post-mortem damage (deamination) reads as C>T and G>A, which can fake a derived allele.
 yallHap's one ancient benchmark is AADR v66.p1's 1240K genotype calls. There, adding
 `--ancient` lowered how often both engines reached the deepest node the data can show,
-and so did not help. Each figure is scored against the deepest node on the label's path
-where the man has a called site ([aadr_v66p1.md](validation/aadr_v66p1.md)):
+and so did not help. The first column is scored against the deepest node on the label's
+path where the man has a called site; the second against the label itself
+([aadr_v66p1.md](validation/aadr_v66p1.md)):
 
-| Flags (all with `--min-depth 1`) | Reached that node | Called below it | Left the label's lineage |
-|------|---:|---:|---:|
-| `--bayesian` | 69.8% | 26.6% | 1.5% |
-| `--ancient --bayesian` | 62.2% | 27.7% | 2.0% |
-| none (heuristic) | 32.1% | 5.0% | 0.7% |
-| `--ancient` | 22.3% | 3.4% | 0.6% |
+| Flags (all with `--min-depth 1`) | Reached the deepest node the data can show | Left the label's lineage |
+|------|---:|---:|
+| `--bayesian` | 69.8% | 2.7% |
+| `--ancient --bayesian` | 62.2% | 4.1% |
+| none (heuristic) | 32.1% | 0.8% |
+| `--ancient` | 22.3% | 0.6% |
 
 The labels come from another tool, so these figures measure agreement with it, not
-accuracy. The Bayesian engine reaches the node far more often, and also calls below it
-far more often.
+accuracy. The Bayesian engine reaches that node more than twice as often, and leaves the
+label's lineage more than three times as often.
 
 **For genotype calls like the AADR's**, use the Bayesian engine with `--min-depth 1`, as
 the benchmark did. The benchmark doesn't show whether those calls still carry damage.
@@ -214,8 +215,9 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-Every configuration leaves the label's lineage more often when fewer than about 4% of
-chrY sites are called (2–8% of men). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+The heuristic leaves the label's lineage mostly when fewer than about 4% of chrY sites are
+called (2.0–5.6% of those men on AADR); the Bayesian engine leaves it at every share
+(1.8–7.5%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
 figures by share of sites called.
 
 ### Heuristic ancient mode
@@ -296,8 +298,7 @@ men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
 genotype calls it reached the deepest node the data can show for 69.8% of men, against
-32.1% for the heuristic, and left the label's lineage for 1.5% against 0.7% (both
-scored against that node). See
+32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 
 ## Workflows

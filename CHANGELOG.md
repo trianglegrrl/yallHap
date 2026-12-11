@@ -16,6 +16,11 @@
   On AADR v66.p1, `--ancient` lowered how often both engines reached the deepest node the
   data support (Bayesian 69.8% to 62.2%, heuristic 32.1% to 22.3%). The benchmark doesn't
   test calls that carry damage.
+- `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
+  deepest node the data can show, as a descendant of that node, so it hid lineage
+  departures. Such a call now stays off the lineage. The docs quote lineage departures
+  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
+  `summary_attainable.json` is re-scored at the next validation run.
 - `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
   `batch --threads` starts worker processes, each with its own copy of the reference data.
 

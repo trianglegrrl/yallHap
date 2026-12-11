@@ -296,7 +296,8 @@ yallHap supports ISOGG haplogroup nomenclature output:
 
 ```bash
 # CLI usage
-yallhap classify --vcf sample.vcf.gz --isogg
+yallhap classify sample.vcf.gz --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv --reference grch38 --isogg
 
 # Python API
 result = classifier.classify(vcf_path, sample_id)
@@ -392,23 +393,9 @@ bcftools query -l sample.vcf.gz
 
 ### Low accuracy on ancient samples
 
-Use Bayesian ancient mode for best results:
-
-```python
-classifier = HaplogroupClassifier(
-    tree=tree,
-    snp_db=snp_db,
-    reference="grch37",
-    bayesian=True,
-    ancient_mode=True,
-)
-```
-
-Or via CLI:
-
-```bash
-yallhap classify --vcf ancient.vcf.gz --ancient --bayesian
-```
+For genotype calls like the AADR's, use `--bayesian --min-depth 1`, and add `--ancient`
+only for calls that still carry damage. The guide's
+[Ancient DNA](docs/guide.md#ancient-dna) section gives the AADR figures behind this.
 
 ### gnomAD index file outdated
 

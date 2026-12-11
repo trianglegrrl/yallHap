@@ -64,7 +64,7 @@ Read only the files the task needs.
 | Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo's labels as often as the Bayesian engine did on 1000 Genomes and gnomAD. |
 | Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. |
 | Ancient, genotype calls (e.g. AADR 1240K) | `--bayesian --min-depth 1` | Reached the deepest node the data could show for 69.8% of AADR v66.p1 men, against 62.2% with `--ancient` added. |
-| Ancient, most conservative | `--min-depth 1` | The heuristic left the label's lineage for 0.7% of AADR men, against 1.5% for `--bayesian` (scored against the deepest node the data could show). |
+| Ancient, most conservative | `--min-depth 1` | The heuristic left the label's lineage for 0.8% of AADR men, against 2.7% for `--bayesian`. |
 | Ancient, calls known to carry damage (e.g. reads from non-UDG libraries) | add `--ancient` | Discounts calls deamination could have made. Not tested by the AADR benchmark. |
 | Ancient, damage a worry | add `--transversions-only` | Ignores every transition; costs resolution. |
 

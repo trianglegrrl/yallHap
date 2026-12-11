@@ -93,8 +93,9 @@ full tables with 95% intervals and paired tests, and
 [VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md) has the commands that produce them.
 
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
-data. Below about 4% of chrY sites called, every configuration leaves the label's lineage
-more often (2-8% of men).
+data. The heuristic leaves the label's lineage mostly when under about 4% of chrY sites are
+called (2.0-5.6% of those men on AADR); the Bayesian engine leaves it at every share
+(1.8-7.5%).
 
 ## Documentation
 

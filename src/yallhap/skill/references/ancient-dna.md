@@ -32,16 +32,18 @@ Against AADR's labels for 10,993 men (1240K capture; labels from whole BAMs):
 
 | Flags | Reached the deepest node the data could show | Left the label's lineage |
 |------|---:|---:|
-| `--bayesian` | 69.8% | 1.5% |
-| `--ancient --bayesian` | 62.2% | 2.0% |
-| none (heuristic) | 32.1% | 0.7% |
+| `--bayesian` | 69.8% | 2.7% |
+| `--ancient --bayesian` | 62.2% | 4.1% |
+| none (heuristic) | 32.1% | 0.8% |
 | `--ancient` | 22.3% | 0.6% |
 
-Every configuration ran with `--min-depth 1`. Both columns score against the deepest node
-on the label's path where the man has a called site. The Bayesian engine calls deeper;
-the heuristic leaves the label's lineage less often. Pick by which error matters more
-for the question. Below about 4% of chrY sites called, both engines
-leave the label's lineage more often (2-8% of men).
+Every configuration ran with `--min-depth 1`. The first column scores against the deepest
+node on the label's path where the man has a called site; the second against the label.
+The Bayesian engine calls deeper; the heuristic leaves the label's lineage less often.
+Pick by which error matters more for the question. The heuristic leaves the lineage
+mostly when under about 4% of chrY sites are called (2.5-5.6% of those men, under 1%
+above). The Bayesian engine leaves it at every share: 1.8-6.3% with `--bayesian`,
+2.9-7.5% with `--ancient --bayesian`.
 
 ## Damage rescaling
 
