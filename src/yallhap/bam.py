@@ -120,11 +120,16 @@ class BAMReader:
         if not present:
             raise ValueError(f"No Y chromosome found in BAM. References: {sorted(references)}")
 
-        mapped = {stat.contig: stat.mapped for stat in self._bam.get_index_statistics()}
-        with_reads = [name for name in present if mapped.get(name, 0) > 0]
+        if len(present) == 1:
+            self._y_chrom = present[0]
+            return
+
+        # Probe with a fetch: some indexes (CRAI, some BAIs) carry no read counts
+        with_reads = [name for name in present if next(self._bam.fetch(name), None) is not None]
         if len(with_reads) > 1:
+            names = ", ".join(repr(n) for n in with_reads)
             raise ValueError(
-                f"{self.path} has reads on both {' and '.join(repr(n) for n in with_reads)}; "
+                f"{self.path} has reads on more than one Y contig ({names}); "
                 "it is unclear which is the Y chromosome. Remove the duplicate contig "
                 "(e.g. realign to one reference) and try again."
             )

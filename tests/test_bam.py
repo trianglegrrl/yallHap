@@ -957,7 +957,7 @@ for path in (vcf, bam):
 
 
 def _bam_with_contigs(path: Path, read_contigs: tuple[str, ...]) -> Path:
-    """BAM whose header lists chrY then Y, with `chrY`/`Y` reads only on `read_contigs`."""
+    """BAM whose header lists Y then chrY, with `chrY`/`Y` reads only on `read_contigs`."""
     from minitree import load_snp_db, load_tree, site_alleles, true_calls
 
     from yallhap.classifier import HaplogroupClassifier
@@ -1015,7 +1015,7 @@ class TestYContigChoice:
     def test_reads_on_one_contig_pick_it_under_any_hash_seed(self, tmp_path: Path) -> None:
         bam = _bam_with_contigs(tmp_path / "y_only.bam", ("Y",))
 
-        picked = {_run_python(_SEEDS_SNIPPET, seed, bam).strip() for seed in ("1", "2")}
+        picked = {_run_python(_SEEDS_SNIPPET, seed, bam).strip() for seed in ("0", "1", "2", "3")}
 
         assert picked == {"Y"}
 
@@ -1032,8 +1032,23 @@ class TestYContigChoice:
 
         bam = _bam_with_contigs(tmp_path / "both.bam", ("Y", "chrY"))
 
-        with pytest.raises(ValueError, match=r"both.*'chrY'.*'Y'|both.*'Y'.*'chrY'"):
+        with pytest.raises(ValueError, match=r"more than one Y contig .*'chrY'.*'Y'"):
             BAMReader(bam).__enter__()
+
+    def test_choice_does_not_need_index_statistics(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from yallhap import bam as bam_module
+
+        class NoStats(pysam.AlignmentFile):  # type: ignore[misc]
+            def get_index_statistics(self):  # type: ignore[no-untyped-def]
+                return []
+
+        monkeypatch.setattr(bam_module.pysam, "AlignmentFile", NoStats)
+        bam = _bam_with_contigs(tmp_path / "y_nostats.bam", ("Y",))
+
+        with bam_module.BAMReader(bam) as reader:
+            assert reader._y_chrom == "Y"
 
     def test_no_reads_follow_the_fixed_order(self, tmp_path: Path) -> None:
         from yallhap.bam import BAMReader
