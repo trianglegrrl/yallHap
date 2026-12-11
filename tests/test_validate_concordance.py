@@ -46,3 +46,32 @@ class TestCallDensity:
             ],
         )
         assert _load().call_density(vcf) == {"A": 0.5, "B": 0.5}
+
+
+class TestConfigOptions:
+    """Each configuration runs with the options the CLI gives it (C7)."""
+
+    def test_modern_configs_use_the_cli_defaults(self) -> None:
+        options = _load().config_options()
+
+        for name in ("heuristic", "bayes_uniform", "bayes_edge"):
+            assert (options[name]["min_depth"], options[name]["min_quality"]) == (10, 20)
+
+    def test_ancient_configs_use_the_cli_ancient_defaults(self) -> None:
+        options = _load().config_options()
+
+        for name in ("heuristic_ancient", "heuristic_ancient_tv", "bayes_ancient"):
+            assert (options[name]["min_depth"], options[name]["min_quality"]) == (1, 0)
+
+    def test_options_keep_the_config_s_own_flags(self) -> None:
+        options = _load().config_options()
+
+        assert options["bayes_ancient_tv"]["transversions_only"] is True
+        assert options["bayes_edge"]["prior_type"] == "edge-length"
+        assert "transversions_only" not in options["heuristic"]
+
+    def test_filter_groups_read_the_vcf_once_per_distinct_filter(self) -> None:
+        groups = _load().filter_groups()
+
+        assert sorted(groups[(10, 20)]) == ["bayes_edge", "bayes_uniform", "heuristic"]
+        assert (1, 0) in groups and len(groups) == 2

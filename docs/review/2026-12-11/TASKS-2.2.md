@@ -325,7 +325,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:32-38,817-824`. Fix: per Decision 4, state it in `docs/output.md` and the skill's
   `reading-output.md`; add `stopped_above` (deepest derived single-site child). Test: at density 1.0/error 0
   every heuristic miss is a 1-site branch and `stopped_above` names it (fast, in K6).
-- [ ] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_
+- [x] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_
   `scripts/validate_concordance.py:105-112,123`: every config uses the first one's filters (`min_depth=1`,
   `min_quality=20`); `--ancient` gives min-quality 0. Fix: per-config CLI options, recorded per config in
   `summary.json`. Test: unit test of the recorded options (fast); effect shows in the C8 re-run (release).
