@@ -140,7 +140,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   of sites) is not rescaled. Fix: rescale any T or A call at a C/T or G/A site. Test: `--damage-rescale
   moderate --min-quality 20`: a T at a T>C site with GQ 30 is set aside and the call changes (fast).
   Also: `--damage-rescale` does nothing on BAM input (`quality` is None there); warn or refuse the combination.
-- [ ] **B3b** Resuming a stale `.part` splices yesterday's file onto today's; a complete `.part` can never finish
+- [x] **B3b** Resuming a stale `.part` splices yesterday's file onto today's; a complete `.part` can never finish
   _(SR-2, SR-11; P1; verified)_  
   `download.py:95-104,99`. YBrowse has no checksum to catch it. Fix: store ETag/Last-Modified beside the
   `.part`, resume with `If-Range`, restart on 200, no validator or a different `Content-Range` total; accept a

@@ -19,6 +19,13 @@
 
 ### Fixed
 
+- `yallhap download` resumed any leftover `.part` file with a bare `Range` request, so
+  a partial YBrowse file from yesterday (YBrowse regenerates it daily and publishes no
+  checksum) was joined to today's and passed the size check. The ETag or Last-Modified
+  is now stored beside the `.part` and sent as `If-Range`; the download restarts from
+  zero when there is none, when the server answers 200, or when the file's total size
+  differs. A complete `.part` (the server answers 416 for its size) is now accepted
+  instead of failing every retry, and `--force` deletes stale `.part` files (B3b).
 - BAM input read each position only for the alleles of the first tree SNP there. Where
   SNPs at one position have different derived alleles (GRCh38 chrY:13,860,659 has A2790
   C>A and MF12209 C>T; the review counted 5,287 such positions), reads of the other

@@ -32,6 +32,7 @@ from yallhap.contamination import estimate_contamination as estimate_contaminati
 from yallhap.download import (
     YFULL_RELEASE,
     FetchResult,
+    discard_partial,
     fetch,
     fetch_bundle,
     fetch_yfull_tree,
@@ -1159,7 +1160,7 @@ def _check_yfull_release(
     "--force",
     "-f",
     is_flag=True,
-    help="Force re-download even if files exist",
+    help="Force re-download even if files exist; discards partial downloads",
 )
 def download(
     output_dir: Path,
@@ -1257,6 +1258,14 @@ def download(
                     "label": f"T2T liftover chain ({build})",
                 }
             )
+
+    if force:
+        # --force starts every file over, so no stale .part may be resumed
+        for f in files_to_download:
+            discard_partial(f["path"])
+        for stale in output_dir.glob("tree_*.zip.part*"):
+            stale.unlink()
+        discard_partial(tree_path)
 
     # An empty leftover from an older interrupted download doesn't count
     pending = [f for f in files_to_download if force or _needs_fetch(f["path"])]
