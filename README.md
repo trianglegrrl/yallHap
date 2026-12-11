@@ -23,7 +23,7 @@ option tables against the command line, so the skill matches the installed versi
 | Which haplogroup is this sample? | `yallhap classify` on a VCF or BAM |
 | Which haplogroup is each of these files? | `yallhap batch`, one TSV row per file |
 | Every sample of one multi-sample VCF | `classify_batch()` in Python |
-| An ancient sample | `classify --bayesian --min-depth 1`, with `--ancient` if the calls still carry damage |
+| An ancient sample | `classify --ancient --bayesian`, or `--bayesian --min-depth 1` for UDG-treated libraries |
 | The ISOGG name as well | `classify --isogg` |
 | Reference files from a published bundle | `yallhap download --bundle 2026.10` |
 

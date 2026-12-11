@@ -314,8 +314,8 @@ yallHap provides four approaches for ancient DNA:
 3. **Damage rescaling** (`--ancient --damage-rescale moderate`): Downweights transitions
 4. **Bayesian ancient mode** (`--ancient --bayesian`): Probabilistic scoring with adjusted error rates
 
-On AADR v66.p1, adding `--ancient` lowered how often both engines reached the deepest
-node the data can show; [docs/guide.md](docs/guide.md#ancient-dna) gives the advice that follows from it.
+[docs/guide.md](docs/guide.md#ancient-dna) says which to use, from the AADR benchmark and
+a simulation of damaged samples.
 
 ## Understanding Results
 
@@ -393,8 +393,8 @@ bcftools query -l sample.vcf.gz
 
 ### Low accuracy on ancient samples
 
-For genotype calls like the AADR's, use `--bayesian --min-depth 1`, and add `--ancient`
-only for calls that still carry damage. The guide's
+Use `--ancient --bayesian` unless the libraries are UDG-treated, then `--bayesian
+--min-depth 1`. The guide's
 [Ancient DNA](docs/guide.md#ancient-dna) section gives the AADR figures behind this.
 
 ### gnomAD index file outdated

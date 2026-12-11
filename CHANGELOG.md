@@ -11,11 +11,13 @@
 ### Changed
 
 - The README is short; the guide, output format and Python API are in `docs/` (D8).
-- For ancient genotype calls such as the AADR's, the docs and skill now advise
-  `--bayesian --min-depth 1`, and `--ancient` only for calls that still carry damage.
-  On AADR v66.p1, `--ancient` lowered how often both engines reached the deepest node the
-  data support (Bayesian 69.8% to 62.2%, heuristic 32.1% to 22.3%). The benchmark doesn't
-  test calls that carry damage.
+- Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
+  `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
+  `docs/validation/simulation.md`), with 15% damage `--ancient` cut wrong-lineage calls
+  from 16 of 80 men to 6; with 2% damage it changed none and called shallower. The AADR
+  benchmark can't settle the question: it scores every configuration against nodes that can
+  depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
+  damage.
 - `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
   deepest node the data can show, as a descendant of that node, so it hid lineage
   departures. Such a call now stays off the lineage. The docs quote lineage departures

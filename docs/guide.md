@@ -167,9 +167,43 @@ derived calls along a path, and the wrong one gives `NA`.
 ## Ancient DNA
 
 Post-mortem damage (deamination) reads as C>T and G>A, which can fake a derived allele.
-yallHap's one ancient benchmark is AADR v66.p1's 1240K genotype calls. There, adding
-`--ancient` lowered how often both engines reached the deepest node the data can show,
-and so did not help. The first column is scored against the deepest node on the label's
+yallHap has two kinds of evidence on how to handle it, and both feed the advice below.
+
+**Which to use.** Unless the libraries are known to be UDG-treated, use `--ancient
+--bayesian`. `--ancient` also sets `--min-depth 1` and `--min-quality 0`. AADR mixes
+treated, partly treated and untreated libraries, so treat its calls as possibly damaged.
+For UDG-treated libraries, or calls known to be free of damage, use `--bayesian
+--min-depth 1`, which calls deeper. To keep calls on the right lineage at the cost of
+depth, use the heuristic with `--ancient`.
+
+```bash
+yallhap classify I2457.chrY.vcf.gz \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch37.csv \
+    --reference grch37 \
+    --ancient \
+    --bayesian \
+    --output result.json
+```
+
+**Simulation on the real tree.** The simulation draws men of known haplogroup, calls 10% of
+each man's sites with 0.5% errors, and adds damage
+([simulation.md](validation/simulation.md), 80 men per condition):
+
+| Damage | Flags | Exact | Other lineage |
+|------|------|---:|---:|
+| 15% (untreated) | `--bayesian` | 24 | 16 |
+| | `--ancient --bayesian` | 15 | 6 |
+| | `--ancient` (heuristic) | 4 | 0 |
+| 2% (UDG-treated) | `--bayesian` | 34 | 2 |
+| | `--ancient --bayesian` | 19 | 2 |
+| | `--ancient` (heuristic) | 6 | 0 |
+
+On untreated libraries `--ancient` cut wrong-lineage calls from 16 men to 6. On treated
+libraries it made no difference there and only cost depth.
+
+**AADR v66.p1.** These are real 1240K genotype calls, scored for agreement with labels
+from another tool. The first column is scored against the deepest node on the label's
 path where the man has a called site; the second against the label itself
 ([aadr_v66p1.md](validation/aadr_v66p1.md)):
 
@@ -180,26 +214,12 @@ path where the man has a called site; the second against the label itself
 | none (heuristic) | 32.1% | 0.8% |
 | `--ancient` | 22.3% | 0.6% |
 
-The labels come from another tool, so these figures measure agreement with it, not
-accuracy. The Bayesian engine reaches that node more than twice as often, and leaves the
-label's lineage more than three times as often.
+Here `--ancient` lowered both engines' figures, but this benchmark can't settle whether it
+helps. Every configuration is scored against the same deepest node, which can depend on
+sites that `--ancient` sets aside on purpose. The labels also came from a tool that doesn't
+filter damage, so a damage-driven call can agree with them.
 
-**For genotype calls like the AADR's**, use the Bayesian engine with `--min-depth 1`, as
-the benchmark did. The benchmark doesn't show whether those calls still carry damage.
-
-```bash
-yallhap classify I2457.chrY.vcf.gz \
-    --tree data/yfull_tree.json \
-    --snp-db data/ybrowse_snps_grch37.csv \
-    --reference grch37 \
-    --bayesian \
-    --min-depth 1 \
-    --output result.json
-```
-
-**For calls known to carry damage**, such as a BAM of reads from libraries without UDG
-treatment, `--ancient` is the tool, but no benchmark here tests that case. yallHap
-has four ways of handling damage, which can be combined.
+yallHap has four ways of handling damage, which can be combined.
 
 ### Bayesian ancient mode
 
@@ -298,7 +318,8 @@ men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
 genotype calls it reached the deepest node the data can show for 69.8% of men, against
-32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. See
+32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. For
+ancient samples, add `--ancient` unless the libraries are UDG-treated. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 
 ## Workflows

@@ -30,8 +30,9 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   called site at (the attainable node), the Bayesian engine reaches it for 69.8% of men
   and the heuristic for 32.1%. The Bayesian engine's deeper calls leave the label's
   lineage more often (2.7% of men against 0.8%, scored against the label). `--ancient`
-  lowers how often both reach it, to 62.2% and 22.3%. These records don't show whether
-  AADR's calls still carry damage, so they don't test `--ancient` on calls that do.
+  lowers how often both reach it, to 62.2% and 22.3%, but that node can depend on sites
+  `--ancient` sets aside on purpose, so this doesn't show whether `--ancient` helps.
+  [simulation.md](simulation.md) tests that on simulated damage.
 - **gnomAD, ~30x.** On high-coverage genomes of the same 1000 Genomes men, both engines
   stay on yhaplo's lineage for all but one man and call deeper than yhaplo more often
   than at ~4x (84% heuristic, 91% Bayesian). The HGDP men were labelled with yhaplo from
@@ -50,5 +51,6 @@ the JSON in [results/](../../results/); VALIDATION_TESTING.md has the commands t
 |---|---|
 | 1000 Genomes Phase 3 | [1kg_phase3.md](1kg_phase3.md) |
 | AADR v66.p1 1240K | [aadr_v66p1.md](aadr_v66p1.md) |
+| Simulated ancient samples | [simulation.md](simulation.md) |
 | gnomAD v3.1.2, 1000 Genomes men | [gnomad_v312_1kg.md](gnomad_v312_1kg.md) |
 | gnomAD v3.1.2, HGDP men | [gnomad_v312_hgdp.md](gnomad_v312_hgdp.md) |

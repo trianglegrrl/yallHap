@@ -14,16 +14,19 @@ samples have one to three reads per site. Values you give explicitly stay.
 
 ## Which to use
 
-- **Genotype calls like the AADR's 1240K VCFs:** `--bayesian --min-depth 1`. On AADR
-  this reached the deepest node the data could show most often (below), and adding
-  `--ancient` lowered that for both engines. The benchmark doesn't show whether those
-  calls still carry damage.
-- **Calls known to carry damage**, such as a BAM of reads from libraries without UDG
-  treatment: add `--ancient`. No benchmark here tests this case.
+- **Libraries untreated, partly treated or unknown, AADR included:** `--ancient
+  --bayesian`. In simulation on the real tree with 15% damage, this put 6 of 80 men on
+  another lineage, against 16 for `--bayesian` alone
+  ([simulation](https://github.com/trianglegrrl/yallHap/blob/main/docs/validation/simulation.md)).
+- **UDG-treated libraries, or calls known to be free of damage:** `--bayesian --min-depth
+  1`. With 2% damage, `--ancient` changed no lineage (2 of 80 either way) and reached the
+  exact node less often (19 against 34).
+- **Fewest wrong lineages, at the cost of depth:** `--ancient` with the heuristic. It put no
+  simulated man on another lineage, and reached the exact node for at most 6 of 80.
 
 ```bash
-yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --bayesian --min-depth 1 -o result.json
-yallhap classify ancient.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --bayesian -o result.json
+yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --bayesian -o result.json
+yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --bayesian --min-depth 1 -o result.json
 ```
 
 ## How the modes compared on AADR v66.p1
@@ -39,6 +42,9 @@ Against AADR's labels for 10,993 men (1240K capture; labels from whole BAMs):
 
 Every configuration ran with `--min-depth 1`. The first column scores against the deepest
 node on the label's path where the man has a called site; the second against the label.
+`--ancient` lowered both engines' figures here, but this can't settle whether it helps: the
+deepest node can depend on sites `--ancient` sets aside on purpose, and the labels came
+from a tool that doesn't filter damage.
 The Bayesian engine calls deeper; the heuristic leaves the label's lineage less often.
 Pick by which error matters more for the question. The heuristic leaves the lineage
 mostly when under about 4% of chrY sites are called (2.5-5.6% of those men, under 1%

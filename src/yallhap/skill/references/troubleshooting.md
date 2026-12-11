@@ -37,8 +37,8 @@
 ## A call that looks wrong
 
 - Shallower than expected: few derived sites below that node, or `--ancient` set aside
-  damage-like calls. Check `snp_stats`. For ancient genotype calls, try `--bayesian --min-depth 1`, without
-  `--ancient` ([ancient-dna](ancient-dna.md)).
+  damage-like calls. Check `snp_stats`. For UDG-treated ancient libraries, try `--bayesian --min-depth 1`
+  without `--ancient` ([ancient-dna](ancient-dna.md)).
 - On another lineage: check `path_ancestral`; many ancestral calls on the path suggest
   contamination (`--estimate-contamination`) or the wrong build.
 - Confidence 1.0 on little evidence: expected for `support_score`; see
