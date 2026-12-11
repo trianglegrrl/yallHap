@@ -1,0 +1,411 @@
+# yallHap 2.2 Tasks
+
+Merged from five reviews of 2.1.0 (2026-12-11), against `9166c4f` on `2.2-work`. File:line references are at
+that commit. The 2.1.0 fixes listed as done below are on `docs-skill` (`eb63b98`, `dce7005`), not yet on
+`2.2-work`.
+
+2.2 fixes the wrong results and silent failures the reviews found, closes the test gaps that let them through,
+and corrects what the published numbers claim. The owner's focus is fast, trustworthy tests, CI and
+verification: Linux CI under 3 minutes on every push, and the heavy tiers on the 44-core GCP VM (popmix-fast).
+
+Reports, in `docs/review/2026-12-11/`: `review-PG.md` (population genetics, aDNA), `review-PR.md` (statistics,
+claims), `review-PD.md` (performance, algorithms), `review-AI.md` (code quality, tests), `review-SR.md`
+(security, reliability, release). Finding IDs (`PG-4`, `SR-1`) point into them. Task IDs continue
+`TASKS.md`: a bare ID (`G2`, `K2`) is an open item from that list; a `b`/`c` suffix is a new defect in an item
+marked fixed or partly fixed; new numbers follow the last one in each letter.
+
+Tiers: **fast** = every push (Linux CI); **VM** = per merge batch on popmix-fast; **nightly** (GitHub's
+scheduled runners); **release** = release candidate only.
+
+popmix-fast is a development machine that is scaled up for a session and down afterwards. Nothing on it
+survives between sessions, so it never runs scheduled jobs. Each VM session starts from nothing: ship the
+code with `git archive`, download and sha256-check the reference data, run, copy the summary JSON back to
+the Mac, and scale down.
+
+## Already done in 2.1.0
+
+- **PR-1** (code): `score_attainable` keeps a sister-branch call under the attainable node incompatible. The
+  committed `results/aadr_v66p1/summary_attainable.json` is still the old scoring: re-score is **C4b**.
+- **PR-5** (part): the ancient-DNA troubleshooting advice and the `classify --vcf` ISOGG example in
+  `VALIDATION_TESTING.md`. The withdrawn 4/9 and 96.3% figures remain: **C10**.
+- **PR-10** (part): the README low-coverage sentence. The rest is **C12**.
+- **PG-2**: docs and skill advise `--ancient --bayesian` unless the libraries are UDG-treated, backed by
+  `scripts/simulate_calls.py` and `docs/validation/simulation.md`.
+- **PG-3** (wording): "did not help" is gone. The per-configuration attainable-node re-score is **C4b**.
+
+## Decisions for the owner
+
+Agreed with the owner on 2026-12-11, with the amendments below.
+
+1. **Minimum-evidence policy for weak calls** (G2, A14b; PR-2, PR-3). Today one derived site gives a heuristic
+   leaf at support 1.0, and one or two give a Bayesian `ROOT` at posterior 0.99. Options: (a) `NA` below a
+   floor; (b) back off to the deepest node meeting the floor (`--min-path-derived`, PR suggests 3), `NA` when
+   none does, with `call_status=low_evidence`; (c) keep the call, flag it only. **Agreed: (b), with the floor
+   chosen from the K6b simulation sweep rather than fixed at 3; every call reports its evidence counts, flagged
+   or not; a Bayesian call whose representative is `ROOT` is `NA`; CHANGELOG notes that some sparse ancient
+   calls become `NA`** (eveHap made the same back-off decision on 2026-12-02).
+2. **Keep the GQ-absent 0.5 weight?** (G8; PR-7, PG-8). It halves every LLR when GQ is missing (AADR, 1kG,
+   every BAM), so `--error-rate 0.001` acts like about 3%. Reports disagree on the remedy: PR-7 wants
+   `e_site = max(e, 10^(-GQ/10))` with no weight; PR-6 shows the halving is what makes GQ-less posteriors
+   roughly calibrated today; PG-8 says document now, fix later with a per-read likelihood (H3). Options:
+   keep and document; replace now; replace after K6b measures it. **Agreed: document it in 2.2 (G9), change
+   it only after K6b's calibration grid shows the replacement is no worse on GQ-less input.**
+3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
+   of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
+   since the option keeps its meaning; measure both on K6b before choosing for good.**
+4. **Should the heuristic call single-site branches?** (G10; PG-5, AI-16). 10,258 nodes (15%) have one site
+   and can never be the heuristic's call. Options: keep the A13 floor and document it; call a single-site
+   branch when nothing on the path contradicts it. **Agreed: keep the floor for 2.2 (A13's evidence: no floor put
+   16/150 simulated samples on the wrong lineage at 2% error), document it, report `stopped_above`, and point
+   users who need terminal branches to `--bayesian`. That evidence is at an ancient error rate: K6b re-checks
+   the floor at a modern error rate (~0.1%) before it is settled.**
+5. **Delete the 9 dead skipped tests?** (K3; AI-6, SR-17). Reports disagree on the T2T three: SR would rewrite
+   them against the fixture chains with exact coordinates; AI says `TestT2TCoordinates` (`test_snps.py:342`)
+   already covers that code with published positions. **Agreed: delete all nine, once A1b's test checks exact
+   coordinates through the fixture chains; real-data checks move to the VM tier, which fails when data is
+   missing.**
+6. **macOS CI cadence** (K5; SR-4). macOS queueing set CI wall time at 11-17 min in 3 of the last 4 runs, and
+   caused the latest red run. Options: every push; pushes to `main` plus nightly; release only. **Agreed:
+   one 3.12 macOS job on PRs as a non-required check, required on pushes to `main` and nightly.** CI already
+   uses `macos-latest` (Apple silicon), so the queue is not an old-runner problem.
+7. **Python versions on every push** (K5). AI: full 3.10-3.14 matrix. SR: two cells, 3.10 at minimum pins and
+   3.14 latest. **Agreed: two cells per
+   push, the oldest supported Python at minimum pins and the newest declared one (3.12 today) at latest; the
+   full matrix nightly. `pyproject.toml` declares only 3.10-3.12: supporting 3.13/3.14 is a separate task
+   (L10), gated on pysam wheels.**
+8. **Coverage floor** (K4). TASKS K4 said 80, SR 85, AI 88 (today 89% with branches). **Agreed: an 85 floor on
+   one Linux cell (a 1-point margin would fail on deletions of tested dead code, and 2.2 deletes a lot), plus
+   a check on changed-line coverage. Mutation testing is the stronger gate.**
+9. **Mutation-testing cadence** (K4). AI: per merge batch (~400 mutants, 4-5 min). SR: nightly (~30 min).
+   **Agreed: nightly on a GitHub scheduled runner (the VM isn't always up); fail when the kill rate drops or a
+   new survivor appears in a file changed since the last run. Not on the survivor count: new code adds
+   mutants.**
+10. **How the VM tier runs** (K9). The reports give the content, not the trigger. Options: a script run by
+    hand before merging a batch; a scheduled job. **Agreed: one script, run from the Mac per merge batch, that
+    scales popmix-fast up, sets it up from nothing, runs the VM items, copies the summary JSON back to be
+    committed so drift shows in review (PG), and scales it down. The summary JSON records the commit it ran on. Scheduled items run on GitHub, not the
+    VM.**
+11. **Old metric scripts and claims** (C10, C11; PR-5, PR-12). `validate_isogg.py` and
+    `power_analysis_ancient.py` use first-letter/prefix metrics and are in the Zenodo record. Options: delete;
+    port to `yallhap.evaluation` and re-run. **Agreed: delete both, and the ISOGG 96.3% table; the
+    CHANGELOG withdraws the 96.3% figure explicitly and says why (a lenient prefix metric). The Zenodo record
+    keeps its own copy. Re-run C10 later only if wanted.**
+12. **`docker/`** (L5; SR-16). Stale, never built; the README points at the biocontainer. **Agreed: delete it.** Until the bioconda recipe merges there is no
+    published 2.x container, and the pipelines' container profiles stay untested (L9).
+13. **Threads in `classify_batch`** (F5; PD-8). Four threads are slower than one (46.95 s vs 39.9 s).
+    **Agreed: deprecate it in 2.2 (accept the argument, warn, run
+    single-threaded) and remove it in 3.0, since it is public API; parallelism stays in `batch --threads`.**
+14. **Re-run 1kG and gnomAD at a release commit** (C8; PR-4). Three of four published datasets ran on
+    pre-release code labelled 1.0.1. Options: re-run on the VM (~40 min); commit the 2.0.0 1kG re-run's diff.
+    **Agreed: re-run all four at the 2.2.0 release commit on the VM;
+    budget more than 40 minutes, since a fresh VM downloads gnomAD and the AADR chrY data first.**
+
+## 2.2 gate: wrong results and silent failures
+
+- [ ] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
+  _(SR-1, PG-11; P0; verified)_  
+  `liftover.py:81-97`, `cli.py:1025-1050,1166`. Fix: `lift_ybrowse` calls `_check_chain_direction` for both
+  targets (hg19 too); pin the sha256 of the three chains and verify existing files instead of skipping them.
+  Test: `lift_ybrowse` with `tests/fixtures/liftover/chm13v2-grch38.chrY.chain` raises; `download --t2t` over a
+  reversed chain exits non-zero; M269 20,577,481 lifts to 21,452,686 (fast).
+- [ ] **B6b** `--max-tolerance` counts ancestral calls along the whole path, so more data gives a shallower
+  `--ancient` call _(PG-1; P1; verified)_  
+  `classifier.py:787-792,867-871`. Full coverage, 0.2% flips: `--ancient` exact 58/80 to 26/80. Fix: per
+  Decision 3. Test: minitree sample at 100% coverage with 3-6 scattered path flips keeps its exact call under
+  `--ancient` (fast); `--ancient` exact at full coverage not below the heuristic (VM, K6b).
+- [ ] **A11b** BAM mode reads only the first tree SNP's alleles at a position, losing derived reads of the others
+  _(PG-4, PD-12; P1; verified)_  
+  `classifier.py:482-486` (`setdefault`), `bam.py:360-365`. PG counts 5,287 such positions in the current
+  tree; the 1.0 review counted 5,613. GRCh38 chrY:13,860,659 (A2790 C>A, MF12209 C>T) with 8 T reads gives no
+  variant. Fix: pile up base counts once per position and score each SNP against its own alleles. Test: a
+  pysam BAM reading T at that two-allele site equals the same sample as a VCF, call and counts (fast).
+- [ ] **A14b** One or two derived calls give a Bayesian `ROOT` at posterior ~0.99, exit 0, `ok` in batch
+  _(PR-2; P1; verified)_  
+  `bayesian.py:430-451`, `classifier.py:561-566`, `cli.py:561,979`. The call flips to the leaf when GQ 99 is
+  added. 28 such calls in the published AADR run, scored "ancestor". Fix: per Decision 1, a `ROOT`
+  representative (or any node above the first branch with a derived call) is `NA`/`low_evidence`. Test: one and
+  two derived sites, both engines, GQ absent and 99: never a leaf or `ROOT` at >= 0.9 (fast).
+- [ ] **G2** No `call_status` or minimum-evidence floor: one derived site gives a heuristic leaf at support 1.0
+  _(PR-3, PR-2, PG-5; P1; verified)_  
+  `classifier.py:827-836` (final `or candidates` fallback); `grep call_status src` is empty. Fix: per
+  Decision 1: `call_status` (ok / low_evidence / no_call), `--min-path-derived` with back-off, warnings. Test:
+  the sparse one-site case returns the backed-off node or `NA` with `low_evidence` (fast).
+- [ ] **A9b** ISOGG labels from another subclade for 1,184 YFull nodes _(PG-6; P1; verified)_  
+  `isogg.py:189-201` (`_fits_under` compares leading letters only: `E2b` under `E1b1b1a1a1b1a1~`). Fix: accept a
+  label only when it extends the parent's (after stripping `~`); a listed exception where ISOGG and YFull
+  topologies differ. Test: every minitree label extends its parent's (fast); full-tree count of violations
+  with a ceiling falling to ~0 (VM).
+- [ ] **A8b** `--damage-rescale` penalises only the false-derived direction _(PG-7; P2; verified)_  
+  `classifier.py:715-720`, `ancient.apply_damage_rescale`. A derived C read as ancestral T at T>C sites (25.8%
+  of sites) is not rescaled. Fix: rescale any T or A call at a C/T or G/A site. Test: `--damage-rescale
+  moderate --min-quality 20`: a T at a T>C site with GQ 30 is set aside and the call changes (fast).
+- [ ] **B3b** Resuming a stale `.part` splices yesterday's file onto today's; a complete `.part` can never finish
+  _(SR-2, SR-11; P1; verified)_  
+  `download.py:95-104,99`. YBrowse has no checksum to catch it. Fix: store ETag/Last-Modified beside the
+  `.part`, resume with `If-Range`, restart on 200, no validator or a different `Content-Range` total; accept a
+  416 whose total equals the `.part` size; `--force` deletes `.part`. Test: local `http.server` with Range: a
+  changed ETag restarts, complete `.part` + 416 is accepted, `--force` discards (fast).
+- [ ] **B5b** `batch --threads >1` turns a setup error into "process pool terminated abruptly", exit 1
+  _(SR-3; P1; verified)_  
+  `cli.py:119-142,925-940`. With `--threads 1` the same input exits 11 with the real cause. Fix: validate the
+  tree and DB once in the parent before the pool; store and re-raise initializer errors; exit with their code.
+  Test: `batch --threads 2` with an HTML DB and with a wrong `-r` exits 11 with the real message (fast, ~2 s).
+- [ ] **B8** `classify -o` can overwrite its input; outputs are not written atomically _(SR-7; P2; verified)_  
+  `cli.py:231,548,554,972`. Fix: refuse an output that resolves to any input, tree, DB or index; write `.part`
+  then `os.replace`; `batch` writes rows to a `.part` as they finish. Test: `-o` equal to the input exits
+  non-zero and leaves the input unchanged (fast).
+- [ ] **M1b** BAM Y-contig choice depends on `PYTHONHASHSEED` _(SR-9, AI-8; P2; verified)_  
+  `bam.py:66,117-121` (a set; `vcf.py:123` was fixed). Choosing `chrY` when reads are on `Y` gives `NA`. Fix: one
+  shared ordered tuple; error when two Y contigs have reads. Test: a BAM with `Y` and `chrY` under two
+  `PYTHONHASHSEED`s in subprocesses gives the same contig or an error; same VCF and BAM under 4 seeds give
+  byte-identical JSON (fast, ~2 s).
+
+## 2.2 gate: tests, CI and verification
+
+- [ ] **K2** One option matrix across entry points _(AI-1, PD-9, PD K2 grid, SR VM equivalence; P1; verified)_  
+  `cli.py:459-473,506-510,886-898`. All 8 `batch` engine options and 4 `classify` options survive mutation.
+  Fix: port PD's `equiv_impl.py`: per option (`--ancient`, `--transversions-only`, `--damage-rescale`,
+  `--bayesian`, `--prior`, `--error-rate`, `--damage-rate`, `--min-quality`, `--min-depth`, `--max-tolerance`,
+  `--estimate-contamination`), `classify` JSON/TSV == `batch` row (threads 1 and 2) == `yallhap.classify()` ==
+  class with CLI config == `classify_batch`, VCF and BAM, plus a sensitivity row where the option changes the
+  output. Test: the matrix itself (fast, ~1.5-3 s trimmed; PD measured ~20 s for the full 16-set grid with
+  spawn); `classify` = `batch` = API, threads 1 = 8, VCF = BAM, T2T CSV = runtime lift on 50-200 real-tree
+  samples (VM, ~2 min).
+- [ ] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
+  `classifier.py:626` (GQ), `:457-461` (BAM depth), `cli.py:112` (ancient `min_quality` 0), `max_tolerance`
+  `<=`, credible-set `>=`. Mutants #10, #12, #17, #18, #27, #31 survive. Fix: GQ alone below/at/above
+  `--min-quality`; DP at `--min-depth`; BAM depth at the terminal sites; tolerance equal to the contradiction
+  count; credible-set mass exactly 0.95; damage-rescale threshold (fast, ~0.3 s).
+- [ ] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
+  `classifier.py:587` (call listed as its own alternative), `:906-930`; `bayesian.py:63,141,490`. Fix: one
+  hand-worked heuristic sample with exact `support_score` and QC1-3; one Bayesian sample with posterior to 4 dp,
+  `credible_set_95`, alternatives excluding the call, edge-length zero-length weight, ancient error floor.
+  Kills #15, #22, #24, #28 (fast, ~0.2 s).
+- [ ] **K6** Simulation slice and property tests on the minitree _(AI-3, AI-16, PR fast 3-4, PG fast 1-3; P1;
+  verified)_  
+  `tests/minitree.py:true_calls` makes every candidate perfectly consistent, so ranking never matters. Fix:
+  seeded noisy and sparse samples: 40 targets x density {1.0, 0.3} x error {0, 0.02}; at 1.0/0 heuristic exact on
+  every branch with >= 2 sites and Bayesian exact on all; off-lineage 0 at error 0; adding a derived site on the
+  true path never moves the call off it; a non-UDG damaged sample stays on lineage under `--ancient
+  --bayesian`, with plain `--bayesian`'s outcome asserted as documented. Bounds from a VM run with margin. Kills
+  #3-#9, #19, #20 (fast, ~3 s).
+- [ ] **K6b** Full-tree simulation and calibration tier _(PG slow, PR-6 + PR slow 5, PD slow, AI slow 1, SR slow;
+  P1; verified)_  
+  Real YFull tree and pinned bundle (2026.10), genotypes simulated from the tree, seeded; load once and fork
+  workers (~2-3 GB each). Per batch: ~1,000 targets x {modern 0.2% flip, UDG 2% damage at 10% sites, non-UDG
+  15% damage at 10%, 2% sites} x 4 configs x {GRCh38, GRCh37, T2T}; gates: Bayesian exact at full coverage
+  >= 99%, off-lineage <= 2% for `--ancient` configs, `--ancient` not below heuristic at full coverage; diff calls
+  against a committed golden TSV; commit summary JSON. On the VM when a batch touches `bayesian.py`, `scoring.py` or the
+  filters, and at release: PR's full grid (6 densities x 3 errors x 3
+  damage x GQ {absent, 99} x 4 configs, 500 men per cell): reliability bins, ECE, incompatible rate at
+  confidence >= 0.95/0.99; fail if incompatible-at->=0.99 exceeds 1% or ECE regresses. Reports' size
+  estimates differ: PG under 5 min, SR ~5 min, PD 10-15 min, AI 15-40 min, PR 30-40 min (VM).
+- [ ] **K3** Delete placeholder tests and the 9 dead skips; fix the tests that pass on `ROOT` _(AI-5, AI-6, AI-7,
+  SR-17, PG-12; P2; verified)_  
+  `tests/test_cli.py:58-196`, `test_integration.py:17-35,44,73-123`, `test_minitree.py:378,430-440`,
+  `test_bam.py:702-708,792`, `test_classifier.py:320-508`, `test_isogg.py:81`, `test_snps.py:238-319`,
+  `test_validation.py:261`, `conftest.py:52-54`. Fix: per Decision 5; move the NA-vs-NA parallel tests onto the
+  minitree or delete; the A8 test asserts the exact node or a maximum depth deficit (fast; ~30 tests removed).
+- [ ] **K5** CI fast lanes under 3 minutes _(SR-4, SR-5, AI-14, SR-18, PD CI; P1; verified)_  
+  `.github/workflows/ci.yml:13-19`. Fix: Linux only per push and PR, on every branch; `concurrency:
+  cancel-in-progress`, `timeout-minutes: 10`, `cache: pip`; one `lint` job (black, ruff, mypy, shellcheck, tool
+  versions from a constraints file); `test` cells per Decision 7 with `pytest -n auto -W error`, no `-v`;
+  `filterwarnings = ["error"]` and fix `TestTsvOut.vcf` (pytest 10); `permissions: contents: read`; SHA-pinned
+  actions off Node 20; codecov `files:`; macOS per Decision 6. Test: CI wall time on the next 5 runs (fast).
+- [ ] **K4** Coverage gate and mutation testing _(AI tool results, AI-14, SR-5; P2; verified)_  
+  89% today; 34 of 55 hand mutants survive. Fix: `--cov-fail-under` per Decision 8 on one cell; mutmut on
+  `classifier.py`, `bayesian.py`, `scoring.py` and the CLI wiring, per Decision 9, failing when the kill rate drops
+  or a new survivor appears in a changed file; a changed-line coverage check (fast gate; nightly mutation).
+- [ ] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_  
+  `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
+  release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
+  reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON
+  (Decision 10). Test: the fast run excludes the markers; the VM script fails on a missing file (VM).
+- [ ] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
+  reproducibility; P1; verified)_  
+  README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
+  equals `docs/validation/*.md`; a table of each quoted percentage tied to a JSON key; `docs/output.md` exit
+  table equals `EXIT_CODES_HELP` and the codes `cli.py` uses; add `VALIDATION_TESTING.md` to the
+  documented-commands test (fast, ~0.3 s).
+- [ ] **K11** Performance record and count-based guards _(PD slow, PD fast, PD-1, PD-3, PD-4, PD-7; P2;
+  verified)_  
+  Fix: fast guards on counts, not time: `read_batch`/`classify` keep only tree-position variants (with F9); no
+  index holds more names than the tree uses (with F1); `BranchLikelihood` only for reached nodes (with F4). VM:
+  baseline JSON of startup time and peak RSS per build, per-sample time (variant-only, all-sites, both
+  engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
+  (fast guards; VM record).
+- [ ] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_  
+  `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
+  that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
+  changes (fast, ~60 s); both end to end against the CI-built wheel on the full reference: single and
+  multi-sample VCF, BAM, an NA sample, T2T; merged TSV equals the CLI's (VM, ~5 min); image-pin check after
+  the bioconda build (release).
+- [ ] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_  
+  `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
+  Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin
+  `gh-action-pypi-publish`; the installed-wheel smoke test runs `classify` and `batch` on the minitree; sdist
+  tests and wheel smoke on PRs too (`dist` job). Test: two builds give the same sha256 (release); `dist` job
+  (fast, ~60 s); rc from TestPyPI classifies the fixture (release).
+
+## 2.2 gate: honest reporting
+
+- [ ] **C4b** Re-score AADR against the attainable node, per configuration _(PR-1, PG-3; P1; verified)_  
+  `scripts/score_attainable.py:73-82,93`, `results/aadr_v66p1/summary_attainable.json`. The committed JSON
+  re-files 12-233 lineage departures per config as "descendant" (Bayesian 1.5% shown, 2.7% true; ancient
+  2.0% vs 4.1%). The attainable node is shared by all configs though `--ancient` and `--transversions-only`
+  can't use all sites. Fix: compute the attainable node per configuration from the sites it uses; re-score
+  with the AADR VCF; re-render guide, skill and README. Test: unit test with a sister-of-label call (done in
+  2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
+- [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
+  verified)_  
+  `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
+  `4135d61` and `3b8d415` changed calls and fields since. Fix: `validate_concordance.py` refuses a dirty tree
+  or a version that doesn't match the tag; per Decision 14 re-run all four datasets at the release commit and
+  diff `calls.tsv`, listing changed calls in the CHANGELOG (release, ~1.5 h on 56 workers per PR).
+- [ ] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_  
+  `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
+  `classify_batch` when it ran only the heuristic. The density description names a cache file no code reads.
+  Fix: delete them and the script per Decision 11; correct the density description. Test: K10 (fast).
+- [ ] **C11** Delete `power_analysis_ancient.py` _(PR-12; P2; verified)_  
+  `scripts/power_analysis_ancient.py:82-92,252-254`: first-letter metric, not a power analysis. Fix: per
+  Decision 11. Test: `test_scripts.py` list updated (fast).
+- [ ] **G5** Publish a reliability table from the existing calls _(PR-6; P1; verified)_  
+  AADR Bayesian uniform at posterior >= 0.999 is on another lineage 0.9% [0.5-1.8]; simulation with GQ 99 at
+  1% density and 3% error: exact 51%, other lineage 12%, at mean posterior 0.66. Fix: render a reliability
+  table per dataset from `results/*/calls.tsv` (no re-run); the harness is K6b; `calibrated_confidence` is
+  Later. Test: K10 covers the rendered table (fast).
+- [ ] **G9** Say what the posterior is, and how GQ and `--error-rate` enter _(PR-8, PR-7, PG-8, PR-10; P2;
+  verified)_  
+  `docs/output.md:134`, `skill/references/reading-output.md:30`, `guide.md` "The Bayesian engine",
+  `SKILL.md:65`. The posterior of X is X plus its unobserved region, not a clade posterior; no GQ halves each
+  LLR; `--ancient` floors the error at 0.05; AD enters only as a weight. Fix: one sentence each; mark the
+  "want a probability" row uncalibrated. Test: K10 (fast).
+- [ ] **G10** Document the heuristic's single-site floor and report where it stopped _(PG-5, AI-16; P1;
+  verified)_  
+  `classifier.py:32-38,817-824`. Fix: per Decision 4, state it in `docs/output.md` and the skill's
+  `reading-output.md`; add `stopped_above` (deepest derived single-site child). Test: at density 1.0/error 0
+  every heuristic miss is a 1-site branch and `stopped_above` names it (fast, in K6).
+- [ ] **C7** Run each validation configuration with the CLI's options _(PR-9; P2; verified)_  
+  `scripts/validate_concordance.py:105-112,123`: every config uses the first one's filters (`min_depth=1`,
+  `min_quality=20`); `--ancient` gives min-quality 0. Fix: per-config CLI options, recorded per config in
+  `summary.json`. Test: unit test of the recorded options (fast); effect shows in the C8 re-run (release).
+- [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_  
+  `stats.py:21-39`. Fix: Newcombe (or Tango) paired 95% CI per McNemar row. Test: against a published worked
+  example (fast).
+- [ ] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_  
+  `render_validation.py:124-133` "Short by" shows negatives and `None`; `median_levels_label_below_attainable`
+  is a median over all men (0); `VALIDATION_TESTING.md` "gives the uniform prior's calls" should be "all but
+  one". Fix those. Test: render tests (fast).
+
+## Should do
+
+- [ ] **G8** Replace the GQ-absent weight with a per-site error _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
+  186-189`, `bayesian.py:174`. Only per Decision 2, after K6b. Test: GQ absent vs GQ 99 at high-quality sites
+  give the same call (fast); calibration not worse (nightly).
+- [ ] **M2** QC3 "same major haplogroup" is a substring test; QC1 is loose _(PG-9, PD-11, AI-9, PR-13; P2;
+  verified)_ `classifier.py:887-889,926,929`. `"R"` matches `ROOT`, `"I"` matches `HIJK`. Fix: precompute each
+  node's major clade; QC1 counts ancestral calls. Test: K8's QC golden (fast).
+- [ ] **I1** One frozen config with the CLI defaults for every entry point _(PD-9, AI-1, AI-11; P2; verified)_
+  `classifier.py:195-197`. The class with its own defaults called a different haplogroup in 16 of 48 cases.
+  Removes the per-command wiring K2 guards. Test: K2 (fast).
+- [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
+  `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
+  private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).
+- [ ] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
+  `classifier.py:420-426`; `Variant.is_snp` is true for `ALT=.`. A whole-chrY all-sites VCF: ~1-3 min, 4-10 GB.
+  Fix: skip positions not in `_sites_at_pos` before building a `Variant`. Test: K11 count guard (fast).
+- [ ] **F6** `classify` on a multi-sample VCF decodes every sample _(PD-6; P2; verified)_ `vcf.py:138-148`.
+  Fix: `subset_samples([sample])`. Test: K11 (VM).
+- [ ] **F1** Prebuilt reference cache, with F8's `slots` _(PD-1; P1; verified)_ `snps.py:209-224`,
+  `classifier.py:279-288`, `bayesian.py:304-309`: 16 s and 2.7-3.2 GB per process. Interim: name maps only for
+  tree names, drop `_pos_to_snp`, share one map. Also cuts VM tier time (every worker loads). Test: K11 (fast
+  count guard; VM record).
+- [ ] **F3** `batch --threads N` reloads the reference per worker _(PD-2; P1; verified)_ `cli.py:119-142,924-940`:
+  2 files at 2 threads 23.5 s vs 20.0 s at 1. Fix: F1, or load in the parent and fork. Test: K11 (VM).
+- [ ] **F5** Deprecate `classify_batch(threads=)` _(PD-8; P2; verified)_ `classifier.py:361-370`. Per Decision 13:
+  accept it, emit a `DeprecationWarning`, run single-threaded; remove in 3.0. Test: passing `threads=4` warns and
+  gives the same calls as `threads=1` (fast).
+- [ ] **B5c** Exit codes for truncated input, out-of-range options and Ctrl-C _(SR-6, SR-8; P2; verified)_
+  `cli.py:184-201`, `:1095` on. Truncated bgzf exits 99; `--min-depth -5` etc. accepted; `--error-rate 1.5`
+  fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
+  `FloatRange`, truncated input is 11, 130 everywhere, name the file in tree errors, "batch reads VCFs" for BAM.
+  Test: each case exits as expected before loading (fast).
+- [ ] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
+  P2; verified)_ `cli.py:1095-1243`. Fix: rename `BUNDLE.json` when a mirrored member is replaced, and say so.
+  Test (fast).
+- [ ] **B3c** Validation download scripts use the old downloader and `http://` _(SR-15; P2; verified)_
+  `scripts/download_{liftover_chains,aadr,yfull_tree,1kg_validation}.py`. Fix: use `yallhap.download.fetch`.
+- [ ] **E7** Pin the published bundle manifest by sha256 _(SR-19; P2; verified)_ `bundle.py:52`. Test (fast).
+- [ ] **D5** Remove dead code _(AI-10; P2; verified)_ `ancient.py:110-240`, `snps.py:158-184,323-343`,
+  `bayesian.py:344-354`, `isogg.py:409`, `classifier.py:272-285,607`, `_find_best_haplogroup`'s unused
+  parameter and return value.
+- [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
+  906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
+- [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
+  verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
+  and a frozen-dataclass check (fast).
+- [ ] **L5** Delete `docker/` _(SR-16; P2)_ per Decision 12.
+- [ ] **C5** Independent accuracy by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x men, truth = own
+  full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. The one measure of
+  accuracy rather than concordance. PR placed it per batch (~1 h); here release-only (VM).
+- [ ] **B2b** Contamination estimate pools sites the contaminant shares _(PG-10; P2; verified by reading)_
+  `contamination.py:70-94`. Fix: also report from the deepest k branches; default `transversions_only=True`
+  under `--ancient`.
+- [ ] **L10** Declare and test Python 3.13 and 3.14 _(Decision 7)_ Only if pysam publishes wheels for them. Fix:
+  classifiers and the CI cells. Test: the newest-Python cell runs on the newest declared version (fast).
+
+## Later
+
+- **F2** `classify_batch` memory O(samples x records) _(PD-3)_: results are correct; bites at ~1,000 samples
+  (~11 GB); do after F1 and F9.
+- **F4** Per-sample work proportional to the tree _(PD-7)_: 0.02-1.8 s per sample is fine alone; matters for
+  1,000-sample Bayesian batches (~30 min).
+- **I5** Runtime T2T lift mutates shared SNPs and lifts all 3.2M _(PD-5, AI-11)_: calls are identical; F1
+  makes it moot.
+- **G3** Clade posteriors along the path _(PR-8, PR-2)_: the long-term form of G9 and A14b.
+- **G5** `calibrated_confidence` _(PR-6)_: only after K6b's harness has run.
+- **H3** Per-read likelihood and per-sample damage _(PG-8, PG-2)_: needs BAM damage estimation; G8 first.
+- **O3** `AGENTS.md` _(AI-15)_: deferred by the 2026-12-10 decision.
+- **H5, H7** Multi-sample `batch`; `batch` parity (`--sample`, BAM, `--isogg`, JSON) _(PD table)_: features,
+  not defects.
+- Calibrate PG-2 on a small real non-UDG BAM set with published haplogroups _(PG release)_: needs licensed
+  data.
+
+Open items in `TASKS.md` that no 2.2 report raised carry over unchanged, among them E1, E5, G4, G6, G7, H1,
+H2, H4, H6, H8-H10, L10, M5, O1 and O2.
+
+## Test tiers
+
+Today: 662 passed, 9 skipped, 7.4-8.2 s serial, 3.8 s at `-n 4`; CI jobs run 40-100 s but wall time is
+11-17 min because of macOS queueing (SR-4, PD, AI).
+
+| Tier | Item | Cost | Task |
+|---|---|---|---|
+| Every push, Linux, < 3 min wall | `lint`: black, ruff, mypy, shellcheck, pinned tools | ~30 s | K5 |
+| | `test` x2 (3.10 min pins, 3.12 latest); macOS 3.12, not required on PRs, `-n auto -W error`, coverage gate on one | ~45 s each | K5, K4 |
+| | `dist`: build, `twine check`, wheel runs `classify` and `batch`, sdist tests | ~60 s | L7 |
+| | `pipelines-dry`, only when `pipelines/**` changes | ~60 s | L9 |
+| | New fast tests, all in `test` (target < 15 s serial total): option matrix ~1.5-3 s, simulation slice ~3 s, determinism ~2 s, threads-2 setup error ~2 s, BAM = VCF ~0.5 s, min-evidence ~0.5 s, filter boundaries ~0.3 s, drift ~0.3 s, golden ~0.2 s, plus chain direction, HTTP resume, ISOGG nesting, damage-rescale, `-o` guard, high-coverage `--ancient` | ~+15 s serial | K2, K6, M1b, B5b, A11b, A14b, G2, K7, K10, K8, A1b, B3b, A9b, A8b, B8, B6b |
+| Per merge batch, VM (~15-20 min; reports estimate 10-15 min, PG ~10, AI up to 40) | Full-tree simulation, 3 builds, accuracy and off-lineage gates, golden TSV diff | ~5-10 min | K6b |
+| | Equivalence at scale: `classify` = `batch` = API, threads 1 = 8, VCF = BAM, T2T CSV = runtime lift | ~2 min | K2 |
+| | T2T and GRCh37 marker positions on the real lifted CSVs | ~1 min | A1b |
+| | Full-tree ISOGG nesting count with a falling ceiling | < 1 min | A9b |
+| | Pipelines end to end against the PR's wheel | ~5 min | L9 |
+| | Performance record vs baseline (startup, RSS, per-sample, batch, BAM) | ~5 min | K11 |
+| Nightly | macOS 3.12 job; full Python 3.10-3.12 matrix | GitHub | K5 |
+| | Mutation run on `classifier.py`, `bayesian.py`, `scoring.py`, CLI wiring | ~30-60 min (GitHub) | K4 |
+| VM, when a batch touches `bayesian.py`, `scoring.py` or the filters; and at release | Calibration grid, reliability bins and ECE | ~30-40 min | K6b |
+| Weekly | Live `download --t2t` from upstream, classify the golden subset | ~5 min | K9 |
+| Release only | Re-run AADR, 1kG and both gnomAD sets at the release commit, diff `calls.tsv` | ~1.5 h (VM) | C8, C7 |
+| | AADR re-score per configuration | in the above | C4b |
+| | Down-sampled gnomAD accuracy | ~1 h (VM) | C5 |
+| | Whole-chrY 30x BAM and whole-chrY gVCF end to end with `/usr/bin/time` | ~10 min (VM) | K11 |
+| | Reproducible build (two builds, same sha256); publish `needs:` CI; rc from TestPyPI classifies | ~5 min | L7 |
+| | Pipelines with the published biocontainer, after the bioconda merge | ~5 min | L9 |
+
+## Fixed since the first review
+
+A1 (classify-time lift), A2, A3, A4, A5, A6, A7, A8 (likelihood and heuristic filter), A10, A12, A13, A14
+(dilution), A15, A16 (when the header gives a chrY length), A17, A18, B1, B2 (allele matching), B4, B7, C2, C3
+(superseded by rendered tables), C4, C5 (wording), C6 (test), D1, D2, D6, E2, E4, F7 (tree positions), G1, I3,
+K1, L1, L2, L3, L4, L8, M4; partly: B3, B5, B6, I1, I5, K2, K4, K5, L6, L7, M1, H7.
