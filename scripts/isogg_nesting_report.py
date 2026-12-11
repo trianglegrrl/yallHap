@@ -12,6 +12,10 @@ first nodes of each kind, for checks that can move when the mapping changes:
   tokenizer_refusals: the node's own label was refused although the parent's name
       is a plain string prefix of it that ends in a letter step ("...a1i" under
       "...a1ia")
+  anchor_accepted: labels that do not fit under the parent's label (taken from a
+      higher ancestor's label), with how many steps up from the parent's the split is
+  largest_inherited_runs: the subtrees that share one label and hold the most nodes
+      whose own label was refused; runs of 100 or more are flagged
   inherited: nodes whose own label was refused, so they took the parent's
 
 Usage:
@@ -22,6 +26,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import click
@@ -65,6 +70,29 @@ def _is_letter_boundary_prefix(label: str, parent: str) -> bool:
     )
 
 
+def _fits(label: str, parent: str | None, node_name: str) -> bool:
+    """Whether the label fits under the parent's, however deep a "~" match goes."""
+    try:
+        return _fits_under(label, parent, node_name, True)
+    except TypeError:  # before the deep option existed
+        return _fits_under(label, parent, node_name)
+
+
+def _split_depth(label: str, parent: str) -> int:
+    """Steps from the end of the parent's path back to where the label leaves it."""
+    best = 99
+    for path in _paths(parent):
+        for child in _paths(label):
+            common = 0
+            while common < min(len(path), len(child)) and path[common] == child[common]:
+                common += 1
+            best = min(best, len(path) - common)
+    return best
+
+
+RUN_FLAG = 100
+
+
 @click.command()
 @click.option(
     "--tree",
@@ -84,6 +112,8 @@ def main(tree_path: Path, isogg_db: Path) -> None:
     deep: list[dict[str, str | None]] = []
     tokenizer: list[dict[str, str | None]] = []
     inherited: list[dict[str, str | None]] = []
+    anchored: list[dict[str, str | int | None]] = []
+    refused_nodes: set[str] = set()
     nodes = 0
     for node in tree.iter_depth_first():
         nodes += 1
@@ -107,6 +137,16 @@ def main(tree_path: Path, isogg_db: Path) -> None:
         ):
             skipped.append({"node": node.name, "label": label, "grandparent": grandparent})
 
+        if label is not None and parent is not None and not _fits(label, parent, node.name):
+            anchored.append(
+                {
+                    "node": node.name,
+                    "label": label,
+                    "parent": parent,
+                    "split_depth": _split_depth(label, parent),
+                }
+            )
+
         if label is not None and parent is not None and _is_deep_minus_one(label, parent):
             deep.append({"node": node.name, "label": label, "parent": parent})
 
@@ -116,8 +156,30 @@ def main(tree_path: Path, isogg_db: Path) -> None:
             refused = mapper._find_isogg_for_node_snps(snps, None, own_snp)
             if refused is not None and refused != parent:
                 inherited.append({"node": node.name, "refused": refused, "label": label})
+                refused_nodes.add(node.name)
                 if _is_letter_boundary_prefix(refused, parent):
                     tokenizer.append({"node": node.name, "refused": refused, "parent": parent})
+
+    runs: list[dict[str, str | int | None]] = []
+    for node in tree.iter_depth_first():
+        label = mapper.to_isogg(node.name)
+        parent = mapper.to_isogg(node.parent_name) if node.parent_name else None
+        if label is None or label == parent:
+            continue
+        size = refused = 0
+        stack = [node.name]
+        while stack:
+            current = stack.pop()
+            size += 1
+            refused += current in refused_nodes
+            stack.extend(
+                child.name
+                for child in tree.get_children(current)
+                if mapper.to_isogg(child.name) == label
+            )
+        if refused:
+            runs.append({"node": node.name, "label": label, "nodes": size, "refused": refused})
+    runs.sort(key=lambda run: -int(run["refused"] or 0))
 
     report = {
         "nodes": nodes,
@@ -125,6 +187,13 @@ def main(tree_path: Path, isogg_db: Path) -> None:
         "deep_minus_one_count": len(deep),
         "tokenizer_refusals_count": len(tokenizer),
         "inherited_count": len(inherited),
+        "anchor_accepted_count": len(anchored),
+        "anchor_split_depths": dict(
+            sorted(Counter(int(a["split_depth"] or 0) for a in anchored).items())
+        ),
+        "runs_flagged": sum(1 for run in runs if int(run["refused"] or 0) >= RUN_FLAG),
+        "largest_inherited_runs": runs[:10],
+        "anchor_accepted": anchored[:SAMPLE],
         "skipped_own_label": skipped[:SAMPLE],
         "deep_minus_one": deep[:SAMPLE],
         "tokenizer_refusals": tokenizer[:SAMPLE],

@@ -554,3 +554,53 @@ class TestWeakParentLabelDoesNotSpread:
         mapper = _mapper(tmp_path, rows, tree)
 
         assert mapper.to_isogg("N-S1") == "N1a3"
+
+    def test_clear_vote_parent_is_not_overridden(self, tmp_path: Path) -> None:
+        """M-M83: a parent label that won 6 votes to 0 keeps its children."""
+        tree = _node(
+            "M-M1", "M1", [_node("M-P", "S1, S2, S3, S4, S5, S6", [_node("M-M83", "M83")])]
+        )
+        rows = [("M1", "M1a")] + [(f"S{i}", "M1a2a2a2~") for i in range(1, 7)]
+        mapper = _mapper(tmp_path, rows + [("M83", "M1a1a2a2b")], tree)
+
+        assert mapper.to_isogg("M-P") == "M1a2a2a2~"
+        assert mapper.to_isogg("M-M83") == "M1a2a2a2~"
+
+    def test_close_vote_parent_is_weak(self, tmp_path: Path) -> None:
+        """A-Y25015: 11 votes to 10 is no majority, so its children keep their own label."""
+        votes = [(f"S{i}", "A1b1a1a2b~") for i in range(11)] + [
+            (f"T{i}", "A1b1a1") for i in range(10)
+        ]
+        snps = ", ".join(snp for snp, _ in votes)
+        tree = _node("A-M1", "M1", [_node("A-Y1", snps, [_node("A-P28", "P28")])])
+        mapper = _mapper(tmp_path, [("M1", "A1b1a"), ("P28", "A1b1a1a1")] + votes, tree)
+
+        assert mapper.to_isogg("A-Y1") == "A1b1a1a2b~"
+        assert mapper.to_isogg("A-P28") == "A1b1a1a1"
+
+
+class TestApproximateParentDepth:
+    """Task A9b review 3: a deeper label under a "~" parent is kept when a child confirms it."""
+
+    def _tree(self, with_child: bool):
+        child = [_node("E-C1", "C1")] if with_child else []
+        return _node("E-M1", "M1", [_node("E-X", "S1, S2, S3", child)])
+
+    ROWS = [
+        ("M1", "E1b1b1b2a1a1a2~"),
+        ("S1", "E1b1b1b2a1a1a1a1e~"),
+        ("S2", "E1b1b1b2a1a1a1a1e~"),
+        ("S3", "E1b1b1b2a1a1a1a1e~"),
+        ("C1", "E1b1b1b2a1a1a1a1e1~"),
+    ]
+
+    def test_child_confirms_the_deeper_label(self, tmp_path: Path) -> None:
+        mapper = _mapper(tmp_path, self.ROWS, self._tree(with_child=True))
+
+        assert mapper.to_isogg("E-X") == "E1b1b1b2a1a1a1a1e~"
+        assert mapper.to_isogg("E-C1") == "E1b1b1b2a1a1a1a1e1~"
+
+    def test_unconfirmed_deeper_label_is_refused(self, tmp_path: Path) -> None:
+        mapper = _mapper(tmp_path, self.ROWS, self._tree(with_child=False))
+
+        assert mapper.to_isogg("E-X") == "E1b1b1b2a1a1a2~"
