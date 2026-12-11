@@ -404,6 +404,8 @@ def test_reliability_table_counts_are_the_calls(dataset) -> None:
             assert cells[4].startswith(_pct(group.count("incompatible") / len(group))), line
             checked += 1
     assert checked >= 5
+
+
 # The G2 sweep's counts are not percentages, so the scans above don't see them. Each
 # sentence the docs quote is built from results/simulation/g2_sweep.json and must appear.
 def _sweep_sentences() -> dict[str, list[str]]:
@@ -424,7 +426,9 @@ def _sweep_sentences() -> dict[str, list[str]]:
         f"with `--ancient` the same men fell to {ancient['error_0.002']} and "
         f"{ancient['error_0.01']}"
     )
-    assert 0.85 <= sparse["bayesian_on_lineage_about"] < 0.95, "docs say about nine in ten"
+    assert (
+        0.85 <= sparse["bayesian_on_lineage_about"] < 0.95
+    ), "docs say about nine in ten of its calls"
     return {
         "src/yallhap/skill/references/troubleshooting.md": [sparse_sentence],
         "docs/output.md": [gq_sentence],

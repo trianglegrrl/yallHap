@@ -1,0 +1,21 @@
+{
+  "description": "Full-tree simulation sweep recorded on 2026-12-11 (G2): 200 men simulated from the YFull tree, classified by scripts/simulate_calls.py. Only the figures the docs quote are kept; the grid that replaces them is K6b.",
+  "source": "docs/review/2026-12-11/TASKS-2.2.md, Decisions 1 and 2 and the K6b note",
+  "men": 200,
+  "sparse": {
+    "sites_called": "one in a thousand",
+    "error_rate": 0.01,
+    "heuristic_floor_1_off_lineage": 173,
+    "heuristic_floor_3_off_lineage": 65,
+    "heuristic_floor_3_calls": 77,
+    "bayesian_on_lineage_about": 0.88
+  },
+  "gq": {
+    "sites_called": "one in 200",
+    "plain_bayesian_off_lineage": {
+      "error_0.002": {"no_gq": 18, "gq99": 82},
+      "error_0.01": {"no_gq": 16, "gq99": 90}
+    },
+    "ancient_bayesian_gq99_off_lineage": {"error_0.002": 13, "error_0.01": 8}
+  }
+}

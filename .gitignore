@@ -164,6 +164,9 @@ results/*
 !results/1kg_phase3/
 !results/gnomad_v312_1kg/
 !results/gnomad_v312_hgdp/
+# Simulation sweeps the docs quote (tests/test_doc_numbers.py); K11's performance baseline
+!results/simulation/
+!results/perf/
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz
