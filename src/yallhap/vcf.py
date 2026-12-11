@@ -14,6 +14,9 @@ from types import TracebackType
 
 import pysam
 
+# Y contig names, in order of preference; the VCF and BAM readers both pick by this order
+Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
+
 
 @dataclass
 class Variant:
@@ -119,9 +122,6 @@ class VCFReader:
     with automatic detection of Y chromosome naming convention.
     """
 
-    # Possible Y chromosome names in VCF, in order of preference
-    Y_CHROMS = ("chrY", "Y", "chry", "y", "24")
-
     def __init__(self, path: Path | str, sample: str | None = None):
         """
         Initialize VCF reader.
@@ -162,7 +162,7 @@ class VCFReader:
             raise RuntimeError("VCF not opened")
 
         contigs = set(self._vcf.header.contigs.keys())
-        for name in self.Y_CHROMS:
+        for name in Y_CONTIG_NAMES:
             if name in contigs:
                 self._y_chrom = name
                 return

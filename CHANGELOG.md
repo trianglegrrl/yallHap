@@ -19,6 +19,11 @@
 
 ### Fixed
 
+- A BAM whose header lists two Y contigs (`Y` and `chrY`) picked one in hash order, so
+  with some `PYTHONHASHSEED` values it took the contig without reads and gave `NA`. The
+  BAM and VCF readers now share one ordered list of Y contig names. The BAM reader uses the
+  contig that has reads, follows that order when neither has any, and raises an error
+  naming both when both do (M1b).
 - BAM input read each position only for the alleles of the first tree SNP there. Where
   SNPs at one position have different derived alleles (GRCh38 chrY:13,860,659 has A2790
   C>A and MF12209 C>T; the review counted 5,287 such positions), reads of the other
