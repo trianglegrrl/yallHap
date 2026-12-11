@@ -3,9 +3,18 @@
 # calls.tsv against the committed ones (C8, Decision 14 in docs/review/2026-12-11/TASKS-2.2.md).
 #
 # Run from a clean checkout at the release tag (validate_concordance.py refuses
-# anything else). Data are arguments; nothing is embedded or downloaded. Results go
-# to OUT (default rerun/), never over results/, so the committed numbers stay put
-# until the diff has been read and the changed calls listed in CHANGELOG.md.
+# anything else). Data are arguments; nothing is embedded or downloaded. For each
+# dataset it runs validate_concordance.py and score_attainable.py, renders the
+# docs/validation table (render_validation.py with --attainable and --calls), and
+# lists the calls that changed. Results go to OUT (default rerun/), never to or
+# inside results/ (refused), so the committed numbers stay put until the lists have
+# been read and the changed calls entered in CHANGELOG.md.
+#
+# Per dataset in OUT: <name>/ (calls.tsv, summary.json, summary_attainable.json),
+# <name>.md (the rendered table) and <name>.changed_calls.tsv (sample, config,
+# old/new call, old/new relation). The diff compares only the sample and each
+# configuration's call and relation, joined on sample, since every row gains
+# support_score columns. $PYTHON (default python3) runs every script.
 #
 #     scripts/rerun_validation.sh --bundle BUNDLE_DIR \
 #         --aadr-vcf VCF --aadr-anno ANNO \
@@ -19,9 +28,9 @@ usage() {
   sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
 }
 
+PYTHON=${PYTHON:-python3}
 bundle="" aadr_vcf="" aadr_anno="" kg_vcf="" kg_labels="" g1_vcf="" g1_labels="" gh_vcf="" gh_labels=""
 workers=12 out=rerun
-
 while [ $# -gt 0 ]; do
   case $1 in
     -h|--help) usage; exit 0 ;;
@@ -50,24 +59,65 @@ for v in bundle aadr_vcf aadr_anno kg_vcf kg_labels g1_vcf g1_labels gh_vcf gh_l
 done
 [ -f scripts/validate_concordance.py ] || { echo "run from the repository root" >&2; exit 2; }
 
-# The dataset title and reference build as the committed summary.json recorded them
-field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "results/$1/summary.json" "$2"; }
+realpath_of() { "$PYTHON" -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+results_dir=$(realpath_of results)
+out_dir=$(realpath_of "$out")
+case "$out_dir/" in
+  "$results_dir"/*) echo "--out $out is results/ or inside it; the committed numbers must stay put" >&2; exit 2 ;;
+esac
 
-run() { # name, reference, extra validate_concordance.py arguments
-  local name=$1 reference=$2
-  shift 2
-  python scripts/validate_concordance.py "$@" --dataset "$(field "$name" dataset)" \
+# The dataset title as the committed summary.json recorded it
+field() { "$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "results/$1/summary.json" "$2"; }
+
+# Samples whose call or relation differs from the committed calls.tsv, one row per configuration
+changed_calls() { # old calls.tsv, new calls.tsv, output
+  "$PYTHON" - "$@" <<'PY'
+import csv, sys
+
+old_path, new_path, out_path = sys.argv[1:]
+
+
+def read(path):
+    with open(path, newline="") as f:
+        return {r["sample"]: r for r in csv.DictReader(f, delimiter="\t")}
+
+
+old, new = read(old_path), read(new_path)
+configs = sorted({c[: -len(".call")] for r in new.values() for c in r if c.endswith(".call")})
+rows = []
+for sample in sorted(old.keys() | new.keys()):
+    if sample not in old or sample not in new:
+        rows.append((sample, "-", "only in " + ("new" if sample in new else "old"), "", "", ""))
+        continue
+    for config in configs:
+        before = (old[sample].get(f"{config}.call"), old[sample].get(f"{config}.relation"))
+        after = (new[sample][f"{config}.call"], new[sample][f"{config}.relation"])
+        if before != after:
+            rows.append((sample, config, before[0], after[0], before[1], after[1]))
+with open(out_path, "w") as f:
+    f.write("sample\tconfig\told_call\tnew_call\told_relation\tnew_relation\n")
+    for row in rows:
+        f.write("\t".join("" if v is None else v for v in row) + "\n")
+print(len(rows))
+PY
+}
+
+run() { # name, reference, vcf, extra validate_concordance.py arguments
+  local name=$1 reference=$2 vcf=$3
+  shift 3
+  "$PYTHON" scripts/validate_concordance.py --vcf "$vcf" "$@" --dataset "$(field "$name" dataset)" \
     --reference "$reference" --bundle "$bundle" --out "$out/$name" --workers "$workers"
-  if diff -u "results/$name/calls.tsv" "$out/$name/calls.tsv" >"$out/$name.calls.diff"; then
-    echo "$name: calls.tsv identical to the committed one"
-  else
-    echo "$name: calls.tsv differs: $(grep -c '^+[^+]' "$out/$name.calls.diff") changed rows, see $out/$name.calls.diff"
-  fi
+  "$PYTHON" scripts/score_attainable.py "$out/$name" --vcf "$vcf" --bundle "$bundle" --reference "$reference"
+  "$PYTHON" scripts/render_validation.py "$out/$name/summary.json" \
+    --attainable "$out/$name/summary_attainable.json" --calls "$out/$name/calls.tsv" >"$out/$name.md"
+  local changed
+  changed=$(changed_calls "results/$name/calls.tsv" "$out/$name/calls.tsv" "$out/$name.changed_calls.tsv")
+  echo "$name: $changed changed (sample, configuration) calls or relations, listed in $out/$name.changed_calls.tsv"
 }
 
 mkdir -p "$out"
-run aadr_v66p1 grch37 --vcf "$aadr_vcf" --anno "$aadr_anno"
-run 1kg_phase3 grch37 --vcf "$kg_vcf" --labels "$kg_labels"
-run gnomad_v312_1kg grch38 --vcf "$g1_vcf" --labels "$g1_labels"
-run gnomad_v312_hgdp grch38 --vcf "$gh_vcf" --labels "$gh_labels"
-echo "Next: read the diffs, list the changed calls in CHANGELOG.md, then copy $out/<name>/ over results/<name>/."
+run aadr_v66p1 grch37 "$aadr_vcf" --anno "$aadr_anno"
+run 1kg_phase3 grch37 "$kg_vcf" --labels "$kg_labels"
+run gnomad_v312_1kg grch38 "$g1_vcf" --labels "$g1_labels"
+run gnomad_v312_hgdp grch38 "$gh_vcf" --labels "$gh_labels"
+echo "Next: read the lists, enter the changed calls in CHANGELOG.md, then copy $out/<name>/ over results/<name>/ and $out/<name>.md over docs/validation/<name>.md."

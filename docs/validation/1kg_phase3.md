@@ -49,22 +49,24 @@ agreement with that tool, not accuracy against an independent truth.
 
 ## Paired comparisons
 
-Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.
+Exact McNemar tests on the same men; p-values Holm-adjusted over all rows. The
+95% interval is Newcombe's (method 10) for the paired difference; a dash where the
+summary predates it.
 
-| First | Second | Measure | Only first | Only second | Difference | p (Holm) |
-|---|---|---|---:|---:|---:|---:|
-| Bayesian, uniform prior | Heuristic | Exact | 51 | 62 | -0.9 pp | 1 |
-| Bayesian, uniform prior | Heuristic | On lineage | 0 | 3 | -0.2 pp | 1 |
-| Bayesian, edge-length prior | Bayesian, uniform prior | Exact | 9 | 4 | +0.4 pp | 1 |
-| Bayesian, edge-length prior | Bayesian, uniform prior | On lineage | 3 | 0 | +0.2 pp | 1 |
-| Bayesian, ancient | Heuristic, ancient | Exact | 107 | 89 | +1.5 pp | 1 |
-| Bayesian, ancient | Heuristic, ancient | On lineage | 0 | 3 | -0.2 pp | 1 |
-| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | Exact | 134 | 81 | +4.4 pp | 0.004 |
-| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | On lineage | 0 | 2 | -0.2 pp | 1 |
-| Heuristic, ancient | Heuristic | Exact | 52 | 60 | -0.7 pp | 1 |
-| Heuristic, ancient | Heuristic | On lineage | 0 | 0 | +0.0 pp | 1 |
-| Bayesian, ancient | Bayesian, uniform prior | Exact | 27 | 6 | +1.7 pp | 0.0039 |
-| Bayesian, ancient | Bayesian, uniform prior | On lineage | 0 | 0 | +0.0 pp | 1 |
+| First | Second | Measure | Only first | Only second | Difference | 95% CI | p (Holm) |
+|---|---|---|---:|---:|---:|---:|---:|
+| Bayesian, uniform prior | Heuristic | Exact | 51 | 62 | -0.9 pp | – | 1 |
+| Bayesian, uniform prior | Heuristic | On lineage | 0 | 3 | -0.2 pp | – | 1 |
+| Bayesian, edge-length prior | Bayesian, uniform prior | Exact | 9 | 4 | +0.4 pp | – | 1 |
+| Bayesian, edge-length prior | Bayesian, uniform prior | On lineage | 3 | 0 | +0.2 pp | – | 1 |
+| Bayesian, ancient | Heuristic, ancient | Exact | 107 | 89 | +1.5 pp | – | 1 |
+| Bayesian, ancient | Heuristic, ancient | On lineage | 0 | 3 | -0.2 pp | – | 1 |
+| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | Exact | 134 | 81 | +4.4 pp | – | 0.004 |
+| Bayesian, ancient, transversions only | Heuristic, ancient, transversions only | On lineage | 0 | 2 | -0.2 pp | – | 1 |
+| Heuristic, ancient | Heuristic | Exact | 52 | 60 | -0.7 pp | – | 1 |
+| Heuristic, ancient | Heuristic | On lineage | 0 | 0 | +0.0 pp | – | 1 |
+| Bayesian, ancient | Bayesian, uniform prior | Exact | 27 | 6 | +1.7 pp | – | 0.0039 |
+| Bayesian, ancient | Bayesian, uniform prior | On lineage | 0 | 0 | +0.0 pp | – | 1 |
 
 ## Against the deepest node the data can show
 
@@ -94,7 +96,8 @@ Men are grouped by the posterior the Bayesian engine reported for its call; men 
 no call are left out, and the heuristic reports no posterior. Each cell is the share
 of the group's men whose call is exactly the label, or on another lineage than the
 label, with a 95% Wilson interval. This is agreement with the published labels,
-not accuracy: the labels are another tool's calls.
+not accuracy: the labels are another tool's calls. Posteriors are binned as written
+to calls.tsv: six decimals from 2.2, four in the files committed before.
 
 | Configuration | Posterior | Men | Exact | Other lineage |
 |---|---|---:|---:|---:|

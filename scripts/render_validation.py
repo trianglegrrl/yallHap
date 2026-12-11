@@ -59,6 +59,14 @@ def _ci(ci: Sequence[float] | None) -> str:
     return "" if not ci else f" ({100 * ci[0]:.1f}–{100 * ci[1]:.1f})"
 
 
+def _difference_ci(comparison: dict) -> str:
+    """Newcombe's interval for a paired difference, in points; a dash for older summaries."""
+    low, high = comparison.get("difference_low"), comparison.get("difference_high")
+    if low is None or high is None:
+        return "–"
+    return f"{100 * low:+.1f} to {100 * high:+.1f} pp"
+
+
 def _bin_order(name: str) -> float:
     return float(name.split("%")[0])
 
@@ -112,17 +120,19 @@ def render(summary: dict) -> str:
         "",
         "## Paired comparisons",
         "",
-        "Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.",
+        "Exact McNemar tests on the same men; p-values Holm-adjusted over all rows. The",
+        "95% interval is Newcombe's (method 10) for the paired difference; a dash where the",
+        "summary predates it.",
         "",
-        "| First | Second | Measure | Only first | Only second | Difference | p (Holm) |",
-        "|---|---|---|---:|---:|---:|---:|",
+        "| First | Second | Measure | Only first | Only second | Difference | 95% CI | p (Holm) |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for c in summary["comparisons"]:
         lines.append(
             f"| {CONFIG_NAMES.get(c['first'], c['first'])} | "
             f"{CONFIG_NAMES.get(c['second'], c['second'])} | {LABELS[c['measure']]} | "
             f"{c['only_first']:,} | {c['only_second']:,} | {100 * c['difference']:+.1f} pp | "
-            f"{c['p_holm']:.2g} |"
+            f"{_difference_ci(c)} | {c['p_holm']:.2g} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -173,7 +183,8 @@ def render_reliability(calls: list[dict]) -> str:
         "no call are left out, and the heuristic reports no posterior. Each cell is the share",
         "of the group's men whose call is exactly the label, or on another lineage than the",
         "label, with a 95% Wilson interval. This is agreement with the published labels,",
-        "not accuracy: the labels are another tool's calls.",
+        "not accuracy: the labels are another tool's calls. Posteriors are binned as written",
+        "to calls.tsv: six decimals from 2.2, four in the files committed before.",
         "",
         "| Configuration | Posterior | Men | Exact | Other lineage |",
         "|---|---|---:|---:|---:|",
