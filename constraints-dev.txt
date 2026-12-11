@@ -1,0 +1,7 @@
+# Lint tool versions for CI (.github/workflows/ci.yml, `lint` job), so a new
+# release of black, ruff or mypy cannot turn a push red. Bump them on purpose:
+#   pip install -c constraints-dev.txt -e ".[dev]"
+black==26.12.0
+ruff==0.17.7
+mypy==2.4.1
+types-requests==2.33.0.20261030

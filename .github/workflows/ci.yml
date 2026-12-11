@@ -1,76 +1,162 @@
 name: CI
 
+# Fast lanes (Linux): lint, and the tests on the oldest and newest supported
+# Python, on every push and pull request. macOS (pysam has no Windows build)
+# runs on pull requests as its own job, which branch protection must NOT
+# require, and on pushes to main and nightly, with the full Python matrix.
 on:
   push:
-    branches: [main, develop]
   pull_request:
-    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-dev.txt
+
+      - name: Install with the pinned lint tools
+        run: pip install -c constraints-dev.txt -e ".[dev]"
+
+      - name: black
+        run: black --check src tests scripts
+
+      - name: ruff
+        run: ruff check src tests scripts
+
+      - name: mypy
+        run: mypy src
+
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh
+
   test:
-    name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Test Python ${{ matrix.python-version }}${{ matrix.min-pins && ' (minimum pins)' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        # Windows excluded: pysam (htslib bindings) doesn't support Windows
-        os: [ubuntu-latest, macos-latest]
-        python-version: ["3.10", "3.11", "3.12"]
-
+        include:
+          # The oldest supported Python with every dependency at the lower
+          # bound pyproject.toml declares, and the newest with the latest
+          - python-version: "3.10"
+            min-pins: true
+          - python-version: "3.12"
+            min-pins: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Install dependencies
+      # Every "name>=x" bound in pyproject.toml becomes "name==x" (the lint
+      # tools and the build backend are not part of the test environment)
+      - name: Pin the dependencies to their declared minimums
+        if: matrix.min-pins
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          grep -oE '"[A-Za-z0-9_.-]+>=[0-9][0-9.]*' pyproject.toml \
+            | tr -d '"' \
+            | grep -vE '^(setuptools|black|ruff|mypy|types-requests)>=' \
+            | sed 's/>=/==/' | sort -u | tee constraints-min.txt
 
-      - name: Run linters
-        run: |
-          black --check src/ tests/ scripts/
-          ruff check src/ tests/ scripts/
+      - name: Install
+        run: pip install ${{ matrix.min-pins && '-c constraints-min.txt' || '' }} -e ".[dev]"
 
-      - name: Run type checking
-        run: |
-          mypy src/
-
-      - name: Run tests
-        run: |
-          pytest tests/ -v --cov=src/yallhap --cov-report=xml
+      - name: Test
+        run: pytest -n auto -W error --cov=src/yallhap --cov-report=xml
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: matrix.python-version == '3.12'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          file: ./coverage.xml
+          files: ./coverage.xml
           fail_ci_if_error: false
+
+  # Not for branch protection to require: macOS runners queue for minutes
+  macos:
+    name: macOS Python 3.12
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      - run: pytest -n auto -W error
+
+  # Pushes to main and the nightly run: macOS and the full Python range
+  full-matrix:
+    name: ${{ matrix.os }} Python ${{ matrix.python-version }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      - run: pytest -n auto -W error
 
   # Ensure package builds correctly
   build:
     name: Build package
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Install build tools
+      - name: Build and check the package
         run: |
-          python -m pip install --upgrade pip
           pip install build twine
-
-      - name: Build package
-        run: python -m build
-
-      - name: Check package
-        run: twine check dist/*
-
+          python -m build
+          twine check --strict dist/*

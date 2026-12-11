@@ -208,7 +208,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `test_bam.py:702-708,792`, `test_classifier.py:320-508`, `test_isogg.py:81`, `test_snps.py:238-319`,
   `test_validation.py:261`, `conftest.py:52-54`. Fix: per Decision 5; move the NA-vs-NA parallel tests onto the
   minitree or delete; the A8 test asserts the exact node or a maximum depth deficit (fast; ~30 tests removed).
-- [ ] **K5** CI fast lanes under 3 minutes _(SR-4, SR-5, AI-14, SR-18, PD CI; P1; verified)_  
+- [x] **K5** CI fast lanes under 3 minutes _(SR-4, SR-5, AI-14, SR-18, PD CI; P1; verified)_  
   `.github/workflows/ci.yml:13-19`. Fix: Linux only per push and PR, on every branch; `concurrency:
   cancel-in-progress`, `timeout-minutes: 10`, `cache: pip`; one `lint` job (black, ruff, mypy, shellcheck, tool
   versions from a constraints file); `test` cells per Decision 7 with `pytest -n auto -W error`, no `-v`;
