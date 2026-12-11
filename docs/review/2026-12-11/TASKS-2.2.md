@@ -329,7 +329,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `scripts/validate_concordance.py:105-112,123`: every config uses the first one's filters (`min_depth=1`,
   `min_quality=20`); `--ancient` gives min-quality 0. Fix: per-config CLI options, recorded per config in
   `summary.json`. Test: unit test of the recorded options (fast); effect shows in the C8 re-run (release).
-- [ ] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
+- [x] **C6b** Paired differences get an interval _(PR-11; P2; verified)_
   `stats.py:21-39`. Fix: Newcombe (or Tango) paired 95% CI per McNemar row. Test: against a published worked
   example (fast).
 - [ ] **C12** Rendered-table and wording fixes _(PR-10; P2; verified)_
