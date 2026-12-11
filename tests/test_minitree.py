@@ -691,6 +691,8 @@ class TestDamageRescaleBothDirections:
         clf = _classifier(tree, snp_db, damage_rescale="moderate", min_quality=20)
 
         assert clf._site_usable(*self._site(anc, der, called)) is usable
+
+
 class TestISOGGLabelsNest:
     """Task A9b: every mapped label extends its parent's mapped label."""
 
