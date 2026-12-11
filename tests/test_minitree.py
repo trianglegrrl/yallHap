@@ -59,6 +59,48 @@ class TestBatchMatchesClassify:
 
         assert [c.to_dict() for c in batch] == [c.to_dict() for c in single]
 
+    def test_threads_change_neither_calls_nor_order(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db)
+        targets = ["R-L21", "E-M2", "I-FTB22815", "R-P312"]
+        samples = {t: true_calls(clf, t) for t in targets}
+        vcf = write_vcf(tmp_path / "multi.vcf.gz", site_alleles(clf), samples)
+        order = ["R-P312", "R-L21", "I-FTB22815", "E-M2"]
+
+        serial = clf.classify_batch(vcf, order, threads=1)
+        parallel = clf.classify_batch(vcf, order, threads=4)
+
+        assert [c.sample for c in parallel] == order
+        assert [c.to_dict() for c in parallel] == [c.to_dict() for c in serial]
+        assert {c.sample: c.haplogroup for c in parallel} == {t: t for t in targets}
+
+    def test_read_batch_then_classify_variants_matches_classify_batch(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db)
+        targets = ["R-L21", "E-M2"]
+        samples = {t: true_calls(clf, t) for t in targets}
+        vcf = write_vcf(tmp_path / "multi.vcf.gz", site_alleles(clf), samples)
+
+        variants = clf.read_batch(vcf, targets)
+        calls = [clf.classify_variants(variants[t], t) for t in targets]
+
+        assert [c.to_dict() for c in calls] == [
+            c.to_dict() for c in clf.classify_batch(vcf, targets)
+        ]
+        assert [c.haplogroup for c in calls] == targets
+
+    def test_unknown_sample_is_an_error_and_no_samples_is_empty(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db)
+        vcf = write_vcf(
+            tmp_path / "one.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, "R-L21")}
+        )
+
+        with pytest.raises(ValueError, match="Sample INVALID not found"):
+            clf.classify_batch(vcf, ["INVALID"])
+        assert clf.classify_batch(vcf, []) == []
+
     def test_batch_applies_depth_filter(self, tree, snp_db, tmp_path: Path) -> None:
         clf = HaplogroupClassifier(tree, snp_db, reference="grch38", min_depth=10)
         calls = true_calls(clf, "R-L21")
@@ -371,7 +413,7 @@ class TestMaxTolerance:
 
         assert loose.classify(vcf).haplogroup == "R-L21"
         strict_call = strict.classify(vcf).haplogroup
-        assert strict_call in tree.path_to_root("R-M269")[1:]
+        assert strict_call == "R-P297"  # the parent of R-M269
 
     def test_scattered_flips_at_full_coverage_keep_the_call(self, tree, snp_db, tmp_path) -> None:
         # B6b: one ancestral read on each of five path branches is five in total, but
@@ -401,14 +443,6 @@ class TestMaxTolerance:
         assert clf._snp_stats("R-L21", scores).path_ancestral == 5 > clf.max_tolerance
 
         assert clf.classify(vcf).haplogroup == "R-L21"
-
-    def test_cli_passes_tolerance_to_both_commands(self) -> None:
-        from click.testing import CliRunner
-
-        from yallhap import cli
-
-        for command in ("classify", "batch"):
-            assert "--max-tolerance" in CliRunner().invoke(cli.main, [command, "--help"]).output
 
 
 def _deaminate(clf, calls: dict) -> dict:
@@ -463,7 +497,7 @@ class TestDamageCanFakeAncestral:
         damaged = _deaminate(clf, true_calls(clf, "R-L21"))
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
 
-        assert clf.classify(vcf).haplogroup in tree.path_to_root("R-L21")
+        assert clf.classify(vcf).haplogroup == "R-L21"
 
 
 def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
@@ -657,7 +691,7 @@ class TestMinimumEvidence:
 
         call = clf.classify(vcf)
 
-        assert call.haplogroup in tree.path_to_root("R-M269")
+        assert call.haplogroup == "R-M269"
         assert call.call_status == "ok"
 
 

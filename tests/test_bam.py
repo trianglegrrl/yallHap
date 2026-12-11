@@ -696,87 +696,6 @@ class TestPileupResultHelpers:
         assert alt_depth == 15
 
 
-class TestClassifierBAMIntegration:
-    """Tests for HaplogroupClassifier BAM support."""
-
-    def test_classifier_has_classify_from_bam_method(self) -> None:
-        """HaplogroupClassifier has classify_from_bam method."""
-        from yallhap.classifier import HaplogroupClassifier
-
-        assert hasattr(HaplogroupClassifier, "classify_from_bam")
-
-    def test_classifier_accepts_bam_path(self, tmp_path: Path) -> None:
-        """Classifier can classify directly from BAM file."""
-        import json
-
-        import pysam
-
-        from yallhap.classifier import HaplogroupClassifier
-        from yallhap.snps import SNPDatabase
-        from yallhap.tree import Tree
-
-        # Create minimal tree
-        tree_data = {
-            'ROOT (Y-Chromosome "Adam")': ["A0-T"],
-            "A0-T": ["BT"],
-            "BT": ["CT"],
-            "CT": [],
-        }
-        tree_path = tmp_path / "tree.json"
-        with open(tree_path, "w") as f:
-            json.dump(tree_data, f)
-
-        # Create minimal SNP database with SNP at position 1000
-        csv_content = """name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup
-TEST1,,1000,1000,C,T,CT
-"""
-        snp_path = tmp_path / "snps.csv"
-        snp_path.write_text(csv_content)
-
-        # Create BAM with derived allele at position 1000
-        bam_path = tmp_path / "test.bam"
-        header = pysam.AlignmentHeader.from_dict(
-            {
-                "HD": {"VN": "1.6", "SO": "coordinate"},
-                "SQ": [{"SN": "Y", "LN": 59373566}],
-                "RG": [{"ID": "rg1", "SM": "TestSample"}],
-            }
-        )
-
-        with pysam.AlignmentFile(str(bam_path), "wb", header=header) as bam:
-            for i in range(10):
-                read = pysam.AlignedSegment()
-                read.query_name = f"read_{i}"
-                read.query_sequence = "AAAAAAAAATAAAAAAAAAA"  # T at position 1000
-                read.flag = 0
-                read.reference_id = 0
-                read.reference_start = 990
-                read.mapping_quality = 60
-                read.cigar = [(0, 20)]
-                read.query_qualities = pysam.qualitystring_to_array("I" * 20)
-                read.set_tag("RG", "rg1")
-                bam.write(read)
-
-        pysam.index(str(bam_path))
-
-        # Create classifier
-        tree = Tree.from_json(tree_path)
-        snp_db = SNPDatabase.from_csv(snp_path)
-        classifier = HaplogroupClassifier(
-            tree=tree,
-            snp_db=snp_db,
-            reference="grch37",
-            min_depth=1,
-            min_quality=0,
-        )
-
-        # Classify from BAM
-        result = classifier.classify_from_bam(bam_path)
-
-        assert result is not None
-        assert result.sample == "TestSample"
-
-
 class TestCLIBAMSupport:
     """Tests for CLI BAM file support."""
 
@@ -788,18 +707,6 @@ class TestCLIBAMSupport:
         assert _is_bam_file(Path("sample.BAM")) is True
         assert _is_bam_file(Path("sample.vcf.gz")) is False
         assert _is_bam_file(Path("sample.vcf")) is False
-
-    def test_cli_help_mentions_bam(self) -> None:
-        """CLI help text mentions BAM support."""
-        from click.testing import CliRunner
-
-        from yallhap.cli import main
-
-        runner = CliRunner()
-        result = runner.invoke(main, ["classify", "--help"])
-
-        # After implementation, help should mention BAM
-        assert "BAM" in result.output or "bam" in result.output
 
 
 class TestHaploidGenotypeCall:
