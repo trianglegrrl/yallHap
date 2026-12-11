@@ -21,7 +21,12 @@ import requests
 from yallhap import __version__
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.bundle import create_bundle
-from yallhap.classifier import POSTERIOR, HaplogroupCall, HaplogroupClassifier
+from yallhap.classifier import (
+    DEFAULT_MIN_PATH_DERIVED,
+    POSTERIOR,
+    HaplogroupCall,
+    HaplogroupClassifier,
+)
 from yallhap.contamination import ContaminationResult
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
 from yallhap.download import (
@@ -362,6 +367,14 @@ def main(debug: bool) -> None:
     "same-lineage contaminant is invisible)",
 )
 @click.option(
+    "--min-path-derived",
+    type=click.IntRange(min=1),
+    default=DEFAULT_MIN_PATH_DERIVED,
+    show_default=True,
+    help="Fewest derived calls on the path from the root to a called haplogroup; with "
+    "fewer the result is NA with call_status low_evidence",
+)
+@click.option(
     "--max-tolerance",
     type=int,
     default=3,
@@ -421,6 +434,7 @@ def classify(
     damage_rate: float,
     estimate_contamination: bool,
     max_tolerance: int,
+    min_path_derived: int,
     isogg: bool,
     data_dir: Path,
     isogg_db: Path | None,
@@ -473,6 +487,7 @@ def classify(
             error_rate=error_rate,
             damage_rate=damage_rate,
             max_tolerance=max_tolerance,
+            min_path_derived=min_path_derived,
         )
 
         # Load ISOGG database if requested
@@ -515,7 +530,10 @@ def classify(
             result = classifier.classify(input_file, sample)
 
         # Fields the user asked for; each is written even when it has no value
-        extra_data: dict[str, Any] = {"max_tolerance": max_tolerance}
+        extra_data: dict[str, Any] = {
+            "max_tolerance": max_tolerance,
+            "min_path_derived": min_path_derived,
+        }
         if isogg or isogg_db:
             isogg_call = (
                 isogg_mapper.lookup(result.haplogroup)
@@ -673,6 +691,7 @@ def _tsv_value(value: object) -> str:
 CALL_COLUMNS = [
     "sample",
     "haplogroup",
+    "call_status",
     "confidence",
     "confidence_type",
     "qc1",
@@ -694,6 +713,7 @@ def _call_row(result: HaplogroupCall) -> list[str]:
     values: list[object] = [
         result.sample,
         result.haplogroup,
+        result.call_status,
         result.confidence,
         result.confidence_type,
         qc.qc1_backbone,
@@ -842,6 +862,14 @@ def _write_result(
     help="Number of worker processes, each with its own copy of the reference data [default: 1]",
 )
 @click.option(
+    "--min-path-derived",
+    type=click.IntRange(min=1),
+    default=DEFAULT_MIN_PATH_DERIVED,
+    show_default=True,
+    help="Fewest derived calls on the path from the root to a called haplogroup; with "
+    "fewer the result is NA with call_status low_evidence",
+)
+@click.option(
     "--max-tolerance",
     type=int,
     default=3,
@@ -867,6 +895,7 @@ def batch(
     output: Path,
     threads: int,
     max_tolerance: int,
+    min_path_derived: int,
     data_dir: Path,
 ) -> None:
     """
@@ -899,6 +928,7 @@ def batch(
             "min_depth": min_depth,
             "min_quality": min_quality,
             "max_tolerance": max_tolerance,
+            "min_path_derived": min_path_derived,
         }
 
         # One outcome per input file, in input order: a call, or the error it raised
@@ -980,8 +1010,7 @@ def _write_batch_tsv(
                 message = " ".join(str(outcome).split()) or type(outcome).__name__
                 row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
             else:
-                status = "no_call" if outcome.haplogroup == "NA" else "ok"
-                row = [str(vcf), status, *_call_row(outcome), ""]
+                row = [str(vcf), outcome.call_status, *_call_row(outcome), ""]
             f.write("\t".join(row) + "\n")
 
 

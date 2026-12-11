@@ -42,6 +42,15 @@ BRANCH_MIN_DERIVED_RATIO = 0.9
 # mean of consistency ratios, not a probability) or the Bayesian posterior
 SUPPORT_SCORE = "support_score"
 POSTERIOR = "posterior"
+
+# A call's status: a call, NA with derived calls too few or too inconsistent
+# to place the sample, or NA with no derived call at any tree site
+CALL_OK = "ok"
+CALL_LOW_EVIDENCE = "low_evidence"
+CALL_NO_CALL = "no_call"
+
+# Fewest derived calls on the path from the root to a called haplogroup
+DEFAULT_MIN_PATH_DERIVED = 3
 # "coalescent" is the old name of the edge-length prior
 PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
@@ -114,6 +123,9 @@ class HaplogroupCall:
         credible_set_95: 95% credible set of haplogroups (when using --bayesian)
         log_likelihood: Log-likelihood of best path (when using --bayesian)
         reference_data: Which reference files produced the call (release, sha256s)
+        call_status: "ok"; "low_evidence" (NA: derived calls too few, fewer than
+            min_path_derived on any candidate's path, or too inconsistent to
+            place the sample); or "no_call" (NA: no derived call at any tree site)
     """
 
     sample: str
@@ -131,6 +143,7 @@ class HaplogroupCall:
     credible_set_95: list[str] = field(default_factory=list)
     log_likelihood: float | None = None
     reference_data: dict[str, object] = field(default_factory=dict)
+    call_status: str = CALL_OK
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
@@ -139,6 +152,7 @@ class HaplogroupCall:
             "yallhap_version": __version__,
             "sample": self.sample,
             "haplogroup": self.haplogroup,
+            "call_status": self.call_status,
             "confidence": self.confidence,
             "confidence_type": self.confidence_type,
             "reference": self.reference,
@@ -202,6 +216,7 @@ class HaplogroupClassifier:
         damage_rate: float = 0.1,
         prior_type: str = "uniform",
         max_tolerance: int = 3,
+        min_path_derived: int = DEFAULT_MIN_PATH_DERIVED,
     ):
         """
         Initialize classifier.
@@ -221,7 +236,11 @@ class HaplogroupClassifier:
             prior_type: Prior type for Bayesian mode ("uniform" or "edge-length")
             max_tolerance: In ancient mode, the most ancestral calls allowed on
                 any one branch of the path from the root to a called haplogroup
+            min_path_derived: Fewest derived calls on the path from the root to
+                a called haplogroup; with fewer the result is NA, low_evidence
         """
+        if min_path_derived < 1:
+            raise ValueError(f"min_path_derived must be at least 1, not {min_path_derived}")
         self.tree = tree
         self.snp_db = snp_db
         # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
@@ -239,6 +258,7 @@ class HaplogroupClassifier:
         self.damage_rate = damage_rate
         self.prior_type = prior_type
         self.max_tolerance = max_tolerance
+        self.min_path_derived = min_path_derived
 
         # Build position -> haplogroup mapping
         self._build_position_index()
@@ -521,6 +541,8 @@ class HaplogroupClassifier:
 
         haplogroup_scores = self._score_haplogroups(variants)
         best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
+        if best_hg == "NA":
+            return self._no_call(sample_name, SUPPORT_SCORE, self._na_status(haplogroup_scores))
 
         path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
         defining_snps: list[str] = []
@@ -574,7 +596,18 @@ class HaplogroupClassifier:
             variants, is_ancient=self.ancient_mode
         )
         if not posteriors:
-            return self._no_call(sample_name, POSTERIOR)
+            return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
+
+        # The root holds the prior mass of every branch the data doesn't reach,
+        # so a root call says only that the sample is a man; a call with fewer
+        # derived calls on its path than the floor places him no better. (A tree
+        # with no SNP names has no sites to count, so only the root rule applies.)
+        best_hg = posteriors[0][0]
+        if best_hg == self.tree.root.name or (
+            self._sites_at_pos
+            and self._snp_stats(best_hg, scores).path_derived < self.min_path_derived
+        ):
+            return self._no_call(sample_name, POSTERIOR, CALL_LOW_EVIDENCE)
 
         # Get best haplogroup and credible set
         best_hg, best_prob = posteriors[0]
@@ -612,13 +645,22 @@ class HaplogroupClassifier:
             log_likelihood=None,  # Could add if needed
         )
 
-    def _no_call(self, sample_name: str, confidence_type: str) -> HaplogroupCall:
-        """The result for a sample the engine has nothing to call from."""
+    @staticmethod
+    def _na_status(scores: dict[str, dict[str, int]]) -> str:
+        """Why a result is NA: no derived call at all, or too little to place the sample."""
+        has_derived = any(counts["derived"] for counts in scores.values())
+        return CALL_LOW_EVIDENCE if has_derived else CALL_NO_CALL
+
+    def _no_call(
+        self, sample_name: str, confidence_type: str, status: str = CALL_NO_CALL
+    ) -> HaplogroupCall:
+        """The result for a sample the engine cannot place (see HaplogroupCall.call_status)."""
         return HaplogroupCall(
             sample=sample_name,
             haplogroup="NA",
             confidence=0.0,
             confidence_type=confidence_type,
+            call_status=status,
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
@@ -797,6 +839,14 @@ class HaplogroupClassifier:
                 for c in candidates
                 if self._max_branch_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
             ]
+
+        # A candidate needs min_path_derived derived calls on its path: one or two
+        # stray derived calls (an error, a contaminant read) are not a call
+        candidates = [
+            c
+            for c in candidates
+            if self._snp_stats(c[0], haplogroup_scores).path_derived >= self.min_path_derived
+        ]
 
         if not candidates:
             return "NA", 0.0, QCScores(), SNPStats()
@@ -985,6 +1035,7 @@ def classify(
     error_rate: float = 0.001,
     damage_rate: float = 0.1,
     max_tolerance: int = 3,
+    min_path_derived: int = DEFAULT_MIN_PATH_DERIVED,
 ) -> HaplogroupCall:
     """
     Classify one sample from a VCF or BAM, with the defaults of `yallhap classify`.
@@ -1011,6 +1062,8 @@ def classify(
         damage_rate: Damage rate for the Bayesian engine
         max_tolerance: Most ancestral calls allowed on any one branch of the
             called path in heuristic ancient mode
+        min_path_derived: Fewest derived calls on the path to a called
+            haplogroup; with fewer the result is NA, low_evidence
 
     Returns:
         HaplogroupCall with classification result
@@ -1041,6 +1094,7 @@ def classify(
         error_rate=error_rate,
         damage_rate=damage_rate,
         max_tolerance=max_tolerance,
+        min_path_derived=min_path_derived,
     )
 
     if Path(input_path).suffix.lower() == ".bam":

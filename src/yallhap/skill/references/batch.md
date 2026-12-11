@@ -28,6 +28,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--min-quality` | 20; 0 with --ancient | Minimum genotype quality (GQ) |
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
+| `--min-path-derived` | 3 | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
 | `--max-tolerance` | 3 | Ancestral calls allowed on any one branch of the called path in heuristic ancient mode |
 | `--data-dir` | ./data | Where `download` put the liftover chains; also `YALLHAP_DATA` |
 
@@ -44,9 +45,10 @@ Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample
 `credible_set_95` columns: `confidence` holds the posterior and `confidence_type` is
 `posterior`. Use `classify` for the credible set.
 
-`status` is `ok`, `no_call` (the call is `NA`) or `error`, with the reason in `error`.
+`status` is the call's `call_status` (`ok`, `low_evidence` or `no_call`), or `error`
+with the reason in `error`.
 A file that fails, such as an unindexed VCF, doesn't stop the others, but the command
-then exits 1; a `no_call` row doesn't. A path that doesn't exist is different: it stops
+then exits 1; a `low_evidence` or `no_call` row doesn't. A path that doesn't exist is different: it stops
 the whole batch with exit 2 before any file runs, and no TSV is written.
 
 ## Caveats

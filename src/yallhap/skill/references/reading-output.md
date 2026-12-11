@@ -5,7 +5,8 @@
 | Field | Meaning |
 |-------|---------|
 | `yallhap_version`, `sample`, `reference` | The yallHap version, the sample's name and the `-r` build |
-| `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA` when no branch had a derived call; see [troubleshooting](troubleshooting.md) for `NA` |
+| `haplogroup` | The call, a YFull node name such as `R-L21`, or `NA`; see [troubleshooting](troubleshooting.md) |
+| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on any candidate's path) or too inconsistent to place the sample, `no_call` when no tree site was derived |
 | `confidence`, `confidence_type` | See below |
 | `snp_stats` | `derived`, `ancestral`, `missing`: the called branch's own sites; `informative_tested` is their total. `path_tested`, `path_derived`, `path_ancestral`, `path_missing`: the sites of every branch from the root to the call. `filtered_damage`: path calls heuristic ancient mode set aside |
 | `quality_scores` | `qc1_backbone`, `qc2_terminal`, `qc3_path`; always present, with `null` values for Bayesian calls and no-calls |
@@ -13,6 +14,7 @@
 | `defining_snps` | The called node's SNPs |
 | `alternative_calls` | Up to five other candidates, with `derived_ratio` (heuristic) or `posterior` (Bayesian) |
 | `max_tolerance` | The `--max-tolerance` in force (heuristic ancient mode only) |
+| `min_path_derived` | The `--min-path-derived` in force |
 | `tree_version`, `reference_data` | The YFull release and tree hash; the tree and SNP database file names with their sha256s, the T2T chains, and `bundle` (`null` unless every file came from one reference bundle). No ISOGG checksum |
 
 `--bayesian` adds `posterior` and `credible_set_95` (the smallest set of haplogroups
@@ -48,7 +50,7 @@ yallHap stayed on yhaplo's lineage for 99.7-99.9% of men and usually called deep
 
 ## TSV
 
-`classify --format tsv` writes these columns: `sample`, `haplogroup`, `confidence`,
+`classify --format tsv` writes these columns: `sample`, `haplogroup`, `call_status`, `confidence`,
 `confidence_type`, `qc1`, `qc2`, `qc3`, `derived`, `ancestral`, `missing`,
 `path_derived`, `path_ancestral`, `path_missing`. Bayesian calls have `NA` in `qc1`-`qc3`
 and add `posterior` and `credible_set_95` (names separated by `;`). `--isogg` and

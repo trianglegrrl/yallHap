@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Every result has a `call_status`: `ok`; `low_evidence`, an `NA` where there were
+  derived calls but too few or too inconsistent to place the sample; or `no_call`, an
+  `NA` with no derived call at any tree site. It is in the JSON, in the TSV after
+  `haplogroup`, and is `batch`'s `status` for rows that didn't fail (G2).
+- A call needs `--min-path-derived` (default 3) derived calls on its path from the root.
+  The heuristic called a leaf at support 1.0 from one derived site, and the Bayesian
+  engine called the root at posterior ~0.99 from one or two (28 such calls in the
+  published AADR run). Candidates below the floor are dropped, so a well-supported
+  lineage wins over a stray call elsewhere; with none left the result is `NA`,
+  `low_evidence`. A Bayesian call on the root is `NA`, `low_evidence`, whatever the
+  floor (A14b, G2). Sparse ancient samples that were called from one or two sites are
+  now `NA`.
+
 ### Fixed
 
 - BAM input read each position only for the alleles of the first tree SNP there. Where

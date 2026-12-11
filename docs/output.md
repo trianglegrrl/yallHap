@@ -9,6 +9,7 @@
   "yallhap_version": "2.0.0",
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
+  "call_status": "ok",
   "confidence": 0.97,
   "confidence_type": "support_score",
   "reference": "grch38",
@@ -41,7 +42,8 @@
   "path": ["ROOT (Y-Chromosome \"Adam\")", "A0-T", "A1", "...", "R-L21"],
   "defining_snps": ["L21", "M529", "S145, L459"],
   "alternative_calls": [],
-  "max_tolerance": 3
+  "max_tolerance": 3,
+  "min_path_derived": 3
 }
 ```
 
@@ -51,7 +53,8 @@ The values are illustrative, and the checksums are shortened.
 |-------|---------|
 | `yallhap_version` | The yallHap version that made the call |
 | `sample` | The sample's name |
-| `haplogroup` | The call, as a YFull node name, or `NA` when no branch had a derived call |
+| `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
+| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on any candidate's path) or too inconsistent to place the sample, `no_call` when no tree site was derived |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -61,6 +64,7 @@ The values are illustrative, and the checksums are shortened.
 | `defining_snps` | The called node's SNPs, as the tree names them |
 | `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
 | `max_tolerance` | The `--max-tolerance` in force (it affects heuristic ancient mode only) |
+| `min_path_derived` | The `--min-path-derived` in force |
 
 Bayesian results add `posterior`, and `credible_set_95`, the smallest set of haplogroups
 holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_status`
@@ -89,8 +93,8 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 `classify --format tsv` writes one header line and one row:
 
 ```
-sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing
-SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89
+sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing
+SAMPLE1	R-L21	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89
 ```
 
 Bayesian calls have `NA` in `qc1`-`qc3` and two more columns, `posterior` and
@@ -100,13 +104,13 @@ their fields as further columns.
 `batch` writes the same call columns between `input`, `status` and `error`:
 
 ```
-input	status	sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
-s1.vcf.gz	ok	SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
-s2.vcf.gz	no_call	SAMPLE2	NA	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
-s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
+input	status	sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
+s1.vcf.gz	ok	SAMPLE1	R-L21	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
+s2.vcf.gz	low_evidence	SAMPLE2	NA	low_evidence	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
+s3.vcf.gz	error															s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
 ```
 
-`status` is `ok`, `no_call` (classified as `NA`) or `error`. `batch` has no `posterior`
+`status` is the row's `call_status` (`ok`, `low_evidence` or `no_call`), or `error`. `batch` has no `posterior`
 or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterior and
 `confidence_type` is `posterior`. Use `classify` for the credible set.
 
@@ -115,7 +119,7 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 | Code | Meaning |
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
-| 1 | `classify`: no call (`NA`). `batch`: at least one file failed (a no-call there is a row with status `no_call`, not a failure) |
+| 1 | `classify`: no call (`NA`). `batch`: at least one file failed (an `NA` there is a row with status `low_evidence` or `no_call`, not a failure) |
 | 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written |
 | 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
 | 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |

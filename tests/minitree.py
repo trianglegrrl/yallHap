@@ -59,7 +59,7 @@ def write_vcf(
     alleles: dict[int, tuple[str, str]],
     samples: dict[str, dict[int, Call]],
     depth: int = 30,
-    quality: int = 99,
+    quality: int | None = 99,
     contig_length: int = 57227415,
     contamination: float = 0.0,
 ) -> Path:
@@ -67,8 +67,11 @@ def write_vcf(
     Write a bgzipped, tabix-indexed haploid chrY VCF and return its path.
 
     With `contamination`, that share of each site's reads carries the other allele.
+    With `quality` None the records carry no GQ.
     """
     names = list(samples)
+    fmt = "GT:DP:AD" if quality is None else "GT:DP:GQ:AD"
+    gq = "" if quality is None else f"{quality}:"
     positions: Iterable[int] = sorted({p for calls in samples.values() for p in calls})
     lines = [
         "##fileformat=VCFv4.2",
@@ -87,15 +90,13 @@ def write_vcf(
         for name in names:
             call = samples[name].get(pos)
             if call is None:
-                fields.append(".:0:0:0,0")
+                fields.append(".:0:" + ("" if quality is None else "0:") + "0,0")
             else:
                 other = round(depth * contamination)
                 own = depth - other
                 ad = f"{own},{other}" if call == 0 else f"{other},{own}"
-                fields.append(f"{call}:{depth}:{quality}:{ad}")
-        lines.append(
-            "\t".join(["chrY", str(pos), ".", anc, der, "50", "PASS", ".", "GT:DP:GQ:AD", *fields])
-        )
+                fields.append(f"{call}:{depth}:{gq}{ad}")
+        lines.append("\t".join(["chrY", str(pos), ".", anc, der, "50", "PASS", ".", fmt, *fields]))
     plain = path.with_suffix("")
     plain.write_text("\n".join(lines) + "\n")
     return Path(pysam.tabix_index(str(plain), preset="vcf", force=True))

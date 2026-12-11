@@ -119,13 +119,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   tree; the 1.0 review counted 5,613. GRCh38 chrY:13,860,659 (A2790 C>A, MF12209 C>T) with 8 T reads gives no
   variant. Fix: pile up base counts once per position and score each SNP against its own alleles. Test: a
   pysam BAM reading T at that two-allele site equals the same sample as a VCF, call and counts (fast).
-- [ ] **A14b** One or two derived calls give a Bayesian `ROOT` at posterior ~0.99, exit 0, `ok` in batch
+- [x] **A14b** One or two derived calls give a Bayesian `ROOT` at posterior ~0.99, exit 0, `ok` in batch
   _(PR-2; P1; verified)_  
   `bayesian.py:430-451`, `classifier.py:561-566`, `cli.py:561,979`. The call flips to the leaf when GQ 99 is
   added. 28 such calls in the published AADR run, scored "ancestor". Fix: per Decision 1, a `ROOT`
   representative (or any node above the first branch with a derived call) is `NA`/`low_evidence`. Test: one and
   two derived sites, both engines, GQ absent and 99: never a leaf or `ROOT` at >= 0.9 (fast).
-- [ ] **G2** No `call_status` or minimum-evidence floor: one derived site gives a heuristic leaf at support 1.0
+- [x] **G2** No `call_status` or minimum-evidence floor: one derived site gives a heuristic leaf at support 1.0
   _(PR-3, PR-2, PG-5; P1; verified)_  
   `classifier.py:827-836` (final `or candidates` fallback); `grep call_status src` is empty. Fix: per
   Decision 1: `call_status` (ok / low_evidence / no_call), `--min-path-derived` with back-off, warnings. Test:

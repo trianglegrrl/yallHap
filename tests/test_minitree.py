@@ -561,3 +561,89 @@ class TestBayesianVisitsOnlyCalledSites:
         }
 
         assert bayes._compute_all_branch_likelihoods(variants, ancient) == expected
+
+
+class TestMinimumEvidence:
+    """A14b, G2: one or two derived calls are not a call; every result says why it is NA."""
+
+    LEAF = "R-L21"
+
+    def _sparse(self, clf, tmp_path: Path, n_derived: int, quality: int | None) -> Path:
+        # only the leaf's own sites are called, and only n of them, derived
+        positions = [pos for pos, _ in clf._node_to_snp_info[self.LEAF]][:n_derived]
+        calls = dict.fromkeys(positions, 1)
+        return write_vcf(
+            tmp_path / f"s{n_derived}{quality}.vcf.gz",
+            site_alleles(clf),
+            {"S1": calls},
+            quality=quality,
+        )
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    @pytest.mark.parametrize("n_derived", [1, 2])
+    @pytest.mark.parametrize("quality", [None, 99])
+    def test_one_or_two_sites_are_low_evidence_not_a_call(
+        self, tree, snp_db, tmp_path: Path, bayesian, n_derived, quality
+    ) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian, min_path_derived=3)
+
+        call = clf.classify(self._sparse(clf, tmp_path, n_derived, quality))
+
+        assert call.haplogroup == "NA"
+        assert call.call_status == "low_evidence"
+
+    def test_a_bayesian_root_call_is_low_evidence(
+        self, tree, snp_db, tmp_path, monkeypatch
+    ) -> None:
+        # On the full tree one or two derived calls put ~0.99 of the posterior on the
+        # root (the mass of every branch the data doesn't reach); the minitree is too
+        # small for that, so the posterior is stubbed
+        clf = _classifier(tree, snp_db, bayesian=True, min_path_derived=1)
+        root = tree.root.name
+        monkeypatch.setattr(
+            clf._bayesian_classifier,
+            "compute_posteriors",
+            lambda *_a, **_k: [(root, 0.99), (self.LEAF, 0.01)],
+        )
+
+        call = clf.classify(self._sparse(clf, tmp_path, 1, 99))
+
+        assert (call.haplogroup, call.call_status) == ("NA", "low_evidence")
+
+    def test_enough_evidence_is_ok(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db, min_path_derived=3)
+        vcf = write_vcf(
+            tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, self.LEAF)}
+        )
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == (self.LEAF, "ok")
+        assert call.to_dict()["call_status"] == "ok"
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_no_derived_call_is_no_call(self, tree, snp_db, tmp_path: Path, bayesian) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian)
+        calls = dict.fromkeys(list(site_alleles(clf))[:20], 0)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == ("NA", "no_call")
+
+    def test_a_weak_lineage_does_not_beat_a_supported_one(self, tree, snp_db, tmp_path) -> None:
+        # three derived calls on the R-M269 path, one stray derived call on E-M2's branch
+        clf = _classifier(tree, snp_db, min_path_derived=3)
+        r_sites = [
+            pos
+            for node in tree.path_to_root("R-M269")
+            for pos, _ in clf._node_to_snp_info.get(node, ())
+        ]
+        calls = dict.fromkeys(r_sites[:3], 1)
+        calls[clf._node_to_snp_info["E-M2"][0][0]] = 1
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        call = clf.classify(vcf)
+
+        assert call.haplogroup in tree.path_to_root("R-M269")
+        assert call.call_status == "ok"

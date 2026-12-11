@@ -61,6 +61,10 @@ Options:
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER               Number of worker processes, each with its own copy of the
                                   reference data [default: 1]
+  --min-path-derived INTEGER RANGE
+                                  Fewest derived calls on the path from the root to a called
+                                  haplogroup; with fewer the result is NA with call_status
+                                  low_evidence  [default: 3; x>=1]
   --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
                                   heuristic ancient mode; the Bayesian engine weighs contradictions
                                   in its likelihood instead [default: 3]
@@ -153,6 +157,10 @@ Options:
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
                                   at the called lineage's sites, with a 95% interval (VCF needs AD;
                                   a lower bound, since a same-lineage contaminant is invisible)
+  --min-path-derived INTEGER RANGE
+                                  Fewest derived calls on the path from the root to a called
+                                  haplogroup; with fewer the result is NA with call_status
+                                  low_evidence  [default: 3; x>=1]
   --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
                                   heuristic ancient mode; the Bayesian engine weighs contradictions
                                   in its likelihood instead [default: 3]

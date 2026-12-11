@@ -26,7 +26,7 @@ from pathlib import Path
 
 import click
 
-from yallhap.classifier import HaplogroupClassifier
+from yallhap.classifier import DEFAULT_MIN_PATH_DERIVED, HaplogroupClassifier
 from yallhap.evaluation import ANCESTOR, DESCENDANT, EXACT, INCOMPATIBLE, NO_CALL, score
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
@@ -66,6 +66,13 @@ def simulate(sites, path, f, flip, damage, rng):  # type: ignore[no-untyped-def]
 @click.option("--men", type=click.IntRange(min=1), default=80, show_default=True)
 @click.option("--seed", type=int, default=7, show_default=True)
 @click.option(
+    "--min-path-derived",
+    type=click.IntRange(min=1),
+    default=DEFAULT_MIN_PATH_DERIVED,
+    show_default=True,
+    help="The classifier's evidence floor",
+)
+@click.option(
     "--scenario",
     "scenarios",
     multiple=True,
@@ -78,6 +85,7 @@ def main(
     reference: str,
     men: int,
     seed: int,
+    min_path_derived: int,
     scenarios: tuple[str, ...],
 ) -> None:
     """Print, per scenario, how each configuration's calls relate to the true node."""
@@ -85,7 +93,13 @@ def main(
     db = SNPDatabase.from_ybrowse_gff_csv(snp_db)
     classifiers = {
         name: HaplogroupClassifier(
-            tree, db, reference=reference, min_depth=1, min_quality=0, **options  # type: ignore[arg-type]
+            tree,
+            db,
+            reference=reference,  # type: ignore[arg-type]
+            min_depth=1,
+            min_quality=0,
+            min_path_derived=min_path_derived,
+            **options,  # type: ignore[arg-type]
         )
         for name, options in CONFIGS.items()
     }
@@ -107,7 +121,7 @@ def main(
                 counts[config][score(tree, target, call).relation] += 1
         click.echo(
             f"\n### {name}: {f:g} of sites called, error {flip:g}, damage {damage:g}"
-            f" ({men} men, {time.time() - started:.0f} s)\n"
+            f" ({men} men, floor {min_path_derived}, {time.time() - started:.0f} s)\n"
         )
         click.echo("| Configuration | Exact | Ancestor | Descendant | Other lineage | No call |")
         click.echo("|---|---:|---:|---:|---:|---:|")

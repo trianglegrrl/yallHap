@@ -190,6 +190,7 @@ class TestTsvColumns:
         assert self._row(call) == {
             "sample": "S1",
             "haplogroup": "R-L21",
+            "call_status": "ok",
             "confidence": "0.9000",
             "confidence_type": "support_score",
             "qc1": "0.9800",
