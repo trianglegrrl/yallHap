@@ -172,12 +172,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   output. Test: the matrix itself (fast, ~1.5-3 s trimmed; PD measured ~20 s for the full 16-set grid with
   spawn); `classify` = `batch` = API, threads 1 = 8, VCF = BAM, T2T CSV = runtime lift on 50-200 real-tree
   samples (VM, ~2 min).
-- [ ] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
+- [x] **K7** Filter isolation and boundary tests _(AI-2, AI-3, AI-4, PG tests; P1; verified)_  
   `classifier.py:626` (GQ), `:457-461` (BAM depth), `cli.py:112` (ancient `min_quality` 0), `max_tolerance`
   `<=`, credible-set `>=`. Mutants #10, #12, #17, #18, #27, #31 survive. Fix: GQ alone below/at/above
   `--min-quality`; DP at `--min-depth`; BAM depth at the terminal sites; tolerance equal to the contradiction
   count; credible-set mass exactly 0.95; damage-rescale threshold (fast, ~0.3 s).
-- [ ] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
+- [x] **K8** Golden numbers for both engines _(AI-3, AI-4; P2; verified)_  
   `classifier.py:587` (call listed as its own alternative), `:906-930`; `bayesian.py:63,141,490`. Fix: one
   hand-worked heuristic sample with exact `support_score` and QC1-3; one Bayesian sample with posterior to 4 dp,
   `credible_set_95`, alternatives excluding the call, edge-length zero-length weight, ancient error floor.
