@@ -130,6 +130,7 @@ SCANNED = [
     "REFERENCE_DATA.md",
     "docs/validation/README.md",
     "docs/validation/simulation.md",
+    "docs/cli.md",
     "src/yallhap/skill/SKILL.md",
     *sorted(
         p.relative_to(REPO).as_posix() for p in (REPO / "src/yallhap/skill/references").glob("*.md")

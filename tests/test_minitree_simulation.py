@@ -7,12 +7,13 @@ probability `error`. Each call is scored against the target: exact, on the true 
 (ancestor), off it (descendant or incompatible), or NA. NA is counted apart from off-lineage:
 the evidence floor (`min_path_derived`) turns a call with too few path-derived calls into NA.
 
-Bounds: measured over seeds 1-12 (40 targets each), then set with a margin of 1 target
-beyond the observed range: a minimum exact count is the lowest seen over the 12 seeds minus
-1, a maximum off-lineage count the highest seen plus 1 (the engines differ because they err
-differently). At error 0 the off-lineage bound is exactly 0: with no flips, nothing may land
-off the lineage; Bayesian full coverage at error 0 is exact for all 40. The test runs
-seed 1 only, so a run never varies.
+Bounds are tripwires on seed 1, the only seed the test runs: a minimum exact count is
+seed 1's count minus 3 targets, so one or two targets moving under a legitimate change
+pass, and a real regression fails; change them on purpose, like PINNED. The comments give
+the range over seeds 1-12 (40 targets each) for scale. Off-lineage maxima are the highest
+seen over the 12 seeds plus 1 (the engines differ because they err differently). At error
+0 the off-lineage bound is exactly 0: with no flips, nothing may land off the lineage, and
+Bayesian full coverage at error 0 is exact for all 40.
 """
 
 from __future__ import annotations
@@ -42,16 +43,16 @@ ENGINES = {"heuristic": {}, "bayesian": {"bayesian": True}}
 
 # (density, error, engine) -> (minimum exact, maximum off-lineage)
 BOUNDS = {
-    (1.0, 0.0, "heuristic"): (27, 0),  # seen over 12 seeds: exact 28-34, off 0
-    (1.0, 0.02, "heuristic"): (25, 1),  # exact 26-33, off 0
-    (0.3, 0.0, "heuristic"): (11, 0),  # exact 12-21, off 0
-    (0.3, 0.02, "heuristic"): (8, 1),  # exact 9-18, off 0
+    (1.0, 0.0, "heuristic"): (28, 0),  # seed 1: 31; 12 seeds: exact 28-34, off 0
+    (1.0, 0.02, "heuristic"): (26, 1),  # seed 1: 29; exact 26-33, off 0
+    (0.3, 0.0, "heuristic"): (17, 0),  # seed 1: 20; exact 12-21, off 0
+    (0.3, 0.02, "heuristic"): (15, 1),  # seed 1: 18; exact 9-18, off 0
     (1.0, 0.0, "bayesian"): (40, 0),  # exact 40, off 0
-    (1.0, 0.02, "bayesian"): (37, 2),  # exact 38-40, off 0-1
-    (0.3, 0.0, "bayesian"): (26, 0),  # exact 27-32, off 0
-    (0.3, 0.02, "bayesian"): (24, 3),  # exact 25-32, off 0-2
+    (1.0, 0.02, "bayesian"): (35, 2),  # seed 1: 38; exact 38-40, off 0-1
+    (0.3, 0.0, "bayesian"): (24, 0),  # seed 1: 27; exact 27-32, off 0
+    (0.3, 0.02, "bayesian"): (24, 3),  # seed 1: 27; exact 25-32, off 0-2
 }
-MAX_NA = 1  # seen over 12 seeds: none in any cell
+MAX_NA = 2  # seed 1 and all 12 seeds: none in any cell
 
 
 @pytest.fixture(scope="module")
