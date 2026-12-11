@@ -403,3 +403,34 @@ class TestContaminationFromCli:
 
         got = json.loads(out.read_text())
         assert "contamination_rate" in got and got["contamination_rate"] is None
+
+
+class TestBatchSetupErrors:
+    """B5b: a setup error exits 11 with its cause at any --threads, not 'pool terminated'."""
+
+    @pytest.mark.parametrize("threads", ["1", "2"])
+    def test_unusable_snp_database(self, three_vcfs: list[Path], tmp_path: Path, threads) -> None:
+        html = tmp_path / "snps.csv"
+        html.write_text("<!DOCTYPE html><html><body>Not found</body></html>\n")
+        out = tmp_path / "o.tsv"
+        res = CliRunner().invoke(
+            cli.main,
+            ["batch", *map(str, three_vcfs[:2]), "-t", TREE, "-s", str(html), "-o", str(out)]
+            + ["--threads", threads],
+        )
+
+        assert res.exit_code == 11, res.output
+        assert "terminated abruptly" not in res.output
+        assert not out.exists()
+
+    @pytest.mark.parametrize("threads", ["1", "2"])
+    def test_t2t_without_chains(self, three_vcfs: list[Path], tmp_path: Path, threads) -> None:
+        out = tmp_path / "o.tsv"
+        res = CliRunner().invoke(
+            cli.main,
+            ["batch", *map(str, three_vcfs[:2]), "-t", TREE, "-s", DB38, "-o", str(out)]
+            + ["-r", "t2t", "--data-dir", str(tmp_path), "--threads", threads],
+        )
+
+        assert res.exit_code in (10, 11), res.output
+        assert "terminated abruptly" not in res.output

@@ -146,7 +146,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `.part`, resume with `If-Range`, restart on 200, no validator or a different `Content-Range` total; accept a
   416 whose total equals the `.part` size; `--force` deletes `.part`. Test: local `http.server` with Range: a
   changed ETag restarts, complete `.part` + 416 is accepted, `--force` discards (fast).
-- [ ] **B5b** `batch --threads >1` turns a setup error into "process pool terminated abruptly", exit 1
+- [x] **B5b** `batch --threads >1` turns a setup error into "process pool terminated abruptly", exit 1
   _(SR-3; P1; verified)_  
   `cli.py:119-142,925-940`. With `--threads 1` the same input exits 11 with the real cause. Fix: validate the
   tree and DB once in the parent before the pool; store and re-raise initializer errors; exit with their code.

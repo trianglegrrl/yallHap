@@ -142,11 +142,21 @@ def _init_worker(
         data_dir: Directory of downloaded reference files (for T2T chains)
     """
     global _worker_classifier
+    _worker_classifier = _build_classifier(tree_path, snp_db_path, classifier_config, data_dir)
+
+
+def _build_classifier(
+    tree_path: Path,
+    snp_db_path: Path,
+    classifier_config: dict[str, Any],
+    data_dir: Path,
+) -> HaplogroupClassifier:
+    """Load the tree and SNP database (lifting it for T2T) and build a classifier."""
     tree = Tree.from_json(tree_path)
     snp_db = _load_snp_database(snp_db_path)
     if classifier_config.get("reference") == "t2t":
         snp_db = _prepare_t2t_database(snp_db, data_dir)
-    _worker_classifier = HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
+    return HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
 
 
 def _classify_file(vcf_path: Path) -> HaplogroupCall:
@@ -939,20 +949,11 @@ def batch(
 
         # One outcome per input file, in input order: a call, or the error it raised
         outcomes: list[HaplogroupCall | Exception]
+        # Build the classifier here first at any --threads, so a setup error (an
+        # unusable database, missing T2T chains) exits with its own code and message
+        # rather than as a worker pool that "terminated abruptly"
+        classifier = _build_classifier(tree, snp_db, classifier_config, data_dir)
         if threads == 1:
-            # Sequential processing - load tree/snp_db once in main process
-            tree_obj = Tree.from_json(tree)
-            snp_db_obj = _load_snp_database(snp_db)
-
-            # Handle T2T reference: need to liftover positions
-            if reference == "t2t":
-                snp_db_obj = _prepare_t2t_database(snp_db_obj, data_dir)
-
-            classifier = HaplogroupClassifier(
-                tree=tree_obj,
-                snp_db=snp_db_obj,
-                **classifier_config,
-            )
             outcomes = []
             for vcf in vcf_files:
                 try:

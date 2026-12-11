@@ -19,6 +19,10 @@
 
 ### Fixed
 
+- `batch --threads` above 1 reported a setup error, such as an unusable SNP database or
+  missing T2T chains, as "a process in the process pool was terminated abruptly" and
+  exited 1. The classifier is now built once before the workers start, so the error
+  exits 10 or 11 with its own message, as with `--threads 1` (B5b).
 - `--damage-rescale` penalised a call by the change from the ancestral allele, so it
   caught a damaged derived T at a C>T site but not a damaged ancestral T at a T>C site
   (a derived C read as T). It now penalises the change from the site's other allele to
