@@ -483,7 +483,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
   verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
   and a frozen-dataclass check (fast).
-- [ ] **L5** Delete `docker/` _(SR-16; P2)_ per Decision 12.
+- [x] **L5** Delete `docker/` _(SR-16; P2)_ per Decision 12.
 - [ ] **C5** Independent accuracy by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x men, truth = own
   full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. The one measure of
   accuracy rather than concordance. PR placed it per batch (~1 h); here release-only (VM).

@@ -4,7 +4,6 @@ graft tests
 graft scripts
 graft docs
 graft pipelines
-graft docker
 graft results
 include CHANGELOG.md CITATION.cff REFERENCE_DATA.md VALIDATION_TESTING.md ZENODO_MANIFEST.md
 global-exclude *.py[cod] .DS_Store

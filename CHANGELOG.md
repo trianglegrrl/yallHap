@@ -11,6 +11,12 @@
   ran only the heuristic. `scripts/validate_isogg.py` and `scripts/power_analysis_ancient.py`
   (a first-letter metric) are deleted; the Zenodo record keeps its own copy (C10, C11).
 
+### Removed
+
+- `docker/`: a Dockerfile that was never built and had drifted from the package. The README
+  points at the biocontainer; until the bioconda recipe merges there is no published 2.x
+  container (L5).
+
 ### Added
 
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by

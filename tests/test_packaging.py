@@ -100,9 +100,6 @@ class TestOneVersion:
         config = (REPO / "pipelines" / "nextflow" / "nextflow.config").read_text()
         assert re.search(r"\bversion\s*=\s*'([^']+)'", config).group(1) == yallhap.__version__
 
-    def test_dockerfile_carries_no_version_of_its_own(self) -> None:
-        assert "LABEL version" not in (REPO / "docker" / "Dockerfile").read_text()
-
     def test_results_record_it(self) -> None:
         call = HaplogroupCall(sample="S1", haplogroup="NA", confidence=0.0)
         assert call.to_dict()["yallhap_version"] == yallhap.__version__
@@ -136,7 +133,7 @@ def test_sdist_ships_what_the_tests_read() -> None:
             included |= set(args)
     shipped = {f for f in tracked if f.startswith(grafted) or f in included}
 
-    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "docker/", "results/")
+    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "results/")
     needed_files = {"CHANGELOG.md", "CITATION.cff", "ZENODO_MANIFEST.md", "REFERENCE_DATA.md"}
     needed = {f for f in tracked if f.startswith(needed_dirs) or f in needed_files}
 
