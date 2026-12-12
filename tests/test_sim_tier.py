@@ -16,8 +16,7 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-
-from tests.minitree import MINITREE_DIR
+from minitree import MINITREE_DIR
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -259,7 +258,7 @@ def test_a_changed_golden_call_fails_the_run(tmp_path: Path) -> None:
 @pytest.mark.vm
 def test_a_small_run_on_the_real_tree_and_chain_of_grch38(tmp_path: Path) -> None:
     """20 men on the full YFull tree: every cell is filled and the summary is written."""
-    from tests.conftest import require_data
+    from conftest import require_data
 
     data = require_data("yfull_tree.json").parent
     require_data("ybrowse_snps_grch38.csv")

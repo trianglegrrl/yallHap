@@ -168,8 +168,15 @@ def _declared_pythons() -> list[str]:
     return re.findall(r'"Programming Language :: Python :: (3\.\d+)"', pyproject)
 
 
+def _ci_workflow() -> str:
+    workflow = REPO / ".github" / "workflows" / "ci.yml"
+    if not workflow.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    return workflow.read_text()
+
+
 def test_ci_tests_the_newest_declared_python_on_every_push() -> None:
-    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    ci = _ci_workflow()
     declared = _declared_pythons()
     newest = max(declared, key=lambda v: int(v.split(".")[1]))
     fast = ci.split("  test:\n", 1)[1].split("\n  macos:", 1)[0]
@@ -177,7 +184,7 @@ def test_ci_tests_the_newest_declared_python_on_every_push() -> None:
 
 
 def test_ci_nightly_matrix_covers_every_declared_python() -> None:
-    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    ci = _ci_workflow()
     match = re.search(r"os: \[ubuntu-latest, macos-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
     assert match is not None
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
