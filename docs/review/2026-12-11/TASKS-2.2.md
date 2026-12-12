@@ -202,6 +202,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    **Decided 2026-12-12: a floor of 0.01 (99/98/98 of 100; 3 of 100 off at 5% real error, where
    `--error-rate 0.05` restores the old behaviour). The full-coverage "ancient not below plain" gates allow
    `--ancient` to trail plain mode by up to 2 exact calls in 100; the 2% off-lineage gate is unchanged.**
+19. **Heuristic `--ancient` at full coverage** (K6b, B6c). With B6c's branch test, heuristic `--ancient` is exact for
+   62 of 120 men at full coverage and 0.1% error, against 84 for the plain heuristic, because it sets aside every
+   derived C>T and G>A call. No tolerance setting closes this, so the three heuristic "ancient not below plain"
+   gates fail. **Decided 2026-12-12: change heuristic `--ancient` in 2.2 (task H1), so that it uses a damage-like
+   derived call when the data show it is not damage. Candidate rules are measured first, and the owner picks
+   one; the 2% off-lineage gates must still hold.**
 
 ## 2.2 gate: wrong results and silent failures
 
