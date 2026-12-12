@@ -169,8 +169,8 @@ not clade posteriors, and the most probable region can be an alternative of a ca
 
 How the error enters. A site's log-likelihood ratio uses `--error-rate` (default 0.001;
 with `--ancient`, at least 0.01), or the error its genotype quality (GQ) gives,
-10^(-GQ/10), when that is larger: GQ 20 is an error of 0.01, and a call below GQ 3 (an
-error of one in two or worse) is no evidence. GQ never makes a site count for more than
+10^(-GQ/10), when that is larger: GQ 20 is an error of 0.01, and a call at GQ 3 or below (an
+error of 0.5 or worse) counts as no evidence. GQ never makes a site count for more than
 a call without GQ: the ratio is scaled by a weight that only allelic depth (AD) sets.
 Without AD, which is the case for most AADR and 1000 Genomes files, each site's ratio is
 halved, so the default `--error-rate` 0.001 acts like an error rate near 0.03. With AD

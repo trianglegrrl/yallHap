@@ -185,7 +185,7 @@ def compute_branch_likelihood(
 
         # GQ sets the site's error, never above what a call without GQ counts for:
         # the weight is a GQ-less call's (from AD alone), the error at least
-        # --error-rate (M4). A call no better than a coin toss is no evidence.
+        # --error-rate (M4). GQ 3 or below (an error of 0.5 or worse) counts as no evidence.
         site_error = effective_error_rate
         if variant.quality is not None:
             site_error = max(site_error, math.pow(10, -variant.quality / 10.0))

@@ -30,7 +30,7 @@
 - Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
   without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
   10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
-  below GQ 3 is no evidence. Before, GQ 99 raised the weight from 0.5 to about 1, so plain
+  at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. Before, GQ 99 raised the weight from 0.5 to about 1, so plain
   `--bayesian` on a VCF with GQ was over-confident whenever the true error was above
   `--error-rate`: on the K6b calibration grid (GRCh38, 25 men per cell) 13 of 216 Bayesian
   cells put more than 1% of their calls at posterior >= 0.99 on another lineage, all with

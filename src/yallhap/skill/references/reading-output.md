@@ -40,7 +40,7 @@ lineage (its subtree and its ancestors), the nearest ancestor that has 0.9 there
 two damaged or erroneous derived calls can make a large sibling clade the most probable
 region; the call then stops at the clade's parent. `alternatives` and `credible_set_95`
 list regions, not clades. A site's error is `--error-rate` (at least 0.01 with
-`--ancient`) or 10^(-GQ/10), whichever is larger; a call below GQ 3 is no evidence. GQ
+`--ancient`) or 10^(-GQ/10), whichever is larger; a call at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. GQ
 never makes a site count for more than a call without GQ. Without AD (most AADR and 1000
 Genomes files) each site's log-likelihood ratio is halved, so the default `--error-rate`
 0.001 acts like an error rate near 0.03; with AD (every BAM) it is scaled by about 0.7 at

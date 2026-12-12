@@ -1082,9 +1082,23 @@ class TestGqSetsTheErrorNotTheWeight:
             self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
         )
 
-    def test_a_call_no_better_than_a_coin_is_no_evidence(self) -> None:
-        variant = Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=2)
+    @pytest.mark.parametrize("quality", [2, 3])
+    def test_gq_3_or_below_is_no_evidence(self, quality: int) -> None:
+        # GQ 3 is an error of 10^(-0.3) = 0.501, at or above the 0.5 cutoff
+        variant = Variant(
+            chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=quality
+        )
 
         bl = compute_branch_likelihood("A", [self.SNP_TV], {1000: variant})
 
         assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    def test_gq_4_is_weak_evidence(self) -> None:
+        # GQ 4 is an error of 0.398: 0.4995 x ln(0.602 / 0.398) = 0.2065
+        assert self._llr(self.SNP_TV, "G", 4) == pytest.approx(0.2065, abs=5e-4)
+
+    def test_gq_above_the_ancient_floor_sets_the_error(self) -> None:
+        # GQ 10 is an error of 0.1, above --ancient's floor of 0.01: the site uses 0.1
+        assert self._llr(self.SNP_TV, "G", 10, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.9 / 0.1)
+        )
