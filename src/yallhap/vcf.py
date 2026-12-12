@@ -7,7 +7,7 @@ both single-sample and multi-sample VCFs.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
@@ -134,6 +134,7 @@ class VCFReader:
         self._vcf: pysam.VariantFile | None = None
         self._sample: str | None = sample
         self._y_chrom: str | None = None
+        self._all_samples: list[str] = []
 
     def __enter__(self) -> VCFReader:
         self._vcf = pysam.VariantFile(str(self.path))
@@ -175,6 +176,7 @@ class VCFReader:
             raise RuntimeError("VCF not opened")
 
         samples = list(self._vcf.header.samples)
+        self._all_samples = samples
         if not samples:
             raise ValueError("No samples found in VCF")
 
@@ -203,11 +205,19 @@ class VCFReader:
         """Return all sample names in VCF."""
         if self._vcf is None:
             raise RuntimeError("VCF not opened")
-        return list(self._vcf.header.samples)
+        return list(self._all_samples)
 
-    def iter_variants(self) -> Iterator[Variant]:
+    def _decode_only(self, names: list[str]) -> None:
+        """Have htslib decode just these samples' columns, once, before any record is read."""
+        if self._vcf is not None and len(self._vcf.header.samples) > len(names):
+            self._vcf.subset_samples(names)
+
+    def iter_variants(self, positions: Collection[int] | None = None) -> Iterator[Variant]:
         """
         Iterate over Y chromosome variants.
+
+        Args:
+            positions: If given, skip every record at another position before converting it
 
         Yields:
             Variant objects for each Y chromosome variant
@@ -217,17 +227,24 @@ class VCFReader:
         if self._y_chrom is None:
             raise RuntimeError("Y chromosome not detected")
 
+        if self._sample is not None:
+            self._decode_only([self._sample])
         for record in self._vcf.fetch(self._y_chrom):
+            if positions is not None and record.pos not in positions:
+                continue
             variant = self._record_to_variant(record)
             if variant:
                 yield variant
 
-    def iter_sample_variants(self, samples: list[str]) -> Iterator[dict[str, Variant]]:
+    def iter_sample_variants(
+        self, samples: list[str], positions: Collection[int] | None = None
+    ) -> Iterator[dict[str, Variant]]:
         """
         Iterate over Y chromosome records, converting each for several samples.
 
         Args:
             samples: Sample names to extract (each must be in the VCF)
+            positions: If given, skip every record at another position before converting it
 
         Yields:
             Dict of sample name -> Variant for each record
@@ -241,7 +258,10 @@ class VCFReader:
         if missing:
             raise ValueError(f"Sample {missing[0]} not found in VCF")
 
+        self._decode_only(samples)
         for record in self._vcf.fetch(self._y_chrom):
+            if positions is not None and record.pos not in positions:
+                continue
             by_sample: dict[str, Variant] = {}
             for name in samples:
                 variant = record_to_variant(record, name)

@@ -40,6 +40,11 @@
 
 - `yallhap download --bundle 2026.10` checks the downloaded manifest against a sha256 kept in the
   code and refuses a replaced file (E7).
+- VCF input reads faster and in less memory. `classify`, `batch` and `--estimate-contamination` no
+  longer build a record for chrY positions the tree never uses (a whole-chrY all-sites VCF held
+  every record), and a multi-sample VCF decodes only the sample(s) being classified. Calls are
+  unchanged (F9, F6).
+
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

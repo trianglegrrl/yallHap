@@ -57,29 +57,62 @@ def _count_kept(clf, vcf_path) -> int:
     return len(clf.read_batch(vcf_path, ["S1"])["S1"])
 
 
-def test_read_batch_keeps_off_tree_records_today(tree, off_tree_vcf):
-    """Ceiling: every chrY record is kept (F9 tightens this to tree positions)."""
-    path, n_tree, n_all = off_tree_vcf
-    assert n_all == n_tree + N_OFF_TREE
-    assert _count_kept(_classifier(tree), path) == n_all
-
-
-@pytest.mark.xfail(strict=True, reason="F9: skip positions not in _sites_at_pos before building")
 def test_read_batch_keeps_only_tree_positions(tree, off_tree_vcf):
     path, n_tree, _ = off_tree_vcf
     assert _count_kept(_classifier(tree), path) <= n_tree
 
 
-def test_classify_builds_every_record_today(tree, off_tree_vcf, monkeypatch):
-    """Ceiling on Variants built by classify() (F9 tightens it to tree positions)."""
-    path, n_tree, n_all = off_tree_vcf
+def test_classify_builds_only_tree_positions(tree, off_tree_vcf, monkeypatch):
+    """F9: classify() builds no Variant for a chrY record the tree never uses."""
+    path, n_tree, _ = off_tree_vcf
     built = []
     from yallhap import vcf
 
     real = vcf.record_to_variant
     monkeypatch.setattr(vcf, "record_to_variant", lambda r, s: built.append(1) or real(r, s))
     _classifier(tree).classify(path)
-    assert n_tree < len(built) <= n_all
+    assert 0 < len(built) <= n_tree
+
+
+@pytest.fixture(scope="module")
+def multi_sample_vcf(tree, tmp_path_factory):
+    clf = _classifier(tree)
+    alleles = site_alleles(clf)
+    calls = true_calls(clf, TARGET)
+    path = write_vcf(
+        tmp_path_factory.mktemp("perf") / "multi.vcf",
+        alleles,
+        {"S1": calls, "S2": calls, "S3": calls},
+    )
+    return path
+
+
+def _samples_decoded(clf_call, monkeypatch):
+    """How many samples each converted record still carried when it was converted."""
+    from yallhap import vcf
+
+    widths = []
+    real = vcf.record_to_variant
+    monkeypatch.setattr(
+        vcf, "record_to_variant", lambda r, s: widths.append(len(r.samples)) or real(r, s)
+    )
+    clf_call()
+    return widths
+
+
+def test_classify_decodes_only_its_sample(tree, multi_sample_vcf, monkeypatch):
+    """F6: classify() of one sample in a 3-sample VCF decodes one sample per record."""
+    widths = _samples_decoded(
+        lambda: _classifier(tree).classify(multi_sample_vcf, "S2"), monkeypatch
+    )
+    assert widths and set(widths) == {1}
+
+
+def test_read_batch_decodes_only_requested_samples(tree, multi_sample_vcf, monkeypatch):
+    widths = _samples_decoded(
+        lambda: _classifier(tree).read_batch(multi_sample_vcf, ["S1", "S3"]), monkeypatch
+    )
+    assert widths and set(widths) == {2}
 
 
 def _index_sizes(tree):

@@ -449,11 +449,15 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
   `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
   private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).
-- [ ] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
+- [x] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
   `classifier.py:420-426`; `Variant.is_snp` is true for `ALT=.`. A whole-chrY all-sites VCF: ~1-3 min, 4-10 GB.
   Fix: skip positions not in `_sites_at_pos` before building a `Variant`. Test: K11 count guard (fast).
-- [ ] **F6** `classify` on a multi-sample VCF decodes every sample _(PD-6; P2; verified)_ `vcf.py:138-148`.
+  Done: `iter_variants` and `iter_sample_variants` take `positions`; `classify`, `read_batch` and `_read_variants`
+  pass `_sites_at_pos`. The guards in `tests/test_perf_guards.py` are now plain assertions.
+- [x] **F6** `classify` on a multi-sample VCF decodes every sample _(PD-6; P2; verified)_ `vcf.py:138-148`.
   Fix: `subset_samples([sample])`. Test: K11 (VM).
+  Done: the reader calls `subset_samples` for the sample(s) it reads, once, before the first record; a fast
+  guard checks each converted record carries only those samples.
 - [ ] **F1** Prebuilt reference cache, with F8's `slots` _(PD-1; P1; verified)_ `snps.py:209-224`,
   `classifier.py:279-288`, `bayesian.py:304-309`: 16 s and 2.7-3.2 GB per process. Interim: name maps only for
   tree names, drop `_pos_to_snp`, share one map. Also cuts VM tier time (every worker loads). Test: K11 (fast
