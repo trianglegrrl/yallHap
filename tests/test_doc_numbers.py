@@ -439,17 +439,16 @@ def _sweep_sentences() -> dict[str, list[str]]:
         f"{on('ultra_sparse_floor3', 'Bayesian')} of its {calls('ultra_sparse_floor3', 'Bayesian')} "
         f"at a floor of 3 stayed on the lineage"
     )
+    # GQ 99 counts as much as no GQ (M4), so the sweep's GQ 99 cells must equal its GQ-less ones
+    for error in ("0.002", "0.01"):
+        for config in ("Bayesian", "Bayesian, ancient"):
+            assert gq(error, config, "gq99") == gq(error, config, "nogq"), (error, config)
     gq_sentence = (
-        f"put {gq('0.002', 'Bayesian', 'nogq')} of {men} men on the wrong lineage without GQ and "
-        f"{gq('0.002', 'Bayesian', 'gq99')} with GQ 99 "
-        f"({gq('0.01', 'Bayesian', 'nogq')} and {gq('0.01', 'Bayesian', 'gq99')} at an error rate "
-        f"of one in a hundred); "
-        f"with `--ancient` the same men fell to {gq('0.002', 'Bayesian, ancient', 'gq99')} and "
-        f"{gq('0.01', 'Bayesian, ancient', 'gq99')}"
+        f"put {gq('0.002', 'Bayesian', 'nogq')} of {men} men on the wrong lineage with or "
+        f"without GQ 99 ({gq('0.01', 'Bayesian', 'nogq')} at an error rate of one in a hundred)"
     )
     trouble_gq = (
-        f"{gq('0.002', 'Bayesian', 'gq99')} of {men} men on the wrong lineage with GQ 99 "
-        f"against {gq('0.002', 'Bayesian', 'nogq')} without GQ"
+        f"plain `--bayesian` put {gq('0.01', 'Bayesian', 'nogq')} of {men} men on the wrong lineage"
     )
     return {
         "src/yallhap/skill/references/troubleshooting.md": [sparse_sentence, trouble_gq],

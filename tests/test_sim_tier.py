@@ -83,6 +83,16 @@ def test_ancient_below_plain_at_full_coverage_fails() -> None:
     assert _failed(cells) == {"ancient_not_below:Heuristic"}
 
 
+def test_ancient_may_trail_plain_by_two_exact_calls_in_100() -> None:
+    at = _cells(**{"b__modern_full__Bayesian_ancient": _counts(exact=98, ancestor=2)})
+    below = _cells(**{"b__modern_full__Bayesian_ancient": _counts(exact=97, ancestor=3)})
+    assert _failed(at) == set()
+    assert _failed(below) == {"ancient_not_below:Bayesian"}
+    gate = next(g for g in sim_tier.evaluate_gates(at) if g["name"] == "ancient_not_below:Bayesian")
+    assert gate["measured"] == pytest.approx(-0.02)
+    assert gate["threshold"] == -sim_tier.ANCIENT_EXACT_SHORTFALL == -0.02
+
+
 def test_ancient_equal_to_plain_passes() -> None:
     cells = _cells(**{"b__modern_full__Heuristic_ancient": _counts(exact=90, ancestor=10)})
     assert _failed(cells) == set()

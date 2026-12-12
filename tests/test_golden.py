@@ -174,30 +174,33 @@ class TestBayesianGolden:
     def test_uniform_prior_posterior_credible_set_and_alternatives(
         self, tree, snp_db, tmp_path: Path
     ) -> None:
-        # Genotype quality 0 gives a call weight of 0 (1 - 10^0 = 0), which the
-        # engine floors at 0.1, so u = 0.1 x ln((1 - 0.001) / 0.001) = 0.1 x ln 999
-        # = 0.69068 and exp(u) = 1.99506:
+        # Genotype quality 10 sets the site's error to 10^-1 = 0.1, above --error-rate
+        # (M4), and GQ never raises the weight above a GQ-less call's: with full AD
+        # support that is sqrt(0.5 x 1 x (1 - 0.001)) = 0.70675, so
+        # u = 0.70675 x ln(0.9 / 0.1) = 0.70675 x ln 9 = 1.55290, exp(5u) = 2355.4
+        # and exp(3u) = 105.50:
         #
-        #   E-P177   18 x exp(5u) = 18 x 31.6...  -> 0.5304
-        #   root    385 x 1                       -> 0.3590
-        #   E-P147    3 x exp(5u)                 -> 0.0884
-        #   E-M5479   3 x exp(3u)                 -> 0.0222
+        #   E-P177   18 x exp(5u)                 -> 0.8452
+        #   E-P147    3 x exp(5u)                 -> 0.1409
+        #   root    385 x 1                       -> 0.0077
+        #   E-M5479   3 x exp(3u)                 -> 0.0063
         #
-        # with the normaliser 18 e^5u + 385 + 3 e^5u + 3 e^3u. The 95% credible set
-        # is the first three (0.5304 + 0.3590 = 0.8894 < 0.95; + 0.0884 = 0.9778).
+        # with the normaliser 18 e^5u + 385 + 3 e^5u + 3 e^3u. E-P177's lineage holds
+        # all of it, so the call stands (M3). The 95% credible set is the first two
+        # (0.8452 + 0.1409 = 0.9861).
         clf = _classifier(tree, snp_db, bayesian=True, min_quality=0)
-        vcf = self._sample(clf, tmp_path, quality=0)
+        vcf = self._sample(clf, tmp_path, quality=10)
 
         call = clf.classify(vcf)
 
         root = tree.root.name
         assert call.haplogroup == "E-P177"
         assert call.confidence_type == "posterior"
-        assert call.posterior == pytest.approx(0.5304, abs=5e-5)
-        assert call.credible_set_95 == ["E-P177", root, "E-P147"]
-        assert [hg for hg, _ in call.alternatives] == [root, "E-P147", "E-M5479"]
+        assert call.posterior == pytest.approx(0.8452, abs=5e-5)
+        assert call.credible_set_95 == ["E-P177", "E-P147"]
+        assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
-            [0.3590, 0.0884, 0.0222], abs=5e-5
+            [0.1409, 0.0077, 0.0063], abs=5e-5
         )
 
     def test_edge_length_prior_weights_a_zero_length_branch_by_a_half(
@@ -212,7 +215,8 @@ class TestBayesianGolden:
         #             Y20829, V43, M215)                                         = 165
         #   E-P147    9 + 0.5 (E-P147*) + 15 (E-M132)                            = 24.5
         #
-        # Genotype quality 99 gives u = 6.9 per site, and the E-P147 and E-P177
+        # Genotype quality 99 counts as a call without GQ (M4): with full AD support
+        # u = sqrt(0.5 x 0.999) x ln 999 = 4.88 per site, and the E-P147 and E-P177
         # paths have the same LL (5u), so they split the mass 165 : 24.5 and the
         # other branches (e^-2u and e^-5u smaller) add nothing at four places:
         #   E-P177 165 / 189.5 = 0.8707,  E-P147 24.5 / 189.5 = 0.1293
@@ -229,21 +233,21 @@ class TestBayesianGolden:
         assert call.alternatives[0][1] == pytest.approx(0.1293, abs=5e-5)
         assert call.alternatives[1][1] == pytest.approx(0.0, abs=5e-5)
 
-    def test_ancient_error_floor_of_five_percent(self, tree, snp_db, tmp_path: Path) -> None:
-        # In ancient mode the error rate is at least 0.05, so on a transversion (no
-        # damage term) one site's ratio is ln(0.95 / 0.05) = ln 19 = 2.9444, times
-        # the call weight sqrt(quality factor x error factor) at GQ 99 and
-        # e = 0.001: sqrt((1 - 10^-9.9) x 0.999) = 0.99950, so u = 2.9430.
+    def test_ancient_error_floor_of_one_percent(self, tree, snp_db, tmp_path: Path) -> None:
+        # In ancient mode the error rate is at least 0.01, so on a transversion (no
+        # damage term) one site's ratio is ln(0.99 / 0.01) = ln 99 = 4.5951, times
+        # the weight of a GQ-less call with full AD support (GQ 99 counts for no
+        # more, M4): sqrt(0.5 x 1 x 0.999) = 0.70675, so u = 3.2476.
         # Calls: E-M5479 1 derived, E-P147 2 derived, E-P177 1 derived and 1
         # ancestral, all transversions: LL = u, 3u, 3u and 0 at the root.
         #
-        #   E-P177   18 x exp(3u) = 18 x 6826  -> 0.8545
-        #   E-P147    3 x exp(3u)              -> 0.1424
-        #   root    385 x 1                    -> 0.0027
-        #   E-M5479   3 x exp(u)               -> 0.0004
+        #   E-P177   18 x exp(3u) = 18 x 17031.9 -> 0.8560
+        #   E-P147    3 x exp(3u)                -> 0.1427
+        #   root    385 x 1                      -> 0.0011
+        #   E-M5479   3 x exp(u)                 -> 0.0002
         #
-        # A floor of 0.01 would give 0.8571 for E-P177, none (0.001) 0.8571 too but
-        # 0.0000 for the root and E-M5479: only 0.05 gives these four places.
+        # The old floor of 0.05 gave 0.8259 and 0.0343 for the root, none (0.001)
+        # 0.8571 and 0.0000: only 0.01 gives these four places.
         clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=True)
         vcf = self._sample(clf, tmp_path, quality=99, transversions=True)
 
@@ -251,9 +255,9 @@ class TestBayesianGolden:
 
         root = tree.root.name
         assert call.haplogroup == "E-P177"
-        assert call.posterior == pytest.approx(0.8545, abs=5e-5)
+        assert call.posterior == pytest.approx(0.8560, abs=5e-5)
         assert call.credible_set_95 == ["E-P177", "E-P147"]
         assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
-            [0.1424, 0.0027, 0.0004], abs=5e-5
+            [0.1427, 0.0011, 0.0002], abs=5e-5
         )

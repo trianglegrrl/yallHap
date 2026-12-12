@@ -30,21 +30,26 @@ holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_stat
 - `support_score` (heuristic): the geometric mean of QC1-QC3. It measures how consistent
   the path's calls are, not the probability that the call is right. A sample with a
   handful of called sites can score 1.0.
-- `posterior` (Bayesian): the posterior probability of the called haplogroup. It is not
-  calibrated against known truth and can be over-confident for sparse, noisy samples.
+- `posterior` (Bayesian): the posterior probability that the sample is the called
+  haplogroup or one below it (its clade posterior). It is not calibrated against known
+  truth and can be over-confident for sparse, noisy samples.
 
-The posterior of a haplogroup X covers X plus its unobserved region (the branches below X
-that no tested site separates from it); it is not a clade posterior. Every site uses the
-same error, `--error-rate` (at least 0.05 with `--ancient`); GQ and AD only weight the
-site. Without GQ (most AADR and 1000 Genomes files) each site's log-likelihood ratio is
-halved when the call has no AD, so the default `--error-rate` 0.001 acts like an error
-rate near 0.03; with AD and no GQ (every BAM) it is scaled by about 0.7 at full read
-support (near 0.008). No site's weight falls below 0.1. With GQ 99 the weight is near 1,
-so the default can be over-confident when the true error is higher: at one site in 200
-called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76
-with GQ 99 (18 and 101 at an error rate of one in a hundred); with `--ancient` the same
-men fell to 3 and 12 (both with GQ 99, at one in 500 and one in a hundred), because
-`--ancient` floors the error at 0.05 and also models deamination damage (rate 0.1). AD
+The call is the most probable region (a haplogroup X plus the branches below X that no
+tested site separates from it), or, when under 0.9 of the posterior lies on that region's
+lineage (its subtree and its ancestors), the nearest ancestor with a region of its own (an
+observed node, or the root) that has 0.9 there; calling an unobserved intermediate instead
+only moved calls from an ancestor of the true node to another lineage in simulation. One or
+two damaged or erroneous derived calls can make a large sibling clade the most probable
+region; the call then stops at the clade's parent. `alternatives` and `credible_set_95`
+list regions, not clades. A site's error is `--error-rate` (at least 0.01 with
+`--ancient`) or 10^(-GQ/10), whichever is larger; a call at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. GQ
+never makes a site count for more than a call without GQ. Without AD (most AADR and 1000
+Genomes files) each site's log-likelihood ratio is halved, so the default `--error-rate`
+0.001 acts like an error rate near 0.03; with AD (every BAM) it is scaled by about 0.7 at
+full read support (near 0.008). No site's weight falls below 0.1. At one site in 200
+called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred). The
+sweep's `--ancient` counts are being re-measured at the 0.01 floor. `--ancient` floors the
+error at 0.01 and also models deamination damage (rate 0.1). AD
 enters only as a weight on a site's evidence.
 
 Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`

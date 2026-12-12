@@ -427,7 +427,7 @@ def main(debug: bool) -> None:
 )
 @click.option(
     "--damage-rate",
-    type=float,
+    type=click.FloatRange(min=0.0, max=0.5, max_open=True),
     default=0.1,
     help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
 )
@@ -941,7 +941,7 @@ def _write_result(
 )
 @click.option(
     "--damage-rate",
-    type=float,
+    type=click.FloatRange(min=0.0, max=0.5, max_open=True),
     default=0.1,
     help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
 )

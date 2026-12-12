@@ -72,6 +72,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    are 8 and 76 (18 and 101); the `--ancient` GQ 99 cells 13 and 8 are 3 and 12. They depend strongly on the
    deamination rate, which the hand record did not keep (0 to 0.15 are in the JSON). The docs quote the re-run.
    "Off lineage" counts the incompatible column only.
+   _M4 (2026-12-11):_ the GQ-absent weight stays. GQ no longer raises a site above it (Decision 17), so GQ 99
+   and GQ-less calls now weigh the same; PR-7's per-site error without the weight was not adopted, since at
+   weight 1 it is as over-confident as GQ 99 was. The G2 sweep (`results/simulation/g2_sweep.json`) is
+   re-run on the M3 and M4 code with its recorded seed and arguments.
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**
@@ -133,10 +137,65 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 16. **Bayesian `--ancient` on non-UDG data** (K6b). 4.0-4.8% of men off lineage across the three builds,
    against K6b's 2% gate (UDG 0.8-1.6%; plain Bayesian 20-22%). **Decided 2026-12-11: keep the 2% gate and fix
    the model before 2.2 (task M3): find the cause first, then fix it.**
+   _Done (M3, 2026-12-11; runs in `~/yallhap/m34/out` on popmix-fast, K6b seeds, default sizes):_ **Cause: the
+   call rule, not the damage model.** The simulator's damage matches the engine's (C->T, G->A after the error;
+   derived calls off the branch at C>T/G>A sites, ancestral on it at T>C/A>G). On grch38's 250 non-UDG men
+   (11 off lineage) no likelihood change met the gate: damage rate 0.15 gave 10, no 0.05 floor (error 0.005)
+   8, floor 0.02 8, the edge-length prior 8, weight 1 (GQ 99) 23, and the simulator's exact likelihood 25
+   (weight 1, error 0.005, damage 0.15; exact 41 to 77). The 0.1 weight floor never applied. All 11 calls
+   had posteriors of 0.20-0.53 and were a large sibling clade's region (R-P312, R-L2, E-CTS2001, J-Z2509;
+   regions of up to 1,298 nodes at 10% of sites, each node with the uniform prior), reached by one or two
+   C>T/G>A derived calls (9 of 11) or holding only an ancestral call (2), against a true side split into
+   regions of 2-6 nodes. Taking the most probable region is the bad estimate when the posterior is spread.
+   **Fix:** back off from the most probable region to its nearest ancestor with at least 0.9 of the posterior
+   on its lineage (its clade plus its ancestors' regions); `posterior` is that node's clade posterior. Also
+   measured: 0.8 left grch37 at 2.8%; backing off below 0.5 of the region's own mass, 1.6% on grch38 but 95
+   exact at full coverage; the MAP node instead of the region, 24-26% off lineage. **Gates (batch, before ->
+   after):** non-UDG Bayesian ancient 4.0/4.4/4.8% -> 1.6/0.4/0.0% (grch37/grch38/t2t), UDG 0.8/1.6/1.2% ->
+   0.4/0.0/0.4%, Bayesian exact at full coverage 100/100/100 unchanged; `ancient_not_below:Bayesian` fails on
+   all three builds now (96/93/93 of 100 against 100; was grch38 only, 99): at full coverage the `--ancient`
+   posterior (error floor 0.05, halved without GQ) is spread over single-site sibling branches, so a few calls
+   stop above the true node, never off lineage. Heuristic gates unchanged. 6 of 21 gates fail (was 7). Every
+   Bayesian cell that changed lost exact calls only; no cell has more off-lineage calls. 120 of the 2,400
+   golden calls change (`results/sim_tier_golden.tsv` needs regenerating). **Grid (25 men per cell):** 14 of
+   216 fail (was 13), all plain Bayesian with GQ 99 (Decision 17, M4); one new, f0.02 e0.02 d0.02 GQ 99 (1 of
+   18 at >= 0.99). Mean on-lineage ECE: Bayesian 0.110 -> 0.049 (no GQ), 0.131 -> 0.079 (GQ 99); Bayesian
+   ancient 0.250 -> 0.073, 0.129 -> 0.058. ECE against exact rises (0.47-0.52 -> 0.61-0.68), as calls stop
+   above the true node with a high clade posterior. **For the owner:** whether `ancient_not_below:Bayesian`
+   should compare on-lineage rather than exact, given the floor. The G2 sweep (`results/simulation/g2_sweep.json`,
+   seed 7, its recorded arguments) is re-run on the M3 code and the docs quote it: heuristic counts are
+   unchanged; plain Bayesian at one site in 200, error 0.002, damage 0.05 puts 6 of 200 men off lineage without
+   GQ (was 8) and 39 with GQ 99 (was 76).
+   _Floor (2026-12-12, owner's choice):_ `--ancient`'s error floor goes from 0.05 to 0.01
+   (`ANCIENT_MIN_ERROR_RATE`). With M3 and M4 at seed 7, floors 0.05/0.02/0.01/0.005 gave Bayesian ancient
+   exact at full coverage 96/93/93, 97/96/98, 99/98/98, 99/98/98 of 100 (grch37/grch38/t2t; plain 100); non-UDG
+   off lineage 4/1/0, 4/1/1, 2/0/2, 2/1/2 and exact 34/29/30, 43/38/38, 52/45/44, 65/51/51 of 250; UDG off 0-2
+   at every floor. At a true error of 5% (10% of sites, 15% damage, 100 men) grch37 had 2, 3, 3 and 5 off
+   lineage; at 30% damage 0-1 at every floor. Grid (grch38, 25 men per cell) 0 of 216 failing at 0.05, 0.01 and
+   0.005. The owner also chose to let `ancient_not_below` allow `--ancient` to trail plain mode by up to 0.02
+   (`ANCIENT_EXACT_SHORTFALL` in `scripts/sim_tier.py`): the Bayesian gates pass at 0.01 (-0.01/-0.02/-0.02);
+   the heuristic's (-0.22/-0.21/-0.13, the same since 2.1; the floor is Bayesian only) still fail.
 17. **GQ in the Bayesian model** (K6b grid; G9). With GQ 99 the plain Bayesian call is over-confident: 13 of 216
    grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
    2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error
    rate allows; it changes calls, so it has its own review and goes into the 2.2.0 re-run.**
+   _Done (M4, 2026-12-11; runs in `~/yallhap/m34/out` on popmix-fast):_ GQ now sets a site's error,
+   max(`--error-rate`, 10^(-GQ/10)), and never its weight: a call with GQ gets a GQ-less call's weight (0.5
+   without AD, about 0.71 at full AD support); GQ < 3 (error >= 0.5) is no evidence. Why this rule: the
+   per-site error alone (PR-7, weight 1) gives GQ 99 an error of 10^-9.9, so the ratio is the full ln 999 at
+   the default 0.001, the same as the old weight of 0.999 that failed (on this grid, whose GQ cells are all
+   99, it changes nothing); capping the weight at the GQ-less value is the same here but ignores low GQ.
+   **Grid, 25 men per cell (2.1 model -> M3 -> M3 + M4):** failing cells 13 -> 14 -> 0 of 216; plain
+   Bayesian GQ 99 calls at >= 0.99 off lineage 17 of 806 -> 22 of 1,108 -> 0 of 814 (ancient: 0 throughout);
+   mean on-lineage ECE, Bayesian GQ 99 0.131 -> 0.079 -> 0.053 (no GQ 0.110 -> 0.049 -> 0.049), Bayesian
+   ancient GQ 99 0.129 -> 0.058 -> 0.069 (no GQ 0.250 -> 0.073 -> 0.073). Over all Bayesian cells against
+   the 2.1 model: off-lineage calls 419 -> 93, exact 1,929 -> 1,750; no cell has more off-lineage calls; 28
+   cells (all GQ 99) have on-lineage ECE more than 0.01 higher (largest +0.057, f0.1 e0.001 d0.02 plain: 9
+   exact either way, ancestors now called with a high clade posterior). The GQ-less grid cells and the
+   whole batch (no GQ) are identical with and without M4. Batch gates as M3's: Bayesian exact at full
+   coverage 100/100/100. G2 sweep re-run (seed 7, recorded arguments): every GQ 99 cell now equals its GQ-less
+   one; plain Bayesian at one site in 200, damage 0.05, puts 6 and 11 of 200 men off lineage at errors 0.002
+   and 0.01 (GQ 99 was 76 and 101 on the 2.1 model, 39 and 43 with M3 alone).
 18. **The `--ancient` error floor and the full-coverage gate** (M3). At the old floor of 0.05, `--ancient`
    made 93-96 exact calls of 100 at full coverage, against 100 for plain mode. Floors tested: 0.05, 0.02, 0.01
    and 0.005. No floor reaches a tie; 0.005 puts 5 of 100 off lineage when the real error is 5%.

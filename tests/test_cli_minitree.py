@@ -60,6 +60,24 @@ class TestBatchLoadsYBrowseDatabase:
         assert "No SNPs" in res.output
 
 
+class TestDamageRateRange:
+    """Review of M4: --damage-rate must be at least 0 and below 0.5."""
+
+    @pytest.mark.parametrize("command", ["classify", "batch"])
+    @pytest.mark.parametrize("damage", ["-0.1", "0.5", "0.65"])
+    def test_out_of_range_is_a_usage_error(
+        self, l21_vcf: Path, tmp_path: Path, command: str, damage: str
+    ) -> None:
+        extra = ["-o", str(tmp_path / "out.tsv")] if command == "batch" else ["-r", "grch38"]
+        res = CliRunner().invoke(
+            cli.main,
+            [command, str(l21_vcf), "-t", TREE, "-s", DB38, "--damage-rate", damage, *extra],
+        )
+
+        assert res.exit_code == 2
+        assert "--damage-rate" in res.output
+
+
 class TestWorkerPreparesT2T:
     """Task A6: worker processes must lift the database to T2T."""
 
@@ -177,11 +195,17 @@ class TestPriorOption:
     """Task A10: --prior edge-length reaches the Bayesian engine from the CLI."""
 
     def test_edge_length_prior_changes_posterior(self, l21_vcf: Path) -> None:
-        def posterior(prior: str) -> str:
-            row = _classify_tsv(str(l21_vcf), "--min-depth", "1", "--bayesian", "--prior", prior)
-            return row["posterior"]
+        # The call's clade posterior rounds to 1 under both priors here, so compare the
+        # posteriors of the other regions
+        def alternatives(prior: str) -> list[dict]:
+            res = CliRunner().invoke(
+                cli.main,
+                ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38"]
+                + ["--min-depth", "1", "--bayesian", "--prior", prior],
+            )
+            return json.loads(res.stdout)["alternative_calls"]
 
-        assert posterior("edge-length") != posterior("uniform")
+        assert alternatives("edge-length") != alternatives("uniform")
 
 
 @pytest.fixture(scope="module")

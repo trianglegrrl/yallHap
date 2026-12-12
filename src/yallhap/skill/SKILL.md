@@ -62,7 +62,7 @@ Read only the files the task needs.
 | Sample | Flags | Why |
 |--------|-------|-----|
 | Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo's labels as often as the Bayesian engine did on 1000 Genomes and gnomAD. |
-| Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. The posterior is uncalibrated: it covers the called node plus its unobserved region (not a clade posterior), halves each site's evidence without GQ and AD (about 0.7 with AD), and can be over-confident with GQ. See [reading-output](references/reading-output.md). |
+| Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. The posterior is uncalibrated: it is the called node's clade posterior, and the call backs off to an ancestor when under 0.9 of the posterior is on its lineage; halves each site's evidence without AD (about 0.7 with AD), and GQ can only lower a site's evidence (its error is the larger of `--error-rate` and 10^(-GQ/10)). See [reading-output](references/reading-output.md). |
 | Ancient, libraries untreated or unknown (AADR included) | `--ancient --bayesian` | In one 80-man simulation with 15% damage, put 6 men on another lineage, against 16 for `--bayesian` alone; with 2% of sites called it helped little (4 against 5). |
 | Ancient, UDG-treated libraries | `--bayesian --min-depth 1` | Calls deeper; with 2% damage `--ancient` changed no lineage (2 of 80 either way). |
 | Ancient, most conservative | `--ancient` | The heuristic put no simulated man on another lineage, but reached the exact node for at most 6 of 80. |

@@ -135,6 +135,7 @@ def score_variant_with_ad(
     damage_rate: float = 0.1,
     min_support: float = 0.7,
     is_ancient: bool = False,
+    use_quality: bool = True,
 ) -> VariantScore:
     """
     Score a variant call incorporating allelic depth and damage probability.
@@ -149,6 +150,8 @@ def score_variant_with_ad(
         damage_rate: Expected ancient DNA damage rate
         min_support: Minimum read support for confident calls
         is_ancient: Whether to apply ancient DNA damage modeling
+        use_quality: Whether GQ sets the weight; if not, the weight is that of a
+            call without GQ (the Bayesian engine puts GQ into the site's error)
 
     Returns:
         VariantScore with all scoring components
@@ -175,7 +178,7 @@ def score_variant_with_ad(
         damage_prob = 0.0
 
     # Compute base weight
-    weight = compute_variant_weight(quality, support_ratio, error_rate)
+    weight = compute_variant_weight(quality if use_quality else None, support_ratio, error_rate)
 
     # Apply damage penalty if applicable
     if damage_prob > 0:

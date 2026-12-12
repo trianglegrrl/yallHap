@@ -678,11 +678,13 @@ class HaplogroupClassifier:
         if not posteriors:
             return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
 
+        # The call backs off from the most probable node until the posterior puts
+        # MIN_LINEAGE_POSTERIOR on its lineage; its confidence is its clade's mass.
         # The root holds the prior mass of every branch the data doesn't reach,
         # so a root call says only that the sample is a man; a call with fewer
         # derived calls on its path than the floor places him no better. (A tree
         # with no SNP names has no sites to count, so only the root rule applies.)
-        best_hg = posteriors[0][0]
+        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors)
         if best_hg == self.tree.root.name or self._below_floor(best_hg, scores):
             return self._no_call(
                 sample_name,
@@ -692,8 +694,6 @@ class HaplogroupClassifier:
                 snp_stats=self._snp_stats(best_hg, scores),
             )
 
-        # Get best haplogroup and credible set
-        best_hg, best_prob = posteriors[0]
         credible_set = self._bayesian_classifier.get_credible_set(posteriors, threshold=0.95)
 
         # Build path
@@ -704,8 +704,8 @@ class HaplogroupClassifier:
         if best_hg in self.tree:
             defining_snps = list(self.tree.get(best_hg).snps)
 
-        # Get alternatives (top 5)
-        alternatives = posteriors[1:6]
+        # The five most probable other regions
+        alternatives = [(hg, p) for hg, p in posteriors if hg != best_hg][:5]
 
         # The same branch and path counts as the heuristic reports, without its
         # ancient damage filter: this engine models damage in the likelihood

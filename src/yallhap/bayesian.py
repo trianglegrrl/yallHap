@@ -30,6 +30,21 @@ SiteFilter = Callable[[SNP, Variant], bool]
 # so it stays possible but loses a tie with its parent
 ZERO_LENGTH_WEIGHT = 0.5
 
+# The call backs off from the most probable region to the nearest ancestor with a region
+# of its own (observed, or the root) with at least this share of the posterior on its
+# lineage (its subtree and its ancestors). A region (a node and
+# its unobserved descendants) takes the prior of every node in it, so at low coverage
+# a large sibling clade reached by one damaged or erroneous call can be the most
+# probable region. On the K6b simulation (non-UDG, 10% of sites) that put 4.0-4.8% of
+# men off lineage with --ancient; 0.8 left 0.8-2.8%, 0.9 leaves 0-1.6% (M3).
+MIN_LINEAGE_POSTERIOR = 0.9
+
+# --ancient assumes at least this error rate, which caps each site's evidence at
+# ln(0.99 / 0.01). On the K6b simulation 0.05 left --ancient 2-7 exact calls in 100 behind
+# plain mode at full coverage; 0.005 put 5 of 100 men off lineage on grch37 at a true
+# error of 5% (0.01: 3, 0.05: 2).
+ANCIENT_MIN_ERROR_RATE = 0.01
+
 
 def compute_coalescent_prior(
     tree: Tree,
@@ -138,7 +153,7 @@ def compute_branch_likelihood(
     if is_ancient:
         # Ancient samples have higher error rate due to damage
         # Be more lenient with mismatches
-        effective_error_rate = max(error_rate, 0.05)
+        effective_error_rate = max(error_rate, ANCIENT_MIN_ERROR_RATE)
 
     # Precompute log-likelihood ratios
     # On branch: expect derived with prob (1-e), ancestral with prob e
@@ -169,14 +184,28 @@ def compute_branch_likelihood(
         if site_filter is not None and not site_filter(snp, variant):
             continue
 
-        # Weight the evidence by call quality; damage enters the ratios below
-        score = score_variant_with_ad(variant=variant, snp=snp, error_rate=error_rate)
+        # GQ sets the site's error, never above what a call without GQ counts for:
+        # the weight is a GQ-less call's (from AD alone), the error at least
+        # --error-rate (M4). GQ 3 or below (an error of 0.5 or worse) counts as no evidence.
+        site_error = effective_error_rate
+        if variant.quality is not None:
+            # A negative GQ counts as GQ 0 (10^(-GQ/10) would overflow far below 0)
+            site_error = max(site_error, math.pow(10, -max(variant.quality, 0) / 10.0))
+            if site_error >= 0.5:
+                continue
+        score = score_variant_with_ad(
+            variant=variant, snp=snp, error_rate=error_rate, use_quality=False
+        )
         weight = max(0.1, score.weight)
 
         if is_ancient:
-            ratio_derived, ratio_ancestral = _damage_log_ratios(
-                snp, effective_error_rate, damage_rate
-            )
+            ratios = _damage_log_ratios(snp, site_error, damage_rate)
+            if ratios is None:
+                continue
+            ratio_derived, ratio_ancestral = ratios
+        elif site_error > effective_error_rate:
+            ratio_derived = math.log((1.0 - site_error) / site_error)
+            ratio_ancestral = -ratio_derived
         else:
             ratio_derived, ratio_ancestral = log_ratio_derived, log_ratio_ancestral
 
@@ -197,7 +226,9 @@ def compute_branch_likelihood(
     )
 
 
-def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple[float, float]:
+def _damage_log_ratios(
+    snp: SNP, error_rate: float, damage_rate: float
+) -> tuple[float, float] | None:
     """
     Log-likelihood ratios (derived call, ancestral call) for on vs off a branch,
     with deamination (C->T, G->A) able to change the true allele.
@@ -207,8 +238,18 @@ def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple
     probability e + d. If damage can turn the derived allele into the ancestral
     one (a T>C or A>G SNP), an ancestral call is weaker evidence: on the branch
     it appears with probability e + d. Transversions are unaffected.
+
+    Returns None (the site is no evidence) at a damage-type site where e + d
+    reaches 1 - e: from there every ratio has the wrong sign, and where 1 - e - d
+    reaches 0 the logarithm is undefined.
     """
     e, d = error_rate, damage_rate
+    damage_type = (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS or (
+        snp.derived,
+        snp.ancestral,
+    ) in DAMAGE_TRANSITIONS
+    if damage_type and 1 - e <= e + d:
+        return None
     if (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS:
         return math.log((1 - e) / (e + d)), math.log(e / (1 - e - d))
     if (snp.derived, snp.ancestral) in DAMAGE_TRANSITIONS:
@@ -466,6 +507,55 @@ class BayesianClassifier:
                 representative[node.name] = representative[node.parent_name]
         return representative
 
+    def lineage_call(
+        self,
+        posteriors: list[tuple[str, float]],
+        min_lineage: float = MIN_LINEAGE_POSTERIOR,
+    ) -> tuple[str, float]:
+        """
+        The call and its clade posterior: the most probable node, or the nearest
+        ancestor with a region of its own (an observed node, or the root) that has
+        at least min_lineage of the posterior on its lineage.
+
+        A node's lineage mass is its clade (the posterior of every region in its
+        subtree) plus its ancestors' own regions: the chance the call is the true
+        node, an ancestor or a descendant of it. An unobserved intermediate is not a
+        candidate: on the K6b simulation (seed 7, the batch, harsh cells and the
+        grch38 grid) allowing it only moved calls from an ancestor of the true node
+        to another lineage, and raised the on-lineage calibration error.
+
+        Args:
+            posteriors: compute_posteriors' output, highest first
+            min_lineage: Lineage mass the call must reach
+
+        Returns:
+            (haplogroup, posterior that the man is at it or below it)
+        """
+        best = posteriors[0][0]
+        path = self.tree.path_to_root(best)  # best first, the root last
+        # Each region attaches to the deepest node of the path above or at it
+        attach = {name: k for k, name in enumerate(path)}
+        in_subtree = [0.0] * len(path)
+        for hg, prob in posteriors:
+            chain = []
+            node = hg
+            while node not in attach:
+                chain.append(node)
+                node = self.tree.get(node).parent_name  # type: ignore[assignment]
+            k = attach[node]
+            attach.update(dict.fromkeys(chain, k))
+            in_subtree[k] += prob
+
+        own = dict(posteriors)
+        clade = 0.0
+        above = sum(own.get(name, 0.0) for name in path)
+        for k, name in enumerate(path):
+            clade += in_subtree[k]
+            above -= own.get(name, 0.0)
+            if name in own and clade + above >= min_lineage - 1e-12:
+                return name, min(clade, 1.0)
+        return path[-1], 1.0
+
     def get_credible_set(
         self,
         posteriors: list[tuple[str, float]],
@@ -505,14 +595,15 @@ class BayesianClassifier:
             is_ancient: Whether to apply ancient DNA damage modeling
 
         Returns:
-            Tuple of (best_haplogroup, posterior_probability, credible_set_95)
+            Tuple of (haplogroup, clade posterior, credible_set_95); the haplogroup
+            is lineage_call's
         """
         posteriors = self.compute_posteriors(variants, is_ancient)
 
         if not posteriors:
             return (self.tree.root.name, 0.0, [self.tree.root.name])
 
-        best_hg, best_prob = posteriors[0]
+        best_hg, best_prob = self.lineage_call(posteriors)
         credible_set = self.get_credible_set(posteriors, threshold=0.95)
 
         return (best_hg, best_prob, credible_set)
