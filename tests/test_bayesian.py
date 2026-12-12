@@ -989,6 +989,51 @@ class TestLineageCall:
         assert [hg for hg, _ in call.alternatives][:2] == ["A-a", "A-b"]
 
 
+class TestLineageCallOnSyntheticPosteriors:
+    """lineage_call on hand-made posteriors (review of M3).
+
+    ROOT > A > A1 > {A1a, A1b}, A > A2, and ROOT > B > B1.
+    """
+
+    TREE = {"ROOT": ["A", "B"], "A": ["A1", "A2"], "A1": ["A1a", "A1b"], "B": ["B1"]}
+
+    @classmethod
+    def _call(cls, posteriors: list[tuple[str, float]], tree: dict | None = None) -> tuple:
+        classifier = BayesianClassifier(tree=Tree.from_dict(tree or cls.TREE), snp_db=SNPDatabase())
+        return classifier.lineage_call(posteriors)
+
+    def test_a_lineage_mass_of_0_905_keeps_the_most_probable_node(self) -> None:
+        # A2 0.805 + A 0.05 + ROOT 0.05 on its lineage
+        call = self._call(
+            [("A2", 0.805), ("A1a", 0.06), ("A", 0.05), ("ROOT", 0.05), ("B1", 0.035)]
+        )
+
+        assert call == ("A2", pytest.approx(0.805))
+
+    def test_a_lineage_mass_of_0_895_backs_off(self) -> None:
+        # A2 0.795 + A 0.05 + ROOT 0.05 = 0.895; A's clade 0.915 + ROOT 0.05 = 0.965
+        call = self._call(
+            [("A2", 0.795), ("A1a", 0.07), ("A", 0.05), ("ROOT", 0.05), ("B1", 0.035)]
+        )
+
+        assert call == ("A", pytest.approx(0.915))
+
+    def test_a_posterior_spread_across_the_tree_calls_the_root(self) -> None:
+        call = self._call([("A1a", 0.3), ("B1", 0.3), ("A2", 0.2), ("ROOT", 0.2)])
+
+        assert call == ("ROOT", 1.0)
+
+    @pytest.mark.parametrize("first", ["A1a", "A1b"])
+    def test_a_tie_between_siblings_calls_their_parent(self, first: str) -> None:
+        other = "A1b" if first == "A1a" else "A1a"
+        call = self._call([(first, 0.45), (other, 0.45), ("A1", 0.05), ("ROOT", 0.05)])
+
+        assert call == ("A1", pytest.approx(0.95))
+
+    def test_a_single_node_tree_calls_its_root(self) -> None:
+        assert self._call([("ROOT", 1.0)], tree={"ROOT": []}) == ("ROOT", 1.0)
+
+
 class TestDamageAtAPoorSite:
     """Review of M4: when error plus damage reaches one half, a damage-type site is no evidence.
 
