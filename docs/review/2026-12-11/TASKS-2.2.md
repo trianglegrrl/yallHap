@@ -137,6 +137,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
    2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error
    rate allows; it changes calls, so it has its own review and goes into the 2.2.0 re-run.**
+18. **The `--ancient` error floor and the full-coverage gate** (M3). At the old floor of 0.05, `--ancient`
+   made 93-96 exact calls of 100 at full coverage, against 100 for plain mode. Floors tested: 0.05, 0.02, 0.01
+   and 0.005. No floor reaches a tie; 0.005 puts 5 of 100 off lineage when the real error is 5%.
+   **Decided 2026-12-12: a floor of 0.01 (99/98/98 of 100; 3 of 100 off at 5% real error, where
+   `--error-rate 0.05` restores the old behaviour). The full-coverage "ancient not below plain" gates allow
+   `--ancient` to trail plain mode by up to 2 exact calls in 100; the 2% off-lineage gate is unchanged.**
 
 ## 2.2 gate: wrong results and silent failures
 
