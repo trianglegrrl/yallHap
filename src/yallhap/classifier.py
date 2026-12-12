@@ -822,7 +822,14 @@ class HaplogroupClassifier:
         if damage_filter is None:
             damage_filter = self.ancient_mode
         scores = {
-            node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info), "damage": 0}
+            node_name: {
+                "derived": 0,
+                "ancestral": 0,
+                "missing": len(snp_info),
+                "damage": 0,
+                "damage_derived": 0,
+                "anc_capable": 0,
+            }
             for node_name, snp_info in self._node_to_snp_info.items()
         }
 
@@ -841,13 +848,67 @@ class HaplogroupClassifier:
                 # have produced from the other allele is treated as missing
                 if damage_filter and self._is_damage_like(snp, called):
                     scores[node_name]["damage"] += 1
-                    continue
+                    if called == snp.derived:
+                        if self._depth_rule(snp, variant):
+                            scores[node_name]["damage"] -= 1
+                        else:
+                            scores[node_name]["damage_derived"] += 1
+                            continue
+                    else:
+                        continue
                 kind = "derived" if called == snp.derived else "ancestral"
                 counts = scores[node_name]
                 counts[kind] += 1
                 counts["missing"] -= 1
+                if kind == "ancestral" and (snp.ancestral, snp.derived) in {("C", "T"), ("G", "A")}:
+                    counts["anc_capable"] += 1
 
+        if damage_filter:
+            self._release_damage(scores)
         return scores
+
+    def _depth_rule(self, snp: SNP, variant: Variant) -> bool:
+        """SCRATCH rule D: a damage-like derived call with deep, unanimous reads is real."""
+        import os
+
+        if os.environ.get("H1_RULE") != "D":
+            return False
+        ad = variant.allele_depth
+        if ad is None:
+            return False
+        alleles = (variant.ref, *variant.alt)
+        anc = ad[alleles.index(snp.ancestral)] if snp.ancestral in alleles else 0
+        return sum(ad) >= int(os.environ.get("H1_MIN_DEPTH", "3")) and anc == 0
+
+    def _release_damage(self, scores: dict[str, dict[str, int]]) -> None:
+        """SCRATCH rules A, B, C: count damage-like derived calls the data vouch for."""
+        import os
+
+        from yallhap.tolerance import binomial_tail
+
+        rule = os.environ.get("H1_RULE", "")
+        if rule in ("B", "C"):
+            tau = float(os.environ.get("H1_TAU", "0.01"))
+            k = n = 0
+            for c in scores.values():
+                if c["derived"] == 0 and c["ancestral"] >= 1:
+                    k += c["damage_derived"]
+                    n += c["damage_derived"] + c["anc_capable"]
+            if n and 1.0 - binomial_tail(k + 1, n, tau) < 0.01:
+                for c in scores.values():
+                    c["derived"] += c["damage_derived"]
+                    c["missing"] -= c["damage_derived"]
+                    c["damage"] -= c["damage_derived"]
+                    c["damage_derived"] = 0
+                return
+        if rule in ("A", "C"):
+            need = int(os.environ.get("H1_K", "1"))
+            for c in scores.values():
+                if c["damage_derived"] and c["derived"] >= need:
+                    c["derived"] += c["damage_derived"]
+                    c["missing"] -= c["damage_derived"]
+                    c["damage"] -= c["damage_derived"]
+                    c["damage_derived"] = 0
 
     def _snp_stats(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> SNPStats:
         """Site counts for a called haplogroup's own branch and for its whole path."""
