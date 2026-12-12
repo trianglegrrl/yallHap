@@ -22,6 +22,7 @@ from yallhap import cli
 from yallhap.ancient import is_transversion
 from yallhap.classifier import CALL_LOW_EVIDENCE, HaplogroupClassifier
 from yallhap.snps import SNP
+from yallhap.tolerance import BRANCH_ERROR_RATE, binomial_tail
 from yallhap.vcf import Variant
 
 
@@ -144,8 +145,8 @@ class TestBamDepth:
         assert clf.classify_from_bam(merged).haplogroup == expected
 
 
-class TestMaxTolerance:
-    """--max-tolerance in ancient mode: ancestral calls allowed on any one branch."""
+class TestBranchPValue:
+    """--branch-p-value in ancient mode: a branch is contradicted below this chance."""
 
     # R-L21's lineage with two transversion sites of R-P297 called ancestral (a
     # transversion cannot be mistaken for damage, so the ancient filter ignores them)
@@ -161,29 +162,26 @@ class TestMaxTolerance:
         return [pos for pos, _ in clf._node_to_snp_info[node] if is_transversion(*alleles[pos])]
 
     @pytest.mark.parametrize(
-        ("tolerance", "expected"),
-        [(1, "R-L761"), (2, "R-L21"), (3, "R-L21")],
+        ("scale", "expected"),
+        [(1.01, "R-L761"), (1.0, "R-L21"), (0.99, "R-L21")],
         ids=["below", "at", "above"],
     )
-    def test_tolerance_equal_to_the_contradictions_keeps_the_call(
-        self, tree, snp_db, tmp_path, tolerance, expected
+    def test_threshold_equal_to_the_chance_keeps_the_call(
+        self, tree, snp_db, tmp_path, scale, expected
     ) -> None:
-        # `branch ancestral <= max_tolerance` written `<` drops R-L21 at 2 vs 2, and
-        # the call moves to R-L761, the branch above the contradicted R-P297
-        clf = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=tolerance)
-        calls = self._calls(clf, self._transversions(clf, "R-P297")[:2])
-        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+        # `tail < branch_p_value` written `<=` drops R-L21 at exactly the chance of two
+        # ancestral calls on R-P297, and the call moves to R-L761, the branch above it
+        probe = _classifier(tree, snp_db, ancient_mode=True)
+        calls = self._calls(probe, self._transversions(probe, "R-P297")[:2])
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(probe), {"S1": calls})
+        scores = probe._score_haplogroups(probe._read_variants(vcf, None))
+        branch = scores["R-P297"]
+        assert branch["ancestral"] == 2
+        chance = binomial_tail(2, branch["derived"] + 2, BRANCH_ERROR_RATE)
+
+        clf = _classifier(tree, snp_db, ancient_mode=True, branch_p_value=chance * scale)
 
         assert clf.classify(vcf).haplogroup == expected
-
-    def test_tolerance_counts_per_branch_not_over_the_path(self, tree, snp_db, tmp_path) -> None:
-        # one ancestral call on each of two branches, tolerance 1: a total over the
-        # path (2) would exceed it, the most on any one branch (1) does not
-        clf = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=1)
-        flipped = self._transversions(clf, "R-P297")[:1] + self._transversions(clf, "R-M269")[:1]
-        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": self._calls(clf, flipped)})
-
-        assert clf.classify(vcf).haplogroup == "R-L21"
 
 
 class TestMinPathDerived:

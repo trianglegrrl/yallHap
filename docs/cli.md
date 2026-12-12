@@ -66,9 +66,14 @@ Options:
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
                                   low_evidence [default: 3; 1 with --bayesian]  [x>=1]
-  --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
-                                  heuristic ancient mode; the Bayesian engine weighs contradictions
-                                  in its likelihood instead [default: 3]
+  --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
+                                  path has so many ancestral calls that, at --branch-error-rate,
+                                  their chance is below this; the Bayesian engine weighs
+                                  contradictions in its likelihood instead  [default: 0.001;
+                                  0.0<=x<=1.0]
+  --branch-error-rate FLOAT RANGE
+                                  The error rate --branch-p-value assumes; raise it for data noisier
+                                  than 0.05  [default: 0.05; 0.0<x<1.0]
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
   -h, --help                      Show this message and exit.
@@ -165,9 +170,14 @@ Options:
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
                                   low_evidence [default: 3; 1 with --bayesian]  [x>=1]
-  --max-tolerance INTEGER         Maximum ancestral calls on any one branch of the called path in
-                                  heuristic ancient mode; the Bayesian engine weighs contradictions
-                                  in its likelihood instead [default: 3]
+  --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
+                                  path has so many ancestral calls that, at --branch-error-rate,
+                                  their chance is below this; the Bayesian engine weighs
+                                  contradictions in its likelihood instead  [default: 0.001;
+                                  0.0<=x<=1.0]
+  --branch-error-rate FLOAT RANGE
+                                  The error rate --branch-p-value assumes; raise it for data noisier
+                                  than 0.05  [default: 0.05; 0.0<x<1.0]
   --isogg                         Include ISOGG haplogroup name in output
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]

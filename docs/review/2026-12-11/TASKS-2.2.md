@@ -222,6 +222,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `classifier.py:787-792,867-871`. Full coverage, 0.2% flips: `--ancient` exact 58/80 to 26/80. Fix: per
   Decision 3. Test: minitree sample at 100% coverage with 3-6 scattered path flips keeps its exact call under
   `--ancient` (fast); `--ancient` exact at full coverage not below the heuristic (VM, K6b).
+- [x] **B6c** Heuristic `--ancient` tests each branch's ancestral calls against the error rate (Decision 3, option
+  (b)) _(owner decision 2026-12-11; follows B6b, K6b)_
+  `classifier.py` (`_path_contradicted`), `tolerance.py`. Per branch, binomial tail of ancestral in derived +
+  ancestral at `--branch-error-rate` (0.05, the Bayesian `--ancient` floor; chosen from a full-tree sweep of simulated
+  error 0.1-10% x full coverage and 3 sparse shares, flat-3 against rates 0.01-0.10: 0.01 no-calls 119/120 men at 5%
+  error, 0.05 never has fewer exact calls than flat-3), drop below `--branch-p-value` (0.001). `--max-tolerance` removed and refused with a message (a count does not carry over to a P value).
+  Tests: `tests/test_tolerance.py`, `TestBranchPValue`, the option matrix.
 - [x] **A11b** BAM mode reads only the first tree SNP's alleles at a position, losing derived reads of the others
   _(PG-4, PD-12; P1; verified)_
   `classifier.py:482-486` (`setdefault`), `bam.py:360-365`. PG counts 5,287 such positions in the current

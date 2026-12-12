@@ -166,8 +166,8 @@ class TestBatchSharesClassifyFilters:
         assert row["haplogroup"] == _classify_tsv(str(lowdp_vcf))["haplogroup"]
 
 
-class TestMaxToleranceOption:
-    """B6: --max-tolerance reaches the classifier from both classify and batch."""
+class TestBranchPValueOption:
+    """B6c: --branch-p-value reaches the classifier from both classify and batch."""
 
     @pytest.fixture
     def flipped_vcf(self, tmp_path: Path) -> Path:
@@ -179,16 +179,30 @@ class TestMaxToleranceOption:
             calls[pos] = 0
         return write_vcf(tmp_path / "flip.vcf.gz", site_alleles(clf), {"S1": calls})
 
-    @pytest.mark.parametrize(("tolerance", "expected"), [("3", "R-L21"), ("1", "R-P297")])
+    @pytest.mark.parametrize(("p_value", "expected"), [("0.001", "R-L21"), ("1", "R-P297")])
     def test_classify_and_batch_apply_it(
-        self, flipped_vcf: Path, tmp_path: Path, tolerance: str, expected: str
+        self, flipped_vcf: Path, tmp_path: Path, p_value: str, expected: str
     ) -> None:
-        options = ("--ancient", "--max-tolerance", tolerance)
+        options = ("--ancient", "--branch-p-value", p_value)
         assert _classify_tsv(str(flipped_vcf), *options)["haplogroup"] == expected
 
         code, rows = _batch(str(flipped_vcf), *options, output=tmp_path / "o.tsv")
         assert code == 0
         assert [r["haplogroup"] for r in rows] == [expected]
+
+    @pytest.mark.parametrize("command", ["classify", "batch"])
+    def test_the_removed_max_tolerance_is_refused_with_its_replacement(
+        self, flipped_vcf: Path, tmp_path: Path, command: str
+    ) -> None:
+        extra = ["-o", str(tmp_path / "o.tsv")] if command == "batch" else []
+        res = CliRunner().invoke(
+            cli.main,
+            [command, str(flipped_vcf), "-t", TREE, "-s", DB38, "--max-tolerance", "3", *extra],
+        )
+
+        assert res.exit_code == 2
+        assert "--branch-p-value" in res.output
+        assert not (tmp_path / "o.tsv").exists()
 
 
 class TestPriorOption:
@@ -695,12 +709,12 @@ class TestOutputGuardsReview:
 
 
 def test_a_tolerance_na_is_explained_as_inconsistent() -> None:
-    # G2 review N3: --max-tolerance can leave no candidate, with no counts to report
+    # G2 review N3: --branch-p-value can leave no candidate, with no counts to report
     from yallhap.classifier import CALL_LOW_EVIDENCE, HaplogroupCall
 
     na = HaplogroupCall(sample="S", haplogroup="NA", confidence=0.0, call_status=CALL_LOW_EVIDENCE)
 
-    assert "--max-tolerance" in cli._na_note(na, 3)
+    assert "--branch-p-value" in cli._na_note(na, 3)
     assert "0 derived" not in cli._na_note(na, 3)
 
 

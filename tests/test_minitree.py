@@ -408,7 +408,7 @@ class TestMalformedAndConflictingSNPs:
 
 
 class TestMaxTolerance:
-    """Task B6: in ancient mode, --max-tolerance limits contradicting calls on the path."""
+    """B6, B6c: in ancient mode, --branch-p-value limits contradicting calls on the path."""
 
     def _vcf(self, clf, tmp_path: Path) -> Path:
         calls = true_calls(clf, "R-L21")
@@ -417,9 +417,9 @@ class TestMaxTolerance:
             calls[pos] = 0
         return write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
 
-    def test_call_changes_with_tolerance(self, tree, snp_db, tmp_path: Path) -> None:
-        loose = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
-        strict = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=1)
+    def test_call_changes_with_the_threshold(self, tree, snp_db, tmp_path: Path) -> None:
+        loose = _classifier(tree, snp_db, ancient_mode=True, branch_p_value=0.001)
+        strict = _classifier(tree, snp_db, ancient_mode=True, branch_p_value=1.0)
         vcf = self._vcf(loose, tmp_path)
 
         assert loose.classify(vcf).haplogroup == "R-L21"
@@ -429,7 +429,7 @@ class TestMaxTolerance:
     def test_scattered_flips_at_full_coverage_keep_the_call(self, tree, snp_db, tmp_path) -> None:
         # B6b: one ancestral read on each of five path branches is five in total, but
         # no branch has more than one; more data must not give a shallower call
-        clf = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
+        clf = _classifier(tree, snp_db, ancient_mode=True)
         calls = true_calls(clf, "R-L21")
 
         def flippable(node: str) -> int | None:
@@ -450,8 +450,7 @@ class TestMaxTolerance:
             calls[pos] = 0
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
         scores = clf._score_haplogroups(clf._read_variants(vcf, None))
-        # the old whole-path count would exceed the tolerance; no one branch does
-        assert clf._snp_stats("R-L21", scores).path_ancestral == 5 > clf.max_tolerance
+        assert clf._snp_stats("R-L21", scores).path_ancestral == 5
 
         assert clf.classify(vcf).haplogroup == "R-L21"
 

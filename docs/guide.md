@@ -246,8 +246,18 @@ figures by share of sites called.
 ### Heuristic ancient mode
 
 With `--ancient` alone, the heuristic sets aside every call that deamination could have
-produced from the site's other allele, and allows at most `--max-tolerance` (default 3)
-ancestral calls on any one branch of the called path:
+produced from the site's other allele, and tolerates the ancestral calls that errors
+make: it tests each branch of a candidate's path on its own, and drops the candidate, and
+every haplogroup below it, when a branch has more ancestral calls than errors make
+likely: the chance of that many or more, at `--branch-error-rate` (default 0.05, the
+floor the Bayesian engine uses with `--ancient`), is below `--branch-p-value` (default
+0.001). A branch of 400 sites with 20 ancestral calls passes; one with 40 does not. The
+test counts the branch's derived and ancestral calls, not the sites set aside as possible
+damage. It replaces `--max-tolerance` (a flat count of 3 per branch), which dropped every
+candidate below a long branch for half or more of men at full coverage once errors reached
+0.01; passing `--max-tolerance` is now an error. `--branch-p-value 1` rejects a branch
+with any ancestral call, and `0` never rejects. Data with an error rate above 0.05 needs a higher `--branch-error-rate`,
+or `--bayesian`, which weighs contradictions in its likelihood and is not affected.
 
 ```bash
 yallhap classify ancient.vcf.gz \

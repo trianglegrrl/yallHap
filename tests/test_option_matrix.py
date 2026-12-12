@@ -50,12 +50,13 @@ FLAGS = {
     "damage_rate": "--damage-rate",
     "min_quality": "--min-quality",
     "min_depth": "--min-depth",
-    "max_tolerance": "--max-tolerance",
+    "branch_p_value": "--branch-p-value",
+    "branch_error_rate": "--branch-error-rate",
     "min_path_derived": "--min-path-derived",
 }
 BOOLEAN = {"estimate_contamination", "ancient", "transversions_only", "bayesian"}
 # The extra keys `classify` writes beside the call
-CLI_ONLY = ("max_tolerance", "min_path_derived")
+CLI_ONLY = ("branch_p_value", "branch_error_rate", "min_path_derived")
 
 Opts = dict[str, Any]
 
@@ -83,7 +84,8 @@ def _config(opts: Opts) -> Opts:
         "prior_type": opts.get("prior", "uniform"),
         "error_rate": opts.get("error_rate", 0.001),
         "damage_rate": opts.get("damage_rate", 0.1),
-        "max_tolerance": opts.get("max_tolerance", 3),
+        "branch_p_value": opts.get("branch_p_value", 0.001),
+        "branch_error_rate": opts.get("branch_error_rate", 0.05),
         "min_path_derived": opts.get(
             "min_path_derived",
             yallhap.classifier.default_min_path_derived(opts.get("bayesian", False)),
@@ -118,7 +120,7 @@ def inputs(tmp_path_factory, base) -> dict[str, Path]:
     l21 = true_calls(base, "R-L21")
     both = {"S1": l21, "S2": true_calls(base, "E-M2")}
 
-    # R-L21 with one ancestral call on its path: only a tolerance of 0 rejects it
+    # R-L21 with one ancestral call on its path: only a threshold of 1 rejects it
     flipped = dict(l21)
     on_path = sorted(pos for pos, _ in base.lineage_sites("R-L21"))
     flipped[on_path[len(on_path) // 2]] = 0
@@ -167,7 +169,14 @@ VCF_CASES = [
     # above the input's depth 5, so the call is lost; a `batch` that dropped the option
     # would fall back to the class's own default of 1 and still call the sample
     ("min-depth-above", "lowdp", {"min_depth": 6}, {"min_depth": 1}),
-    ("max-tolerance", "flipped", {"ancient": True, "max_tolerance": 0}, {"ancient": True}),
+    ("branch-p-value", "flipped", {"ancient": True, "branch_p_value": 1.0}, {"ancient": True}),
+    # a rate so low that the one flipped call is improbable on its branch
+    (
+        "branch-error-rate",
+        "flipped",
+        {"ancient": True, "branch_error_rate": 1e-9},
+        {"ancient": True},
+    ),
     ("min-path-derived", "hq", {"min_path_derived": 500}, {}),
 ]
 BAM_CASES = [
@@ -183,7 +192,7 @@ BAM_CASES = [
         {"bayesian": True, "ancient": True},
     ),
     ("min-depth", "bam_lowdp", {"min_depth": 3}, {}),
-    ("max-tolerance", "bam_flipped", {"ancient": True, "max_tolerance": 0}, {"ancient": True}),
+    ("branch-p-value", "bam_flipped", {"ancient": True, "branch_p_value": 1.0}, {"ancient": True}),
     ("min-path-derived", "bam_hq", {"min_path_derived": 500}, {}),
 ]
 

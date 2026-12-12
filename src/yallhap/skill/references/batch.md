@@ -29,7 +29,8 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
 | `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
-| `--max-tolerance` | 3 | Ancestral calls allowed on any one branch of the called path in heuristic ancient mode |
+| `--branch-p-value` | 0.001 | Heuristic ancient mode drops a haplogroup when a branch of its path has ancestral calls whose chance at `--branch-error-rate` is below this |
+| `--branch-error-rate` | 0.05 | The error rate `--branch-p-value` assumes; raise it for data noisier than 0.05 |
 | `--data-dir` | ./data | Where `download` put the liftover chains; also `YALLHAP_DATA` |
 
 ## Examples
