@@ -445,9 +445,7 @@ def _sweep_sentences() -> dict[str, list[str]]:
             assert gq(error, config, "gq99") == gq(error, config, "nogq"), (error, config)
     gq_sentence = (
         f"put {gq('0.002', 'Bayesian', 'nogq')} of {men} men on the wrong lineage with or "
-        f"without GQ 99 ({gq('0.01', 'Bayesian', 'nogq')} at an error rate of one in a hundred); "
-        f"with `--ancient`, {gq('0.002', 'Bayesian, ancient', 'nogq')} and "
-        f"{gq('0.01', 'Bayesian, ancient', 'nogq')} (at one in 500 and one in a hundred)"
+        f"without GQ 99 ({gq('0.01', 'Bayesian', 'nogq')} at an error rate of one in a hundred)"
     )
     trouble_gq = (
         f"plain `--bayesian` put {gq('0.01', 'Bayesian', 'nogq')} of {men} men on the wrong lineage"

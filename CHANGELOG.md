@@ -19,38 +19,33 @@
 
 ### Changed
 
-- `--ancient` floors a Bayesian site's error at 0.01, not 0.05. With the call rule
-  below, 0.05 left `--ancient --bayesian` 4-7 exact calls in 100 behind plain mode at full
-  coverage on the K6b simulation (seed 7, 100 men per build); now 1-2 (99, 98 and 98 exact
-  on GRCh37, GRCh38 and T2T). At 10% of sites with 15% damage, exact calls rise from
-  34, 29 and 30 of 250 to 52, 45 and 44, with 2, 0 and 2 off lineage (was 4, 1 and 0). A
-  lower floor counts each site for more, so a true error well above it does more harm:
-  at a true error of 5% (10% of sites, 15% damage, 100 men), 3 of 100 men on GRCh37 go
-  off lineage (2 at 0.05, 5 at 0.005).
-- Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
-  without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
-  10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
-  at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. Before, GQ 99 raised the weight from 0.5 to about 1, so plain
-  `--bayesian` on a VCF with GQ was over-confident whenever the true error was above
-  `--error-rate`: on the K6b calibration grid (GRCh38, 25 men per cell) 13 of 216 Bayesian
-  cells put more than 1% of their calls at posterior >= 0.99 on another lineage, all with
-  GQ 99 (17 of 806 such calls; 22 of 1,108 with the new call rule above). Now none does
-  (0 of 814). In the G2 sweep (one site in 200 called, error 0.002, damage 0.05) plain
-  `--bayesian` with GQ 99 now puts 6 of 200 men on another lineage, as without GQ (was 76).
-  VCFs without GQ are unchanged (M4).
 - A Bayesian call backs off from the most probable region to its nearest ancestor with at
   least 0.9 of the posterior on its lineage (its subtree and its ancestors), and `posterior`
   is now the called node's clade posterior: the probability that the sample is that
   haplogroup or one below it. A region (a node and its unobserved descendants) takes the
   prior of every node in it, so at low coverage one damaged or erroneous call could make a
   large sibling clade the most probable region (R-P312's region is 1,298 nodes at 10% of
-  sites). On the K6b simulation (250 men per build, 10% of sites, 15% damage),
-  `--ancient --bayesian` put 4.0-4.8% of men on another lineage; now 0-1.6% (2% damage:
-  0.8-1.6% to 0-0.4%; plain `--bayesian` at 15% damage: 20-22% to 5.6-7.2%). Calls are
-  shallower: there `--ancient --bayesian` is exact for 29-34 men of 250 (was 41-45), and at
-  full coverage for 93-96 of 100 (was 99-100), the rest above the true node; plain
-  `--bayesian` stays exact for 100 of 100 at full coverage. `alternatives` are the most
-  probable regions other than the call (M3).
+  sites). In 2.1, on the K6b simulation (250 men per build, 10% of sites, 15% damage),
+  `--ancient --bayesian` put 4.0-4.8% of men on another lineage (2% damage: 0.8-1.6%;
+  plain `--bayesian` at 15% damage: 20-22%) and was exact for 41-45. Calls are now
+  shallower, the rest above the true node; the 2.2 figures are filled at the regeneration
+  after B6c. `alternatives` are the most probable regions other than the call (M3).
+- `--ancient` floors a Bayesian site's error at 0.01, as 2.1 did at 0.05. With the call
+  rule above, a floor of 0.05 left `--ancient --bayesian` short of plain mode's exact calls
+  at full coverage; 0.01 keeps it within 2 in 100. A lower floor counts each site for
+  more, so a true error well above it does more harm. The 2.2 figures are filled at the
+  regeneration after B6c (M3).
+- Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
+  without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
+  10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
+  at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. In 2.1, GQ 99 raised
+  the weight from 0.5 to about 1, so plain `--bayesian` on a VCF with GQ was
+  over-confident whenever the true error was above `--error-rate`: on the K6b calibration
+  grid (GRCh38, 25 men per cell) 13 of 216 Bayesian cells put more than 1% of their calls
+  at posterior >= 0.99 on another lineage, all with GQ 99 (17 of 806 such calls), and in
+  the G2 sweep (one site in 200 called, error 0.002, damage 0.05) plain `--bayesian` with
+  GQ 99 put 76 of 200 men on another lineage. VCFs without GQ are unchanged by this rule.
+  The 2.2 figures are filled at the regeneration after B6c (M4).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of
@@ -106,10 +101,10 @@
 ### Fixed
 
 - Under `--ancient`, a C>T, G>A, T>C or A>G site whose error plus `--damage-rate`
-  reached one half could count against the call it supported (`--damage-rate` 0.3 at GQ 4
-  gave a derived C>T call -0.074), and past one it crashed with a math domain error. Such
-  a site is now no evidence. `--damage-rate` must be at least 0 and below 0.5 (exit 2
-  otherwise), as the API already required.
+  reached one half counted against the call it supported (in 2.1, at a `--damage-rate`
+  of 0.45 or more). Such a site is now no evidence; this matters more now that a low GQ
+  raises a site's error (above). `--damage-rate` outside [0, 0.5) is a usage error
+  (exit 2), not a Python error.
 - `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
   index, the tree or a database, and overwrote it. Such an output is now refused with
   exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed
