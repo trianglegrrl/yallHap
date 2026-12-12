@@ -15,6 +15,7 @@ import math
 import pytest
 
 from yallhap.bayesian import (
+    ANCIENT_MIN_ERROR_RATE,
     BayesianClassifier,
     BranchLikelihood,
     compute_branch_likelihood,
@@ -1020,10 +1021,18 @@ class TestGqSetsTheErrorNotTheWeight:
         )
 
     def test_gq_below_the_ancient_floor_leaves_it_alone(self) -> None:
-        # GQ 20 is an error of 0.01, under --ancient's floor of 0.05: a transversion's
-        # ratio stays ln(0.95 / 0.05)
-        assert self._llr(self.SNP_TV, "G", 20, is_ancient=True) == pytest.approx(
-            self.NO_GQ_WEIGHT * math.log(0.95 / 0.05)
+        # GQ 30 is an error of 0.001, under --ancient's floor of 0.01: a transversion's
+        # ratio stays ln(0.99 / 0.01)
+        assert self._llr(self.SNP_TV, "G", 30, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
+        )
+
+    def test_the_ancient_error_floor_is_one_percent(self) -> None:
+        # The owner's choice (2.2): 0.05 cost exact calls at full coverage, below 0.01
+        # let a 5% true error put more men off lineage
+        assert ANCIENT_MIN_ERROR_RATE == 0.01
+        assert self._llr(self.SNP_TV, "G", None, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
         )
 
     def test_a_call_no_better_than_a_coin_is_no_evidence(self) -> None:

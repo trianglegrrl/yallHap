@@ -38,6 +38,12 @@ ZERO_LENGTH_WEIGHT = 0.5
 # men off lineage with --ancient; 0.8 left 0.8-2.8%, 0.9 leaves 0-1.6% (M3).
 MIN_LINEAGE_POSTERIOR = 0.9
 
+# --ancient assumes at least this error rate, which caps each site's evidence at
+# ln(0.99 / 0.01). On the K6b simulation 0.05 left --ancient 2-7 exact calls in 100 behind
+# plain mode at full coverage; 0.005 put 5 of 100 men off lineage on grch37 at a true
+# error of 5% (0.01: 3, 0.05: 2).
+ANCIENT_MIN_ERROR_RATE = 0.01
+
 
 def compute_coalescent_prior(
     tree: Tree,
@@ -146,7 +152,7 @@ def compute_branch_likelihood(
     if is_ancient:
         # Ancient samples have higher error rate due to damage
         # Be more lenient with mismatches
-        effective_error_rate = max(error_rate, 0.05)
+        effective_error_rate = max(error_rate, ANCIENT_MIN_ERROR_RATE)
 
     # Precompute log-likelihood ratios
     # On branch: expect derived with prob (1-e), ancestral with prob e

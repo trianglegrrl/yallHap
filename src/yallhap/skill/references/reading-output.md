@@ -39,14 +39,14 @@ tested site separates from it), or, when under 0.9 of the posterior lies on that
 lineage (its subtree and its ancestors), the nearest ancestor that has 0.9 there. One or
 two damaged or erroneous derived calls can make a large sibling clade the most probable
 region; the call then stops at the clade's parent. `alternatives` and `credible_set_95`
-list regions, not clades. A site's error is `--error-rate` (at least 0.05 with
+list regions, not clades. A site's error is `--error-rate` (at least 0.01 with
 `--ancient`) or 10^(-GQ/10), whichever is larger; a call below GQ 3 is no evidence. GQ
 never makes a site count for more than a call without GQ. Without AD (most AADR and 1000
 Genomes files) each site's log-likelihood ratio is halved, so the default `--error-rate`
 0.001 acts like an error rate near 0.03; with AD (every BAM) it is scaled by about 0.7 at
 full read support (near 0.008). No site's weight falls below 0.1. At one site in 200
 called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 4 (at one in 500 and one in a hundred), because
-`--ancient` floors the error at 0.05 and also models deamination damage (rate 0.1). AD
+`--ancient` floors the error at 0.01 and also models deamination damage (rate 0.1). AD
 enters only as a weight on a site's evidence.
 
 Judge a call by its evidence too. A call resting on a few derived sites (`path_derived`

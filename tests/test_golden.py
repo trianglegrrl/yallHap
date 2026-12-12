@@ -233,21 +233,21 @@ class TestBayesianGolden:
         assert call.alternatives[0][1] == pytest.approx(0.1293, abs=5e-5)
         assert call.alternatives[1][1] == pytest.approx(0.0, abs=5e-5)
 
-    def test_ancient_error_floor_of_five_percent(self, tree, snp_db, tmp_path: Path) -> None:
-        # In ancient mode the error rate is at least 0.05, so on a transversion (no
-        # damage term) one site's ratio is ln(0.95 / 0.05) = ln 19 = 2.9444, times
+    def test_ancient_error_floor_of_one_percent(self, tree, snp_db, tmp_path: Path) -> None:
+        # In ancient mode the error rate is at least 0.01, so on a transversion (no
+        # damage term) one site's ratio is ln(0.99 / 0.01) = ln 99 = 4.5951, times
         # the weight of a GQ-less call with full AD support (GQ 99 counts for no
-        # more, M4): sqrt(0.5 x 1 x 0.999) = 0.70675, so u = 2.0810.
+        # more, M4): sqrt(0.5 x 1 x 0.999) = 0.70675, so u = 3.2476.
         # Calls: E-M5479 1 derived, E-P147 2 derived, E-P177 1 derived and 1
         # ancestral, all transversions: LL = u, 3u, 3u and 0 at the root.
         #
-        #   E-P177   18 x exp(3u) = 18 x 514.4 -> 0.8259
-        #   E-P147    3 x exp(3u)              -> 0.1376
-        #   root    385 x 1                    -> 0.0343
-        #   E-M5479   3 x exp(u)               -> 0.0021
+        #   E-P177   18 x exp(3u) = 18 x 17031.9 -> 0.8560
+        #   E-P147    3 x exp(3u)                -> 0.1427
+        #   root    385 x 1                      -> 0.0011
+        #   E-M5479   3 x exp(u)                 -> 0.0002
         #
-        # A floor of 0.01 would give 0.8560 for E-P177 and 0.0011 for the root, none
-        # (0.001) 0.8571 and 0.0000: only 0.05 gives these four places.
+        # The old floor of 0.05 gave 0.8259 and 0.0343 for the root, none (0.001)
+        # 0.8571 and 0.0000: only 0.01 gives these four places.
         clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=True)
         vcf = self._sample(clf, tmp_path, quality=99, transversions=True)
 
@@ -255,9 +255,9 @@ class TestBayesianGolden:
 
         root = tree.root.name
         assert call.haplogroup == "E-P177"
-        assert call.posterior == pytest.approx(0.8259, abs=5e-5)
+        assert call.posterior == pytest.approx(0.8560, abs=5e-5)
         assert call.credible_set_95 == ["E-P177", "E-P147"]
         assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
-            [0.1376, 0.0343, 0.0021], abs=5e-5
+            [0.1427, 0.0011, 0.0002], abs=5e-5
         )

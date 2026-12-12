@@ -166,6 +166,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    seed 7, its recorded arguments) is re-run on the M3 code and the docs quote it: heuristic counts are
    unchanged; plain Bayesian at one site in 200, error 0.002, damage 0.05 puts 6 of 200 men off lineage without
    GQ (was 8) and 39 with GQ 99 (was 76).
+   _Floor (2026-12-12, owner's choice):_ `--ancient`'s error floor goes from 0.05 to 0.01
+   (`ANCIENT_MIN_ERROR_RATE`). With M3 and M4 at seed 7, floors 0.05/0.02/0.01/0.005 gave Bayesian ancient
+   exact at full coverage 96/93/93, 97/96/98, 99/98/98, 99/98/98 of 100 (grch37/grch38/t2t; plain 100); non-UDG
+   off lineage 4/1/0, 4/1/1, 2/0/2, 2/1/2 and exact 34/29/30, 43/38/38, 52/45/44, 65/51/51 of 250; UDG off 0-2
+   at every floor. At a true error of 5% (10% of sites, 15% damage, 100 men) grch37 had 2, 3, 3 and 5 off
+   lineage; at 30% damage 0-1 at every floor. Grid (grch38, 25 men per cell) 0 of 216 failing at 0.05, 0.01 and
+   0.005. The owner also chose to let `ancient_not_below` allow `--ancient` to trail plain mode by up to 0.02.
 17. **GQ in the Bayesian model** (K6b grid; G9). With GQ 99 the plain Bayesian call is over-confident: 13 of 216
    grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
    2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error

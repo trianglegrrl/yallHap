@@ -55,6 +55,6 @@ In order of likelihood:
 - Bayesian call on the wrong lineage: the engine leaves the lineage more often when the
   true error is above `--error-rate` (at one site in 200 called, an error rate of one in a hundred
   and a deamination rate of 0.05, plain `--bayesian` put 11 of 200 men on the wrong lineage). Raise `--error-rate`, or use
-  `--ancient`, which floors it at 0.05. GQ can only make a site count for less.
+  `--ancient`, which floors it at 0.01. GQ can only make a site count for less.
 - Confidence 1.0 on little evidence: expected for `support_score`; see
   [reading-output](reading-output.md).

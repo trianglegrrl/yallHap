@@ -325,7 +325,7 @@ alternatives and the credible set are regions, a haplogroup plus the branches be
 no tested site separates from it. Without AD each site's log-likelihood ratio is halved, so the default `--error-rate` acts
 like about 0.03 (with AD, as in every BAM, it is scaled by about 0.7 at full read
 support), with or without GQ. GQ can only lower a site's evidence: the site's error is
-`--error-rate` or 10^(-GQ/10), whichever is larger. `--ancient` floors the error at 0.05 and also models deamination
+`--error-rate` or 10^(-GQ/10), whichever is larger. `--ancient` floors the error at 0.01 and also models deamination
 damage, and allelic depth enters only as a weight on a site's evidence. [output.md](output.md#confidence-and-quality-scores)
 has the simulation figures.
 

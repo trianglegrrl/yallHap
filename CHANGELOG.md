@@ -19,6 +19,14 @@
 
 ### Changed
 
+- `--ancient` floors a Bayesian site's error at 0.01, not 0.05. With the call rule
+  below, 0.05 left `--ancient --bayesian` 4-7 exact calls in 100 behind plain mode at full
+  coverage on the K6b simulation (seed 7, 100 men per build); now 1-2 (99, 98 and 98 exact
+  on GRCh37, GRCh38 and T2T). At 10% of sites with 15% damage, exact calls rise from
+  34, 29 and 30 of 250 to 52, 45 and 44, with 2, 0 and 2 off lineage (was 4, 1 and 0). A
+  lower floor counts each site for more, so a true error well above it does more harm:
+  at a true error of 5% (10% of sites, 15% damage, 100 men), 3 of 100 men on GRCh37 go
+  off lineage (2 at 0.05, 5 at 0.005).
 - Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
   without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
   10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
