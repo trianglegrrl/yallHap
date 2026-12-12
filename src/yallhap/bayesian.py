@@ -240,14 +240,15 @@ def _damage_log_ratios(
     it appears with probability e + d. Transversions are unaffected.
 
     Returns None (the site is no evidence) at a damage-type site where e + d
-    reaches 1 - e - d: there a call no longer tells the two sides apart.
+    reaches 1 - e: from there every ratio has the wrong sign, and where 1 - e - d
+    reaches 0 the logarithm is undefined.
     """
     e, d = error_rate, damage_rate
     damage_type = (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS or (
         snp.derived,
         snp.ancestral,
     ) in DAMAGE_TRANSITIONS
-    if damage_type and 1 - e - d <= e + d:
+    if damage_type and 1 - e <= e + d:
         return None
     if (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS:
         return math.log((1 - e) / (e + d)), math.log(e / (1 - e - d))

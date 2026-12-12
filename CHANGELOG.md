@@ -48,6 +48,10 @@
   at posterior >= 0.99 on another lineage, all with GQ 99 (17 of 806 such calls), and in
   the G2 sweep (one site in 200 called, error 0.002, damage 0.05) plain `--bayesian` with
   GQ 99 put 76 of 200 men on another lineage. VCFs without GQ are unchanged by this rule.
+  Because a low GQ now raises a site's error, under `--ancient` a C>T, G>A, T>C or A>G
+  site whose error plus `--damage-rate` reaches 1 minus its error would count against the
+  call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
+  this needed a damage rate of 0.9, which the API refused.)
   The 2.2 figures are filled at the regeneration after B6c (M4).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
@@ -103,11 +107,8 @@
 
 ### Fixed
 
-- Under `--ancient`, a C>T, G>A, T>C or A>G site whose error plus `--damage-rate`
-  reached one half counted against the call it supported (in 2.1, at a `--damage-rate`
-  of 0.45 or more). Such a site is now no evidence; this matters more now that a low GQ
-  raises a site's error (above). `--damage-rate` outside [0, 0.5) is a usage error
-  (exit 2), not a Python error.
+- `--damage-rate` outside [0, 0.5) is a usage error (exit 2); 2.1 refused it in the API,
+  so the CLI stopped with a `ValueError` traceback.
 - `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
   index, the tree or a database, and overwrote it. Such an output is now refused with
   exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed

@@ -1047,11 +1047,13 @@ class TestLineageCallOnSyntheticPosteriors:
 
 
 class TestDamageAtAPoorSite:
-    """Review of M4: when error plus damage reaches one half, a damage-type site is no evidence.
+    """Review of M4: once e + d reaches 1 - e, a damage-type site is no evidence.
 
-    Under --ancient a C>T derived call off the branch appears with probability e + d, so
-    once e + d >= 1 - e - d the call stops favouring the branch (and past 1 the logarithm
-    fails). GQ 4 is an error of 0.398; with damage 0.3, e + d = 0.698.
+    Under --ancient a C>T derived call is (1 - e) likely on the branch and e + d off it,
+    so once e + d >= 1 - e it stops favouring the branch (and past 1 the logarithm
+    fails); every damage ratio changes sign at that same point. GQ 4 is an error of
+    0.398, so with damage 0.3, e + d = 0.698 > 0.602. GQ 5 is an error of 0.316, where
+    the boundary is d = 1 - 2e = 0.368.
     """
 
     SNP_CT = SNP(name="S", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
@@ -1059,9 +1061,11 @@ class TestDamageAtAPoorSite:
     SNP_TV = SNP(name="V", position_grch38=1000, ancestral="C", derived="G", haplogroup="A")
 
     @staticmethod
-    def _branch(snp: SNP, ref: str, alt: str, genotype: int, damage: float) -> BranchLikelihood:
+    def _branch(
+        snp: SNP, ref: str, alt: str, genotype: int, damage: float, quality: int = 4
+    ) -> BranchLikelihood:
         variant = Variant(
-            chrom="Y", position=1000, ref=ref, alt=(alt,), genotype=genotype, quality=4
+            chrom="Y", position=1000, ref=ref, alt=(alt,), genotype=genotype, quality=quality
         )
         return compute_branch_likelihood(
             "A", [snp], {1000: variant}, is_ancient=True, damage_rate=damage
@@ -1078,6 +1082,33 @@ class TestDamageAtAPoorSite:
         bl = self._branch(self.SNP_TC, "T", "C", 0, damage)
 
         assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    @pytest.mark.parametrize("damage", [0.2, 0.365])
+    def test_short_of_the_boundary_a_derived_c_to_t_call_still_counts(self, damage: float) -> None:
+        # d 0.2 at GQ 5: ln(0.684 / 0.516) = +0.28, times the GQ-less weight 0.4995
+        e = 10 ** (-0.5)
+        bl = self._branch(self.SNP_CT, "C", "T", 1, damage, quality=5)
+
+        assert bl.derived_count == 1
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((1 - e) / (e + damage)))
+        assert bl.log_likelihood > 0
+
+    @pytest.mark.parametrize("damage", [0.2, 0.365])
+    def test_short_of_the_boundary_an_ancestral_call_at_t_to_c_still_counts(
+        self, damage: float
+    ) -> None:
+        e = 10 ** (-0.5)
+        bl = self._branch(self.SNP_TC, "T", "C", 0, damage, quality=5)
+
+        assert bl.ancestral_count == 1
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((e + damage) / (1 - e)))
+        assert bl.log_likelihood < 0
+
+    def test_just_past_the_boundary_the_site_is_no_evidence(self) -> None:
+        for snp, ref, alt, genotype in ((self.SNP_CT, "C", "T", 1), (self.SNP_TC, "T", "C", 0)):
+            bl = self._branch(snp, ref, alt, genotype, 0.37, quality=5)
+
+            assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
 
     def test_a_transversion_still_counts(self) -> None:
         e = 10 ** (-0.4)
