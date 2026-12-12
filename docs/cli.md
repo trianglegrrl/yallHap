@@ -55,7 +55,8 @@ Options:
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
   --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
-  --damage-rate FLOAT             Ancient DNA damage rate for Bayesian mode [default: 0.1]
+  --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
+                                  [0.0<=x<0.5]
   --min-depth INTEGER             Minimum read depth [default: 10; 1 with --ancient]
   --min-quality INTEGER           Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
   -o, --output PATH               Output TSV file  [required]
@@ -153,7 +154,8 @@ Options:
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
   --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
-  --damage-rate FLOAT             Ancient DNA damage rate for Bayesian mode [default: 0.1]
+  --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
+                                  [0.0<=x<0.5]
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
                                   at the called lineage's sites, with a 95% interval (VCF needs AD;
                                   a lower bound, since a same-lineage contaminant is invisible)

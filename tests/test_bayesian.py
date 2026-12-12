@@ -989,6 +989,53 @@ class TestLineageCall:
         assert [hg for hg, _ in call.alternatives][:2] == ["A-a", "A-b"]
 
 
+class TestDamageAtAPoorSite:
+    """Review of M4: when error plus damage reaches one half, a damage-type site is no evidence.
+
+    Under --ancient a C>T derived call off the branch appears with probability e + d, so
+    once e + d >= 1 - e - d the call stops favouring the branch (and past 1 the logarithm
+    fails). GQ 4 is an error of 0.398; with damage 0.3, e + d = 0.698.
+    """
+
+    SNP_CT = SNP(name="S", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
+    SNP_TC = SNP(name="R", position_grch38=1000, ancestral="T", derived="C", haplogroup="A")
+    SNP_TV = SNP(name="V", position_grch38=1000, ancestral="C", derived="G", haplogroup="A")
+
+    @staticmethod
+    def _branch(snp: SNP, ref: str, alt: str, genotype: int, damage: float) -> BranchLikelihood:
+        variant = Variant(
+            chrom="Y", position=1000, ref=ref, alt=(alt,), genotype=genotype, quality=4
+        )
+        return compute_branch_likelihood(
+            "A", [snp], {1000: variant}, is_ancient=True, damage_rate=damage
+        )
+
+    @pytest.mark.parametrize("damage", [0.3, 0.65])
+    def test_a_derived_c_to_t_call_is_no_evidence(self, damage: float) -> None:
+        bl = self._branch(self.SNP_CT, "C", "T", 1, damage)
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    @pytest.mark.parametrize("damage", [0.3, 0.65])
+    def test_an_ancestral_call_at_a_t_to_c_site_is_no_evidence(self, damage: float) -> None:
+        bl = self._branch(self.SNP_TC, "T", "C", 0, damage)
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    def test_a_transversion_still_counts(self) -> None:
+        e = 10 ** (-0.4)
+        bl = self._branch(self.SNP_TV, "C", "G", 1, 0.3)
+
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((1 - e) / e))
+
+    @pytest.mark.parametrize("damage", [-0.1, 0.5, 0.65])
+    def test_the_classifier_refuses_a_damage_rate_outside_0_to_one_half(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase, damage: float
+    ) -> None:
+        with pytest.raises(ValueError, match="damage_rate"):
+            BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db, damage_rate=damage)
+
+
 class TestGqSetsTheErrorNotTheWeight:
     """M4: GQ can make a site count for less, never for more than a call without GQ.
 

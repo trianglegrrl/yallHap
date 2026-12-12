@@ -105,6 +105,11 @@
 
 ### Fixed
 
+- Under `--ancient`, a C>T, G>A, T>C or A>G site whose error plus `--damage-rate`
+  reached one half could count against the call it supported (`--damage-rate` 0.3 at GQ 4
+  gave a derived C>T call -0.074), and past one it crashed with a math domain error. Such
+  a site is now no evidence. `--damage-rate` must be at least 0 and below 0.5 (exit 2
+  otherwise), as the API already required.
 - `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
   index, the tree or a database, and overwrote it. Such an output is now refused with
   exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed

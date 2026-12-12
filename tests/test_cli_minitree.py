@@ -60,6 +60,24 @@ class TestBatchLoadsYBrowseDatabase:
         assert "No SNPs" in res.output
 
 
+class TestDamageRateRange:
+    """Review of M4: --damage-rate must be at least 0 and below 0.5."""
+
+    @pytest.mark.parametrize("command", ["classify", "batch"])
+    @pytest.mark.parametrize("damage", ["-0.1", "0.5", "0.65"])
+    def test_out_of_range_is_a_usage_error(
+        self, l21_vcf: Path, tmp_path: Path, command: str, damage: str
+    ) -> None:
+        extra = ["-o", str(tmp_path / "out.tsv")] if command == "batch" else ["-r", "grch38"]
+        res = CliRunner().invoke(
+            cli.main,
+            [command, str(l21_vcf), "-t", TREE, "-s", DB38, "--damage-rate", damage, *extra],
+        )
+
+        assert res.exit_code == 2
+        assert "--damage-rate" in res.output
+
+
 class TestWorkerPreparesT2T:
     """Task A6: worker processes must lift the database to T2T."""
 

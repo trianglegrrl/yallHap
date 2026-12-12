@@ -197,7 +197,10 @@ def compute_branch_likelihood(
         weight = max(0.1, score.weight)
 
         if is_ancient:
-            ratio_derived, ratio_ancestral = _damage_log_ratios(snp, site_error, damage_rate)
+            ratios = _damage_log_ratios(snp, site_error, damage_rate)
+            if ratios is None:
+                continue
+            ratio_derived, ratio_ancestral = ratios
         elif site_error > effective_error_rate:
             ratio_derived = math.log((1.0 - site_error) / site_error)
             ratio_ancestral = -ratio_derived
@@ -221,7 +224,9 @@ def compute_branch_likelihood(
     )
 
 
-def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple[float, float]:
+def _damage_log_ratios(
+    snp: SNP, error_rate: float, damage_rate: float
+) -> tuple[float, float] | None:
     """
     Log-likelihood ratios (derived call, ancestral call) for on vs off a branch,
     with deamination (C->T, G->A) able to change the true allele.
@@ -231,8 +236,17 @@ def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple
     probability e + d. If damage can turn the derived allele into the ancestral
     one (a T>C or A>G SNP), an ancestral call is weaker evidence: on the branch
     it appears with probability e + d. Transversions are unaffected.
+
+    Returns None (the site is no evidence) at a damage-type site where e + d
+    reaches 1 - e - d: there a call no longer tells the two sides apart.
     """
     e, d = error_rate, damage_rate
+    damage_type = (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS or (
+        snp.derived,
+        snp.ancestral,
+    ) in DAMAGE_TRANSITIONS
+    if damage_type and 1 - e - d <= e + d:
+        return None
     if (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS:
         return math.log((1 - e) / (e + d)), math.log(e / (1 - e - d))
     if (snp.derived, snp.ancestral) in DAMAGE_TRANSITIONS:
