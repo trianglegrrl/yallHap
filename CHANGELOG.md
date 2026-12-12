@@ -19,6 +19,8 @@
 
 ### Changed
 
+- `yallhap download --bundle 2026.10` checks the downloaded manifest against a sha256 kept in the
+  code and refuses a replaced file (E7).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

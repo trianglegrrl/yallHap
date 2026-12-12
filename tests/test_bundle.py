@@ -294,3 +294,55 @@ class TestBundleNames:
     def test_unknown_name_lists_the_published_ones(self) -> None:
         with pytest.raises(ValueError, match="2026.10"):
             bundle.resolve_source("1999.01")
+
+
+class TestPublishedManifestPin:
+    """E7: a published bundle's manifest is checked against a sha256 kept in the code."""
+
+    @staticmethod
+    def _serve_manifest(monkeypatch: pytest.MonkeyPatch, body: bytes) -> None:
+        from test_download import FakeResponse
+
+        monkeypatch.setattr(download.requests, "get", lambda *_a, **_k: FakeResponse(body, 200, {}))
+
+    def test_every_published_bundle_has_a_pin(self) -> None:
+        assert set(bundle.PUBLISHED_SHA256) == set(bundle.PUBLISHED)
+        for pin in bundle.PUBLISHED_SHA256.values():
+            assert len(pin) == 64 and set(pin) <= set("0123456789abcdef")
+
+    def test_replaced_manifest_is_refused(
+        self, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = bundle.create_bundle(data_dir, "2026.10", [MIRROR]).read_bytes()
+        monkeypatch.setitem(bundle.PUBLISHED_SHA256, "2026.10", _sha256(real))
+        self._serve_manifest(monkeypatch, real.replace(b"mirror.example", b"evil.example"))
+
+        with pytest.raises(ValueError, match="sha256"):
+            download.fetch_bundle("2026.10", tmp_path / "fresh")
+
+        assert not (tmp_path / "fresh" / bundle.BUNDLE_FILE).exists()
+
+    def test_manifest_matching_its_pin_is_used(
+        self, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = bundle.create_bundle(data_dir, "2026.10", [MIRROR]).read_bytes()
+        monkeypatch.setitem(bundle.PUBLISHED_SHA256, "2026.10", _sha256(real))
+        from test_download import FakeResponse
+
+        mirror = FakeMirror(data_dir)
+
+        def get(url: str, *args, **kwargs):
+            if url == bundle.PUBLISHED["2026.10"]:
+                return FakeResponse(real, 200, {})
+            return mirror.get(url, *args, **kwargs)
+
+        monkeypatch.setattr(download.requests, "get", get)
+
+        manifest = download.fetch_bundle("2026.10", tmp_path / "fresh", progress=False)
+
+        assert manifest["bundle"] == "2026.10"
+
+    def test_unpinned_sources_are_not_checked(self, data_dir: Path) -> None:
+        # a manifest file or URL the user names is theirs to trust
+        path = bundle.create_bundle(data_dir, "2026.10", [MIRROR])
+        assert download._load_manifest(str(path), None)["bundle"] == "2026.10"

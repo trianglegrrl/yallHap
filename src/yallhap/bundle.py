@@ -53,6 +53,10 @@ _DOWNLOAD_MANIFEST = "MANIFEST.json"
 PUBLISHED = {
     "2026.10": "https://zenodo.org/records/23737214/files/yallhap-reference-2026.10.json",
 }
+# sha256 of each published manifest, so a replaced Zenodo file is refused
+PUBLISHED_SHA256 = {
+    "2026.10": "f61c00e3d6717f85961abf4b053c8092b48873ad860b7ebd090e8287c8c5008c",
+}
 
 # Listed by checksum only: YBrowse data and files derived from it
 NOT_MIRRORED = ("ybrowse_snps_grch38.csv", "ybrowse_snps_grch37.csv", "ybrowse_snps_t2t.csv")

@@ -58,6 +58,10 @@ class FakeResponse:
         self.headers = headers or {}
 
     @property
+    def content(self) -> bytes:
+        return self._body
+
+    @property
     def text(self) -> str:
         return self._body.decode()
 
