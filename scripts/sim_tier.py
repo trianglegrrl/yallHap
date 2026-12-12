@@ -311,13 +311,13 @@ def _load(data: Path, build: str) -> dict[str, Any]:
 
 
 def _batch_chunk(args: tuple) -> list[tuple]:
-    build, scenario, start, targets = args
+    build, scenario, start, targets, seed = args
     state = _STATE[build]
     f, flip, damage = SCENARIOS[scenario]
     rows = []
     for offset, target in enumerate(targets):
         i = start + offset
-        rng = random.Random(f"k6b:{scenario}:{i}")
+        rng = random.Random(f"k6b:{seed}:{scenario}:{i}")
         calls = simulate(
             state["sites"], set(state["tree"].path_to_root(target)), f, flip, damage, rng
         )
@@ -329,12 +329,12 @@ def _batch_chunk(args: tuple) -> list[tuple]:
 
 
 def _grid_chunk(args: tuple) -> list[tuple]:
-    build, key, f, flip, damage, gq, start, targets = args
+    build, key, f, flip, damage, gq, start, targets, seed = args
     state = _STATE[build]
     out = []
     for offset, target in enumerate(targets):
         i = start + offset
-        rng = random.Random(f"k6b-grid:{key}:{i}")
+        rng = random.Random(f"k6b-grid:{seed}:{key}:{i}")
         calls = simulate(
             state["sites"], set(state["tree"].path_to_root(target)), f, flip, damage, rng, gq
         )
@@ -371,7 +371,7 @@ def run_batch(
         _STATE[build] = _load(data, build)
         targets = _targets(_STATE[build]["candidates"], men, seed)
         jobs = [
-            (build, scenario, start, chunk)
+            (build, scenario, start, chunk, seed)
             for scenario in SCENARIOS
             for start, chunk in _chunks(targets[: full_men if scenario == FULL_COVERAGE else men])
         ]
@@ -392,7 +392,8 @@ def run_grid(
     ):
         key = f"f{f:g}_e{flip:g}_d{damage:g}_gq{gq}"
         jobs.extend(
-            (build, key, f, flip, damage, gq, start, chunk) for start, chunk in _chunks(targets)
+            (build, key, f, flip, damage, gq, start, chunk, seed)
+            for start, chunk in _chunks(targets)
         )
     triples: dict[str, list[tuple[float, str]]] = {}
     for part in _map(multiprocessing.get_context("fork"), workers, _grid_chunk, jobs):
