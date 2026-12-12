@@ -44,7 +44,7 @@ class TestBinomialTail:
     def test_long_branch_does_not_overflow(self) -> None:
         assert 0.0 < binomial_tail(300, 5000, 0.01) < 1e-100
 
-    def test_error_rate_is_the_bayesian_ancient_floor(self) -> None:
+    def test_error_rate_is_the_one_the_sweep_chose(self) -> None:
         assert BRANCH_ERROR_RATE == 0.05
 
 

@@ -249,8 +249,8 @@ With `--ancient` alone, the heuristic sets aside every call that deamination cou
 produced from the site's other allele, and tolerates the ancestral calls that errors
 make: it tests each branch of a candidate's path on its own, and drops the candidate, and
 every haplogroup below it, when a branch has more ancestral calls than errors make
-likely: the chance of that many or more, at `--branch-error-rate` (default 0.05, the
-floor the Bayesian engine uses with `--ancient`), is below `--branch-p-value` (default
+likely: the chance of that many or more, at `--branch-error-rate` (default 0.05,
+chosen from a simulation sweep on the full tree), is below `--branch-p-value` (default
 0.001). A branch of 400 sites with 20 ancestral calls passes; one with 40 does not. The
 test counts the branch's derived and ancestral calls, not the sites set aside as possible
 damage. It replaces `--max-tolerance` (a flat count of 3 per branch), which dropped every
