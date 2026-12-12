@@ -107,12 +107,11 @@
   `v<package version>` (`--allow-dirty` for development) and records `commit` and `dirty` in
   `summary.json`; `calls.tsv` has a `<config>.support_score` column for each heuristic
   configuration, and posteriors are written to six decimals, not four (C8, G5).
-- The docs and the skill say what the Bayesian posterior is (the called node plus its
-  unobserved region, not a clade posterior, and uncalibrated), how GQ and `--error-rate`
-  enter (no GQ halves each log-likelihood ratio, AD-carrying BAMs scale it by about 0.7; the
-  default can be over-confident with GQ, which only weights a site; `--ancient` floors the
-  error at 0.05 and also models damage; AD is only a weight), and advise `--bayesian` for
-  very sparse samples. The simulation counts they quote are in
+- The docs and the skill say what the Bayesian posterior is (the called node's clade
+  posterior, uncalibrated), how GQ and `--error-rate` enter (no GQ halves each
+  log-likelihood ratio, AD-carrying BAMs scale it by about 0.7; GQ sets a site's error, not
+  its weight; `--ancient` floors the error at 0.01 and also models damage; AD is only a
+  weight), and advise `--bayesian` for very sparse samples. The simulation counts they quote are in
   `results/simulation/g2_sweep.json` (G9).
 - The JSON has `stopped_above`: for a heuristic call, the deepest single-site branch below
   it whose one SNP is derived and that no ancestral call separates from the call, which the
