@@ -177,14 +177,24 @@ def compute_branch_likelihood(
         if site_filter is not None and not site_filter(snp, variant):
             continue
 
-        # Weight the evidence by call quality; damage enters the ratios below
-        score = score_variant_with_ad(variant=variant, snp=snp, error_rate=error_rate)
+        # GQ sets the site's error, never above what a call without GQ counts for:
+        # the weight is a GQ-less call's (from AD alone), the error at least
+        # --error-rate (M4). A call no better than a coin toss is no evidence.
+        site_error = effective_error_rate
+        if variant.quality is not None:
+            site_error = max(site_error, math.pow(10, -variant.quality / 10.0))
+            if site_error >= 0.5:
+                continue
+        score = score_variant_with_ad(
+            variant=variant, snp=snp, error_rate=error_rate, use_quality=False
+        )
         weight = max(0.1, score.weight)
 
         if is_ancient:
-            ratio_derived, ratio_ancestral = _damage_log_ratios(
-                snp, effective_error_rate, damage_rate
-            )
+            ratio_derived, ratio_ancestral = _damage_log_ratios(snp, site_error, damage_rate)
+        elif site_error > effective_error_rate:
+            ratio_derived = math.log((1.0 - site_error) / site_error)
+            ratio_ancestral = -ratio_derived
         else:
             ratio_derived, ratio_ancestral = log_ratio_derived, log_ratio_ancestral
 

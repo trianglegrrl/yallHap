@@ -72,6 +72,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    are 8 and 76 (18 and 101); the `--ancient` GQ 99 cells 13 and 8 are 3 and 12. They depend strongly on the
    deamination rate, which the hand record did not keep (0 to 0.15 are in the JSON). The docs quote the re-run.
    "Off lineage" counts the incompatible column only.
+   _M4 (2026-12-11):_ the GQ-absent weight stays. GQ no longer raises a site above it (Decision 17), so GQ 99
+   and GQ-less calls now weigh the same; PR-7's per-site error without the weight was not adopted, since at
+   weight 1 it is as over-confident as GQ 99 was. The G2 sweep (`results/simulation/g2_sweep.json`) is
+   re-run on the M3 and M4 code with its recorded seed and arguments.
 3. **How `--max-tolerance` counts contradictions** (B6b; PG-1). Options: (a) per branch, (b) a binomial test
    of path-ancestral against path-called at an error rate (the option changes meaning). **Agreed: (a) for 2.2,
    since the option keeps its meaning; measure both on K6b before choosing for good.**
@@ -166,6 +170,23 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
    2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error
    rate allows; it changes calls, so it has its own review and goes into the 2.2.0 re-run.**
+   _Done (M4, 2026-12-11; runs in `~/yallhap/m34/out` on popmix-fast):_ GQ now sets a site's error,
+   max(`--error-rate`, 10^(-GQ/10)), and never its weight: a call with GQ gets a GQ-less call's weight (0.5
+   without AD, about 0.71 at full AD support); GQ < 3 (error >= 0.5) is no evidence. Why this rule: the
+   per-site error alone (PR-7, weight 1) gives GQ 99 an error of 10^-9.9, so the ratio is the full ln 999 at
+   the default 0.001, the same as the old weight of 0.999 that failed (on this grid, whose GQ cells are all
+   99, it changes nothing); capping the weight at the GQ-less value is the same here but ignores low GQ.
+   **Grid, 25 men per cell (2.1 model -> M3 -> M3 + M4):** failing cells 13 -> 14 -> 0 of 216; plain
+   Bayesian GQ 99 calls at >= 0.99 off lineage 17 of 806 -> 22 of 1,108 -> 0 of 814 (ancient: 0 throughout);
+   mean on-lineage ECE, Bayesian GQ 99 0.131 -> 0.079 -> 0.053 (no GQ 0.110 -> 0.049 -> 0.049), Bayesian
+   ancient GQ 99 0.129 -> 0.058 -> 0.069 (no GQ 0.250 -> 0.073 -> 0.073). Over all Bayesian cells against
+   the 2.1 model: off-lineage calls 419 -> 93, exact 1,929 -> 1,750; no cell has more off-lineage calls; 28
+   cells (all GQ 99) have on-lineage ECE more than 0.01 higher (largest +0.057, f0.1 e0.001 d0.02 plain: 9
+   exact either way, ancestors now called with a high clade posterior). The GQ-less grid cells and the
+   whole batch (no GQ) are identical with and without M4. Batch gates as M3's: Bayesian exact at full
+   coverage 100/100/100. G2 sweep re-run (seed 7, recorded arguments): every GQ 99 cell now equals its GQ-less
+   one; plain Bayesian at one site in 200, damage 0.05, puts 6 and 11 of 200 men off lineage at errors 0.002
+   and 0.01 (GQ 99 was 76 and 101 on the 2.1 model, 39 and 43 with M3 alone).
 
 ## 2.2 gate: wrong results and silent failures
 

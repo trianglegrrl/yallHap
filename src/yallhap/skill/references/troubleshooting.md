@@ -52,9 +52,9 @@ In order of likelihood:
   simulation of 200 men with an error rate of one in a hundred and a deamination rate of 0.05, the heuristic called the wrong lineage
   for 173 of 200 men at a floor of 1, and for 65 of its 77 calls at a floor of 3, while 164 of `--bayesian`'s 178 calls at a floor of 1 and 49 of its 53 at a floor of 3 stayed on the lineage.
   (Wrong lineage: neither the true branch nor above or below it.)
-- Bayesian call on the wrong lineage with GQ present: with GQ the posterior is
-  over-confident when the true error is above `--error-rate` (at one site in 200 called,
-  an error rate of one in 500 and a deamination rate of 0.05, 39 of 200 men on the wrong lineage with GQ 99 against
-  6 without GQ). Raise `--error-rate`, or use `--ancient`, which floors it at 0.05.
+- Bayesian call on the wrong lineage: the engine leaves the lineage more often when the
+  true error is above `--error-rate` (at one site in 200 called, an error rate of one in a hundred
+  and a deamination rate of 0.05, plain `--bayesian` put 11 of 200 men on the wrong lineage). Raise `--error-rate`, or use
+  `--ancient`, which floors it at 0.05. GQ can only make a site count for less.
 - Confidence 1.0 on little evidence: expected for `support_score`; see
   [reading-output](reading-output.md).

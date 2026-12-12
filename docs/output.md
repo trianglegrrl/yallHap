@@ -167,22 +167,19 @@ at least 0.9 of the posterior on its lineage: in its subtree or on its ancestors
 its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are
 not clade posteriors, and the most probable region can be an alternative of a call above it.
 
-How the error enters. Every site's log-likelihood ratio uses the same error, `--error-rate`
-(default 0.001; with `--ancient`, at least 0.05), whatever the site's GQ. GQ and AD enter
-only as a weight that scales the ratio. Without genotype quality (GQ), which is the case
-for most AADR and 1000 Genomes files, each site's ratio is halved when the call has no
-allelic depth (AD), so the default `--error-rate` 0.001 acts like an error rate near
-0.03. With AD and no GQ the ratio is scaled by about 0.7 at full read support (the square
-root of 0.5), which acts like an error rate near 0.008. BAM calls are in this second case:
-they carry the read counts as AD and no GQ. No site's weight falls below 0.1. With GQ the
-weight is near 1 (at GQ 99), so the ratio is the full one at `--error-rate`, and the
-default can be over-confident when the true error is higher: GQ does not make the site's
-error larger. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
-`--bayesian` put 6 of 200 men on the wrong lineage without GQ and 39 with GQ 99 (11 and 43
-at an error rate of one in a hundred); with `--ancient` the same men fell to 1 and 6
-(both with GQ 99, at error rates of one in 500 and one in a hundred), because `--ancient`
-floors the error at 0.05 and also models deamination damage (rate `--damage-rate`, default
-0.1). AD enters only as a weight on a site's evidence, not as read counts.
+How the error enters. A site's log-likelihood ratio uses `--error-rate` (default 0.001;
+with `--ancient`, at least 0.05), or the error its genotype quality (GQ) gives,
+10^(-GQ/10), when that is larger: GQ 20 is an error of 0.01, and a call below GQ 3 (an
+error of one in two or worse) is no evidence. GQ never makes a site count for more than
+a call without GQ: the ratio is scaled by a weight that only allelic depth (AD) sets.
+Without AD, which is the case for most AADR and 1000 Genomes files, each site's ratio is
+halved, so the default `--error-rate` 0.001 acts like an error rate near 0.03. With AD
+the ratio is scaled by about 0.7 at full read support (the square root of 0.5), which acts
+like an error rate near 0.008; BAM calls carry the read counts as AD. No site's weight
+falls below 0.1. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
+`--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 4 (at one in 500 and one in a hundred), because `--ancient` floors the error at 0.05 and also models
+deamination damage (rate `--damage-rate`, default 0.1). AD enters only as a weight on a
+site's evidence, not as read counts.
 
 | Score | Name | Description |
 |-------|------|-------------|

@@ -10,6 +10,8 @@ TDD tests for:
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from yallhap.bayesian import (
@@ -984,3 +986,49 @@ class TestLineageCall:
         assert call.posterior == pytest.approx(0.998, abs=1e-3)
         assert "A" not in [hg for hg, _ in call.alternatives]
         assert [hg for hg, _ in call.alternatives][:2] == ["A-a", "A-b"]
+
+
+class TestGqSetsTheErrorNotTheWeight:
+    """M4: GQ can make a site count for less, never for more than a call without GQ.
+
+    A site's ratio uses the error max(--error-rate, 10^(-GQ/10)) and the weight a call
+    without GQ gets (0.4995 without AD), so GQ 99 counts as much as no GQ, GQ 20 less.
+    """
+
+    SNP_CT = SNP(name="S", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
+    SNP_TV = SNP(name="V", position_grch38=1000, ancestral="C", derived="G", haplogroup="A")
+    NO_GQ_WEIGHT = 0.5 * (1 - 0.001)
+
+    @staticmethod
+    def _llr(snp: SNP, alt: str, quality: int | None, **kwargs: object) -> float:
+        variant = Variant(
+            chrom="Y", position=1000, ref="C", alt=(alt,), genotype=1, quality=quality
+        )
+        return compute_branch_likelihood("A", [snp], {1000: variant}, **kwargs).log_likelihood
+
+    @pytest.mark.parametrize("ancient", [False, True])
+    def test_gq_99_counts_as_much_as_no_gq(self, ancient: bool) -> None:
+        for snp, alt in ((self.SNP_CT, "T"), (self.SNP_TV, "G")):
+            with_gq = self._llr(snp, alt, 99, is_ancient=ancient)
+            without = self._llr(snp, alt, None, is_ancient=ancient)
+
+            assert with_gq == pytest.approx(without)
+
+    def test_gq_20_counts_at_an_error_of_one_in_a_hundred(self) -> None:
+        assert self._llr(self.SNP_CT, "T", 20) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
+        )
+
+    def test_gq_below_the_ancient_floor_leaves_it_alone(self) -> None:
+        # GQ 20 is an error of 0.01, under --ancient's floor of 0.05: a transversion's
+        # ratio stays ln(0.95 / 0.05)
+        assert self._llr(self.SNP_TV, "G", 20, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.95 / 0.05)
+        )
+
+    def test_a_call_no_better_than_a_coin_is_no_evidence(self) -> None:
+        variant = Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=2)
+
+        bl = compute_branch_likelihood("A", [self.SNP_TV], {1000: variant})
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
