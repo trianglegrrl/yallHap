@@ -219,9 +219,13 @@ class TestFullCoverageNoError:
     ) -> None:
         clf = classifiers["heuristic"]
         calls = true_calls(clf, "J-Y9272")
-        first_site = clf._node_to_snp_info["J-Y9274"][0][0]
-        assert len(clf._node_to_snp_info["J-Y9274"]) >= 2
-        calls[first_site] = 1
+        sites = [pos for pos, _ in clf._node_to_snp_info["J-Y9274"]]
+        assert len(sites) >= 2
+        # one site derived, the rest uncalled: no ancestral call blocks the branch, so
+        # only its site count keeps it from being named
+        calls[sites[0]] = 1
+        for pos in sites[1:]:
+            calls.pop(pos, None)
 
         called = clf.classify_variants(as_variants(alleles, calls), "s")
 
