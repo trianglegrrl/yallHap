@@ -172,7 +172,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    off lineage 4/1/0, 4/1/1, 2/0/2, 2/1/2 and exact 34/29/30, 43/38/38, 52/45/44, 65/51/51 of 250; UDG off 0-2
    at every floor. At a true error of 5% (10% of sites, 15% damage, 100 men) grch37 had 2, 3, 3 and 5 off
    lineage; at 30% damage 0-1 at every floor. Grid (grch38, 25 men per cell) 0 of 216 failing at 0.05, 0.01 and
-   0.005. The owner also chose to let `ancient_not_below` allow `--ancient` to trail plain mode by up to 0.02.
+   0.005. The owner also chose to let `ancient_not_below` allow `--ancient` to trail plain mode by up to 0.02
+   (`ANCIENT_EXACT_SHORTFALL` in `scripts/sim_tier.py`): the Bayesian gates pass at 0.01 (-0.01/-0.02/-0.02);
+   the heuristic's (-0.22/-0.21/-0.13, the same since 2.1; the floor is Bayesian only) still fail.
 17. **GQ in the Bayesian model** (K6b grid; G9). With GQ 99 the plain Bayesian call is over-confident: 13 of 216
    grid cells fail the 1% gate, at worst 3 of 10 calls at confidence >= 0.99 off lineage. **Decided
    2026-12-11: change the model in 2.2 (task M4), so that GQ cannot make a site count for more than the error
