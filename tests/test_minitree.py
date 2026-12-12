@@ -306,9 +306,11 @@ def test_bayesian_ties_go_to_the_shallower_then_first_name() -> None:
         for pos in (100, 200)
     }
 
-    best, _, _ = BayesianClassifier(tree, db, reference="grch38").classify(variants)
+    classifier = BayesianClassifier(tree, db, reference="grch38")
 
-    assert best == "A"
+    assert [hg for hg, _ in classifier.compute_posteriors(variants)][:2] == ["A", "B"]
+    # Split evenly between two lineages, the call backs off to their parent (M3)
+    assert classifier.classify(variants)[0] == tree.root.name
 
 
 YBROWSE_HEADER = (

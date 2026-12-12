@@ -177,11 +177,17 @@ class TestPriorOption:
     """Task A10: --prior edge-length reaches the Bayesian engine from the CLI."""
 
     def test_edge_length_prior_changes_posterior(self, l21_vcf: Path) -> None:
-        def posterior(prior: str) -> str:
-            row = _classify_tsv(str(l21_vcf), "--min-depth", "1", "--bayesian", "--prior", prior)
-            return row["posterior"]
+        # The call's clade posterior rounds to 1 under both priors here, so compare the
+        # posteriors of the other regions
+        def alternatives(prior: str) -> list[dict]:
+            res = CliRunner().invoke(
+                cli.main,
+                ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38"]
+                + ["--min-depth", "1", "--bayesian", "--prior", prior],
+            )
+            return json.loads(res.stdout)["alternative_calls"]
 
-        assert posterior("edge-length") != posterior("uniform")
+        assert alternatives("edge-length") != alternatives("uniform")
 
 
 @pytest.fixture(scope="module")

@@ -923,3 +923,64 @@ class TestBayesianBranchLikelihoodRatios:
         # Path to A-a includes ROOT + A + A-a
         # With derived matches, should be positive
         assert path_ll > 0
+
+
+class TestLineageCall:
+    """M3: the call backs off until the posterior puts MIN_LINEAGE_POSTERIOR on its lineage.
+
+    The most probable region can be a sibling clade holding under half the mass (two
+    sibling leaves with one derived call each, say); calling it is a coin toss between
+    lineages, while their parent is on the lineage either way.
+
+    Each call below has no GQ and no AD, so each site's ratio is halved:
+    u = 0.4995 x ln 999 = 3.4501. With the uniform prior over the seven nodes:
+
+        A-a, A-b   exp(2u) = 992.6 each   -> 0.4912 each
+        A          exp(u)  =  31.5        -> 0.0156
+        ROOT       4 (ROOT, B, B-a, B-b)  -> 0.0020
+
+    The argmax A-a has 0.4912 + 0.0156 + 0.0020 = 0.509 on its lineage (itself and
+    its ancestors), under 0.9, so the call is A, whose subtree holds 0.9980.
+    """
+
+    @staticmethod
+    def _variants(*sites: tuple[int, str, str]) -> dict[int, Variant]:
+        return {
+            pos: Variant(chrom="Y", position=pos, ref=ref, alt=(alt,), genotype=1, depth=30)
+            for pos, ref, alt in sites
+        }
+
+    TIED = ((1000, "C", "T"), (2000, "G", "A"), (3000, "A", "G"))
+
+    def test_split_between_sibling_leaves_calls_their_parent(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        classifier = BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db)
+
+        best, posterior, _ = classifier.classify(self._variants(*self.TIED))
+
+        assert best == "A"
+        assert posterior == pytest.approx(1 - 4 / (4 + 31.5 + 2 * 992.6), abs=1e-3)
+
+    def test_a_clear_leaf_is_not_backed_off(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        classifier = BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db)
+
+        best, _, _ = classifier.classify(self._variants(*self.TIED[:2]))
+
+        assert best == "A-a"
+
+    def test_haplogroup_classifier_reports_the_backed_off_call(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        from yallhap.classifier import HaplogroupClassifier
+
+        clf = HaplogroupClassifier(simple_tree, simple_snp_db, bayesian=True, min_depth=1)
+
+        call = clf.classify_variants(self._variants(*self.TIED), "s")
+
+        assert call.haplogroup == "A"
+        assert call.posterior == pytest.approx(0.998, abs=1e-3)
+        assert "A" not in [hg for hg, _ in call.alternatives]
+        assert [hg for hg, _ in call.alternatives][:2] == ["A-a", "A-b"]

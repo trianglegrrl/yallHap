@@ -19,6 +19,19 @@
 
 ### Changed
 
+- A Bayesian call backs off from the most probable region to its nearest ancestor with at
+  least 0.9 of the posterior on its lineage (its subtree and its ancestors), and `posterior`
+  is now the called node's clade posterior: the probability that the sample is that
+  haplogroup or one below it. A region (a node and its unobserved descendants) takes the
+  prior of every node in it, so at low coverage one damaged or erroneous call could make a
+  large sibling clade the most probable region (R-P312's region is 1,298 nodes at 10% of
+  sites). On the K6b simulation (250 men per build, 10% of sites, 15% damage),
+  `--ancient --bayesian` put 4.0-4.8% of men on another lineage; now 0-1.6% (2% damage:
+  0.8-1.6% to 0-0.4%; plain `--bayesian` at 15% damage: 20-22% to 5.6-7.2%). Calls are
+  shallower: there `--ancient --bayesian` is exact for 29-34 men of 250 (was 41-45), and at
+  full coverage for 93-96 of 100 (was 99-100), the rest above the true node; plain
+  `--bayesian` stays exact for 100 of 100 at full coverage. `alternatives` are the most
+  probable regions other than the call (M3).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

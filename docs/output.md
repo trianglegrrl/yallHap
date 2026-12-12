@@ -152,13 +152,20 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
   measures how consistent the calls on the path are, **not** the probability that the call
   is right: a sample with a handful of called sites can score 1.0. Read it with
   `snp_stats`, which shows how much evidence there was.
-- **`posterior`** (`--bayesian`). The posterior probability of the called haplogroup
-  given the calls, the error and damage rates and the prior. It has not been calibrated
-  against known truth, and can be over-confident for sparse, noisy samples.
+- **`posterior`** (`--bayesian`). The posterior probability that the sample is the called
+  haplogroup or one below it, given the calls, the error and damage rates and the prior.
+  It has not been calibrated against known truth, and can be over-confident for sparse,
+  noisy samples.
 
-What the posterior is. The posterior of a haplogroup X covers X plus its unobserved
-region: the branches below X that no tested site in the sample separates from it. It is
-not a clade posterior, the probability that the sample belongs to the clade X.
+What the posterior is. The engine gives each haplogroup X a region: X plus the branches
+below it that no tested site in the sample separates from it. The most probable region is
+not always the call. When the posterior is split between sibling lineages (one or two
+damaged or erroneous derived calls can make a large sibling clade the single most probable
+region), the call backs off from the most probable region to its nearest ancestor that has
+at least 0.9 of the posterior on its lineage: in its subtree or on its ancestors. The
+`posterior` reported is the called node's clade posterior: the sum over every region in
+its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are
+not clade posteriors, and the most probable region can be an alternative of a call above it.
 
 How the error enters. Every site's log-likelihood ratio uses the same error, `--error-rate`
 (default 0.001; with `--ancient`, at least 0.05), whatever the site's GQ. GQ and AD enter
@@ -171,8 +178,8 @@ they carry the read counts as AD and no GQ. No site's weight falls below 0.1. Wi
 weight is near 1 (at GQ 99), so the ratio is the full one at `--error-rate`, and the
 default can be over-confident when the true error is higher: GQ does not make the site's
 error larger. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
-`--bayesian` put 8 of 200 men on the wrong lineage without GQ and 76 with GQ 99 (18 and 101
-at an error rate of one in a hundred); with `--ancient` the same men fell to 3 and 12
+`--bayesian` put 6 of 200 men on the wrong lineage without GQ and 39 with GQ 99 (11 and 43
+at an error rate of one in a hundred); with `--ancient` the same men fell to 1 and 6
 (both with GQ 99, at error rates of one in 500 and one in a hundred), because `--ancient`
 floors the error at 0.05 and also models deamination damage (rate `--damage-rate`, default
 0.1). AD enters only as a weight on a site's evidence, not as read counts.

@@ -30,6 +30,14 @@ SiteFilter = Callable[[SNP, Variant], bool]
 # so it stays possible but loses a tie with its parent
 ZERO_LENGTH_WEIGHT = 0.5
 
+# The call backs off from the most probable region until at least this share of the
+# posterior lies on its lineage (its subtree and its ancestors). A region (a node and
+# its unobserved descendants) takes the prior of every node in it, so at low coverage
+# a large sibling clade reached by one damaged or erroneous call can be the most
+# probable region. On the K6b simulation (non-UDG, 10% of sites) that put 4.0-4.8% of
+# men off lineage with --ancient; 0.8 left 0.8-2.8%, 0.9 leaves 0-1.6% (M3).
+MIN_LINEAGE_POSTERIOR = 0.9
+
 
 def compute_coalescent_prior(
     tree: Tree,
@@ -466,6 +474,52 @@ class BayesianClassifier:
                 representative[node.name] = representative[node.parent_name]
         return representative
 
+    def lineage_call(
+        self,
+        posteriors: list[tuple[str, float]],
+        min_lineage: float = MIN_LINEAGE_POSTERIOR,
+    ) -> tuple[str, float]:
+        """
+        The call and its clade posterior: the most probable node, or its nearest
+        ancestor with at least min_lineage of the posterior on its lineage.
+
+        A node's lineage mass is its clade (the posterior of every region in its
+        subtree) plus its ancestors' own regions: the chance the call is the true
+        node, an ancestor or a descendant of it. Only nodes with a region of their
+        own (observed, or the root) are candidates.
+
+        Args:
+            posteriors: compute_posteriors' output, highest first
+            min_lineage: Lineage mass the call must reach
+
+        Returns:
+            (haplogroup, posterior that the man is at it or below it)
+        """
+        best = posteriors[0][0]
+        path = self.tree.path_to_root(best)  # best first, the root last
+        # Each region attaches to the deepest node of the path above or at it
+        attach = {name: k for k, name in enumerate(path)}
+        in_subtree = [0.0] * len(path)
+        for hg, prob in posteriors:
+            chain = []
+            node = hg
+            while node not in attach:
+                chain.append(node)
+                node = self.tree.get(node).parent_name  # type: ignore[assignment]
+            k = attach[node]
+            attach.update(dict.fromkeys(chain, k))
+            in_subtree[k] += prob
+
+        own = dict(posteriors)
+        clade = 0.0
+        above = sum(own.get(name, 0.0) for name in path)
+        for k, name in enumerate(path):
+            clade += in_subtree[k]
+            above -= own.get(name, 0.0)
+            if name in own and clade + above >= min_lineage - 1e-12:
+                return name, min(clade, 1.0)
+        return path[-1], 1.0
+
     def get_credible_set(
         self,
         posteriors: list[tuple[str, float]],
@@ -505,14 +559,15 @@ class BayesianClassifier:
             is_ancient: Whether to apply ancient DNA damage modeling
 
         Returns:
-            Tuple of (best_haplogroup, posterior_probability, credible_set_95)
+            Tuple of (haplogroup, clade posterior, credible_set_95); the haplogroup
+            is lineage_call's
         """
         posteriors = self.compute_posteriors(variants, is_ancient)
 
         if not posteriors:
             return (self.tree.root.name, 0.0, [self.tree.root.name])
 
-        best_hg, best_prob = posteriors[0]
+        best_hg, best_prob = self.lineage_call(posteriors)
         credible_set = self.get_credible_set(posteriors, threshold=0.95)
 
         return (best_hg, best_prob, credible_set)

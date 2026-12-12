@@ -304,7 +304,7 @@ a VCF without GQ.
 
 `--bayesian` computes a posterior probability for every haplogroup from per-site
 likelihoods, using allelic depths (AD) when the VCF has them, and calls the most probable
-one:
+one, or its nearest ancestor when under 0.9 of the posterior lies on that one's lineage:
 
 ```bash
 yallhap classify sample.vcf.gz \
@@ -319,9 +319,10 @@ the likelihood. `--prior` is `uniform` or `edge-length`, which weights each hapl
 the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
 men matched exactly under one prior only and 47 under the other (McNemar p = 1).
 
-The posterior is not calibrated. The posterior of a haplogroup covers it plus its
-unobserved region, the branches below it that no tested site separates from it; it is not
-a clade posterior. Without GQ and AD each site's log-likelihood ratio is halved, so the default
+The posterior is not calibrated. The reported `posterior` is the called node's clade
+posterior, the probability that the sample is that haplogroup or one below it; the
+alternatives and the credible set are regions, a haplogroup plus the branches below it that
+no tested site separates from it. Without GQ and AD each site's log-likelihood ratio is halved, so the default
 `--error-rate` acts like about 0.03 (with AD and no GQ, as in every BAM, it is scaled by
 about 0.7 at full read support); with GQ the weight is near 1, and the default can be
 over-confident when the true error is higher. Every site uses `--error-rate` itself (GQ
