@@ -188,7 +188,8 @@ def compute_branch_likelihood(
         # --error-rate (M4). GQ 3 or below (an error of 0.5 or worse) counts as no evidence.
         site_error = effective_error_rate
         if variant.quality is not None:
-            site_error = max(site_error, math.pow(10, -variant.quality / 10.0))
+            # A negative GQ counts as GQ 0 (10^(-GQ/10) would overflow far below 0)
+            site_error = max(site_error, math.pow(10, -max(variant.quality, 0) / 10.0))
             if site_error >= 0.5:
                 continue
         score = score_variant_with_ad(

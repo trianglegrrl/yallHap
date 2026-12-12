@@ -1093,6 +1093,14 @@ class TestGqSetsTheErrorNotTheWeight:
 
         assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
 
+    def test_a_negative_gq_is_no_evidence_and_does_not_overflow(self) -> None:
+        # 10^(5000 / 10) overflows a float; a negative GQ counts as GQ 0, an error of 1
+        variant = Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=-5000)
+
+        bl = compute_branch_likelihood("A", [self.SNP_TV], {1000: variant})
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
     def test_gq_4_is_weak_evidence(self) -> None:
         # GQ 4 is an error of 0.398: 0.4995 x ln(0.602 / 0.398) = 0.2065
         assert self._llr(self.SNP_TV, "G", 4) == pytest.approx(0.2065, abs=5e-4)
