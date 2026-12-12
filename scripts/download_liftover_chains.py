@@ -2,8 +2,9 @@
 """
 Download liftover chain files for T2T coordinate conversion.
 
-Downloads official T2T consortium chain files from their public S3 bucket.
-These are used to convert GRCh37/GRCh38 coordinates to T2T-CHM13v2.0.
+Downloads official T2T consortium chain files from their public S3 bucket, with
+the same resumable, checksummed fetch as 'yallhap download --t2t'. These are used
+to convert GRCh37/GRCh38 coordinates to T2T-CHM13v2.0.
 """
 
 from __future__ import annotations
@@ -12,44 +13,30 @@ import sys
 from pathlib import Path
 
 import click
-import requests
 
-# T2T consortium chain file URLs (from s3://human-pangenomics)
-CHAIN_FILES = {
-    "grch38_to_t2t": {
-        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/grch38-chm13v2.chain",
-        "filename": "grch38-chm13v2.chain",
-    },
-    "hg19_to_t2t": {
-        "url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/v1_nflo/hg19-chm13v2.chain",
-        "filename": "hg19-chm13v2.chain",
-    },
-}
+from yallhap.cli import T2T_CHAINS
+from yallhap.download import discard_partial, fetch, is_present
+from yallhap.liftover import CHAIN_SHA256
 
 
-def download_file(url: str, output_path: Path, label: str) -> None:
-    """Download a file with progress indication."""
-    click.echo(f"Downloading {label}...", err=True)
+def download_chain(url: str, output_path: Path, force: bool) -> None:
+    """
+    Fetch one chain the way 'yallhap download --t2t' does, and keep it only if it is the published one.
 
-    response = requests.get(url, stream=True, timeout=300)
-    response.raise_for_status()
-
-    total_size = response.headers.get("content-length")
-    total_bytes = int(total_size) if total_size else None
-
-    with open(output_path, "wb") as f:
-        downloaded = 0
-        for chunk in response.iter_content(chunk_size=8192):
-            if chunk:
-                f.write(chunk)
-                downloaded += len(chunk)
-                if total_bytes:
-                    pct = (downloaded / total_bytes) * 100
-                    click.echo(
-                        f"\r  {pct:.1f}% ({downloaded}/{total_bytes} bytes)", nl=False, err=True
-                    )
-
-    click.echo(f"\n  Saved to {output_path}", err=True)
+    Raises:
+        OSError: If the download failed or the chain is not the one yallhap pins
+    """
+    if force:
+        discard_partial(output_path)
+    result = fetch(url, output_path, output_path.name)
+    pin = CHAIN_SHA256.get(output_path.name)
+    if pin is not None and result.sha256 != pin:
+        output_path.unlink()
+        raise OSError(
+            f"{output_path.name} from {url} has sha256 {result.sha256[:12]}..., but the "
+            f"published chain has {pin[:12]}...; it was not kept"
+        )
+    click.echo(f"  Saved to {output_path}", err=True)
 
 
 @click.command()
@@ -76,16 +63,16 @@ def main(output_dir: Path, force: bool) -> None:
     """
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    for chain_type, info in CHAIN_FILES.items():
-        output_path = output_dir / info["filename"]
+    for chain_type, (url, filename) in T2T_CHAINS.items():
+        output_path = output_dir / filename
 
-        if output_path.exists() and not force:
-            click.echo(f"Skipping {info['filename']} (exists)", err=True)
+        if is_present(output_path) and not force:
+            click.echo(f"Skipping {filename} (exists)", err=True)
             continue
 
         try:
-            download_file(info["url"], output_path, info["filename"])
-        except requests.RequestException as e:
+            download_chain(url, output_path, force)
+        except OSError as e:
             click.echo(f"Error downloading {chain_type}: {e}", err=True)
             sys.exit(1)
 

@@ -75,6 +75,11 @@
 
 ### Fixed
 
+- The validation download scripts (`scripts/download_{liftover_chains,aadr,yfull_tree,1kg_validation}.py`,
+  which ship in the sdist) fetch through `yallhap.download`: a `.part` file moved into place
+  when complete, retries and resume, and `https://` throughout (the 1000 Genomes script used
+  `http://`). The chain script checks the published sha256 and the YFull script fetches a
+  numbered release (B3c).
 - A plain `yallhap download` that replaces a file a bundle vouches for (a new YFull tree with
   `--force`, say) renames `BUNDLE.json` to `BUNDLE.json.stale` and says so. It used to leave
   it behind, and every later `classify` then exited 11 on the mismatch (B9).
