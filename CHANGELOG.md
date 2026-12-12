@@ -25,6 +25,10 @@
 
 ### Changed
 
+- Python 3.13 and 3.14 are declared and tested: pysam 0.24 publishes wheels for both (0.23 only for
+  3.13; the declared `pysam>=0.22.0` floor has neither, so those versions resolve to a newer
+  pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.10-3.14 (L10).
+
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

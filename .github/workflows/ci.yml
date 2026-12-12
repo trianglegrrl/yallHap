@@ -69,7 +69,7 @@ jobs:
           # bound pyproject.toml declares, and the newest with the latest
           - python-version: "3.10"
             min-pins: true
-          - python-version: "3.12"
+          - python-version: "3.14"
             min-pins: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,7 +95,7 @@ jobs:
       - name: Install
         run: pip install ${{ matrix.min-pins && '-c constraints-min.txt' || '' }} -e ".[dev]"
 
-      # The coverage floor is on one cell only (3.12): 85 is the total today
+      # The coverage floor is on one cell only (the newest Python): 85 is the total today
       # (90%, with branches) less a margin that survives deleting tested
       # dead code. Decision 8 in docs/review/2026-12-11/TASKS-2.2.md
       - name: Test
@@ -112,7 +112,7 @@ jobs:
           diff-cover coverage.xml --compare-branch="origin/$BASE_REF" --fail-under=80
 
       - name: Upload coverage
-        if: matrix.python-version == '3.12'
+        if: ${{ !matrix.min-pins }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage.xml
@@ -148,7 +148,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

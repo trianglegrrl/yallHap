@@ -490,7 +490,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **B2b** Contamination estimate pools sites the contaminant shares _(PG-10; P2; verified by reading)_
   `contamination.py:70-94`. Fix: also report from the deepest k branches; default `transversions_only=True`
   under `--ancient`.
-- [ ] **L10** Declare and test Python 3.13 and 3.14 _(Decision 7)_ Only if pysam publishes wheels for them. Fix:
+- [x] **L10** Declare and test Python 3.13 and 3.14 _(Decision 7)_ Only if pysam publishes wheels for them. Fix:
   classifiers and the CI cells. Test: the newest-Python cell runs on the newest declared version (fast).
 
 ## Later
