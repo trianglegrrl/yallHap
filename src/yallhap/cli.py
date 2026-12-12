@@ -33,7 +33,7 @@ from yallhap.classifier import (
     HaplogroupClassifier,
     default_min_path_derived,
 )
-from yallhap.contamination import ContaminationResult
+from yallhap.contamination import DEEP_BRANCHES, ContaminationResult, deepest_branch_sites
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
 from yallhap.download import (
     YFULL_RELEASE,
@@ -59,7 +59,7 @@ from yallhap.liftover import (
     unpublished_chain,
 )
 from yallhap.skill_install import install_skill
-from yallhap.snps import SNPDatabase
+from yallhap.snps import SNP, SNPDatabase
 from yallhap.tree import Tree, read_release
 
 
@@ -435,8 +435,9 @@ def main(debug: bool) -> None:
     "--estimate-contamination",
     is_flag=True,
     help="Estimate contamination by another man's DNA from ancestral reads at the called "
-    "lineage's sites, with a 95% interval (VCF needs AD; a lower bound, since a "
-    "same-lineage contaminant is invisible)",
+    "lineage's sites, with a 95% interval, and again over its deepest branches alone "
+    "(VCF needs AD; a lower bound, since a same-lineage contaminant is invisible). "
+    "With --ancient it uses transversions only",
 )
 @click.option(
     "--min-path-derived",
@@ -628,7 +629,7 @@ def classify(
             extra_data["isogg_status"] = isogg_call.status if isogg_call else None
 
         if estimate_contamination:
-            contamination = _estimate_contamination(
+            contamination, deep = _estimate_contamination(
                 classifier,
                 result,
                 input_file,
@@ -636,7 +637,7 @@ def classify(
                 is_bam,
                 (min_base_quality, min_mapping_quality),
                 error_rate,
-                transversions_only,
+                transversions_only or ancient,
             )
             extra_data.update(
                 {
@@ -645,6 +646,10 @@ def classify(
                     "contamination_ci_high": contamination.ci_high,
                     "contamination_sites": contamination.n_sites,
                     "contamination_reads": contamination.n_reads,
+                    "contamination_deep_rate": deep.rate,
+                    "contamination_deep_ci_low": deep.ci_low,
+                    "contamination_deep_ci_high": deep.ci_high,
+                    "contamination_deep_sites": deep.n_sites,
                 }
             )
 
@@ -725,32 +730,47 @@ def _estimate_contamination(
     bam_qualities: tuple[int, int],
     error_rate: float,
     transversions_only: bool,
-) -> ContaminationResult:
-    """Estimate contamination from the called lineage's sites (see yallhap.contamination)."""
+) -> tuple[ContaminationResult, ContaminationResult]:
+    """
+    Estimate contamination from the called lineage's sites (see yallhap.contamination).
+
+    Returns the estimate over the whole path and over its deepest branches alone.
+    """
     if result.haplogroup == "NA":
         click.echo("Contamination: no haplogroup was called, so no estimate", err=True)
-        return ContaminationResult(None, None, None, 0, 0)
+        none = ContaminationResult(None, None, None, 0, 0)
+        return none, none
     if is_bam:
         variants, _ = classifier.read_bam_variants(input_file, *bam_qualities)
     else:
         variants = classifier._read_variants(input_file, sample)
-    estimate = estimate_contamination_rate(
-        variants,
-        classifier.lineage_sites(result.haplogroup),
-        error_rate=error_rate,
-        min_depth=classifier.min_depth,
-        transversions_only=transversions_only,
-    )
-    if estimate.rate is None:
+
+    def estimate(sites: list[tuple[int, SNP]]) -> ContaminationResult:
+        return estimate_contamination_rate(
+            variants,
+            sites,
+            error_rate=error_rate,
+            min_depth=classifier.min_depth,
+            transversions_only=transversions_only,
+        )
+
+    whole = estimate(classifier.lineage_sites(result.haplogroup))
+    deep = estimate(deepest_branch_sites(classifier, result.haplogroup))
+    if whole.rate is None:
         click.echo("Contamination: no lineage site has allele depths, so no estimate", err=True)
     else:
-        click.echo(
-            f"Contamination: {estimate.rate:.1%} (95% CI {estimate.ci_low:.1%}-"
-            f"{estimate.ci_high:.1%}; {estimate.n_reads} reads at {estimate.n_sites} sites "
-            "of the called lineage)",
-            err=True,
+        message = (
+            f"Contamination: {whole.rate:.1%} (95% CI {whole.ci_low:.1%}-"
+            f"{whole.ci_high:.1%}; {whole.n_reads} reads at {whole.n_sites} sites "
+            "of the called lineage)"
         )
-    return estimate
+        if deep.rate is not None:
+            message += (
+                f"; {deep.rate:.1%} at the {deep.n_sites} sites of its deepest "
+                f"{DEEP_BRANCHES} branches"
+            )
+        click.echo(message, err=True)
+    return whole, deep
 
 
 CONTAMINATION_FIELDS = (
@@ -759,6 +779,10 @@ CONTAMINATION_FIELDS = (
     "contamination_ci_high",
     "contamination_sites",
     "contamination_reads",
+    "contamination_deep_rate",
+    "contamination_deep_ci_low",
+    "contamination_deep_ci_high",
+    "contamination_deep_sites",
 )
 
 

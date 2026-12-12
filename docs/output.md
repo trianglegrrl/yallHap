@@ -74,7 +74,11 @@ holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_statu
 `--estimate-contamination` adds `contamination_rate`, its 95% interval
 (`contamination_ci_low`, `contamination_ci_high`), and the `contamination_sites` and
 `contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
-lineage is invisible.
+lineage is invisible. The `contamination_deep_*` columns (`rate`, `ci_low`, `ci_high`, `sites`)
+repeat the estimate over the deepest five branches of the called path alone: sites near the
+root are derived in most contaminants too and dilute the whole-path figure, so the deep one
+is the less biased when it has enough sites. With `--ancient` both use transversions only,
+since damage makes ancestral reads at transitions.
 
 ## The single-site floor
 

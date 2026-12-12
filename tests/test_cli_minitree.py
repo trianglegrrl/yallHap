@@ -419,6 +419,34 @@ class TestContaminationFromCli:
         )
         assert got["contamination_sites"] > 20
 
+    def _l21_vcf(self, tmp_path: Path) -> Path:
+        clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+        alleles, calls = site_alleles(clf), true_calls(clf, "R-L21")
+        return write_vcf(tmp_path / "s.vcf.gz", alleles, {"S1": calls}, contamination=0.2)
+
+    def test_also_reports_the_deepest_branches_alone(self, tmp_path: Path) -> None:
+        out = tmp_path / "r.json"
+
+        res = _classify(str(self._l21_vcf(tmp_path)), *self.ARGS, "-o", str(out))
+
+        assert res.exit_code == 0, res.output
+        got = json.loads(out.read_text())
+        assert got["contamination_deep_rate"] == pytest.approx(0.2, abs=0.02)
+        assert 0 < got["contamination_deep_sites"] < got["contamination_sites"]
+        assert got["contamination_deep_ci_low"] < got["contamination_deep_rate"]
+
+    def test_ancient_uses_transversions_only_by_default(self, tmp_path: Path) -> None:
+        vcf = str(self._l21_vcf(tmp_path))
+        modern, ancient = tmp_path / "m.json", tmp_path / "a.json"
+
+        assert _classify(vcf, *self.ARGS, "-o", str(modern)).exit_code == 0
+        assert _classify(vcf, *self.ARGS, "--ancient", "-o", str(ancient)).exit_code == 0
+
+        assert (
+            json.loads(ancient.read_text())["contamination_sites"]
+            < json.loads(modern.read_text())["contamination_sites"]
+        )
+
     def test_no_call_reports_no_estimate(self, tmp_path: Path) -> None:
         clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
         empty = write_vcf(tmp_path / "e.vcf.gz", site_alleles(clf), {"S1": {}})

@@ -487,7 +487,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **C5** Independent accuracy by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x men, truth = own
   full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. The one measure of
   accuracy rather than concordance. PR placed it per batch (~1 h); here release-only (VM).
-- [ ] **B2b** Contamination estimate pools sites the contaminant shares _(PG-10; P2; verified by reading)_
+- [x] **B2b** Contamination estimate pools sites the contaminant shares _(PG-10; P2; verified by reading)_
   `contamination.py:70-94`. Fix: also report from the deepest k branches; default `transversions_only=True`
   under `--ancient`.
 - [x] **L10** Declare and test Python 3.13 and 3.14 _(Decision 7)_ Only if pysam publishes wheels for them. Fix:

@@ -14,7 +14,7 @@ import pytest
 from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_bam, write_vcf
 
 from yallhap.classifier import HaplogroupClassifier
-from yallhap.contamination import allele_reads, estimate_contamination
+from yallhap.contamination import allele_reads, deepest_branch_sites, estimate_contamination
 from yallhap.snps import SNP
 from yallhap.vcf import Variant
 
@@ -110,3 +110,17 @@ class TestOnRealSlice:
 
         assert result.rate == pytest.approx(0.2, abs=0.01)
         assert result.n_sites > 20
+
+
+class TestDeepestBranches:
+    def test_are_the_sites_of_the_last_k_nodes_on_the_path(self, clf: HaplogroupClassifier) -> None:
+        path = clf.tree.path_to_root("R-L21")
+        assert len(path) > 3
+        expected = {pos for node in path[:3] for pos, _ in clf._node_to_snp_info.get(node, [])}
+
+        got = deepest_branch_sites(clf, "R-L21", branches=3)
+
+        assert {pos for pos, _ in got} == expected
+
+    def test_a_path_shorter_than_k_gives_every_site(self, clf: HaplogroupClassifier) -> None:
+        assert deepest_branch_sites(clf, "R-L21", branches=1000) == clf.lineage_sites("R-L21")

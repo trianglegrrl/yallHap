@@ -155,8 +155,10 @@ Options:
   --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
   --damage-rate FLOAT             Ancient DNA damage rate for Bayesian mode [default: 0.1]
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
-                                  at the called lineage's sites, with a 95% interval (VCF needs AD;
-                                  a lower bound, since a same-lineage contaminant is invisible)
+                                  at the called lineage's sites, with a 95% interval, and again over
+                                  its deepest branches alone (VCF needs AD; a lower bound, since a
+                                  same-lineage contaminant is invisible). With --ancient it uses
+                                  transversions only
   --min-path-derived INTEGER RANGE
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status

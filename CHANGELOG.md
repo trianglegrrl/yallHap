@@ -25,6 +25,15 @@
 
 ### Changed
 
+- `--estimate-contamination` also reports the estimate over the called path's deepest five
+  branches (`contamination_deep_rate`, `_ci_low`, `_ci_high`, `_sites`), since sites near the
+  root are derived in most contaminants and dilute the whole-path figure; and under `--ancient`
+  it uses transversions only, as damage at transitions makes ancestral reads. On the minitree
+  fixtures (uniform simulated contamination) the whole-path rate is unchanged (20% contamination
+  reads 19.9% for R-L21 and R-M269, before and after) while the sites used under `--ancient` fall
+  from 281 to 124 (R-L21) and 256 to 115 (R-M269), so its interval is wider. Real damaged samples
+  will move more (B2b).
+
 - Python 3.13 and 3.14 are declared and tested: pysam 0.24 publishes wheels for both (0.23 only for
   3.13; the declared `pysam>=0.22.0` floor has neither, so those versions resolve to a newer
   pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.10-3.14 (L10).
