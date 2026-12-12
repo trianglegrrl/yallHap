@@ -468,7 +468,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
   `FloatRange`, truncated input is 11, 130 everywhere, name the file in tree errors, "batch reads VCFs" for BAM.
   Test: each case exits as expected before loading (fast).
-- [ ] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
+- [x] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
   P2; verified)_ `cli.py:1095-1243`. Fix: rename `BUNDLE.json` when a mirrored member is replaced, and say so.
   Test (fast).
 - [ ] **B3c** Validation download scripts use the old downloader and `http://` _(SR-15; P2; verified)_

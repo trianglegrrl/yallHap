@@ -614,3 +614,60 @@ class TestChainPins:
         assert res.exit_code == 1
         assert "not the published chain" in res.output
         assert not (tmp_path / "ybrowse_snps_grch37.csv").exists()
+
+
+class TestStaleBundle:
+    """B9: a plain download that replaces a bundle's file retires BUNDLE.json."""
+
+    @staticmethod
+    def _bundle(directory, tree: bytes, ybrowse: bytes) -> None:
+        files = {
+            "yfull_tree.json": {"sha256": hashlib.sha256(tree).hexdigest(), "mirrored": True},
+            "ybrowse_snps_grch38.csv": {
+                "sha256": hashlib.sha256(ybrowse).hexdigest(),
+                "mirrored": False,
+            },
+        }
+        (directory / "BUNDLE.json").write_text(json.dumps({"bundle": "t1", "files": files}))
+
+    def _download(self, directory, monkeypatch):
+        _serve(monkeypatch, FakeServer())
+        return CliRunner().invoke(cli.main, ["download", "--data-dir", str(directory), "--force"])
+
+    def test_replacing_a_mirrored_file_renames_bundle_json_and_says_so(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self._bundle(tmp_path, b"an older tree", HG38_CSV)
+
+        res = self._download(tmp_path, monkeypatch)
+
+        assert res.exit_code == 0, res.output
+        assert not (tmp_path / "BUNDLE.json").exists()
+        assert (tmp_path / "BUNDLE.json.stale").is_file()
+        assert "BUNDLE.json.stale" in res.output
+        assert "yfull_tree.json" in res.output
+
+    def test_refetching_identical_bytes_keeps_the_bundle(self, tmp_path, monkeypatch) -> None:
+        self._bundle(tmp_path, BODY, HG38_CSV)  # what the fake server serves
+
+        res = self._download(tmp_path, monkeypatch)
+
+        assert res.exit_code == 0, res.output
+        assert (tmp_path / "BUNDLE.json").is_file()
+        assert not (tmp_path / "BUNDLE.json.stale").exists()
+
+    def test_replacing_only_an_unmirrored_file_keeps_the_bundle(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self._bundle(tmp_path, BODY, b"older ybrowse")
+
+        res = self._download(tmp_path, monkeypatch)
+
+        assert res.exit_code == 0, res.output
+        assert (tmp_path / "BUNDLE.json").is_file()
+
+    def test_download_without_a_bundle_leaves_none(self, tmp_path, monkeypatch) -> None:
+        res = self._download(tmp_path, monkeypatch)
+
+        assert res.exit_code == 0, res.output
+        assert not list(tmp_path.glob("BUNDLE*"))

@@ -21,8 +21,8 @@ import click
 import requests
 
 from yallhap import __version__
+from yallhap.bundle import BUNDLE_FILE, create_bundle, retire_stale_bundle
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
-from yallhap.bundle import create_bundle
 from yallhap.classifier import (
     CALL_LOW_EVIDENCE,
     CALL_OK,
@@ -1131,6 +1131,23 @@ def _download_bundle(source: str, output_dir: Path) -> None:
         )
 
 
+def _retire_bundle(output_dir: Path, completed: list[FetchResult]) -> None:
+    """Set BUNDLE.json aside if the download replaced files it vouches for."""
+    replaced = {r.path.relative_to(output_dir).as_posix(): r.sha256 for r in completed}
+    try:
+        changed = retire_stale_bundle(output_dir, replaced)
+    except OSError as e:
+        click.echo(f"Could not rename {BUNDLE_FILE}: {e}", err=True)
+        return
+    if changed:
+        click.echo(
+            f"Renamed {BUNDLE_FILE} to {BUNDLE_FILE}.stale: {', '.join(changed)} no longer "
+            "match it, and classify refuses files that differ from their bundle. Re-create "
+            "it with 'yallhap bundle create' if you want one for these files.",
+            err=True,
+        )
+
+
 def _fetch_unmirrored(manifest: dict, output_dir: Path) -> list[str]:
     """Get the bundle's YBrowse files from upstream; return those that differ from it."""
     files = manifest["files"]
@@ -1428,6 +1445,7 @@ def download(
 
     if completed:
         click.echo(f"Recorded checksums in {record(output_dir, completed)}", err=True)
+        _retire_bundle(output_dir, completed)
     if failed:
         click.echo(
             f"\n{len(failed)} download(s) failed: {', '.join(failed)}. Re-run "

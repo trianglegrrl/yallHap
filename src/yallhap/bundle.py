@@ -171,6 +171,37 @@ def resolve_source(source: str) -> str:
     )
 
 
+def retire_stale_bundle(data_dir: Path, replaced: dict[str, str]) -> list[str]:
+    """
+    Rename BUNDLE.json to BUNDLE.json.stale if a download replaced one of its mirrored files.
+
+    Args:
+        data_dir: The data directory
+        replaced: sha256 of each file just downloaded, by path relative to `data_dir`
+
+    Returns:
+        The replaced files that no longer match the bundle; BUNDLE.json is renamed
+        only when there are some
+
+    Raises:
+        OSError: If the rename fails
+    """
+    try:
+        listed = (read_bundle(data_dir) or {}).get("files", {})
+    except ValueError:
+        return []  # an unreadable BUNDLE.json is reported when it is read
+    changed = [
+        rel
+        for rel, sha256 in replaced.items()
+        if rel in listed
+        and listed[rel].get("mirrored") is not False
+        and listed[rel]["sha256"] != sha256
+    ]
+    if changed:
+        (data_dir / BUNDLE_FILE).replace(data_dir / (BUNDLE_FILE + ".stale"))
+    return changed
+
+
 def read_bundle(directory: Path) -> dict | None:
     """The bundle manifest kept in `directory`, or None if there is none."""
     return _read_json(directory / BUNDLE_FILE)

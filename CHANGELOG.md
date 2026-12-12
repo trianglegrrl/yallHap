@@ -75,6 +75,9 @@
 
 ### Fixed
 
+- A plain `yallhap download` that replaces a file a bundle vouches for (a new YFull tree with
+  `--force`, say) renames `BUNDLE.json` to `BUNDLE.json.stale` and says so. It used to leave
+  it behind, and every later `classify` then exited 11 on the mismatch (B9).
 - `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
   index, the tree or a database, and overwrote it. Such an output is now refused with
   exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed
