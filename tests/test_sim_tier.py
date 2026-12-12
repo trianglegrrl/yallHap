@@ -8,6 +8,7 @@ golden diff, exit code).
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import shutil
@@ -281,3 +282,38 @@ def test_a_small_run_on_the_real_tree_and_chain_of_grch38(tmp_path: Path) -> Non
     summary = json.loads(out.read_text())
     assert len(summary["cells"]) == 16
     assert all(sum(c.values()) == 20 for c in summary["cells"].values())
+
+
+def _noise_of_man_zero(tmp_path: Path, seed: int) -> list[list[float]]:
+    """The first draws of man 0's noise in a batch cell and a grid cell, at this --seed."""
+    data = tmp_path / "data"
+    sim_tier._STATE["grch38"] = sim_tier._load(
+        data if data.exists() else _data_dir(tmp_path), "grch38"
+    )
+    target = sim_tier._STATE["grch38"]["candidates"][0]
+    draws: list[list[float]] = []
+    real = sim_tier.simulate
+
+    def recording(sites, path, f, flip, damage, rng, *rest):  # type: ignore[no-untyped-def]
+        twin = copy.deepcopy(rng)
+        draws.append([twin.random() for _ in range(20)])
+        return real(sites, path, f, flip, damage, rng, *rest)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sim_tier, "simulate", recording)
+        try:
+            sim_tier._batch_chunk(("grch38", "udg", 0, [target], seed))
+            grid_key = "f0.1_e0.01_d0_gqNone"
+            sim_tier._grid_chunk(("grch38", grid_key, 0.1, 0.01, 0.0, None, 0, [target], seed))
+        finally:
+            del sim_tier._STATE["grch38"]
+    return draws
+
+
+def test_the_seed_sets_each_mans_noise_and_reproduces_it(tmp_path: Path) -> None:
+    seven = _noise_of_man_zero(tmp_path, 7)
+    again = _noise_of_man_zero(tmp_path, 7)
+    eight = _noise_of_man_zero(tmp_path, 8)
+    assert seven == again
+    assert len(seven) == len(eight) == 2
+    assert all(a != b for a, b in zip(seven, eight, strict=True))
