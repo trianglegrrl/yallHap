@@ -304,7 +304,8 @@ a VCF without GQ.
 
 `--bayesian` computes a posterior probability for every haplogroup from per-site
 likelihoods, using allelic depths (AD) when the VCF has them, and calls the most probable
-one, or its nearest ancestor when under 0.9 of the posterior lies on that one's lineage:
+one, or, when under 0.9 of the posterior lies on that one's lineage, the nearest ancestor
+with a region of its own (an observed node, or the root) that has 0.9 there:
 
 ```bash
 yallhap classify sample.vcf.gz \

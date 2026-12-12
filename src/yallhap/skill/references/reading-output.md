@@ -36,7 +36,9 @@ holding 95% of the posterior). `--isogg` adds `isogg_haplogroup` and `isogg_stat
 
 The call is the most probable region (a haplogroup X plus the branches below X that no
 tested site separates from it), or, when under 0.9 of the posterior lies on that region's
-lineage (its subtree and its ancestors), the nearest ancestor that has 0.9 there. One or
+lineage (its subtree and its ancestors), the nearest ancestor with a region of its own (an
+observed node, or the root) that has 0.9 there; calling an unobserved intermediate instead
+only moved calls from an ancestor of the true node to another lineage in simulation. One or
 two damaged or erroneous derived calls can make a large sibling clade the most probable
 region; the call then stops at the clade's parent. `alternatives` and `credible_set_95`
 list regions, not clades. A site's error is `--error-rate` (at least 0.01 with

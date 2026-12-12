@@ -1030,6 +1030,18 @@ class TestLineageCallOnSyntheticPosteriors:
 
         assert call == ("A1", pytest.approx(0.95))
 
+    def test_an_unobserved_intermediate_is_passed_over(self) -> None:
+        # A1 has no region of its own (no site observed) though its lineage holds
+        # 0.45 + 0.44 + A 0.06 = 0.95. The call is A, the nearest ancestor with a region:
+        # on the K6b simulation, calling such an intermediate only moved calls from an
+        # ancestor of the true node to another lineage (review of M3, option a)
+        call = self._call(
+            [("A1a", 0.45), ("A1b", 0.44), ("A", 0.06), ("B1", 0.05)],
+            tree={"ROOT": ["A", "B"], "A": ["A1"], "A1": ["A1a", "A1b"], "B": ["B1"]},
+        )
+
+        assert call == ("A", pytest.approx(0.95))
+
     def test_a_single_node_tree_calls_its_root(self) -> None:
         assert self._call([("ROOT", 1.0)], tree={"ROOT": []}) == ("ROOT", 1.0)
 

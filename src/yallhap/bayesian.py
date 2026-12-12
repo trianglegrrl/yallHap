@@ -30,8 +30,9 @@ SiteFilter = Callable[[SNP, Variant], bool]
 # so it stays possible but loses a tie with its parent
 ZERO_LENGTH_WEIGHT = 0.5
 
-# The call backs off from the most probable region until at least this share of the
-# posterior lies on its lineage (its subtree and its ancestors). A region (a node and
+# The call backs off from the most probable region to the nearest ancestor with a region
+# of its own (observed, or the root) with at least this share of the posterior on its
+# lineage (its subtree and its ancestors). A region (a node and
 # its unobserved descendants) takes the prior of every node in it, so at low coverage
 # a large sibling clade reached by one damaged or erroneous call can be the most
 # probable region. On the K6b simulation (non-UDG, 10% of sites) that put 4.0-4.8% of
@@ -511,13 +512,16 @@ class BayesianClassifier:
         min_lineage: float = MIN_LINEAGE_POSTERIOR,
     ) -> tuple[str, float]:
         """
-        The call and its clade posterior: the most probable node, or its nearest
-        ancestor with at least min_lineage of the posterior on its lineage.
+        The call and its clade posterior: the most probable node, or the nearest
+        ancestor with a region of its own (an observed node, or the root) that has
+        at least min_lineage of the posterior on its lineage.
 
         A node's lineage mass is its clade (the posterior of every region in its
         subtree) plus its ancestors' own regions: the chance the call is the true
-        node, an ancestor or a descendant of it. Only nodes with a region of their
-        own (observed, or the root) are candidates.
+        node, an ancestor or a descendant of it. An unobserved intermediate is not a
+        candidate: on the K6b simulation (seed 7, the batch, harsh cells and the
+        grch38 grid) allowing it only moved calls from an ancestor of the true node
+        to another lineage, and raised the on-lineage calibration error.
 
         Args:
             posteriors: compute_posteriors' output, highest first

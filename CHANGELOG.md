@@ -19,8 +19,11 @@
 
 ### Changed
 
-- A Bayesian call backs off from the most probable region to its nearest ancestor with at
-  least 0.9 of the posterior on its lineage (its subtree and its ancestors), and `posterior`
+- A Bayesian call backs off from the most probable region to the nearest ancestor with a
+  region of its own (an observed node, or the root) that has at least 0.9 of the posterior
+  on its lineage (its subtree and its ancestors); on the K6b simulation, allowing an
+  unobserved intermediate only moved calls from an ancestor of the true node to another
+  lineage. `posterior`
   is now the called node's clade posterior: the probability that the sample is that
   haplogroup or one below it. A region (a node and its unobserved descendants) takes the
   prior of every node in it, so at low coverage one damaged or erroneous call could make a

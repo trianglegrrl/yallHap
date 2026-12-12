@@ -161,8 +161,11 @@ What the posterior is. The engine gives each haplogroup X a region: X plus the b
 below it that no tested site in the sample separates from it. The most probable region is
 not always the call. When the posterior is split between sibling lineages (one or two
 damaged or erroneous derived calls can make a large sibling clade the single most probable
-region), the call backs off from the most probable region to its nearest ancestor that has
-at least 0.9 of the posterior on its lineage: in its subtree or on its ancestors. The
+region), the call backs off from the most probable region to the nearest ancestor with a
+region of its own (an observed node, or the root) that has at least 0.9 of the posterior
+on its lineage: in its subtree or on its ancestors. An unobserved intermediate is never
+called: on the K6b simulation, allowing it only moved calls from an ancestor of the true
+node to another lineage. The
 `posterior` reported is the called node's clade posterior: the sum over every region in
 its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are
 not clade posteriors, and the most probable region can be an alternative of a call above it.
