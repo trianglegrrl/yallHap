@@ -38,6 +38,8 @@
   3.13; the declared `pysam>=0.22.0` floor has neither, so those versions resolve to a newer
   pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.10-3.14 (L10).
 
+- `yallhap download --bundle 2026.10` checks the downloaded manifest against a sha256 kept in the
+  code and refuses a replaced file (E7).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of
@@ -92,6 +94,14 @@
 
 ### Fixed
 
+- The validation download scripts (`scripts/download_{liftover_chains,aadr,yfull_tree,1kg_validation}.py`,
+  which ship in the sdist) fetch through `yallhap.download`: a `.part` file moved into place
+  when complete, retries and resume, and `https://` throughout (the 1000 Genomes script used
+  `http://`). The chain script checks the published sha256 and the YFull script fetches a
+  numbered release (B3c).
+- A plain `yallhap download` that replaces a file a bundle vouches for (a new YFull tree with
+  `--force`, say) renames `BUNDLE.json` to `BUNDLE.json.stale` and says so. It used to leave
+  it behind, and every later `classify` then exited 11 on the mismatch (B9).
 - `classify -o` (or `--tsv-out`) and `batch -o` could name the command's own input, its
   index, the tree or a database, and overwrote it. Such an output is now refused with
   exit 2. Outputs are written to `<output>.part` and renamed when complete, so a failed

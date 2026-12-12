@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Download YFull tree from GitHub.
+Download the current YFull tree from GitHub.
 
-This script downloads the latest YFull tree JSON file
-from the official YFullTeam GitHub repository.
+Fetches the current numbered release from the official YFullTeam YTree
+repository the way 'yallhap download' does, and records the release number
+beside the tree (<output>.version).
 """
 
 import argparse
@@ -12,11 +13,11 @@ from pathlib import Path
 
 import requests
 
-YFULL_TREE_URL = "https://raw.githubusercontent.com/YFullTeam/YTree/master/current_tree.json"
+from yallhap.download import fetch_yfull_tree, latest_yfull_release
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Download YFull tree from GitHub")
+    parser = argparse.ArgumentParser(description="Download the current YFull tree from GitHub")
     parser.add_argument(
         "-o",
         "--output",
@@ -30,33 +31,17 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    # Create output directory
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
-    print(f"Downloading YFull tree from {YFULL_TREE_URL}...")
-
     try:
-        response = requests.get(YFULL_TREE_URL, timeout=args.timeout)
-        response.raise_for_status()
-    except requests.RequestException as e:
+        release = latest_yfull_release(timeout=args.timeout)
+        print(f"Downloading YFull tree release {release}...")
+        result = fetch_yfull_tree(release, args.output)
+    except (OSError, requests.RequestException) as e:
         print(f"Error downloading tree: {e}", file=sys.stderr)
         return 1
 
-    # Validate JSON
-    try:
-        import json
-
-        data = response.json()
-        print(f"  Tree contains {len(data)} nodes")
-    except json.JSONDecodeError as e:
-        print(f"Error: Invalid JSON: {e}", file=sys.stderr)
-        return 1
-
-    # Write to file
-    with open(args.output, "wb") as f:
-        f.write(response.content)
-
-    print(f"Saved to {args.output}")
+    print(f"Saved to {result.path} (sha256 {result.sha256})")
     return 0
 
 

@@ -53,6 +53,10 @@ _DOWNLOAD_MANIFEST = "MANIFEST.json"
 PUBLISHED = {
     "2026.10": "https://zenodo.org/records/23737214/files/yallhap-reference-2026.10.json",
 }
+# sha256 of each published manifest, so a replaced Zenodo file is refused
+PUBLISHED_SHA256 = {
+    "2026.10": "f61c00e3d6717f85961abf4b053c8092b48873ad860b7ebd090e8287c8c5008c",
+}
 
 # Listed by checksum only: YBrowse data and files derived from it
 NOT_MIRRORED = ("ybrowse_snps_grch38.csv", "ybrowse_snps_grch37.csv", "ybrowse_snps_t2t.csv")
@@ -165,6 +169,37 @@ def resolve_source(source: str) -> str:
         f"no published bundle is called {source!r}; published: {', '.join(PUBLISHED)}. "
         "Give a manifest file or https:// URL for others."
     )
+
+
+def retire_stale_bundle(data_dir: Path, replaced: dict[str, str]) -> list[str]:
+    """
+    Rename BUNDLE.json to BUNDLE.json.stale if a download replaced one of its mirrored files.
+
+    Args:
+        data_dir: The data directory
+        replaced: sha256 of each file just downloaded, by path relative to `data_dir`
+
+    Returns:
+        The replaced files that no longer match the bundle; BUNDLE.json is renamed
+        only when there are some
+
+    Raises:
+        OSError: If the rename fails
+    """
+    try:
+        listed = (read_bundle(data_dir) or {}).get("files", {})
+    except ValueError:
+        return []  # an unreadable BUNDLE.json is reported when it is read
+    changed = [
+        rel
+        for rel, sha256 in replaced.items()
+        if rel in listed
+        and listed[rel].get("mirrored") is not False
+        and listed[rel]["sha256"] != sha256
+    ]
+    if changed:
+        (data_dir / BUNDLE_FILE).replace(data_dir / (BUNDLE_FILE + ".stale"))
+    return changed
 
 
 def read_bundle(directory: Path) -> dict | None:

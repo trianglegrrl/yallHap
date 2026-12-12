@@ -10,6 +10,7 @@ size and sha256, in MANIFEST.json in the download directory.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -23,7 +24,7 @@ from pathlib import Path
 import click
 import requests
 
-from yallhap.bundle import BUNDLE_FILE, resolve_source, validate_manifest
+from yallhap.bundle import BUNDLE_FILE, PUBLISHED_SHA256, resolve_source, validate_manifest
 from yallhap.checksum import file_sha256
 from yallhap.tree import release_path
 
@@ -265,10 +266,12 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
         The manifest
 
     Raises:
-        ValueError: If the manifest is invalid
+        ValueError: If the manifest is invalid, or a published one doesn't match its pinned sha256
         OSError: If a file can't be fetched from any mirror or fails its checksum
     """
-    manifest = validate_manifest(_load_manifest(resolve_source(source)))
+    manifest = validate_manifest(
+        _load_manifest(resolve_source(source), PUBLISHED_SHA256.get(source))
+    )
     for rel, entry in manifest["files"].items():
         if entry.get("mirrored") is False:
             continue
@@ -285,10 +288,18 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
     return manifest
 
 
-def _load_manifest(source: str) -> object:
+def _load_manifest(source: str, expected_sha256: str | None) -> object:
+    """Read a manifest; a published one must match the sha256 pinned for it."""
     if source.startswith("https://"):
         response = requests.get(source, timeout=60)
         response.raise_for_status()
+        if expected_sha256 is not None:
+            actual = hashlib.sha256(response.content).hexdigest()
+            if actual != expected_sha256:
+                raise ValueError(
+                    f"the manifest at {source} has sha256 {actual[:12]}..., but yallhap pins "
+                    f"{expected_sha256[:12]}... for it; it was not used"
+                )
         return json.loads(response.text)
     if "://" in source:
         raise ValueError(f"bundle manifest must be a file or an https:// URL, not {source}")

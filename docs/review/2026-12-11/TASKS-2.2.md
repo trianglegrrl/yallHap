@@ -468,12 +468,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
   `FloatRange`, truncated input is 11, 130 everywhere, name the file in tree errors, "batch reads VCFs" for BAM.
   Test: each case exits as expected before loading (fast).
-- [ ] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
+- [x] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
   P2; verified)_ `cli.py:1095-1243`. Fix: rename `BUNDLE.json` when a mirrored member is replaced, and say so.
   Test (fast).
-- [ ] **B3c** Validation download scripts use the old downloader and `http://` _(SR-15; P2; verified)_
+- [x] **B3c** Validation download scripts use the old downloader and `http://` _(SR-15; P2; verified)_
   `scripts/download_{liftover_chains,aadr,yfull_tree,1kg_validation}.py`. Fix: use `yallhap.download.fetch`.
-- [ ] **E7** Pin the published bundle manifest by sha256 _(SR-19; P2; verified)_ `bundle.py:52`. Test (fast).
+- [x] **E7** Pin the published bundle manifest by sha256 _(SR-19; P2; verified)_ `bundle.py:52`. Test (fast).
 - [ ] **D5** Remove dead code _(AI-10; P2; verified)_ `ancient.py:110-240`, `snps.py:158-184,323-343`,
   `bayesian.py:344-354`, `isogg.py:409`, `classifier.py:272-285,607`, `_find_best_haplogroup`'s unused
   parameter and return value.
