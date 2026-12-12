@@ -423,7 +423,7 @@ class HaplogroupClassifier:
         sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
         with VCFReader(vcf_path) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            for by_sample in reader.iter_sample_variants(samples):
+            for by_sample in reader.iter_sample_variants(samples, self._sites_at_pos):
                 for name, variant in by_sample.items():
                     if self._passes_filters(variant):
                         sample_variants[name][variant.position] = variant
@@ -465,7 +465,7 @@ class HaplogroupClassifier:
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             actual_sample = reader.sample
-            for variant in reader.iter_variants():
+            for variant in reader.iter_variants(self._sites_at_pos):
                 if self._passes_filters(variant):
                     variants[variant.position] = variant
 
@@ -789,7 +789,11 @@ class HaplogroupClassifier:
         """Read filtered Y-chromosome variants for one sample, indexed by position."""
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            return {v.position: v for v in reader.iter_variants() if self._passes_filters(v)}
+            return {
+                v.position: v
+                for v in reader.iter_variants(self._sites_at_pos)
+                if self._passes_filters(v)
+            }
 
     def _score_haplogroups(
         self, variants: dict[int, Variant], damage_filter: bool | None = None
