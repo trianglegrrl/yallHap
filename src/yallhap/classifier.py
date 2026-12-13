@@ -75,6 +75,8 @@ class HaplogroupClassifier(_HeuristicEngine):
     picks the deepest well-supported haplogroup (`_find_best_haplogroup`). With
     `bayesian=True` it computes posteriors over the tree instead, using allelic
     depths when the input has them.
+
+    The heuristic engine's methods come from a private base, `yallhap.heuristic._HeuristicEngine`.
     """
 
     def __init__(

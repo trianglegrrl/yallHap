@@ -50,8 +50,10 @@ removed in 3.0 (Decision 22):
 - `yallhap.cli` and `yallhap.classifier` are split into smaller modules (I4): the
   `classify` and `batch` commands are in `yallhap.cli_classify` and `yallhap.cli_batch`,
   the result types in `yallhap.call` and the heuristic engine in `yallhap.heuristic`.
-  Every name is still importable from `yallhap.cli` and `yallhap.classifier`; behaviour
-  and output are unchanged.
+  Every public name defined in `yallhap.classifier` and `yallhap.cli` is still importable
+  from them, and the private helpers moved with their commands. `HaplogroupCall`,
+  `SNPStats` and `QCScores` keep `yallhap.classifier` as their `__module__`, so pickles
+  still name that module and load in 2.0 and 2.1. Behaviour and output are unchanged.
 - `yallhap classify --estimate-contamination` reads the input once: the estimate uses the
   call's own read rather than reading the VCF again or running the BAM pileup a second
   time (about 21 s at 30x). The output is unchanged (I2).

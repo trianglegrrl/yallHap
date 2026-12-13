@@ -18,7 +18,7 @@
   "call.py": {
     "excluded_by_function": {},
     "killed": 78,
-    "source_sha256": "399c24ec67dc6f697d29310fd0bfa64e2947c2b5f1622eea06ad59a8d300e55c",
+    "source_sha256": "aeb072369fa2c61cdd3d4365f7b4f506ccf147082510ea5937c7361bf61e5712",
     "survivors_by_function": {
       "yallhap.call.x\u01c1HaplogroupCall\u01c1__post_init__": 2,
       "yallhap.call.x\u01c1HaplogroupCall\u01c1to_dict": 11
@@ -28,7 +28,7 @@
   "classifier.py": {
     "excluded_by_function": {},
     "killed": 441,
-    "source_sha256": "2ec3123f84c6da6ab9e72a1ae394955c4e3e1430ce50aa8cdd82083a2c0280b1",
+    "source_sha256": "1b2d34ff596e325a0547f54003c4faceadab1dad62babcca7ebf8e1babf9c7f2",
     "survivors_by_function": {
       "yallhap.classifier.x_classify": 9,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1__init__": 2,
