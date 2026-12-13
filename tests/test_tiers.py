@@ -330,6 +330,23 @@ class TestSummary:
         )
         assert summary["steps"][0]["output_tail"] == [f"abc123 {work}"]
 
+    def test_perf_record_is_kept_in_the_summary(self, data_dir: Path, tmp_path_factory) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
+        )
+        write = "import json; open('{work}/perf_latest.json', 'w').write(json.dumps({'metrics': {'a': 1}}))"
+        summary = vm_tier.run_tier(
+            data_dir,
+            None,
+            False,
+            "abc123",
+            [vm_tier.Step("perf-record", [sys.executable, "-c", write])],
+            ["-c", str(ROOT / "pyproject.toml"), str(tests)],
+            work_dir=tmp_path_factory.mktemp("work"),
+        )
+        assert summary["steps"][0]["record"] == {"metrics": {"a": 1}}
+
     def test_registered_nesting_step_has_ceilings(self) -> None:
         steps = {step.name: step for step in vm_tier.STEPS}
         assert "isogg-nesting" in steps

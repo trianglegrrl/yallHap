@@ -20,8 +20,12 @@ simulated genotypes are used. Setup files are written once to --workdir and are 
     python scripts/perf_record.py --data ~/yallhap/data --out perf.json --baseline results/perf/base.json
 
 With --baseline the run exits 1 if any seconds or rss_mb metric is more than --threshold
-(default 25%) above the baseline. Seconds under --min-seconds in both runs are too small to
-compare and are skipped. Metrics missing from either file are listed, not failed.
+(default 25%) above the baseline, if any metric failed, timed out or was killed, or if a
+baseline metric is missing from the run. A metric new in this run (not in the baseline) is
+listed, not failed. Seconds under --min-seconds in both runs are too small to compare and
+are skipped. The run refuses to compare at all when the inputs (tree_sites, batch_samples,
+region) or the machine type differ from the baseline's, unless --allow-mismatch is given;
+then the differences are printed as a warning. An unknown --only name is refused.
 """
 
 from __future__ import annotations
@@ -43,6 +47,9 @@ import click
 
 SCHEMA = 1
 THRESHOLD = 0.25
+# What must match between a run and its baseline for the comparison to mean anything
+MATCHED_INPUTS = ("tree_sites", "batch_samples", "region")
+MATCHED_MACHINE = ("machine_type",)
 MIN_SECONDS = 0.1
 BUILDS = ("grch38", "grch37", "t2t")
 ENGINES = ("heuristic", "bayesian")
@@ -78,15 +85,18 @@ def compare(
     One row per metric in either record: baseline, current, ratio, status.
 
     Status is "ok", "regression" (current above baseline by more than `threshold`),
-    "tiny" (a seconds metric under `min_seconds` in both), or "missing" (in one record only).
+    "tiny" (a seconds metric under `min_seconds` in both), "missing" (in the baseline but
+    not this run), or "new" (in this run but not the baseline).
     """
     base, cur = flatten(baseline), flatten(current)
     rows = []
     for key in sorted(set(base) | set(cur)):
         b, c = base.get(key), cur.get(key)
         row: dict[str, Any] = {"metric": key, "baseline": b, "current": c, "ratio": None}
-        if b is None or c is None:
+        if c is None:
             row["status"] = "missing"
+        elif b is None:
+            row["status"] = "new"
         else:
             row["ratio"] = c / b if b else None
             if key.endswith(".seconds") and b < min_seconds and c < min_seconds:
@@ -97,6 +107,38 @@ def compare(
                 row["status"] = "ok"
         rows.append(row)
     return rows
+
+
+def mismatches(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    """Each input or machine field that differs between the records; [] if comparable."""
+    found = []
+    for section, keys in (("inputs", MATCHED_INPUTS), ("machine", MATCHED_MACHINE)):
+        b, c = baseline.get(section) or {}, current.get(section) or {}
+        found += [
+            f"{section}.{key}: baseline {b.get(key)!r}, this run {c.get(key)!r}"
+            for key in keys
+            if b.get(key) != c.get(key)
+        ]
+    return found
+
+
+def gate_failures(current: dict[str, Any], rows: list[dict[str, Any]]) -> list[str]:
+    """
+    Why the run fails against its baseline; [] if it passes.
+
+    A metric that failed, timed out or was killed fails, as does a baseline metric this run
+    lacks and any regression. A metric new in this run does not.
+    """
+    failures = [f"{name}: {error}" for name, error in (current.get("skipped") or {}).items()]
+    failures += [
+        f"{r['metric']}: in the baseline, not in this run" for r in rows if r["status"] == "missing"
+    ]
+    failures += [
+        f"{r['metric']}: regressed {r['baseline']:.2f} -> {r['current']:.2f}"
+        for r in rows
+        if r["status"] == "regression"
+    ]
+    return failures
 
 
 def format_table(rows: list[dict[str, Any]]) -> str:
@@ -462,6 +504,11 @@ def prepare_cmd(data: Path, workdir: Path, batch_samples: int) -> None:
     "--timeout", type=float, default=3600, show_default=True, help="Seconds allowed per metric."
 )
 @click.option("--only", multiple=True, help="Run only these metrics (repeatable).")
+@click.option(
+    "--allow-mismatch",
+    is_flag=True,
+    help="Compare with --baseline even if its inputs or machine type differ (with a warning).",
+)
 def run_cmd(
     data: Path,
     out: Path,
@@ -472,8 +519,15 @@ def run_cmd(
     batch_samples: int,
     timeout: float,
     only: tuple[str, ...],
+    allow_mismatch: bool,
 ) -> None:
     """Measure every metric, write the record, and compare with --baseline."""
+    unknown = sorted(set(only) - set(metric_names()))
+    if unknown:
+        raise click.BadParameter(
+            f"unknown metric(s) {', '.join(unknown)}; known: {', '.join(metric_names())}",
+            param_hint="--only",
+        )
     common = ["--data", str(data), "--workdir", str(workdir), "--batch-samples", str(batch_samples)]
     prep, _, error = run_child(["_prepare", *common], None)
     if prep is None:
@@ -496,12 +550,24 @@ def run_cmd(
     out.write_text(json.dumps(record, indent=2) + "\n")
     if baseline is None:
         return
-    rows = compare(json.loads(baseline.read_text()), record, threshold, min_seconds)
-    click.echo(format_table(rows))
-    bad = [r["metric"] for r in rows if r["status"] == "regression"]
-    if bad:
+    base = json.loads(baseline.read_text())
+    differ = mismatches(base, record)
+    if differ and not allow_mismatch:
         raise click.ClickException(
-            f"{len(bad)} metric(s) regressed by more than {threshold:.0%}: {', '.join(bad)}"
+            "this run is not comparable with the baseline (use --allow-mismatch to compare "
+            "anyway): " + "; ".join(differ)
+        )
+    for difference in differ:
+        click.echo(f"warning: not like for like: {difference}", err=True)
+    rows = compare(base, record, threshold, min_seconds)
+    click.echo(format_table(rows))
+    failures = gate_failures(record, rows)
+    if failures:
+        for failure in failures:
+            click.echo(f"FAIL {failure}", err=True)
+        raise click.ClickException(
+            f"{len(failures)} problem(s) against the baseline (regressions over "
+            f"{threshold:.0%}, failed or missing metrics)"
         )
 
 
