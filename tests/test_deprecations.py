@@ -209,7 +209,8 @@ def test_import_star_no_longer_exports_them() -> None:
     assert "is_transversion" in namespace
 
 
-# F5 (Decision 13): classify_batch(threads=) is accepted, warns and runs single-threaded
+# F5 (Decision 13): classify_batch(threads=) is accepted, warns and runs single-threaded.
+# 3.0 removes it, so any value passed warns, 1 included; only leaving it out is silent.
 
 THREADS_MESSAGE = (
     "HaplogroupClassifier.classify_batch(threads=) is deprecated and will be removed in 3.0; "
@@ -239,11 +240,15 @@ class TestClassifyBatchThreads:
         assert str(warning.message) == THREADS_MESSAGE
         _assert_points_at_this_file(warning)
 
-    def test_threads_4_gives_the_calls_threads_1_does(self, batch) -> None:
+    def test_threads_4_and_1_give_the_calls_passing_nothing_does(self, batch) -> None:
         clf, vcf, order = batch
-        serial = clf.classify_batch(vcf, order, threads=1)
+        serial = clf.classify_batch(vcf, order)
         with pytest.deprecated_call():
             parallel = clf.classify_batch(vcf, order, threads=4)
+        with pytest.deprecated_call():
+            assert [c.to_dict() for c in clf.classify_batch(vcf, order, threads=1)] == [
+                c.to_dict() for c in serial
+            ]
 
         assert [c.sample for c in parallel] == order
         assert [c.to_dict() for c in parallel] == [c.to_dict() for c in serial]
@@ -268,15 +273,22 @@ class TestClassifyBatchThreads:
         assert seen == [(s, threading.get_ident()) for s in order]
         assert len(progress) == len(order)
 
-    @pytest.mark.parametrize("kwargs", [{}, {"threads": 1}], ids=["nothing", "threads=1"])
-    def test_passing_nothing_or_threads_1_does_not_warn(self, batch, kwargs) -> None:
+    @pytest.mark.parametrize("threads", [1, 4, 0])
+    def test_any_value_passed_warns(self, batch, threads) -> None:
+        clf, vcf, order = batch
+        with pytest.warns(DeprecationWarning) as record:
+            clf.classify_batch(vcf, order, threads=threads)
+        assert str(_one_deprecation(record).message) == THREADS_MESSAGE
+
+    def test_passing_nothing_does_not_warn(self, batch) -> None:
         clf, vcf, order = batch
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            assert len(clf.classify_batch(vcf, order, **kwargs)) == len(order)
+            assert len(clf.classify_batch(vcf, order)) == len(order)
 
 
-# D10 (Decision 22): score_variant_with_ad's damage arguments. Reading VariantScore's
+# D10 (Decision 22): score_variant_with_ad's damage arguments. Any value passed warns,
+# the old defaults included, as 3.0 removes them. Reading VariantScore's
 # quality_factor and damage_probability doesn't warn: equality, repr, asdict and replace
 # read every field by attribute, so a warning on read would fire for everyone.
 
@@ -299,8 +311,22 @@ def _score_inputs():
 class TestScoreVariantWithAdDamageArguments:
     @pytest.mark.parametrize(
         "kwargs",
-        [{"is_ancient": True}, {"damage_rate": 0.2}, {"is_ancient": True, "damage_rate": 0.3}],
-        ids=["is_ancient", "damage_rate", "both"],
+        [
+            {"is_ancient": True},
+            {"is_ancient": False},
+            {"damage_rate": 0.2},
+            {"damage_rate": 0.1},
+            {"is_ancient": True, "damage_rate": 0.3},
+            {"is_ancient": False, "damage_rate": 0.1},
+        ],
+        ids=[
+            "is_ancient",
+            "is_ancient=False",
+            "damage_rate",
+            "damage_rate=0.1",
+            "both",
+            "both defaults",
+        ],
     )
     def test_passing_either_warns_once_at_the_callers_line(self, kwargs) -> None:
         from yallhap.scoring import score_variant_with_ad
@@ -317,23 +343,23 @@ class TestScoreVariantWithAdDamageArguments:
         with pytest.deprecated_call():
             score = score_variant_with_ad(*_score_inputs(), is_ancient=True, damage_rate=0.3)
         assert score.damage_probability == compute_damage_probability("C", "T", 0.3)
+        with pytest.deprecated_call():
+            score = score_variant_with_ad(*_score_inputs(), is_ancient=True)
+        assert score.damage_probability == compute_damage_probability("C", "T", 0.1)
 
-    @pytest.mark.parametrize(
-        "kwargs",
-        [
-            {},
-            {"is_ancient": False},
-            {"damage_rate": 0.1},
-            {"is_ancient": False, "damage_rate": 0.1},
-        ],
-        ids=["nothing", "is_ancient=False", "damage_rate=0.1", "both defaults"],
-    )
-    def test_passing_nothing_or_the_defaults_does_not_warn(self, kwargs) -> None:
+    def test_the_old_defaults_give_the_score_passing_nothing_does(self) -> None:
+        from yallhap.scoring import score_variant_with_ad
+
+        with pytest.deprecated_call():
+            explicit = score_variant_with_ad(*_score_inputs(), is_ancient=False, damage_rate=0.1)
+        assert explicit == score_variant_with_ad(*_score_inputs())
+
+    def test_passing_nothing_does_not_warn(self) -> None:
         from yallhap.scoring import score_variant_with_ad
 
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            score = score_variant_with_ad(*_score_inputs(), **kwargs)
+            score = score_variant_with_ad(*_score_inputs())
         assert score.damage_probability == 0.0
 
     def test_the_ancient_bayesian_engine_warns_about_none(self, tmp_path: Path) -> None:

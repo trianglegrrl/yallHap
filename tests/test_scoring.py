@@ -354,7 +354,8 @@ class TestScoreWithDamageAdjustment:
             allele_depth=(0, 30),
         )
 
-        modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
+        with pytest.deprecated_call():  # D10: any value passed warns
+            modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
         with pytest.deprecated_call():  # D10
             ancient_score = score_variant_with_ad(
                 variant, non_damage_snp, is_ancient=True, damage_rate=0.1

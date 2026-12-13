@@ -228,7 +228,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         self,
         vcf_path: Path | str,
         samples: list[str],
-        threads: int = 1,
+        threads: int | None = None,
         progress_callback: Callable[[], None] | None = None,
     ) -> list[HaplogroupCall]:
         """
@@ -241,15 +241,15 @@ class HaplogroupClassifier(_HeuristicEngine):
         Args:
             vcf_path: Path to VCF file
             samples: List of sample names to classify
-            threads: Deprecated in 2.2, removed in 3.0 (Decision 13). Any value but 1
+            threads: Deprecated in 2.2, removed in 3.0 (Decision 13). Any value passed
                 warns; samples are classified one after another whatever it is.
             progress_callback: Optional callback invoked after each sample is classified
 
         Returns:
             List of HaplogroupCall results, one per sample (in input order)
         """
-        if threads != 1:
-            # Classifying holds the GIL: 8 threads saved about 10% at more memory (F5)
+        if threads is not None:
+            # Classifying holds the GIL: 4 threads took 46.95 s against 39.9 s for 1 (F5)
             warn_deprecated(
                 "HaplogroupClassifier.classify_batch(threads=)",
                 "it runs one sample after another whatever its value",

@@ -16,7 +16,7 @@ from yallhap._deprecation import warn_deprecated
 from yallhap.snps import SNP
 from yallhap.vcf import Variant
 
-# score_variant_with_ad's damage rate when none is passed
+# score_variant_with_ad's damage rate when none is passed (None)
 _DEFAULT_DAMAGE_RATE = 0.1
 
 # Damage-typical transitions (C>T on forward strand, G>A on reverse)
@@ -140,9 +140,9 @@ def score_variant_with_ad(
     variant: Variant,
     snp: SNP,
     error_rate: float = 0.001,
-    damage_rate: float = _DEFAULT_DAMAGE_RATE,
+    damage_rate: float | None = None,
     min_support: float = 0.7,
-    is_ancient: bool = False,
+    is_ancient: bool | None = None,
     use_quality: bool = True,
 ) -> VariantScore:
     """
@@ -155,18 +155,18 @@ def score_variant_with_ad(
         variant: The variant call from VCF
         snp: The SNP definition from database
         error_rate: Expected sequencing error rate
-        damage_rate: Expected ancient DNA damage rate. Deprecated in 2.2, removed in
-            3.0 (Decision 22), with is_ancient: a value but 0.1 warns
+        damage_rate: Expected ancient DNA damage rate; None means 0.1. Deprecated in
+            2.2, removed in 3.0 (Decision 22), with is_ancient: any value passed warns
         min_support: Minimum read support for confident calls
-        is_ancient: Whether to apply ancient DNA damage modeling. Deprecated in 2.2,
-            removed in 3.0 (Decision 22): True warns
+        is_ancient: Whether to apply ancient DNA damage modeling; None means False.
+            Deprecated in 2.2, removed in 3.0 (Decision 22): any value passed warns
         use_quality: Whether GQ sets the weight; if not, the weight is that of a
             call without GQ (the Bayesian engine puts GQ into the site's error)
 
     Returns:
         VariantScore with all scoring components
     """
-    if is_ancient or damage_rate != _DEFAULT_DAMAGE_RATE:
+    if is_ancient is not None or damage_rate is not None:
         warn_deprecated(
             "score_variant_with_ad(is_ancient=, damage_rate=)",
             "HaplogroupClassifier(bayesian=True, ancient_mode=True) models damage itself",
@@ -188,7 +188,8 @@ def score_variant_with_ad(
 
     # Compute damage probability if ancient mode
     if is_ancient and is_derived:
-        damage_prob = compute_damage_probability(snp.ancestral, snp.derived, damage_rate)
+        rate = _DEFAULT_DAMAGE_RATE if damage_rate is None else damage_rate
+        damage_prob = compute_damage_probability(snp.ancestral, snp.derived, rate)
     else:
         damage_prob = 0.0
 

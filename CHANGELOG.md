@@ -30,15 +30,17 @@ removed in 3.0 (Decision 22):
   doesn't. It stays an ordinary field, so equality, `repr`, `dataclasses.asdict` and
   `replace` are unchanged for a call made without a value; `replace` on a call made with
   one warns, because it passes the value back to the constructor.
-- `HaplogroupClassifier.classify_batch(threads=)` (Decision 13): any value but 1 warns,
-  and the samples are classified one after another whatever it is. Classifying holds the
-  GIL, so 8 threads took 405 s against 448 s for 1,000 samples, at more memory; the calls
-  and their order are the same.
-  `yallhap batch --threads` is unchanged.
-- `yallhap.scoring.score_variant_with_ad(is_ancient=, damage_rate=)`: passing
-  `is_ancient=True` or a damage rate other than 0.1 warns, and the score is computed as
-  before. The Bayesian engine models damage itself with
-  `HaplogroupClassifier(bayesian=True, ancient_mode=True)`, and never passes either.
+- `HaplogroupClassifier.classify_batch(threads=)` (Decision 13): its default is now
+  `None`, and passing any value warns, 1 included, since 3.0 removes the argument. The
+  samples are classified one after another whatever the value. Classifying holds the GIL,
+  so threads were slower: 4 took 46.95 s against 39.9 s for 1. The calls and their order
+  are the same. With threads above 1, a sample that fails used to raise only after the
+  samples after it had been classified too; now, as with 1, it raises at that sample and
+  the samples after it are not classified. `yallhap batch --threads` is unchanged.
+- `yallhap.scoring.score_variant_with_ad(is_ancient=, damage_rate=)`: both now default to
+  `None`, which means `False` and 0.1 as before, and passing any value warns, the old
+  defaults included. The score is computed as before. The Bayesian engine models damage
+  itself with `HaplogroupClassifier(bayesian=True, ancient_mode=True)`, and passes neither.
 - `VariantScore.quality_factor` and `VariantScore.damage_probability`: yallHap never reads
   them. Reading them doesn't warn: equality, `repr`, `dataclasses.asdict` and `replace`
   read every field, so a warning there would reach everyone who uses a `VariantScore`.

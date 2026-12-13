@@ -653,8 +653,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [x] **F5** Deprecate `classify_batch(threads=)` _(PD-8; P2; verified)_ `classifier.py:361-370`. Per Decision 13:
   accept it, emit a `DeprecationWarning`, run single-threaded; remove in 3.0. Test: passing `threads=4` warns and
   gives the same calls as `threads=1` (fast).
-  Done: any value but 1 warns at the caller's line and the samples run in the caller's thread, in input order.
-  Passing nothing or `threads=1` doesn't warn. `batch --threads` is unchanged.
+  Done: the default is `None`, and any value passed (1 included) warns at the caller's line; the samples run in
+  the caller's thread, in input order. Only leaving it out is silent. `batch --threads` is unchanged.
 - [x] **B5c** Exit codes for truncated input, out-of-range options and Ctrl-C _(SR-6, SR-8; P2; verified)_
   `cli.py:184-201`, `:1095` on. Truncated bgzf exits 99; `--min-depth -5` etc. accepted; `--error-rate 1.5`
   fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
@@ -682,7 +682,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   review; P2)_ `scoring.py`. Its one caller, `compute_branch_likelihood`, passes neither `is_ancient` nor
   `damage_rate`, and nothing in src reads `VariantScore.quality_factor` or `.damage_probability`
   (K12-survivors.md). Per Decision 22: deprecate in 2.2, remove in 3.0.
-  Done: `is_ancient=True` or a damage rate other than 0.1 warns at the caller's line; the score is unchanged.
+  Done: both default to `None` (meaning `False` and 0.1), and any value passed warns at the caller's line,
+  the old defaults included; the score is unchanged.
   The two fields are deprecated in the docstring and the CHANGELOG but don't warn on read: equality, `repr`,
   `asdict` and `replace` read every field by attribute, so a warning on read would reach everyone. Test
   (fast): the warnings, no warning for the defaults or from the ancient Bayesian engine, and `VariantScore`'s
