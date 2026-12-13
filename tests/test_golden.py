@@ -309,6 +309,28 @@ class TestQCByMajorClade:
 
         assert clf._calculate_path_score("A1b1", scores) == pytest.approx(1.0)
 
+    def test_an_r_call_stops_at_r_not_at_the_clades_that_contain_it(self, tree, snp_db) -> None:
+        # P and K are major clades too, but they contain R; QC3 for an R call stops at R.
+        clf = _classifier(tree, snp_db)
+        scores = {
+            "R-L21": _counts(3, 0),
+            "R-P312": _counts(3, 0),
+            "R": _counts(3, 0),
+            "P": _counts(0, 3),
+            "K": _counts(0, 3),
+        }
+
+        assert clf._calculate_path_score("R-L21", scores) == pytest.approx(1.0)
+
+    @pytest.mark.parametrize("backbone", ["BT", "CT", "CF", "DE"])
+    def test_a_backbone_call_has_no_same_clade_ancestor(self, tree, snp_db, backbone) -> None:
+        # A backbone node sits above every major clade, so QC3 has nothing to score: 1.0.
+        clf = _classifier(tree, snp_db)
+        parent = tree.path_to_root(backbone)[1]
+        scores = {backbone: _counts(3, 0), parent: _counts(0, 3)}
+
+        assert clf._calculate_path_score(backbone, scores) == pytest.approx(1.0)
+
     def test_qc1_does_not_count_a_mostly_ancestral_branch(self, tree, snp_db) -> None:
         # E-P147 has 1 derived and 5 ancestral calls: it is not consistent, so
         # QC1 = 2/3 (E-P177, E-M5479), not 3/3.

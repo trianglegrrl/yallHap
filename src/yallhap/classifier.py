@@ -116,10 +116,12 @@ class QCScores:
     (Bayesian calls and no-calls).
 
     qc1_backbone: share of called branches on the path whose derived calls are
-        at least their ancestral ones
+        at least their ancestral ones; 0.5 when no branch on the path is called
     qc2_terminal: share of the called branch's called sites that are derived
     qc3_path: share of called ancestors inside the call's major clade (found on
-        the tree) whose derived calls are at least their ancestral ones
+        the tree) whose derived calls are at least their ancestral ones; 1.0 when
+        there is no such ancestor, as for a call at a major clade or at a backbone
+        node above every major clade
     """
 
     qc1_backbone: float | None = None
@@ -232,7 +234,13 @@ A_MAJOR_CLADES = frozenset({"A00", "A0", "A1a", "A1b1"})
 
 
 def is_major_clade(name: str) -> bool:
-    """Whether a tree node is a major clade (B to T, or one of the A lineages)."""
+    """
+    Whether a tree node is a major clade (B to T, or one of the A lineages).
+
+    Some major clades contain others (F holds G to T, K holds L to T, P holds Q and R),
+    so the nearest one on a call's path is the one QC3 stops at: R for an R call, not P
+    or K. A backbone node above every major clade (BT, CT, CF, DE, ...) has none.
+    """
     return (len(name) == 1 and "B" <= name <= "T") or name in A_MAJOR_CLADES
 
 
