@@ -152,7 +152,7 @@ def inputs(tmp_path_factory, base) -> dict[str, Path]:
 # (id, input, options under test, options of the answer it must differ from)
 # Each option is set to a value that changes the call on that input.
 VCF_CASES = [
-    # contaminated reads stop the damage-like calls from counting (H1), so --ancient
+    # contaminated reads stop the damage-like calls from counting (H1b), so --ancient
     # sets them aside
     ("ancient", "contam", {"ancient": True}, {}),
     ("transversions-only", "hq", {"transversions_only": True}, {}),

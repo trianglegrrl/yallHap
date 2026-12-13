@@ -247,14 +247,18 @@ figures by share of sites called.
 
 With `--ancient` alone, the heuristic sets aside a call that deamination could have
 produced from the site's other allele, unless the data show it is real. A derived T or A
-at a C>T or G>A site counts when its reads vouch for it: at least two show the derived
-allele and none the ancestral (BAM input, or a VCF with per-allele depths, `AD`). A call
-without read counts counts when the sample's damage is clearly low: on branches with no
-other derived call, where such a call is presumably damage, the rate of damage-like
-derived calls is tested against 0.03, and they all count when a one-sided binomial test
-puts it below that at P < 0.01. An ancestral call that damage could have produced (a T at
-a T>C site, or an A at an A>G site) is always set aside. The heuristic also tolerates the
-ancestral calls that errors make: it tests each branch of a candidate's path on its own, and drops the candidate, and
+at a C>T or G>A site with read counts (BAM input, or a VCF whose `AD` lists both the
+ancestral and derived alleles) is decided by its reads alone: it counts when at least two
+reads show the derived allele and none the ancestral, and is set aside otherwise. So a
+single-read call is always set aside, and at one read per site a BAM and a VCF without
+`AD` of the same sample can be called differently. A call without read counts counts when
+the sample's damage is clearly low. The damage-like rate is taken on the branches with no
+counted derived call and at least one ancestral call that is not a miss. A hit is a
+derived call there set aside for want of read counts; a miss is an ancestral call there,
+without read counts, at a C>T or G>A site. Every such call counts when a one-sided
+binomial test puts the rate below 0.03 at P < 0.01. An ancestral call
+that damage could have produced (a T at a T>C site, or an A at an A>G site) is always set
+aside. The heuristic also tolerates the ancestral calls that errors make: it tests each branch of a candidate's path on its own, and drops the candidate, and
 every haplogroup below it, when a branch has more ancestral calls than errors make
 likely: the chance of that many or more, at `--branch-error-rate` (default 0.05,
 chosen from a simulation sweep on the full tree), is below `--branch-p-value` (default
@@ -263,8 +267,9 @@ test counts the branch's derived and ancestral calls, not the sites set aside as
 damage. It replaces `--max-tolerance` (a flat count of 3 per branch), which dropped every
 candidate below a long branch for half or more of men at full coverage once errors reached
 0.01; passing `--max-tolerance` is now an error. `--branch-p-value 1` rejects a branch
-with any ancestral call, and `0` never rejects. Data with an error rate above 0.05 needs a higher `--branch-error-rate`,
-or `--bayesian`, which weighs contradictions in its likelihood and is not affected.
+with any ancestral call, and `0` never rejects. Data with an error rate above 0.05 needs a
+higher `--branch-error-rate`, or `--bayesian`, which weighs contradictions in its
+likelihood and is not affected.
 
 ```bash
 yallhap classify ancient.vcf.gz \

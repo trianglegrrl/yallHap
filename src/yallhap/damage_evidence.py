@@ -5,17 +5,21 @@ Ancient mode sets aside a derived T or A at a C>T or G>A site, because a damaged
 ancestral C or G reads the same. That loses real calls on every branch. Two rules
 win some of them back, in order:
 
-1. Read counts (BAM input, or a VCF with AD): the call counts when at least
-   ANCIENT_MIN_UNANIMOUS_READS reads show the derived allele and none show the
-   ancestral. Damage would have to hit every read at the site to fake that.
-2. Otherwise the sample decides: on branches with no other derived call, where
-   any damage-like derived call is presumably damage, the damage-like rate is
-   tested against ANCIENT_LOW_DAMAGE_RATE. If it is clearly below (one-sided
-   binomial, P < ANCIENT_LOW_DAMAGE_P), every such call counts.
+1. Read counts (BAM input, or a VCF whose AD lists both alleles): the call is
+   decided by its reads alone. It counts when at least ANCIENT_MIN_UNANIMOUS_READS
+   reads show the derived allele and none the ancestral; damage would have to hit
+   every read at the site to fake that. Otherwise, a single-read call included, it
+   stays set aside.
+2. Without read counts, the sample decides. The damage-like rate is taken on the
+   branches with no counted derived call and at least one ancestral call that is
+   not a miss. A hit is a derived call there set aside for want of read counts; a
+   miss is an ancestral call there, without read counts, at a C>T or G>A site. If
+   the rate is clearly below ANCIENT_LOW_DAMAGE_RATE (one-sided binomial,
+   P < ANCIENT_LOW_DAMAGE_P), every such call counts.
 
-Otherwise the call stays set aside. The thresholds were chosen in a simulation on the
-full tree (task H1): the second rule kept every off-lineage gate, and the first was
-measured only in a read-level simulation whose errors hit whole sites.
+Otherwise the call stays set aside. The thresholds were chosen on simulations of
+scratch code (task H1b), to be measured again at the regeneration; the read rule
+only in a read-level simulation whose errors hit whole sites.
 """
 
 from __future__ import annotations
@@ -30,6 +34,11 @@ ANCIENT_MIN_UNANIMOUS_READS = 2
 ANCIENT_LOW_DAMAGE_RATE = 0.03
 # ...at this one-sided significance
 ANCIENT_LOW_DAMAGE_P = 0.01
+
+# What the filter does with a call: count it, set it aside, or leave it to the sample
+COUNT = "count"
+SET_ASIDE = "set_aside"
+SAMPLE_DECIDES = "sample_decides"
 
 
 def read_support(snp: SNP, variant: Variant) -> tuple[int, int] | None:

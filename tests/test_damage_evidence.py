@@ -1,5 +1,5 @@
 """
-H1: when heuristic --ancient counts a derived call that deamination could have produced.
+H1b: when heuristic --ancient counts a derived call that deamination could have produced.
 
 Three rules, in order. Where the call carries read counts, it counts when at least
 ANCIENT_MIN_UNANIMOUS_READS reads show the derived allele and none the ancestral (D2).
@@ -10,8 +10,18 @@ aside, as before.
 
 from __future__ import annotations
 
+import random
+
 import pytest
-from minitree import load_snp_db, load_tree, site_alleles, true_calls
+from minitree import (
+    as_variants,
+    damaged_calls,
+    load_snp_db,
+    load_tree,
+    noisy_calls,
+    site_alleles,
+    true_calls,
+)
 
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.damage_evidence import (
@@ -215,3 +225,37 @@ class TestPrecedence:
             c["damage"] for n, c in scores.items() if n not in clf.tree.path_to_root(TARGET)
         )
         assert off_damage > 0
+
+
+class TestDamageEstimateIsUnbiased:
+    """
+    A branch chosen for the estimate must have an ancestral call that is not itself a
+    trial. Otherwise a branch whose only call is an undamaged C at a C>T site joins the
+    estimate as a miss, while the same branch with that site damaged has no ancestral
+    call and drops out: the estimate runs low, most at low coverage.
+    """
+
+    REPS = 40
+    DAMAGE = 0.05
+
+    @pytest.mark.parametrize("density", [1.0, 0.3, 0.1])
+    def test_damaged_sample_is_estimated_near_its_rate_and_b_stays_off(
+        self, clf, density: float
+    ) -> None:
+        alleles = site_alleles(clf)
+        truth = true_calls(clf, TARGET)
+        hits = trials = fired = 0
+        for rep in range(self.REPS):
+            rng = random.Random(rep)
+            calls = damaged_calls(
+                alleles, noisy_calls(clf, TARGET, density, 0.0, rng, truth), self.DAMAGE, rng
+            )
+            scores, set_aside, exposed = clf._count_sites(as_variants(alleles, calls), True)
+            h, t = clf._damage_estimate(scores, set_aside, exposed)
+            hits, trials = hits + h, trials + t
+            fired += damage_rate_is_low(h, t)
+
+        assert fired == 0
+        # within three standard errors of the true rate
+        standard_error = (self.DAMAGE * (1 - self.DAMAGE) / trials) ** 0.5
+        assert abs(hits / trials - self.DAMAGE) < 3 * standard_error

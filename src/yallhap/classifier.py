@@ -17,7 +17,14 @@ from typing import get_args
 from yallhap import __version__
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
-from yallhap.damage_evidence import damage_rate_is_low, read_support, reads_vouch
+from yallhap.damage_evidence import (
+    COUNT,
+    SAMPLE_DECIDES,
+    SET_ASIDE,
+    damage_rate_is_low,
+    read_support,
+    reads_vouch,
+)
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -825,6 +832,19 @@ class HaplogroupClassifier:
         """
         if damage_filter is None:
             damage_filter = self.ancient_mode
+        scores, set_aside, exposed = self._count_sites(variants, damage_filter)
+        if set_aside and damage_rate_is_low(*self._damage_estimate(scores, set_aside, exposed)):
+            return self._count_set_aside(scores, set_aside)
+        return scores
+
+    def _count_sites(
+        self, variants: dict[int, Variant], damage_filter: bool
+    ) -> tuple[dict[str, dict[str, int]], dict[str, int], dict[str, int]]:
+        """
+        The per-site pass of _score_haplogroups: the scores before the sample's damage
+        rate is tested, plus, per branch, the derived calls set aside for the sample to
+        decide and the damage trials (_is_damage_trial).
+        """
         scores = {
             node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info), "damage": 0}
             for node_name, snp_info in self._node_to_snp_info.items()
@@ -847,47 +867,64 @@ class HaplogroupClassifier:
                     continue
                 # Ancient DNA filter: a call that deamination (C>T, G>A) could
                 # have produced from the other allele is treated as missing,
-                # unless it is a derived call its reads vouch for (H1)
+                # unless the data vouch for it (H1b, yallhap.damage_evidence)
                 is_derived = called == snp.derived
-                if damage_filter and self._is_damage_like(snp, called):
-                    reads = read_support(snp, variant) if is_derived else None
-                    if reads is None or not reads_vouch(*reads):
+                if damage_filter:
+                    verdict = self._damage_verdict(snp, variant, called)
+                    if verdict != COUNT:
                         scores[node_name]["damage"] += 1
-                        if is_derived and reads is None:
-                            # no read counts: the sample's damage rate decides, below
+                        if verdict == SAMPLE_DECIDES:
                             set_aside[node_name] = set_aside.get(node_name, 0) + 1
                         continue
                 counts = scores[node_name]
                 counts["derived" if is_derived else "ancestral"] += 1
                 counts["missing"] -= 1
-                if (
-                    damage_filter
-                    and not is_derived
-                    and self._is_damage_like(snp, snp.derived)
-                    and read_support(snp, variant) is None
-                ):
+                if damage_filter and self._is_damage_trial(snp, variant, called):
                     exposed[node_name] = exposed.get(node_name, 0) + 1
+        return scores, set_aside, exposed
 
-        if set_aside and self._sample_damage_is_low(scores, set_aside, exposed):
-            return self._count_set_aside(scores, set_aside)
-        return scores
+    def _damage_verdict(self, snp: SNP, variant: Variant, called: str) -> str:
+        """
+        Under ancient mode's damage filter, whether a call counts (COUNT), is set
+        aside (SET_ASIDE), or is set aside unless the sample's damage proves low
+        (SAMPLE_DECIDES). A derived call with read counts is decided by its reads alone.
+        """
+        if not self._is_damage_like(snp, called):
+            return COUNT
+        if called != snp.derived:
+            return SET_ASIDE
+        reads = read_support(snp, variant)
+        if reads is None:
+            return SAMPLE_DECIDES
+        return COUNT if reads_vouch(*reads) else SET_ASIDE
+
+    def _is_damage_trial(self, snp: SNP, variant: Variant, called: str) -> bool:
+        """An ancestral call, without read counts, at a site where damage could fake a derived one."""
+        return (
+            called == snp.ancestral
+            and self._is_damage_like(snp, snp.derived)
+            and read_support(snp, variant) is None
+        )
 
     @staticmethod
-    def _sample_damage_is_low(
+    def _damage_estimate(
         scores: dict[str, dict[str, int]], set_aside: dict[str, int], exposed: dict[str, int]
-    ) -> bool:
+    ) -> tuple[int, int]:
         """
-        Estimate the sample's damage-like rate where every such call is presumably
-        damage: branches with an ancestral call and no other derived one. Each set-aside
-        derived call there is a hit, and each ancestral call at a C>T/G>A site a miss.
+        (hits, trials) for the sample's damage-like rate, taken on branches with no
+        counted derived call and an ancestral call that is not itself a trial. Each
+        derived call set aside there for the sample to decide is a hit; each damage
+        trial (_is_damage_trial) a miss. A branch chosen by a trial would join the
+        estimate when that site is undamaged and leave it when the site is damaged,
+        biasing the rate low.
         """
         hits = trials = 0
         for node_name, counts in scores.items():
-            if counts["derived"] == 0 and counts["ancestral"] >= 1:
+            if counts["derived"] == 0 and counts["ancestral"] - exposed.get(node_name, 0) >= 1:
                 hit = set_aside.get(node_name, 0)
                 hits += hit
                 trials += hit + exposed.get(node_name, 0)
-        return damage_rate_is_low(hits, trials)
+        return hits, trials
 
     @staticmethod
     def _count_set_aside(
