@@ -184,7 +184,7 @@ Then follow [Reproducing the concordance results](#reproducing-the-concordance-r
 |---|---|---|
 | fast (every push) | `pytest` | nothing; `-m "not vm and not release"` is in the default options |
 | `vm` (per merge batch) | `python scripts/vm_tier.py --data DIR --out summary.json` | the full reference data in `DIR` |
-| `release` | the same with `--release` | the data and the release-only inputs |
+| `release` | the same with `--release` | the data and the release-only inputs; no test is marked `release` yet, so `--release` fails until they are added at V4 |
 
 A `vm` or `release` test reads its files through `require_data("yfull_tree.json")` in
 `tests/conftest.py`, from the directory named by `YALLHAP_TEST_DATA`. If the variable is
@@ -198,13 +198,18 @@ reads that variable.
    and stops on a mismatch or a missing file. `--bundle 2026.10` first fetches that
    published bundle into `DIR`; without it an existing `DIR` is reused.
 2. It runs `pytest -m vm` (`-m "vm or release"` with `--release`) with `YALLHAP_TEST_DATA`
-   set, then each command registered in `STEPS` at the top of the script. The first is the
-   full-tree ISOGG nesting count with a ceiling per count, which only ever goes down. Other
-   tasks add their steps by appending `(name, argv)` to `STEPS`.
+   set, then each command registered in `STEPS` at the top of the script. A skipped `vm` or
+   `release` test fails the run (a strict `xfail` does not), and `--release` fails when no
+   test is marked `release`. The first step is the full-tree ISOGG nesting count with a
+   ceiling per count, which only ever goes down. Other tasks add their steps by appending a
+   `Step(name, argv, inputs)` to `STEPS`. `inputs` names every data file the step reads,
+   and the manifest must list each one, so it is sha-checked in step 1. Steps write under
+   `--work` (default: the summary's name with `-work`, beside it), never into the committed
+   `results/`, and see `YALLHAP_COMMIT` set to the recorded commit.
 3. It writes `--out`: the git commit (`--commit` when run from a `git archive`), package
-   version, each data file's sha256, each step's status and duration, and the pytest
-   counts. The exit code is non-zero if any of it failed. Commit the summary so drift shows
-   in review.
+   version, each data file's sha256, each step's status and duration, the pytest counts,
+   and the performance record the `perf-record` step wrote. The exit code is non-zero if
+   any of it failed. Commit the summary so drift shows in review.
 
 ## Prerequisites
 

@@ -188,3 +188,5 @@ mutants/
 rerun/
 perf_latest.json
 perf_work/
+# scripts/vm_tier.py's default --work beside a summary
+*-work/

@@ -415,6 +415,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
   reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON
   (Decision 10). Test: the fast run excludes the markers; the VM script fails on a missing file (VM).
+  Review fixes (2026-12-13): a skipped `vm` or `release` test fails the run (a strict xfail does not);
+  `--release` fails when no test is marked `release`, which is the case until V4 adds them; each step names the
+  data files it reads and the manifest must list them; steps write under `--work`, not the committed
+  `results/`, and get `YALLHAP_COMMIT`.
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
@@ -428,6 +432,15 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   baseline JSON of startup time and peak RSS per build, per-sample time (variant-only, all-sites, both
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
+  Deviation: the batch metric is `classify_batch` of 100 samples, not 1,000, over the sites the baseline records
+  (`inputs.tree_sites` 409,950 in `results/perf/popmix-fast-c3-highcpu-44.json`). The baseline's note gives
+  the reason: 100 samples already peak at about 16 GB RSS (F2), so 1,000 cannot fit the VM's 30 GB budget. The
+  gate refuses to compare a run whose inputs or machine type differ from the baseline's.
+  Review fixes (2026-12-13): with `--baseline` the run fails when a metric failed, timed out or was killed,
+  when a baseline metric is missing from the run, or on an unknown `--only` name; a metric new in the run is
+  listed, not failed. A run with other inputs or another machine type is not compared unless
+  `--allow-mismatch` is given, which prints the differences. The count guards fail on an empty result, and the
+  strict xfail twins only count an AssertionError. The baseline is still to be re-taken on a quiet VM at V4.
 - [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
