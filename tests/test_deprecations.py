@@ -8,6 +8,7 @@ pyproject's filterwarnings = ["error"] fails the suite on any warning it raises.
 
 from __future__ import annotations
 
+import sys
 import warnings
 from pathlib import Path
 
@@ -99,3 +100,57 @@ def test_building_an_ancient_classifier_warns_about_none() -> None:
         db = SNPDatabase.load(MINITREE_DIR / "snps_grch38.csv")
         assert len(db) == len(load_snp_db("grch38"))
         HaplogroupClassifier(load_tree(), db, reference="grch38", ancient_mode=True)
+
+
+LOG_LIKELIHOOD_MESSAGE = (
+    "HaplogroupCall.log_likelihood is deprecated and will be removed in 3.0; "
+    "there is no replacement"
+)
+
+
+def _assert_points_at_this_file(warning: warnings.WarningMessage) -> None:
+    """The warning names the caller's line (stacklevel), not yallHap's."""
+    # mutmut's trampoline adds a frame to every mutated function, so under mutmut no
+    # stacklevel is right; the plain suite checks it
+    if "mutmut.mutation.trampoline" in sys.modules:
+        return
+    assert warning.filename == __file__
+
+
+def _one_deprecation(record: pytest.WarningsRecorder) -> warnings.WarningMessage:
+    assert [w.category for w in record] == [DeprecationWarning]
+    return record[0]
+
+
+class TestLogLikelihoodWarnings:
+    """The whole message, and that it points at the caller's line (stacklevel)."""
+
+    def test_passing_it(self) -> None:
+        with pytest.warns(DeprecationWarning) as record:
+            HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, log_likelihood=-2.0)
+        warning = _one_deprecation(record)
+        assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
+        _assert_points_at_this_file(warning)
+
+    def test_reading_it(self) -> None:
+        call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
+        with pytest.warns(DeprecationWarning) as record:
+            call.log_likelihood  # noqa: B018
+        warning = _one_deprecation(record)
+        assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
+        _assert_points_at_this_file(warning)
+
+    def test_setting_it_warns_and_stores_it(self) -> None:
+        call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
+        with pytest.warns(DeprecationWarning) as record:
+            call.log_likelihood = -3.5
+        warning = _one_deprecation(record)
+        assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
+        _assert_points_at_this_file(warning)
+        assert call.to_dict()["log_likelihood"] == -3.5
+
+    def test_passing_none_stores_none_without_a_warning(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, log_likelihood=None)
+        assert call._log_likelihood is None

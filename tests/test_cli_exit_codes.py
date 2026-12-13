@@ -109,8 +109,10 @@ class TestBatchReadsVcfs:
         assert res.exit_code == 1, res.output
         rows = _batch_rows(out)
         assert [r["status"] for r in rows] == ["error", "ok"]
-        assert "batch reads VCFs" in rows[0]["error"]
-        assert "yallhap classify" in rows[0]["error"]
+        assert rows[0]["error"] == (
+            "batch reads VCFs, and x.bam is a BAM; classify it with "
+            "'yallhap classify', one BAM at a time"
+        )
 
 
 CLASSIFY_OUT_OF_RANGE = [
@@ -248,8 +250,10 @@ class TestCtrlCUnderDebug:
         res = self._interrupted_classify(l21_vcf, monkeypatch, "--debug")
 
         assert res.exit_code == 130, res.output
-        assert "Traceback" in res.output
-        assert "KeyboardInterrupt" in res.output
+        assert "Traceback (most recent call last):\n  File " in res.stderr  # joined intact
+        assert "KeyboardInterrupt" in res.stderr
+        assert res.stderr.splitlines()[-1] == "Interrupted"
+        assert "Traceback" not in res.stdout and "Interrupted" not in res.stdout
 
     def test_without_debug_there_is_no_traceback(
         self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch
@@ -258,7 +262,9 @@ class TestCtrlCUnderDebug:
 
         assert res.exit_code == 130, res.output
         assert "Traceback" not in res.output
+        assert res.stderr.splitlines()[-1] == "Interrupted"
         assert res.output.count("Interrupted") == 1
+        assert "Interrupted" not in res.stdout
 
     def test_debug_traceback_in_a_command_without_its_own_handler(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

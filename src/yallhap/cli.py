@@ -367,7 +367,8 @@ class _Main(click.Group):
             return super().invoke(ctx)
         except KeyboardInterrupt as interrupt:
             if ctx.params.get("debug"):
-                traceback.print_exception(interrupt, file=sys.stderr)
+                # Through click, so the stream is click's stderr (a test can tell)
+                click.echo("".join(traceback.format_exception(interrupt)), err=True)
             click.echo("Interrupted", err=True)
             ctx.exit(EXIT_INTERRUPTED)
 
