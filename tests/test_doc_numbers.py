@@ -445,7 +445,9 @@ def _sweep_sentences() -> dict[str, list[str]]:
             assert gq(error, config, "gq99") == gq(error, config, "nogq"), (error, config)
     gq_sentence = (
         f"put {gq('0.002', 'Bayesian', 'nogq')} of {men} men on the wrong lineage with or "
-        f"without GQ 99 ({gq('0.01', 'Bayesian', 'nogq')} at an error rate of one in a hundred)"
+        f"without GQ 99 ({gq('0.01', 'Bayesian', 'nogq')} at an error rate of one in a hundred); "
+        f"with `--ancient`, {gq('0.002', 'Bayesian, ancient', 'nogq')} and "
+        f"{gq('0.01', 'Bayesian, ancient', 'nogq')} (at one in 500 and one in a hundred)"
     )
     trouble_gq = (
         f"plain `--bayesian` put {gq('0.01', 'Bayesian', 'nogq')} of {men} men on the wrong lineage"
@@ -461,4 +463,175 @@ def _sweep_sentences() -> dict[str, list[str]]:
     ("name", "sentence"), [(n, s) for n, ss in _sweep_sentences().items() for s in ss]
 )
 def test_simulation_sweep_counts_are_the_json_values(name, sentence) -> None:
+    assert sentence in _flat(name)
+
+
+# The 2.2 regeneration's figures in the CHANGELOG and Decision 20 are counts, not
+# percentages, so each sentence is built here from the results files and must appear.
+BUILD_ORDER = ("grch37", "grch38", "t2t")  # the docs list builds as GRCh37, GRCh38, T2T
+
+
+def _span(values: list[int]) -> str:
+    """'4-6', or '5' when every build agrees."""
+    low, high = min(values), max(values)
+    return str(low) if low == high else f"{low}-{high}"
+
+
+def _three(values: list[int]) -> str:
+    return f"{values[0]}, {values[1]} and {values[2]}"
+
+
+def _regeneration_sentences() -> dict[str, list[str]]:
+    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    grid = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
+    branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
+    men, full = batch["men"], batch["full_coverage_men"]
+    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
+
+    def per_build(scenario: str, config: str, relation: str) -> list[int]:
+        return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
+
+    anc_off = per_build("non_udg", "Bayesian, ancient", "incompatible")
+    assert len(set(anc_off)) == 1
+    m3 = (
+        f"it puts {anc_off[0]} of {men} men on another lineage on each build and is exact for "
+        f"{_span(per_build('non_udg', 'Bayesian, ancient', 'exact'))}; of the rest, "
+        f"{_span(per_build('non_udg', 'Bayesian, ancient', 'ancestor'))} are called above the "
+        f"true node and {_span(per_build('non_udg', 'Bayesian, ancient', 'descendant'))} below "
+        f"it (plain `--bayesian` at 15% damage: "
+        f"{_span(per_build('non_udg', 'Bayesian', 'incompatible'))} of {men} on another lineage)"
+    )
+    plain_full = per_build("modern_full", "Bayesian", "exact")
+    assert len(set(plain_full)) == 1
+    floor = (
+        f"is exact for {_three(per_build('modern_full', 'Bayesian, ancient', 'exact'))} of "
+        f"{full} simulated men (GRCh37, GRCh38, T2T) against {plain_full[0]} for plain mode"
+    )
+    heur_full = per_build("modern_full", "Heuristic, ancient", "exact")
+    assert heur_full == per_build("modern_full", "Heuristic", "exact")
+    heur_off = per_build("non_udg", "Heuristic, ancient", "incompatible")
+    heur_exact = per_build("non_udg", "Heuristic, ancient", "exact")
+    assert set(heur_off) == {0} and len(set(heur_exact)) == 1
+    plain_off = _span(per_build("non_udg", "Heuristic", "incompatible"))
+    plain_exact = _span(per_build("non_udg", "Heuristic", "exact"))
+    h1b = (
+        f"exact for as many men as the plain heuristic on each build ({_three(heur_full)} of "
+        f"{full})"
+    )
+    h1b_sparse = (
+        f"At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: "
+        f"{plain_off} of {men}) and is exact for {heur_exact[0]} of {men} (plain: {plain_exact})"
+    )
+    alone = branch["runs"]["0f786a1"]["cells"]["full|e0.001"]
+    b6c_alone = (
+        f"alone it was exact for {alone['r0.05']['exact']} of "
+        f"{sum(alone['r0.05'].values())} men against {alone['heuristic']['exact']}"
+    )
+
+    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
+    wrong = [
+        (k, v["incompatible_at"]["0.99"])
+        for k, v in grid["cells"].items()
+        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
+    ]
+    assert len(wrong) == 1, wrong
+    key, cell = wrong[0]
+    assert key.endswith("_gq99|Bayesian")
+    f, e, d, _ = key.split("|")[1].split("_")
+    pooled = {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
+    assert {g["incompatible"] for c, g in pooled.items() if c != "grch38|pooled_gq99|Bayesian"} == {
+        0
+    }
+    plain = pooled["grch38|pooled_gq99|Bayesian"]
+    plain_wrong, plain_n = plain["incompatible"], plain["n"]
+    share = f"{100 * float(f[1:]):g}% of sites"
+    grid_cl = (
+        f"one call is confident and wrong: plain `--bayesian` with GQ 99 at {share}, error "
+        f"{e[1:]} and {100 * float(d[1:]):g}% damage put {cell['incompatible']} of its "
+        f"{cell['n']} calls at posterior >= 0.99 on another lineage. Over every plain GQ 99 cell "
+        f"that is {plain_wrong} of {plain_n} such calls, and none with `--ancient` or without GQ"
+    )
+    grid_tasks = (
+        f"one call is confident and wrong: plain `--bayesian`, GQ 99, {share}, error {e[1:]}, "
+        f"{100 * float(d[1:]):g}% damage, {cell['incompatible']} of {cell['n']} calls at "
+        f"posterior >= 0.99 off lineage ({plain_wrong} of {plain_n} over every plain GQ 99 cell)"
+    )
+    g2 = {c["id"]: c["counts"] for c in sweep["cells"]}["sparse_error0.002_damage0.05_gq99"]
+    g2_cl = (
+        f"plain `--bayesian` puts {g2['Bayesian']['incompatible']} of {sweep['men']} men on "
+        f"another lineage with or without GQ 99"
+    )
+    h1b_tasks = (
+        f"heuristic `--ancient` at full coverage is exact for {_three(heur_full)} of {full} men "
+        f"(GRCh37, GRCh38, T2T), as many as the plain heuristic; at 10% of sites with 15% damage "
+        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {heur_exact[0]} "
+        f"(plain {plain_exact})"
+    )
+    return {
+        "CHANGELOG.md": [m3, floor, h1b, h1b_sparse, b6c_alone, grid_cl, g2_cl, *_gate_rule()[0]],
+        "docs/review/2026-12-11/TASKS-2.2.md": [h1b_tasks, grid_tasks, *_gate_rule()[1]],
+    }
+
+
+def _sim_tier():
+    spec = importlib.util.spec_from_file_location("sim_tier_rule", REPO / "scripts/sim_tier.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _gate_rule() -> tuple[list[str], list[str]]:
+    """The grid gate's rule (Decision 21) as the CHANGELOG and TASKS state it, from sim_tier's
+    constants, and the seeds behind it from the committed gate records."""
+    st = _sim_tier()
+    p, floor, limit = (
+        st.POOLED_P_VALUE,
+        st.MIN_INCOMPATIBLE_AT_99_IN_A_CELL,
+        st.MAX_INCOMPATIBLE_AT_99,
+    )
+    percent = f"{100 * limit:g}%"
+    changelog = [
+        f"at P < {p:g}, and a cell fails only with at least {floor} such calls and more than "
+        f"{percent} of its confident calls"
+    ]
+
+    def fails_from(alpha: float, n: int = 800) -> int:
+        return next(k for k in range(n + 1) if st.binomial_tail(k, n, limit) < alpha)
+
+    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
+    runs = {"7": seven, **others}
+    assert all(run["passed"] for run in runs.values())
+
+    def wrong(seed: str) -> tuple[list[dict], list[dict]]:
+        gates = runs[seed]["gates"]
+        cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
+        pools = [
+            g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]
+        ]
+        return cells, pools
+
+    (c7, p7), (c11, p11), (c13, _) = wrong("7"), wrong("11"), wrong("13")
+    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
+    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
+    cells = sum(1 for g in seven["gates"] if g["name"] == "incompatible_at_0.99")
+    tasks = [
+        f"seed 7 and seed 11 each had one such cell of {cells} ({p7[0]['incompatible']} of "
+        f"{p7[0]['n']} and {p11[0]['incompatible']} of {p11[0]['n']} calls over their "
+        f"configuration), seed 13 none",
+        f"at P < {p:g} (`POOLED_P_VALUE`); a cell fails only with at least {floor} such calls "
+        f"(`MIN_INCOMPATIBLE_AT_99_IN_A_CELL`) and more than {percent}",
+        f"at about 800 confident calls it fails from {fails_from(p)} wrong calls "
+        f"({fails_from(p) / 800:.2%}), at 0.01 from {fails_from(0.01)}",
+        "Under it the grid at seeds 7, 11 and 13 passes every gate",
+    ]
+    return changelog, tasks
+
+
+@pytest.mark.parametrize(
+    ("name", "sentence"), [(n, s) for n, ss in _regeneration_sentences().items() for s in ss]
+)
+def test_regeneration_figures_are_the_json_values(name, sentence) -> None:
     assert sentence in _flat(name)

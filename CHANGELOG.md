@@ -56,14 +56,18 @@
   large sibling clade the most probable region (R-P312's region is 1,298 nodes at 10% of
   sites). In 2.1, on the K6b simulation (250 men per build, 10% of sites, 15% damage),
   `--ancient --bayesian` put 4.0-4.8% of men on another lineage (2% damage: 0.8-1.6%;
-  plain `--bayesian` at 15% damage: 20-22%) and was exact for 41-45. Calls are now
-  shallower, the rest above the true node; the 2.2 figures are filled at the regeneration
-  after B6c. `alternatives` are the most probable regions other than the call (M3).
+  plain `--bayesian` at 15% damage: 20-22%) and was exact for 41-45. In 2.2
+  (`results/sim_tier_batch.json`, seed 7) it puts 1 of 250 men on another lineage on each
+  build and is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4
+  below it (plain `--bayesian` at 15% damage: 12-17 of 250 on another lineage). The --seed
+  fix also changed each simulated man's noise, so these are new draws. `alternatives` are
+  the most probable regions other than the call (M3).
 - `--ancient` floors a Bayesian site's error at 0.01, as 2.1 did at 0.05. With the call
   rule above, a floor of 0.05 left `--ancient --bayesian` short of plain mode's exact calls
   at full coverage; 0.01 keeps it within 2 in 100. A lower floor counts each site for
-  more, so a true error well above it does more harm. The 2.2 figures are filled at the
-  regeneration after B6c (M3).
+  more, so a true error well above it does more harm. At full coverage `--ancient
+  --bayesian` is exact for 99, 100 and 99 of 100 simulated men (GRCh37, GRCh38, T2T)
+  against 100 for plain mode (`results/sim_tier_batch.json`) (M3).
 - Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
   without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
   10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
@@ -78,7 +82,17 @@
   site whose error plus `--damage-rate` reaches 1 minus its error would count against the
   call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
   this needed a damage rate of 0.9, which the API refused.)
-  The 2.2 figures are filled at the regeneration after B6c (M4).
+  In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
+  confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
+  damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
+  GQ 99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. The
+  grid's gate is now pooled: each Bayesian configuration (plain or `--ancient`, with or
+  without GQ) fails when a one-sided binomial test rejects "at most 1% of its calls at
+  posterior >= 0.99 on another lineage" at P < 0.05, and a cell fails only with at least 2
+  such calls and more than 1% of its confident calls. One call in a 19-call cell failed
+  the old per-cell gate on its own. Every grid gate passes. In the G2
+  sweep plain `--bayesian` puts 6 of 200 men on another lineage with or without GQ 99
+  (`results/simulation/g2_sweep.json`) (M4).
 - **Meaning change:** heuristic `--ancient` no longer counts ancestral calls per branch. It
   tests each branch of a candidate's path and drops the candidate (and everything below) when
   the chance of that many ancestral calls, at the new `--branch-error-rate` (default 0.05),
@@ -88,7 +102,8 @@
   new rule keeps 61 exact and no no-calls at 1% error (flat count: 20 exact, 53 no-call), and
   no cell from 0.1% to 10% error has fewer exact calls than the flat count; a few more men
   land off lineage where the flat count gave no call (3 against 2 of 200 at 10% of sites and
-  5% error; 4 against 0 at 10%). `--max-tolerance` is removed; passing it is an error naming
+  5% error; 4 against 0 at 10%; `results/simulation/b6c_branch_sweep.json`, run at B6c's
+  commit). `--max-tolerance` is removed; passing it is an error naming
   `--branch-p-value`, since a count cannot carry over. Python: `branch_p_value` and
   `branch_error_rate` replace `max_tolerance`, and the JSON field `max_tolerance` is now
   `branch_p_value` beside `branch_error_rate`. **Calls change** for heuristic `--ancient` on
@@ -105,8 +120,13 @@
   counts, at a C>T or G>A site. Ancestral calls that damage could have produced
   are still set aside, and `filtered_damage` counts only the calls set aside. The rules were
   chosen on simulations of scratch code; the read rule only in a read-level simulation whose
-  errors hit whole sites, so real data with per-read errors are still to check (C5). The
-  figures are measured again on this code at the 2.2 regeneration. **Calls change** for
+  errors hit whole sites, so real data with per-read errors are still to check (C5). On the
+  K6b simulation (`results/sim_tier_batch.json`, seed 7; its calls carry no read counts, so
+  only the sample rule acts there), heuristic `--ancient` at full coverage is exact for as
+  many men as the plain heuristic on each build (81, 71 and 69 of 100); with B6c's rule
+  alone it was exact for 62 of 120 men against 84 (`results/simulation/b6c_branch_sweep.json`).
+  At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 4-6
+  of 250) and is exact for 11 of 250 (plain: 20-22). **Calls change** for
   heuristic `--ancient`, most on BAM input and deep VCFs. Bayesian calls are unchanged (H1b).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and

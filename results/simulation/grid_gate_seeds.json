@@ -1,0 +1,3989 @@
+{
+ "build": "grch38",
+ "commit": "engine 058d234; gate code 17f7945 (git archive)",
+ "date": "2026-12-13",
+ "description": "Calibration-grid gate results at other seeds, behind Decision 21 in docs/review/2026-12-11/TASKS-2.2.md. Each seed's gates as scripts/sim_tier.py --grid wrote them (per-cell incompatible_at_0.99 and the four pooled_incompatible_at_0.99), with each per-cell record's incompatible and min_incompatible added from that run's cells. The cells themselves are not committed; seed 7's full grid is results/sim_tier_grid.json.",
+ "men": 25,
+ "run_on": "popmix-fast, run from a git archive",
+ "seeds": {
+  "11": {
+   "gates": [
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 1,
+     "measured": 0.05263157894736842,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 861,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 686,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gqNone|Bayesian",
+     "incompatible": 1,
+     "measured": 0.0011037527593818985,
+     "n": 906,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 0.9998889582480075,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 709,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    }
+   ],
+   "passed": true
+  },
+  "13": {
+   "gates": [
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.001_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.005_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.02_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.1_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f0.5_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.001_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.005_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.02_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0.15_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|f1_e0.02_d0_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "min_incompatible": 2,
+     "name": "incompatible_at_0.99",
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gq99|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 778,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gq99|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 632,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gqNone|Bayesian",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 821,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    },
+    {
+     "cell": "grch38|pooled_gqNone|Bayesian, ancient",
+     "incompatible": 0,
+     "measured": 0.0,
+     "n": 644,
+     "name": "pooled_incompatible_at_0.99",
+     "p_value": 1.0,
+     "passed": true,
+     "threshold": 0.01
+    }
+   ],
+   "passed": true
+  }
+ },
+ "tool": "scripts/sim_tier.py --grid --men 25 --builds grch38 --workers 12 --seed SEED"
+}

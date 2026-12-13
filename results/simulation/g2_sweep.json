@@ -1,8 +1,8 @@
 {
  "description": "Simulation sweep behind the figures quoted in docs/output.md, the skill's reading-output.md and troubleshooting.md (G2, G9). Raw counts from scripts/simulate_calls.py, one entry per scenario and configuration; the docs' figures are derived from these counts in tests/test_doc_numbers.py. Entries with quoted=false are the same sparse scenarios at other deamination rates, kept because the earlier hand-recorded figures could not be reproduced at 0.05 and the Bayesian engine's off-lineage count with GQ 99 depends strongly on it.",
  "tool": "scripts/simulate_calls.py",
- "commit": "6632674 with the M3 and M4 changes (task-m34: the commit that adds these counts), run from a git archive",
- "date": "2026-12-11",
+ "commit": "058d234 (2.2-work with B6c, M3, M4 and H1b), run from a git archive",
+ "date": "2026-12-13",
  "seed": 7,
  "men": 200,
  "reference": "grch38",
@@ -174,9 +174,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 194,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 6,
      "no_call": 0
     }
    }
@@ -227,9 +227,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 194,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 6,
      "no_call": 0
     }
    }
@@ -282,10 +282,10 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 160,
+     "ancestor": 163,
      "descendant": 0,
-     "incompatible": 4,
-     "no_call": 36
+     "incompatible": 5,
+     "no_call": 32
     }
    }
   },
@@ -337,10 +337,10 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 40,
+     "ancestor": 43,
      "descendant": 0,
-     "incompatible": 0,
-     "no_call": 160
+     "incompatible": 1,
+     "no_call": 156
     }
    }
   },
@@ -500,9 +500,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 199,
+     "ancestor": 198,
      "descendant": 0,
-     "incompatible": 1,
+     "incompatible": 2,
      "no_call": 0
     }
    }
@@ -553,9 +553,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 199,
+     "ancestor": 198,
      "descendant": 0,
-     "incompatible": 1,
+     "incompatible": 2,
      "no_call": 0
     }
    }
@@ -716,9 +716,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 194,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 6,
      "no_call": 0
     }
    }
@@ -769,9 +769,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 194,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 6,
      "no_call": 0
     }
    }
@@ -824,9 +824,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 193,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 7,
      "no_call": 0
     }
    }
@@ -877,9 +877,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 196,
+     "ancestor": 193,
      "descendant": 0,
-     "incompatible": 4,
+     "incompatible": 7,
      "no_call": 0
     }
    }
@@ -932,9 +932,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 199,
+     "ancestor": 198,
      "descendant": 0,
-     "incompatible": 1,
+     "incompatible": 2,
      "no_call": 0
     }
    }
@@ -985,9 +985,9 @@
     },
     "Bayesian, ancient": {
      "exact": 0,
-     "ancestor": 199,
+     "ancestor": 198,
      "descendant": 0,
-     "incompatible": 1,
+     "incompatible": 2,
      "no_call": 0
     }
    }
