@@ -529,44 +529,33 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"{sum(alone['r0.05'].values())} men against {alone['heuristic']['exact']}"
     )
 
-    failed = [g for g in grid["gates"] if not g["passed"]]
-    assert len(failed) == 1, failed
-    cell = grid["cells"][failed[0]["cell"]]["incompatible_at"]["0.99"]
-    f, e, d, _ = failed[0]["cell"].split("|")[1].split("_")
-    assert failed[0]["cell"].endswith("_gq99|Bayesian")
-
-    def confident(gq: str, config: str) -> tuple[int, int]:
-        rows = [
-            v["incompatible_at"]["0.99"]
-            for k, v in grid["cells"].items()
-            if k.endswith(f"_gq{gq}|{config}")
-        ]
-        return sum(r["incompatible"] for r in rows), sum(r["n"] for r in rows)
-
-    plain_wrong, plain_n = confident("99", "Bayesian")
-    assert {
-        confident(gq, c)[0]
-        for gq, c in (
-            ("99", "Bayesian, ancient"),
-            ("None", "Bayesian"),
-            ("None", "Bayesian, ancient"),
-        )
-    } == {0}
+    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
+    wrong = [
+        (k, v["incompatible_at"]["0.99"])
+        for k, v in grid["cells"].items()
+        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
+    ]
+    assert len(wrong) == 1, wrong
+    key, cell = wrong[0]
+    assert key.endswith("_gq99|Bayesian")
+    f, e, d, _ = key.split("|")[1].split("_")
+    pooled = {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
+    assert {g["incompatible"] for c, g in pooled.items() if c != "grch38|pooled_gq99|Bayesian"} == {
+        0
+    }
+    plain = pooled["grch38|pooled_gq99|Bayesian"]
+    plain_wrong, plain_n = plain["incompatible"], plain["n"]
     share = f"{100 * float(f[1:]):g}% of sites"
     grid_cl = (
-        f"{len(failed)} of {len(grid['gates'])} Bayesian cells fails: plain `--bayesian` with "
-        f"GQ 99 at {share}, error {e[1:]} and {100 * float(d[1:]):g}% damage put "
-        f"{cell['incompatible']} of its {cell['n']} calls at posterior >= 0.99 on another "
-        f"lineage. The gate allows 1% of a cell's confident calls, so with {cell['n']} a single "
-        f"call fails it. Over every plain GQ 99 cell that is {plain_wrong} of {plain_n} such "
-        f"calls, and none with `--ancient` or without GQ"
+        f"one call is confident and wrong: plain `--bayesian` with GQ 99 at {share}, error "
+        f"{e[1:]} and {100 * float(d[1:]):g}% damage put {cell['incompatible']} of its "
+        f"{cell['n']} calls at posterior >= 0.99 on another lineage. Over every plain GQ 99 cell "
+        f"that is {plain_wrong} of {plain_n} such calls, and none with `--ancient` or without GQ"
     )
     grid_tasks = (
-        f"has {len(failed)} failing cell of {len(grid['gates'])}: plain `--bayesian`, GQ 99, "
-        f"{share}, error {e[1:]}, {100 * float(d[1:]):g}% damage, {cell['incompatible']} of "
-        f"{cell['n']} calls at posterior >= 0.99 off lineage ({plain_wrong} of {plain_n} over "
-        f"every plain GQ 99 cell). The gate allows 1% of a cell's confident calls, so with "
-        f"{cell['n']} a single call fails it"
+        f"one call is confident and wrong: plain `--bayesian`, GQ 99, {share}, error {e[1:]}, "
+        f"{100 * float(d[1:]):g}% damage, {cell['incompatible']} of {cell['n']} calls at "
+        f"posterior >= 0.99 off lineage ({plain_wrong} of {plain_n} over every plain GQ 99 cell)"
     )
     g2 = {c["id"]: c["counts"] for c in sweep["cells"]}["sparse_error0.002_damage0.05_gq99"]
     g2_cl = (

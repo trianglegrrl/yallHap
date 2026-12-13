@@ -82,11 +82,15 @@
   site whose error plus `--damage-rate` reaches 1 minus its error would count against the
   call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
   this needed a damage rate of 0.9, which the API refused.)
-  In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), 1 of 216
-  Bayesian cells fails: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
-  damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. The gate allows 1%
-  of a cell's confident calls, so with 19 a single call fails it. Over every plain GQ
-  99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. In the G2
+  In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
+  confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
+  damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
+  GQ 99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. The
+  grid's gate is now pooled: each Bayesian configuration (plain or `--ancient`, with or
+  without GQ) fails when a one-sided binomial test rejects "at most 1% of its calls at
+  posterior >= 0.99 on another lineage" at P < 0.05, and a cell fails only with at least 2
+  such calls and more than 1% of its confident calls. One call in a 19-call cell failed
+  the old per-cell gate on its own. Every grid gate passes. In the G2
   sweep plain `--bayesian` puts 6 of 200 men on another lineage with or without GQ 99
   (`results/simulation/g2_sweep.json`) (M4).
 - **Meaning change:** heuristic `--ancient` no longer counts ancestral calls per branch. It

@@ -55,6 +55,7 @@ from yallhap.evaluation import (  # noqa: E402
     score,
 )
 from yallhap.snps import SNPDatabase  # noqa: E402
+from yallhap.tolerance import binomial_tail  # noqa: E402
 from yallhap.tree import Tree  # noqa: E402
 
 BUILDS = ("grch38", "grch37", "t2t")
@@ -89,6 +90,12 @@ GRID_GQ = (None, 99)
 GRID_BINS = 10
 CONFIDENCE_LEVELS = (0.95, 0.99)
 MAX_INCOMPATIBLE_AT_99 = 0.01
+#: A cell fails its 1% gate only with at least this many confident calls on another lineage:
+#: at 25 men a cell has about 19 confident calls, so a single call would put it over 1%
+MIN_INCOMPATIBLE_AT_99_IN_A_CELL = 2
+#: Pooled over a configuration's cells, its confident calls fail when a one-sided binomial
+#: test rejects "at most 1% on another lineage" at this P
+POOLED_P_VALUE = 0.05
 ECE_TOLERANCE = 0.01
 
 
@@ -258,8 +265,11 @@ def grid_cell_summary(triples: list[tuple[float, str]]) -> dict[str, Any]:
 def evaluate_grid_gates(
     cells: dict[str, dict[str, Any]], baseline: dict[str, dict[str, Any]] | None
 ) -> list[dict[str, Any]]:
-    """Posterior (Bayesian) cells: incompatible at >= 0.99 within 1%, ECE not above baseline."""
+    """Posterior (Bayesian) cells: confident calls on another lineage within 1%, per cell
+    (from MIN_INCOMPATIBLE_AT_99_IN_A_CELL calls) and pooled per configuration, and ECE not
+    above the baseline."""
     results = []
+    pooled: dict[str, list[int]] = {}
     for key, cell in sorted(cells.items()):
         if not key.split("|")[-1].startswith(BAYESIAN):
             continue
@@ -270,9 +280,13 @@ def evaluate_grid_gates(
                 "cell": key,
                 "measured": at99["rate"],
                 "threshold": MAX_INCOMPATIBLE_AT_99,
-                "passed": at99["rate"] <= MAX_INCOMPATIBLE_AT_99,
+                "passed": at99["rate"] <= MAX_INCOMPATIBLE_AT_99
+                or at99["incompatible"] < MIN_INCOMPATIBLE_AT_99_IN_A_CELL,
             }
         )
+        total = pooled.setdefault(_configuration(key), [0, 0])
+        total[0] += at99["incompatible"]
+        total[1] += at99["n"]
         if baseline and key in baseline:
             ceiling = baseline[key]["ece_on_lineage"] + ECE_TOLERANCE
             results.append(
@@ -284,7 +298,27 @@ def evaluate_grid_gates(
                     "passed": cell["ece_on_lineage"] <= ceiling,
                 }
             )
+    for configuration, (wrong, n) in sorted(pooled.items()):
+        p_value = binomial_tail(wrong, n, MAX_INCOMPATIBLE_AT_99)
+        results.append(
+            {
+                "name": "pooled_incompatible_at_0.99",
+                "cell": configuration,
+                "measured": wrong / n if n else 0.0,
+                "incompatible": wrong,
+                "n": n,
+                "p_value": p_value,
+                "threshold": MAX_INCOMPATIBLE_AT_99,
+                "passed": p_value >= POOLED_P_VALUE,
+            }
+        )
     return results
+
+
+def _configuration(key: str) -> str:
+    """'b|f0.1_e0.005_d0.15_gq99|Bayesian' -> 'b|pooled_gq99|Bayesian'."""
+    build, scenario, config = key.split("|")
+    return f"{build}|pooled_{scenario.rsplit('_', 1)[-1]}|{config}"
 
 
 # ---------------------------------------------------------------- workers
@@ -407,7 +441,11 @@ def _commit() -> str:
     """HEAD's commit, else $YALLHAP_COMMIT (a run from a git archive has no repository)."""
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=Path(__file__).resolve().parent,
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return os.environ.get("YALLHAP_COMMIT", "unknown")

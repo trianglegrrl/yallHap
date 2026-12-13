@@ -27,6 +27,10 @@ def test_add_run_keeps_the_other_runs(tmp_path: Path) -> None:
     assert {k: v for k, v in document.items() if k != "runs"} == sweep.DESCRIPTION
 
 
+def test_the_description_says_where_the_runs_ran() -> None:
+    assert sweep.DESCRIPTION["run_on"] == "popmix-fast, run from a git archive of each commit"
+
+
 def test_the_committed_file_is_what_the_script_writes(tmp_path: Path) -> None:
     committed = json.loads((REPO / "results/simulation/b6c_branch_sweep.json").read_text())
     out = tmp_path / "s.json"

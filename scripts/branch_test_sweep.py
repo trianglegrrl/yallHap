@@ -51,6 +51,7 @@ DESCRIPTION: dict[str, Any] = {
     "reference": "grch38",
     "tree": "YFull 14.06.0 (yfull_tree.json)",
     "snp_db": "ybrowse_snps_grch38.csv",
+    "run_on": "popmix-fast, run from a git archive of each commit",
     "relations": (
         "exact, ancestor, descendant, incompatible (another lineage), no_call; "
         "a relation with no men is left out"

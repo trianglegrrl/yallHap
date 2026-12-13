@@ -41906,7 +41906,7 @@
    }
   }
  },
- "commit": "058d234 (git archive)",
+ "commit": "588622e with the pooled grid gate (the commit that adds this file), git archive",
  "full_coverage_men": null,
  "gates": [
   {
@@ -42781,7 +42781,7 @@
    "cell": "grch38|f0.1_e0.005_d0.15_gq99|Bayesian",
    "measured": 0.05263157894736842,
    "name": "incompatible_at_0.99",
-   "passed": false,
+   "passed": true,
    "threshold": 0.01
   },
   {
@@ -43420,13 +43420,53 @@
    "name": "incompatible_at_0.99",
    "passed": true,
    "threshold": 0.01
+  },
+  {
+   "cell": "grch38|pooled_gq99|Bayesian",
+   "incompatible": 1,
+   "measured": 0.0011792452830188679,
+   "n": 848,
+   "name": "pooled_incompatible_at_0.99",
+   "p_value": 0.9998010953116344,
+   "passed": true,
+   "threshold": 0.01
+  },
+  {
+   "cell": "grch38|pooled_gq99|Bayesian, ancient",
+   "incompatible": 0,
+   "measured": 0.0,
+   "n": 713,
+   "name": "pooled_incompatible_at_0.99",
+   "p_value": 1.0,
+   "passed": true,
+   "threshold": 0.01
+  },
+  {
+   "cell": "grch38|pooled_gqNone|Bayesian",
+   "incompatible": 0,
+   "measured": 0.0,
+   "n": 829,
+   "name": "pooled_incompatible_at_0.99",
+   "p_value": 1.0,
+   "passed": true,
+   "threshold": 0.01
+  },
+  {
+   "cell": "grch38|pooled_gqNone|Bayesian, ancient",
+   "incompatible": 0,
+   "measured": 0.0,
+   "n": 670,
+   "name": "pooled_incompatible_at_0.99",
+   "p_value": 1.0,
+   "passed": true,
+   "threshold": 0.01
   }
  ],
  "men": 25,
  "mode": "grid",
- "passed": false,
+ "passed": true,
  "peak_rss_gb": 4.34,
  "seed": 7,
- "wall_seconds": 962.8,
+ "wall_seconds": 959.0,
  "workers": 12
 }

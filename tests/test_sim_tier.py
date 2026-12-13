@@ -185,7 +185,75 @@ def _grid_cell(rate_n: int, wrong: int, ece: float) -> dict:
 def test_grid_gate_fails_on_incompatible_above_1_percent_at_99() -> None:
     cells = {"b|k|Bayesian": _grid_cell(100, 2, 0.0), "b|k|Heuristic": _grid_cell(100, 50, 0.0)}
     gates = sim_tier.evaluate_grid_gates(cells, None)
-    assert [(g["cell"], g["passed"]) for g in gates] == [("b|k|Bayesian", False)]
+    per_cell = [g for g in gates if g["name"] == "incompatible_at_0.99"]
+    assert [(g["cell"], g["passed"]) for g in per_cell] == [("b|k|Bayesian", False)]
+
+
+def _gate(gates: list[dict], name: str) -> list[tuple[str, bool]]:
+    return [(g["cell"], g["passed"]) for g in gates if g["name"] == name]
+
+
+def test_one_confident_call_off_lineage_in_19_passes_its_cell() -> None:
+    """A cell of 19 confident calls can't reach 1% with one call, so one call is not a failure."""
+    cells = {"b|f0.1_gq99|Bayesian": _grid_cell(19, 1, 0.0)}
+    gates = sim_tier.evaluate_grid_gates(cells, None)
+    assert _gate(gates, "incompatible_at_0.99") == [("b|f0.1_gq99|Bayesian", True)]
+
+
+def test_two_confident_calls_off_lineage_fail_a_small_cell() -> None:
+    cells = {"b|f0.1_gq99|Bayesian": _grid_cell(19, 2, 0.0)}
+    gates = sim_tier.evaluate_grid_gates(cells, None)
+    assert _gate(gates, "incompatible_at_0.99") == [("b|f0.1_gq99|Bayesian", False)]
+    assert sim_tier.MIN_INCOMPATIBLE_AT_99_IN_A_CELL == 2
+
+
+def test_two_calls_within_1_percent_pass_a_large_cell() -> None:
+    cells = {"b|f1_gq99|Bayesian": _grid_cell(200, 2, 0.0)}
+    assert _gate(sim_tier.evaluate_grid_gates(cells, None), "incompatible_at_0.99") == [
+        ("b|f1_gq99|Bayesian", True)
+    ]
+
+
+def _pooled_cells(wrong_per_cell: int, n_per_cell: int = 40, cells: int = 20) -> dict:
+    """Cells of one configuration, each under the per-cell floor."""
+    return {
+        f"b|f{i}_gq99|Bayesian": _grid_cell(n_per_cell, wrong_per_cell, 0.0) for i in range(cells)
+    }
+
+
+def test_a_pooled_rate_above_1_percent_fails_the_configuration() -> None:
+    """20 cells of 40 confident calls with one wrong each: every cell passes, 2.5% pooled fails."""
+    gates = sim_tier.evaluate_grid_gates(_pooled_cells(1), None)
+    assert all(ok for _, ok in _gate(gates, "incompatible_at_0.99"))
+    assert _gate(gates, "pooled_incompatible_at_0.99") == [("b|pooled_gq99|Bayesian", False)]
+
+
+def test_a_pooled_rate_within_1_percent_passes() -> None:
+    cells = {**_pooled_cells(0), "b|f99_gq99|Bayesian": _grid_cell(19, 1, 0.0)}
+    gates = sim_tier.evaluate_grid_gates(cells, None)
+    assert _gate(gates, "pooled_incompatible_at_0.99") == [("b|pooled_gq99|Bayesian", True)]
+
+
+def test_pooled_gate_is_one_sided_binomial_at_the_named_p() -> None:
+    """The pooled count fails when P(X >= k) under 1% is below POOLED_P_VALUE."""
+    n, k = 800, 14
+    tail = sim_tier.binomial_tail(k, n, sim_tier.MAX_INCOMPATIBLE_AT_99)
+    cells = {"b|f1_gq99|Bayesian": _grid_cell(n, k, 0.0)}
+    pooled = [
+        g for g in sim_tier.evaluate_grid_gates(cells, None) if g["name"].startswith("pooled")
+    ]
+    assert pooled[0]["p_value"] == pytest.approx(tail)
+    assert pooled[0]["passed"] is (tail >= sim_tier.POOLED_P_VALUE)
+    assert sim_tier.POOLED_P_VALUE == 0.05
+
+
+def test_pooled_gate_keeps_configurations_apart() -> None:
+    cells = {
+        **{f"b|f{i}_gq99|Bayesian": _grid_cell(40, 1, 0.0) for i in range(20)},
+        **{f"b|f{i}_gqNone|Bayesian, ancient": _grid_cell(40, 0, 0.0) for i in range(20)},
+    }
+    pooled = dict(_gate(sim_tier.evaluate_grid_gates(cells, None), "pooled_incompatible_at_0.99"))
+    assert pooled == {"b|pooled_gq99|Bayesian": False, "b|pooled_gqNone|Bayesian, ancient": True}
 
 
 def test_grid_gate_fails_when_ece_rises_past_the_baseline() -> None:
@@ -329,14 +397,33 @@ def test_the_seed_sets_each_mans_noise_and_reproduces_it(tmp_path: Path) -> None
     assert all(a != b for a, b in zip(seven, eight, strict=True))
 
 
-def test_commit_comes_from_yallhap_commit_when_git_is_unavailable(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "failure",
+    [OSError("git not found"), sim_tier.subprocess.CalledProcessError(128, ["git"])],
+    ids=["no-git", "not-a-repository"],
+)
+def test_commit_comes_from_yallhap_commit_when_git_cannot_name_one(monkeypatch, failure) -> None:
     """A run from a git archive has no repository, so the commit is taken from the environment."""
 
     def no_git(*_args, **_kwargs):
-        raise OSError("git not found")
+        raise failure
 
     monkeypatch.setattr(sim_tier.subprocess, "run", no_git)
     monkeypatch.setenv("YALLHAP_COMMIT", "058d234 (git archive)")
     assert sim_tier._commit() == "058d234 (git archive)"
     monkeypatch.delenv("YALLHAP_COMMIT")
     assert sim_tier._commit() == "unknown"
+
+
+def test_git_wins_over_yallhap_commit_and_runs_in_the_scripts_directory(monkeypatch) -> None:
+    """An archive unpacked inside another checkout must not record that checkout's HEAD."""
+    seen = {}
+
+    def git(args, **kwargs):
+        seen.update(kwargs)
+        return sim_tier.subprocess.CompletedProcess(args, 0, stdout="abc123\n")
+
+    monkeypatch.setattr(sim_tier.subprocess, "run", git)
+    monkeypatch.setenv("YALLHAP_COMMIT", "from the environment")
+    assert sim_tier._commit() == "abc123"
+    assert Path(seen["cwd"]) == SCRIPTS
