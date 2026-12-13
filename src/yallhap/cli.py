@@ -20,7 +20,7 @@ from typing import Any, NoReturn, TextIO, TypedDict
 import click
 import requests
 
-from yallhap import __version__
+from yallhap import __version__, bgzf
 from yallhap.bundle import BUNDLE_FILE, create_bundle, retire_stale_bundle
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.classifier import (
@@ -91,6 +91,14 @@ def _is_bam_file(path: Path) -> bool:
         True if file has .bam extension (case-insensitive)
     """
     return path.suffix.lower() == ".bam"
+
+
+def _load_tree(path: Path) -> Tree:
+    """Load the tree; a file that isn't a YFull tree is invalid input, named in the message."""
+    try:
+        return Tree.from_json(path)
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise ValueError(f"{path} is not a YFull tree JSON file: {e}") from e
 
 
 def _load_snp_database(path: Path) -> SNPDatabase:
@@ -167,7 +175,7 @@ def _build_classifier(
     data_dir: Path,
 ) -> HaplogroupClassifier:
     """Load the tree and SNP database (lifting it for T2T) and build a classifier."""
-    tree = Tree.from_json(tree_path)
+    tree = _load_tree(tree_path)
     snp_db = _load_snp_database(snp_db_path)
     if classifier_config.get("reference") == "t2t":
         snp_db = _prepare_t2t_database(snp_db, data_dir)
@@ -193,7 +201,17 @@ def _classify_file(vcf_path: Path) -> HaplogroupCall:
         raise _worker_error
     if _worker_classifier is None:
         raise RuntimeError("Worker classifier not initialized")
-    return _worker_classifier.classify(vcf_path)
+    return _batch_classify(_worker_classifier, vcf_path)
+
+
+def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> HaplogroupCall:
+    """Classify one of batch's inputs, which must be a VCF."""
+    if _is_bam_file(vcf_path):
+        raise ValueError(
+            f"batch reads VCFs, and {vcf_path.name} is a BAM; classify it with "
+            "'yallhap classify', one BAM at a time"
+        )
+    return classifier.classify(vcf_path)
 
 
 EXIT_NO_CALL = 1  # classify
@@ -203,13 +221,16 @@ EXIT_INVALID_INPUT = 11
 EXIT_INTERNAL = 99
 EXIT_INTERRUPTED = 130
 
+# The Bayesian engine's sequencing error rate: above 0, below 0.5 (BayesianClassifier)
+ERROR_RATE = click.FloatRange(min=0.0, max=0.5, min_open=True, max_open=True)
+
 EXIT_CODES_HELP = """\b
 Exit codes:
   0    success
   1    classify: no call (NA); batch: at least one file failed
   2    usage error, including a path that doesn't exist or can't be written
   10   a file needed while running is missing (e.g. the T2T chains)
-  11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+  11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
 """
@@ -336,7 +357,18 @@ def _atomic_write(path: Path) -> Iterator[TextIO]:
         part.unlink(missing_ok=True)
 
 
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+class _Main(click.Group):
+    """The command group; Ctrl-C in any command exits 130, not click's 1 ("Aborted!")."""
+
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except KeyboardInterrupt:
+            click.echo("Interrupted", err=True)
+            ctx.exit(EXIT_INTERRUPTED)
+
+
+@click.group(cls=_Main, context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(version=__version__, prog_name="yallhap")
 @click.option("--debug", is_flag=True, help="Print the full traceback when a command fails")
 def main(debug: bool) -> None:
@@ -380,13 +412,13 @@ def main(debug: bool) -> None:
 )
 @click.option(
     "--min-base-quality",
-    type=int,
+    type=click.IntRange(min=0),
     default=20,
     help="Minimum base quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
     "--min-mapping-quality",
-    type=int,
+    type=click.IntRange(min=0),
     default=20,
     help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
 )
@@ -409,13 +441,13 @@ def main(debug: bool) -> None:
 )
 @click.option(
     "--min-depth",
-    type=int,
+    type=click.IntRange(min=0),
     default=10,
     help="Minimum read depth [default: 10; 1 with --ancient]",
 )
 @click.option(
     "--min-quality",
-    type=int,
+    type=click.IntRange(min=0),
     default=20,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
@@ -434,7 +466,7 @@ def main(debug: bool) -> None:
 )
 @click.option(
     "--error-rate",
-    type=float,
+    type=ERROR_RATE,
     default=0.001,
     help="Sequencing error rate for Bayesian mode [default: 0.001]",
 )
@@ -568,10 +600,11 @@ def classify(
                 param_hint="'--tsv-out'",
             )
         min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
+        bgzf.require_complete(input_file)
 
         # Load tree
         click.echo(f"Loading tree from {tree}...", err=True)
-        tree_obj = Tree.from_json(tree)
+        tree_obj = _load_tree(tree)
 
         # Load SNP database (auto-detect format)
         click.echo(f"Loading SNP database from {snp_db}...", err=True)
@@ -968,7 +1001,7 @@ def _write_result(
 )
 @click.option(
     "--error-rate",
-    type=float,
+    type=ERROR_RATE,
     default=0.001,
     help="Sequencing error rate for Bayesian mode [default: 0.001]",
 )
@@ -980,13 +1013,13 @@ def _write_result(
 )
 @click.option(
     "--min-depth",
-    type=int,
+    type=click.IntRange(min=0),
     default=10,
     help="Minimum read depth [default: 10; 1 with --ancient]",
 )
 @click.option(
     "--min-quality",
-    type=int,
+    type=click.IntRange(min=0),
     default=20,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
@@ -999,7 +1032,7 @@ def _write_result(
 )
 @click.option(
     "--threads",
-    type=int,
+    type=click.IntRange(min=1),
     default=1,
     help="Number of worker processes, each with its own copy of the reference data [default: 1]",
 )
@@ -1106,7 +1139,7 @@ def batch(
             outcomes = []
             for vcf in vcf_files:
                 try:
-                    outcomes.append(classifier.classify(vcf))
+                    outcomes.append(_batch_classify(classifier, vcf))
                 except Exception as e:  # one bad file must not lose the others
                     outcomes.append(e)
                 _echo_outcome(vcf, outcomes[-1])

@@ -105,7 +105,7 @@ Details: [reading-output](references/reading-output.md).
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed |
 | 2 | Usage error, including a path that doesn't exist or an output path that can't be written or would overwrite an input |
 | 10 | A file yallHap needs while running is missing, such as the T2T chains |
-| 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
+| 11 | Invalid input: wrong build, unusable SNP database or tree, truncated or unindexed VCF or BAM |
 | 99 | Internal error; rerun as `yallhap --debug <command> ...` |
 | 130 | Interrupted |
 
