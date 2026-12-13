@@ -449,7 +449,7 @@ class TestMaxTolerance:
         for pos in sites:
             calls[pos] = 0
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
-        scores = clf._score_haplogroups(clf.read_vcf_variants(vcf)[0])
+        scores = clf._score_haplogroups(clf._read_vcf_variants(vcf)[0])
         assert clf._snp_stats("R-L21", scores).path_ancestral == 5
 
         assert clf.classify(vcf).haplogroup == "R-L21"
@@ -492,7 +492,7 @@ class TestDamageCanFakeAncestral:
     ) -> None:
         clf = _classifier(tree, snp_db, ancient_mode=True)
         damaged = _deaminate(clf, true_calls(clf, "R-L21"))
-        variants, _ = clf.read_vcf_variants(
+        variants, _ = clf._read_vcf_variants(
             write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
         )
 
@@ -582,7 +582,7 @@ class TestScoringVisitsOnlyCalledSites:
             for i, (pos, c) in enumerate(sorted(calls.items()))
             if i % 3 != 2
         }
-        variants, _ = clf.read_vcf_variants(
+        variants, _ = clf._read_vcf_variants(
             write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse})
         )
 
@@ -604,7 +604,7 @@ def _sparse_variants(clf, tmp_path: Path) -> dict:
     calls = sorted(_deaminate(clf, true_calls(clf, "R-L21")).items())
     sparse = {pos: (c if i % 3 == 0 else None) for i, (pos, c) in enumerate(calls) if i % 3 != 2}
     vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse})
-    return clf.read_vcf_variants(vcf)[0]
+    return clf._read_vcf_variants(vcf)[0]
 
 
 BAYES_MODES = [

@@ -516,7 +516,7 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        return self._classify_variants(*self.read_vcf_variants(vcf_path, sample))
+        return self._classify_variants(*self._read_vcf_variants(vcf_path, sample))
 
     def classify_from_bam(
         self,
@@ -540,11 +540,11 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        return self.classify_bam_variants(
+        return self._classify_bam_variants(
             *self.read_bam_variants(bam_path, min_base_quality, min_mapping_quality)
         )
 
-    def classify_bam_variants(
+    def _classify_bam_variants(
         self, variants: dict[int, Variant], sample_name: str
     ) -> HaplogroupCall:
         """Classify a pileup from read_bam_variants, keeping the sites with min_depth reads."""
@@ -829,7 +829,7 @@ class HaplogroupClassifier:
             return False
         return variant.is_snp
 
-    def read_vcf_variants(
+    def _read_vcf_variants(
         self, vcf_path: Path | str, sample: str | None = None
     ) -> tuple[dict[int, Variant], str]:
         """

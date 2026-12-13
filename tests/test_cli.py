@@ -72,7 +72,7 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier.read_vcf_variants.return_value = ({}, "test")
+        mock_classifier._read_vcf_variants.return_value = ({}, "test")
         mock_classifier.classify_variants.return_value = HaplogroupCall(
             sample="test",
             haplogroup="R1b",
@@ -118,7 +118,7 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier.read_vcf_variants.return_value = ({}, "test")
+        mock_classifier._read_vcf_variants.return_value = ({}, "test")
         mock_classifier.classify_variants.return_value = HaplogroupCall(
             sample="test",
             haplogroup="Q-L472",
@@ -160,7 +160,7 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier.read_vcf_variants.return_value = ({}, "test")
+        mock_classifier._read_vcf_variants.return_value = ({}, "test")
         mock_classifier.classify_variants.return_value = HaplogroupCall(
             sample="test",
             haplogroup="NA",  # Failed classification

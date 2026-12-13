@@ -34,6 +34,7 @@ from yallhap.bundle import BUNDLE_FILE, bundle_of
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.errors import InputError
+from yallhap.liftover import check_chain
 from yallhap.snps import SNPDatabase, check_chry_length
 from yallhap.tree import Tree
 from yallhap.vcf import VCFReader
@@ -91,6 +92,7 @@ def inputs(clf: HaplogroupClassifier, tmp_path_factory: pytest.TempPathFactory) 
     out["vcf_empty"] = tmp / "empty.vcf.gz"
     out["vcf_empty"].write_bytes(b"")
     out["vcf_bad_dp"] = indexed("baddp", first_record(*record[:9], "1:abc:99:0,30"))
+    out["vcf_bad_gq"] = indexed("badgq", first_record(*record[:9], "1:30:abc:0,30"))
     out["vcf_short_record"] = indexed("short", first_record(*record[:9]))
     out["vcf_bad_header"] = indexed(
         "badheader", ["##fileformat=VCFv4.2", "##contig=<ID=chrY,length=57227415>", "#CHROM\tPOS"]
@@ -148,6 +150,7 @@ CLI_CASES = {
     "vcf_garbage": ("vcf_garbage", (), "invalid file"),
     "vcf_empty": ("vcf_empty", (), "invalid file"),
     "vcf_bad_dp": ("vcf_bad_dp", (), "error in vcf_parse"),
+    "vcf_bad_gq": ("vcf_bad_gq", (), "error in vcf_parse"),
     "vcf_short_record": ("vcf_short_record", (), "invalid number of columns"),
     "vcf_bad_header": ("vcf_bad_header", (), "badheader"),
     "build_without_positions": ("vcf_wrong_build", ("-r", "grch37"), "No tree SNP has a grch37"),
@@ -221,7 +224,7 @@ class TestTheLibraryRaisesInputError:
         with pytest.raises(InputError), VCFReader(inputs[name]):
             pass
 
-    @pytest.mark.parametrize("name", ["vcf_bad_dp", "vcf_short_record"])
+    @pytest.mark.parametrize("name", ["vcf_bad_dp", "vcf_bad_gq", "vcf_short_record"])
     def test_reading_a_vcf(
         self, inputs: dict[str, Path], clf: HaplogroupClassifier, name: str
     ) -> None:
@@ -259,6 +262,16 @@ class TestTheLibraryRaisesInputError:
     def test_a_snp_database(self, inputs: dict[str, Path], name: str) -> None:
         with pytest.raises(InputError):
             SNPDatabase.load(inputs[name])
+
+    @pytest.mark.parametrize(
+        "content", [b"\x1f\x8b\x08\x00cut short", b"chain 1 chr1 10 + 0 10 chr1 10 + 0 10 1\n"]
+    )
+    def test_a_liftover_chain(self, tmp_path: Path, content: bytes) -> None:
+        chain = tmp_path / "x.over.chain.gz"
+        chain.write_bytes(content)
+
+        with pytest.raises(InputError):
+            check_chain(chain, "grch38", "t2t")
 
     def test_a_tree(self) -> None:
         with pytest.raises(InputError):
@@ -345,3 +358,14 @@ def test_a_value_error_raised_while_reading_our_own_code_is_not_input(
     res = _classify(inputs["good"])
 
     assert res.exit_code == 99, res.output
+
+
+def test_a_value_error_converting_a_record_is_internal(
+    inputs: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only pysam's reading of records is wrapped: a bug turning one into a Variant exits 99."""
+    monkeypatch.setattr("yallhap.vcf.record_to_variant", _raise_value_error)
+    res = _classify(inputs["good"])
+
+    assert res.exit_code == 99, res.output
+    assert _error(res) == "Error: ValueError: a bug, not bad input"

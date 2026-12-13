@@ -629,8 +629,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   Also (Decision 23): an `InputError` type, raised at each input check, maps to exit 11 and every other
   exception to 99, replacing "every `ValueError` is 11" in `_exit_on_error`. Test: a `ValueError` from a
   bug exits 99; each input check's error exits 11 (fast).
-  Done: classify reads once (`read_vcf_variants` or `read_bam_variants`, then `classify_variants` or
-  `classify_bam_variants`) and the contamination estimate uses that read; `yallhap.report.ClassifyExtras`, a
+  Done: classify reads once (`_read_vcf_variants` or `read_bam_variants`, then `classify_variants` or
+  `_classify_bam_variants`) and the contamination estimate uses that read; `yallhap.report.ClassifyExtras`, a
   frozen dataclass, replaces `extra_data`, and the JSON and TSV writer moved with it from `cli.py`.
   `tests/test_single_read.py` counts one pileup and one VCF open; the CLI's JSON, TSV and stderr on the minitree
   (5 inputs x 9 option sets x 3 outputs, plus batch) are byte-identical before and after. Decision 23 is

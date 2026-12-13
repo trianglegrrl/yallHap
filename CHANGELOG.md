@@ -44,10 +44,6 @@ removed in 3.0 (Decision 22):
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
   the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
   intervals), rendered from `calls.tsv` (G5).
-- `HaplogroupClassifier.read_vcf_variants(path, sample=None)` returns a sample's filtered
-  calls and its name, and `classify_bam_variants(variants, sample)` classifies a pileup
-  from `read_bam_variants`, so a caller can classify and then reuse the same read;
-  `classify()` and `classify_from_bam()` are built on them and call as before (I2).
 
 ### Changed
 
@@ -59,7 +55,7 @@ removed in 3.0 (Decision 22):
   Each input check raises `yallhap.errors.InputError`, a `ValueError` subclass, so code
   that catches `ValueError` still catches it: a truncated, unindexed or malformed VCF or
   BAM, a sample the VCF doesn't have, the wrong build, or an unusable tree, SNP database,
-  bundle or liftover chain. A parser's own error (pysam on a malformed record, a SNP
+  bundle or liftover chain (a corrupt gzip chain exited 99 before). A parser's own error (pysam on a malformed record, a SNP
   position that isn't a number) is reported as `InputError` with its message unchanged.
   Before, every `ValueError` exited 11, so one from a bug was reported as bad input; it
   now exits 99, with its traceback under `--debug`.

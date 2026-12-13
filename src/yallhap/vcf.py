@@ -237,8 +237,7 @@ class VCFReader:
         for record in self._records():
             if positions is not None and record.pos not in positions:
                 continue
-            with parsing():
-                variant = self._record_to_variant(record)
+            variant = self._record_to_variant(record)
             if variant:
                 yield variant
 
@@ -270,8 +269,7 @@ class VCFReader:
                 continue
             by_sample: dict[str, Variant] = {}
             for name in samples:
-                with parsing():
-                    variant = record_to_variant(record, name)
+                variant = record_to_variant(record, name)
                 if variant is not None:
                     by_sample[name] = variant
             if by_sample:
@@ -314,8 +312,7 @@ class VCFReader:
 
         for record in self._records(position - 1, position):
             if record.pos == position:
-                with parsing():
-                    return self._record_to_variant(record)
+                return self._record_to_variant(record)
         return None
 
     def _records(

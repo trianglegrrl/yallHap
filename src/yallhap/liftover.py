@@ -24,6 +24,7 @@ import csv
 import gzip
 import json
 import os
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -117,7 +118,7 @@ def lift_ybrowse(hg38_csv: Path, chain: Path, dest: Path, target: str) -> LiftSu
     chain_name, seqid, _ = TARGETS[target]
     try:
         lo = LiftOver(str(chain))
-    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError, zlib.error) as e:
         raise InputError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
     counts = dict.fromkeys(
         ("rows", "lifted", "unmapped", "other_strand", "multiple", "other_contig", "invalid"), 0
@@ -186,7 +187,7 @@ def _chry_chain_sizes(chain: Path) -> tuple[int, int] | None:
                     and fields[7] in ("chrY", "Y")
                 ):
                     return int(fields[3]), int(fields[8])
-    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError, zlib.error) as e:
         raise InputError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
     return None
 

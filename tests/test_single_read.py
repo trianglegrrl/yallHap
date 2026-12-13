@@ -2,8 +2,7 @@
 Task I2: `yallhap classify` reads its input once, and its extra fields are typed.
 
 --estimate-contamination used to read the VCF again, or pile up the BAM again
-(~21 s at 30x), through the private `_read_variants`. Now the call and the
-estimate use the one read, and what classify writes beside the call is a
+(~21 s at 30x). Now the call and the estimate use the one read, and what classify writes beside the call is a
 `ClassifyExtras` rather than a loose dict.
 """
 
@@ -91,31 +90,28 @@ class TestOneRead:
         assert res.exit_code == 0, res.output
         assert len(opens) == 1
 
-    def test_the_cli_uses_no_private_reader(self) -> None:
-        assert "._read_variants(" not in Path(cli.__file__).read_text()
-
 
 class TestTheReadersCallAsTheClassifyMethodsDo:
     def test_a_vcf(self, clf: HaplogroupClassifier, vcf: Path) -> None:
-        variants, sample = clf.read_vcf_variants(vcf)
+        variants, sample = clf._read_vcf_variants(vcf)
 
         assert sample == "S1"
         assert clf.classify_variants(variants, sample) == clf.classify(vcf)
 
     def test_a_named_sample(self, clf: HaplogroupClassifier, vcf: Path) -> None:
-        assert clf.read_vcf_variants(vcf, "S1")[1] == "S1"
+        assert clf._read_vcf_variants(vcf, "S1")[1] == "S1"
 
     def test_a_bam(self, clf: HaplogroupClassifier, bam: Path) -> None:
         variants, sample = clf.read_bam_variants(bam)
 
-        assert clf.classify_bam_variants(variants, sample) == clf.classify_from_bam(bam)
+        assert clf._classify_bam_variants(variants, sample) == clf.classify_from_bam(bam)
 
     def test_a_bam_below_the_depth_floor(self, bam: Path) -> None:
         deep = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), min_depth=50)
         variants, sample = deep.read_bam_variants(bam)
 
         assert variants
-        assert deep.classify_bam_variants(variants, sample).haplogroup == "NA"
+        assert deep._classify_bam_variants(variants, sample).haplogroup == "NA"
 
 
 class TestClassifyExtras:

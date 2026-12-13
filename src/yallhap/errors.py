@@ -18,10 +18,14 @@ class InputError(ValueError):
 @contextmanager
 def parsing() -> Iterator[None]:
     """
-    Report a parser's ValueError (pysam, csv, int()) raised inside as InputError.
+    Report a parser's ValueError raised inside as InputError, keeping its message.
 
-    The message is kept. Wrap only the calls that parse input, so a ValueError
-    from yallHap's own code stays an internal error.
+    It wraps only the calls that parse input, so a ValueError from yallHap's own
+    code stays an internal error: pysam opening a VCF or BAM and reading VCF
+    records (not turning a record into a Variant), and decoding a SNP database
+    CSV and reading its positions with int(). The CLI's _load_tree is broader:
+    a tree's structure is checked as it is built, so any ValueError, KeyError,
+    TypeError or AttributeError from Tree.from_json is reported as InputError.
     """
     try:
         yield

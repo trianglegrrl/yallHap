@@ -301,7 +301,7 @@ def _library_estimate(tree, snp_db, path: Path, opts: Opts):
     call = clf.classify_from_bam(path) if bam else clf.classify(path)
     if call.haplogroup == "NA":  # nothing called, so nothing to estimate from
         return call, ContaminationResult(None, None, None, 0, 0)
-    variants = clf.read_bam_variants(path)[0] if bam else clf.read_vcf_variants(path)[0]
+    variants = clf.read_bam_variants(path)[0] if bam else clf._read_vcf_variants(path)[0]
     estimate = estimate_contamination(
         variants,
         clf.lineage_sites(call.haplogroup),

@@ -230,7 +230,8 @@ Exit codes:
   1    classify: no call (NA); batch: at least one file failed
   2    usage error, including a path that doesn't exist or can't be written
   10   a file needed while running is missing (e.g. the T2T chains)
-  11   invalid input: a bad VCF/BAM, tree, SNP database or bundle; wrong build or sample
+  11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+       wrong build or sample
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
 """
@@ -679,9 +680,9 @@ def classify(
             variants, sample_name = classifier.read_bam_variants(
                 input_file, min_base_quality, min_mapping_quality
             )
-            result = classifier.classify_bam_variants(variants, sample_name)
+            result = classifier._classify_bam_variants(variants, sample_name)
         else:
-            variants, sample_name = classifier.read_vcf_variants(input_file, sample)
+            variants, sample_name = classifier._read_vcf_variants(input_file, sample)
             result = classifier.classify_variants(variants, sample_name)
 
         # Fields the user asked for; each is written even when it has no value

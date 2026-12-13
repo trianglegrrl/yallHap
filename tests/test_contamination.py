@@ -101,7 +101,7 @@ class TestOnRealSlice:
         calls = true_calls(clf, "R-L21")
         if fmt == "vcf":
             path = write_vcf(tmp_path / "s.vcf.gz", alleles, {"S1": calls}, contamination=0.2)
-            variants = clf.read_vcf_variants(path)[0]
+            variants = clf._read_vcf_variants(path)[0]
         else:
             path = write_bam(tmp_path / "s.bam", alleles, calls, depth=10, contamination=0.2)
             variants, _ = clf.read_bam_variants(path)

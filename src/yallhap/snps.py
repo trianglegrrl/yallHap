@@ -82,6 +82,21 @@ class SNP:
         return [self.name] + self.aliases
 
 
+def _csv_rows(path: Path) -> Iterator[dict[str, str]]:
+    """A CSV file's rows by column name; a file that can't be decoded raises InputError."""
+    with open(path, newline="") as f, parsing():
+        yield from csv.DictReader(f)
+
+
+def _position(row: dict[str, str], column: str) -> int | None:
+    """A simple-format row's position in `column`; one that isn't a number raises InputError."""
+    value = row.get(column)
+    if not value:
+        return None
+    with parsing():
+        return int(value)
+
+
 class SNPDatabase:
     """
     Database of Y-chromosome SNP markers.
@@ -129,14 +144,13 @@ class SNPDatabase:
                 f"{path.name} was lifted with {chain}, which is not the published chain, so its "
                 f"positions may be wrong. Run '{rebuild}' to rebuild it."
             )
+        with open(path, newline="") as f, parsing():  # e.g. a binary file
+            header = next(csv.reader(f), [])
         try:
-            with parsing():  # a binary file, or a position that isn't a number
-                with open(path, newline="") as f:
-                    header = next(csv.reader(f), [])
-                if header and header[0].strip('"') == "seqid":
-                    db = cls.from_ybrowse_gff_csv(path)
-                else:
-                    db = cls.from_csv(path)
+            if header and header[0].strip('"') == "seqid":
+                db = cls.from_ybrowse_gff_csv(path)
+            else:
+                db = cls.from_csv(path)
         except (KeyError, csv.Error) as e:
             raise InputError(f"No SNPs with positions loaded from {path}: {e!r}") from e
 
@@ -164,11 +178,8 @@ class SNPDatabase:
         path = Path(path)
         db._record_source(path)
 
-        with open(path, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                snp = cls._parse_row(row)
-                db._add_snp(snp)
+        for row in _csv_rows(path):
+            db._add_snp(cls._parse_row(row))
 
         return db
 
@@ -230,20 +241,18 @@ class SNPDatabase:
         path = Path(path)
         db._record_source(path)
 
-        with open(path, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
-                    db.skipped["other_assembly"] += 1
-                    continue
-                source = (row.get("source") or "").strip()
-                if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
-                    db.lifted_from = source.removeprefix(LIFTED_PREFIX)
-                snp = cls._parse_ybrowse_gff_row(row)
-                if snp:
-                    db._add_snp(snp)
-                else:
-                    db.skipped["invalid"] += 1
+        for row in _csv_rows(path):
+            if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
+                db.skipped["other_assembly"] += 1
+                continue
+            source = (row.get("source") or "").strip()
+            if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
+                db.lifted_from = source.removeprefix(LIFTED_PREFIX)
+            snp = cls._parse_ybrowse_gff_row(row)
+            if snp:
+                db._add_snp(snp)
+            else:
+                db.skipped["invalid"] += 1
 
         return db
 
@@ -335,9 +344,9 @@ class SNPDatabase:
         return SNP(
             name=row.get("name", ""),
             aliases=aliases,
-            position_grch37=int(row["grch37_pos"]) if row.get("grch37_pos") else None,
-            position_grch38=int(row["grch38_pos"]) if row.get("grch38_pos") else None,
-            position_t2t=int(row["t2t_pos"]) if row.get("t2t_pos") else None,
+            position_grch37=_position(row, "grch37_pos"),
+            position_grch38=_position(row, "grch38_pos"),
+            position_t2t=_position(row, "t2t_pos"),
             ancestral=row.get("ancestral", ""),
             derived=row.get("derived", ""),
             haplogroup=row.get("haplogroup", ""),
