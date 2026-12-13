@@ -40,6 +40,7 @@ from yallhap.snps import (
     SNPDatabase,
     check_chry_length,
     consistent_sites,
+    snps_by_name,
 )
 from yallhap.tolerance import BRANCH_ERROR_RATE
 from yallhap.tree import Node, Tree
@@ -163,6 +164,7 @@ class HaplogroupClassifier(_HeuristicEngine):
                 reference=reference,
                 prior_type=prior_type,  # type: ignore
                 site_filter=self._site_usable,
+                snp_names=self._snp_name_to_snp,
             )
 
     def _build_position_index(self) -> None:
@@ -170,24 +172,12 @@ class HaplogroupClassifier(_HeuristicEngine):
         Build indices for SNP lookups.
 
         Creates:
-        - _snp_name_to_pos: Maps SNP name → position
-        - _snp_name_to_snp: Maps SNP name → SNP object (for correct allele lookup)
+        - _snp_name_to_snp: each name the tree lists -> its SNP (snps_by_name),
+          which the Bayesian engine shares
         - _node_to_snp_info: Maps tree node → list of (position, snp_name) tuples
         """
-        self._snp_name_to_pos: dict[str, int] = {}
-        self._snp_name_to_snp: dict[str, SNP] = {}
+        self._snp_name_to_snp = snps_by_name(self.snp_db, self.tree.snp_names(), self.reference)
         self._node_to_snp_info: dict[str, list[tuple[int, str]]] = {}
-
-        # Build SNP name → position and SNP name → SNP indices
-        for snp in self.snp_db:
-            pos = snp.get_position(self.reference)
-            if pos is not None:
-                # Index by primary name and aliases
-                self._snp_name_to_pos[snp.name] = pos
-                self._snp_name_to_snp[snp.name] = snp
-                for alias in snp.aliases:
-                    self._snp_name_to_pos[alias] = pos
-                    self._snp_name_to_snp[alias] = snp
 
         # Build node → (position, snp_name) index from tree, one entry per site:
         # synonymous names (e.g. L21/M529/S145) are one observation, not three,

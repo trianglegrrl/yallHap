@@ -17,7 +17,7 @@ from pathlib import Path
 from yallhap.errors import InputError
 
 
-@dataclass
+@dataclass(slots=True)
 class Node:
     """
     A node in the Y-chromosome phylogenetic tree.
@@ -329,6 +329,16 @@ class Tree:
         if self._release:
             return f"YFull {self._release} ({details})"
         return f"YFull (release unknown, {details})"
+
+    def snp_names(self) -> set[str]:
+        """Every SNP name the tree lists, a node's comma-separated groups split apart."""
+        return {
+            part.strip()
+            for node in self._nodes.values()
+            for group in node.snps
+            for part in group.split(",")
+            if part.strip()
+        }
 
     def get(self, name: str) -> Node:
         """

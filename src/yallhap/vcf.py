@@ -21,7 +21,7 @@ from yallhap.errors import InputError, parsing
 Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
 
 
-@dataclass
+@dataclass(slots=True)
 class Variant:
     """
     A variant call from a VCF file.
