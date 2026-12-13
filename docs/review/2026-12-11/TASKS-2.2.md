@@ -473,17 +473,18 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   can't use all sites. Fix: compute the attainable node per configuration from the sites it uses; re-score
   with the AADR VCF; re-render guide, skill and README. Test: unit test with a sister-of-label call (done in
   2.1.0) and a per-config attainable test (fast); the re-score (VM, release).
-  _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
-  configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
-  transitions, the heuristic's `--ancient` drops C>T and G>A sites, where it sets a derived call aside; derived calls at
-  T>C and A>G sites are kept). _H1b follow-up (2026-12-13):_ whether the heuristic's
+  _Code done (superseded by the H1b follow-up below):_ `score_attainable.py` computed the
+  attainable node per configuration from the sites the configuration could use
+  (`--transversions-only` dropped transitions; the heuristic's `--ancient` dropped C>T and
+  G>A sites). _H1b follow-up (2026-12-13):_ whether the heuristic's
   `--ancient` counts a call at a C>T or G>A site now depends on the man's reads and
   damage. `score_attainable.py` now reads each man's calls for every configuration,
   with that configuration's depth and quality filters (summary.json's, else
   `validate_concordance.config_options`), one VCF read per filter group. It takes the
   attainable node from the branches the classifier itself counts (`counted_nodes`,
-  `HaplogroupClassifier._score_haplogroups`). The called-site matrix is gone. _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
-  and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
+  `HaplogroupClassifier._score_haplogroups`). The called-site matrix is gone.
+  _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  and re-render, including the metric's description in `docs/validation/README.md`; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_
   `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
