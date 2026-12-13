@@ -388,6 +388,8 @@ def _load(data: Path, build: str, **config: Any) -> Any:
 
     tree = Tree.from_json(data / "yfull_tree.json")
     db = SNPDatabase.load(data / f"ybrowse_snps_{build}.csv")
+    # The filters the recorded baselines ran with, before Decision 24 changed the defaults
+    config = {"min_depth": 1, "min_quality": 20, **config}
     return HaplogroupClassifier(tree, db, reference=build, **config)  # type: ignore[arg-type]
 
 

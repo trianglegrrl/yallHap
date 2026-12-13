@@ -26,7 +26,6 @@ from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
 from yallhap.classifier import (
     CALL_LOW_EVIDENCE,
     CALL_OK,
-    DEFAULT_BRANCH_P_VALUE,
     DEFAULT_MIN_PATH_DERIVED,
     DEFAULT_MIN_PATH_DERIVED_BAYESIAN,
     POSTERIOR,
@@ -34,6 +33,7 @@ from yallhap.classifier import (
     HaplogroupClassifier,
     default_min_path_derived,
 )
+from yallhap.config import DEFAULTS
 from yallhap.contamination import DEEP_BRANCHES, ContaminationResult, deepest_branch_sites
 from yallhap.contamination import estimate_contamination as estimate_contamination_rate
 from yallhap.download import (
@@ -61,7 +61,6 @@ from yallhap.liftover import (
 )
 from yallhap.skill_install import install_skill
 from yallhap.snps import SNP, SNPDatabase
-from yallhap.tolerance import BRANCH_ERROR_RATE
 from yallhap.tree import Tree, read_release
 
 
@@ -133,10 +132,10 @@ def _ancient_filter_defaults(ancient: bool, min_depth: int, min_quality: int) ->
         return min_depth, min_quality
     ctx = click.get_current_context()
     if ctx.get_parameter_source("min_depth") is click.core.ParameterSource.DEFAULT:
-        min_depth = 1
+        min_depth = DEFAULTS.ancient_min_depth
         click.echo("Note: Using min-depth=1 for ancient mode (override with --min-depth)", err=True)
     if ctx.get_parameter_source("min_quality") is click.core.ParameterSource.DEFAULT:
-        min_quality = 0
+        min_quality = DEFAULTS.ancient_min_quality
         click.echo(
             "Note: Using min-quality=0 for ancient mode (override with --min-quality)", err=True
         )
@@ -406,7 +405,7 @@ def main(debug: bool) -> None:
     "--reference",
     "-r",
     type=click.Choice(["grch37", "grch38", "t2t"]),
-    default="grch38",
+    default=DEFAULTS.reference,
     help="Reference genome [default: grch38]",
 )
 @click.option(
@@ -418,13 +417,13 @@ def main(debug: bool) -> None:
 @click.option(
     "--min-base-quality",
     type=click.IntRange(min=0),
-    default=20,
+    default=DEFAULTS.min_base_quality,
     help="Minimum base quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
     "--min-mapping-quality",
     type=click.IntRange(min=0),
-    default=20,
+    default=DEFAULTS.min_mapping_quality,
     help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
@@ -441,19 +440,19 @@ def main(debug: bool) -> None:
 @click.option(
     "--damage-rescale",
     type=click.Choice(["none", "moderate", "aggressive"]),
-    default="none",
+    default=DEFAULTS.damage_rescale,
     help="Rescale quality scores for potentially damaged variants [default: none]",
 )
 @click.option(
     "--min-depth",
     type=click.IntRange(min=0),
-    default=10,
+    default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
-    default=20,
+    default=DEFAULTS.min_quality,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
 @click.option(
@@ -466,19 +465,19 @@ def main(debug: bool) -> None:
     "--prior",
     "prior_type",
     type=click.Choice(["uniform", "edge-length"]),
-    default="uniform",
+    default=DEFAULTS.prior_type,
     help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
 )
 @click.option(
     "--error-rate",
     type=ERROR_RATE,
-    default=0.001,
+    default=DEFAULTS.error_rate,
     help="Sequencing error rate for Bayesian mode [default: 0.001]",
 )
 @click.option(
     "--damage-rate",
     type=click.FloatRange(min=0.0, max=0.5, max_open=True),
-    default=0.1,
+    default=DEFAULTS.damage_rate,
     help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
 )
 @click.option(
@@ -500,7 +499,7 @@ def main(debug: bool) -> None:
 @click.option(
     "--branch-p-value",
     type=click.FloatRange(min=0.0, max=1.0),
-    default=DEFAULT_BRANCH_P_VALUE,
+    default=DEFAULTS.branch_p_value,
     show_default=True,
     help="Heuristic ancient mode drops a haplogroup when a branch of its path has so many "
     "ancestral calls that, at --branch-error-rate, their chance is below this; the "
@@ -509,7 +508,7 @@ def main(debug: bool) -> None:
 @click.option(
     "--branch-error-rate",
     type=click.FloatRange(min=0.0, max=1.0, min_open=True, max_open=True),
-    default=BRANCH_ERROR_RATE,
+    default=DEFAULTS.branch_error_rate,
     show_default=True,
     help="The error rate --branch-p-value assumes; raise it for data noisier than 0.05",
 )
@@ -971,7 +970,7 @@ def _write_result(
     "--reference",
     "-r",
     type=click.Choice(["grch37", "grch38", "t2t"]),
-    default="grch38",
+    default=DEFAULTS.reference,
     help="Reference genome [default: grch38]",
 )
 @click.option(
@@ -988,7 +987,7 @@ def _write_result(
 @click.option(
     "--damage-rescale",
     type=click.Choice(["none", "moderate", "aggressive"]),
-    default="none",
+    default=DEFAULTS.damage_rescale,
     help="Rescale quality scores for potentially damaged variants [default: none]",
 )
 @click.option(
@@ -1001,31 +1000,31 @@ def _write_result(
     "--prior",
     "prior_type",
     type=click.Choice(["uniform", "edge-length"]),
-    default="uniform",
+    default=DEFAULTS.prior_type,
     help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
 )
 @click.option(
     "--error-rate",
     type=ERROR_RATE,
-    default=0.001,
+    default=DEFAULTS.error_rate,
     help="Sequencing error rate for Bayesian mode [default: 0.001]",
 )
 @click.option(
     "--damage-rate",
     type=click.FloatRange(min=0.0, max=0.5, max_open=True),
-    default=0.1,
+    default=DEFAULTS.damage_rate,
     help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
 )
 @click.option(
     "--min-depth",
     type=click.IntRange(min=0),
-    default=10,
+    default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
-    default=20,
+    default=DEFAULTS.min_quality,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
 )
 @click.option(
@@ -1052,7 +1051,7 @@ def _write_result(
 @click.option(
     "--branch-p-value",
     type=click.FloatRange(min=0.0, max=1.0),
-    default=DEFAULT_BRANCH_P_VALUE,
+    default=DEFAULTS.branch_p_value,
     show_default=True,
     help="Heuristic ancient mode drops a haplogroup when a branch of its path has so many "
     "ancestral calls that, at --branch-error-rate, their chance is below this; the "
@@ -1061,7 +1060,7 @@ def _write_result(
 @click.option(
     "--branch-error-rate",
     type=click.FloatRange(min=0.0, max=1.0, min_open=True, max_open=True),
-    default=BRANCH_ERROR_RATE,
+    default=DEFAULTS.branch_error_rate,
     show_default=True,
     help="The error rate --branch-p-value assumes; raise it for data noisier than 0.05",
 )

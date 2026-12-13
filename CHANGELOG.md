@@ -47,6 +47,14 @@ removed in 3.0 (Decision 22):
 
 ### Changed
 
+- A direct `HaplogroupClassifier(tree, db)` now filters as `yallhap classify` does: by
+  default depth 10 and GQ 20, or depth 1 and GQ 0 with `ancient_mode=True` (Decision 24).
+  It used to default to depth 1 and GQ 20, also in ancient mode; with its own defaults it
+  called a different haplogroup in 16 of 48 cases of the option matrix. Pass
+  `min_depth=1, min_quality=20` to reproduce older results. The defaults of every entry
+  point (the CLI, `yallhap.classify()`, the constructor, the BAM readers and
+  `scripts/validate_concordance.py`) now come from one frozen config,
+  `yallhap.config.DEFAULTS` (I1).
 - `--estimate-contamination` also reports the estimate over the called path's deepest five
   branches (`contamination_deep_rate`, `_ci_low`, `_ci_high`, `_sites`), since sites near the
   root are derived in most contaminants and dilute the whole-path figure; and under `--ancient`

@@ -17,6 +17,7 @@ from types import TracebackType
 import pysam
 
 from yallhap.bgzf import require_complete
+from yallhap.config import DEFAULTS
 from yallhap.vcf import Y_CONTIG_NAMES, Variant
 
 
@@ -71,8 +72,8 @@ class BAMReader:
         self,
         path: Path | str,
         reference_path: Path | str | None = None,
-        min_base_quality: int = 20,
-        min_mapping_quality: int = 20,
+        min_base_quality: int = DEFAULTS.min_base_quality,
+        min_mapping_quality: int = DEFAULTS.min_mapping_quality,
     ):
         """
         Initialize BAM reader.
@@ -427,8 +428,8 @@ def call_haploid_allele(depths: Sequence[int]) -> int | None:
 def read_bam_variants(
     bam_path: Path | str,
     snp_positions: Mapping[int, Sequence[str]],
-    min_base_quality: int = 20,
-    min_mapping_quality: int = 20,
+    min_base_quality: int = DEFAULTS.min_base_quality,
+    min_mapping_quality: int = DEFAULTS.min_mapping_quality,
 ) -> tuple[str, dict[int, Variant]]:
     """
     Convenience function to read variants from BAM at SNP positions.
