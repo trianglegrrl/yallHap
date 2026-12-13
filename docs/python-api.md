@@ -54,8 +54,10 @@ result = classifier.classify_from_bam(
 
 `classify()` reads VCFs; for a BAM, call `classify_from_bam()`.
 
-`HaplogroupClassifier` has its own defaults: `min_depth=1`, and no relaxed filters in
-ancient mode. Pass the filters you want, as above.
+`HaplogroupClassifier` filters as the command line does: by default `min_depth=10` and
+`min_quality=20`, or 1 and 0 with `ancient_mode=True`. Every entry point takes these from
+`yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
+`min_quality=20`, also in ancient mode; pass those to reproduce older results.
 
 ## Every sample of one VCF
 

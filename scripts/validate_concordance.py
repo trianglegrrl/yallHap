@@ -39,10 +39,8 @@ Examples:
 
 from __future__ import annotations
 
-import contextlib
 import csv
 import gzip
-import io
 import json
 import platform
 import subprocess
@@ -59,8 +57,7 @@ import numpy as np
 import yallhap
 from yallhap import __version__
 from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
-from yallhap.cli import _ancient_filter_defaults
-from yallhap.cli import classify as cli_classify
+from yallhap.config import DEFAULTS
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
 from yallhap.snps import SNPDatabase
 from yallhap.stats import holm, mcnemar_exact
@@ -103,23 +100,13 @@ def config_options() -> dict[str, dict[str, object]]:
     """
     Every configuration's classifier options, filters included, as the CLI sets them (C7).
 
-    The depth and quality filters come from the CLI's own defaults for the
-    configuration's --ancient, so `yallhap classify --ancient` and its row here
-    use the same ones.
+    The depth and quality filters are the defaults of every entry point
+    (yallhap.config.DEFAULTS) for the configuration's --ancient, so
+    `yallhap classify --ancient` and its row here use the same ones.
     """
-    defaults = {p.name: p.default for p in cli_classify.params}
-    default_depth, default_quality = cast(int, defaults["min_depth"]), cast(
-        int, defaults["min_quality"]
-    )
     options: dict[str, dict[str, object]] = {}
     for name, own in CONFIGS.items():
-        ctx = click.Context(cli_classify)
-        for param in ("min_depth", "min_quality"):
-            ctx.set_parameter_source(param, click.core.ParameterSource.DEFAULT)
-        with ctx, contextlib.redirect_stderr(io.StringIO()):  # drop the CLI's "Note:" lines
-            min_depth, min_quality = _ancient_filter_defaults(
-                bool(own.get("ancient_mode")), default_depth, default_quality
-            )
+        min_depth, min_quality = DEFAULTS.filters(ancient=bool(own.get("ancient_mode")))
         options[name] = {**own, "min_depth": min_depth, "min_quality": min_quality}
     return options
 

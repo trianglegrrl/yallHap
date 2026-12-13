@@ -254,6 +254,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 23. **Which exceptions are invalid input** (D9, AI-13). Today every `ValueError` exits 11, so a `ValueError` from a
    bug is reported as bad input. **Decided 2026-12-13: fixed with the I1/I2 refactor in 2.2. An `InputError` type,
    raised at each input check, maps to 11; every other exception maps to 99.** Not implemented in D9.
+24. **The constructor's filter defaults** (I1). `HaplogroupClassifier(tree, db)` filtered at depth 1 and GQ 20,
+   also with `ancient_mode=True`, while `yallhap classify`, `yallhap batch` and `yallhap.classify()` use depth 10
+   and GQ 20, or 1 and 0 with `--ancient`. **Decided 2026-12-13: the constructor adopts the CLI defaults.** Every
+   script and test whose committed results or pinned values came from the old defaults passes them explicitly,
+   so no committed figure or golden call changes.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -605,9 +610,14 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   heuristic rows: most have fewer calls on another lineage, but a few `--ancient` rows at very sparse, noisy
   coverage have 1 or 2 more (G2 at error 0.002 and no damage, 15 to 16 of 200; B6c at 2% of sites and 10% error,
   1 to 3 of 200 at most). No quoted figure changes.
-- [ ] **I1** One frozen config with the CLI defaults for every entry point _(PD-9, AI-1, AI-11; P2; verified)_
+- [x] **I1** One frozen config with the CLI defaults for every entry point _(PD-9, AI-1, AI-11; P2; verified)_
   `classifier.py:195-197`. The class with its own defaults called a different haplogroup in 16 of 48 cases.
   Removes the per-command wiring K2 guards. Test: K2 (fast).
+  Done: `yallhap.config.DEFAULTS`, a frozen `ClassifierDefaults`, holds the defaults of `yallhap classify` and
+  `batch`, `yallhap.classify()`, the constructor (Decision 24), the BAM readers and
+  `validate_concordance.config_options`; `tests/test_config.py` pins each to it. `scripts/perf_record.py` passes
+  the old filters, so its baselines stay comparable; the other scripts behind committed results already passed
+  theirs. The suite passes unchanged.
 - [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
   `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
   private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).

@@ -18,6 +18,7 @@ from yallhap import __version__
 from yallhap._deprecation import NO_REPLACEMENT, warn_deprecated
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
+from yallhap.config import DEFAULTS
 from yallhap.damage_evidence import (
     COUNT,
     SAMPLE_DECIDES,
@@ -69,7 +70,7 @@ CALL_NO_CALL = "no_call"
 # floor changes almost nothing.
 DEFAULT_MIN_PATH_DERIVED = 3
 # Heuristic --ancient: a branch is contradicted below this chance (see yallhap.tolerance)
-DEFAULT_BRANCH_P_VALUE = 0.001
+DEFAULT_BRANCH_P_VALUE = DEFAULTS.branch_p_value
 DEFAULT_MIN_PATH_DERIVED_BAYESIAN = 1
 
 
@@ -279,16 +280,16 @@ class HaplogroupClassifier:
         self,
         tree: Tree,
         snp_db: SNPDatabase,
-        reference: ReferenceGenome = "grch38",
-        min_depth: int = 1,
-        min_quality: int = 20,
+        reference: ReferenceGenome = DEFAULTS.reference,
+        min_depth: int | None = None,
+        min_quality: int | None = None,
         ancient_mode: bool = False,
         transversions_only: bool = False,
-        damage_rescale: DamageRescaleMode = "none",
+        damage_rescale: DamageRescaleMode = DEFAULTS.damage_rescale,
         bayesian: bool = False,
-        error_rate: float = 0.001,
-        damage_rate: float = 0.1,
-        prior_type: str = "uniform",
+        error_rate: float = DEFAULTS.error_rate,
+        damage_rate: float = DEFAULTS.damage_rate,
+        prior_type: str = DEFAULTS.prior_type,
         branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
         branch_error_rate: float = BRANCH_ERROR_RATE,
         min_path_derived: int | None = None,
@@ -300,8 +301,8 @@ class HaplogroupClassifier:
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use variant
-            min_quality: Minimum genotype quality to use variant
+            min_depth: Minimum read depth to use variant (default 10; 1 with ancient_mode)
+            min_quality: Minimum genotype quality to use variant (default 20; 0 with ancient_mode)
             ancient_mode: Enable ancient DNA damage filtering (C>T, G>A)
             transversions_only: Only use transversions (strictest ancient mode)
             damage_rescale: Quality score rescaling for potentially damaged variants
@@ -329,8 +330,9 @@ class HaplogroupClassifier:
             [(tree.source_path, tree.sha256), (snp_db.source_path, snp_db.source_sha256)]
         )
         self.reference = reference
-        self.min_depth = min_depth
-        self.min_quality = min_quality
+        default_depth, default_quality = DEFAULTS.filters(ancient_mode)
+        self.min_depth = default_depth if min_depth is None else min_depth
+        self.min_quality = default_quality if min_quality is None else min_quality
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
         self.damage_rescale = damage_rescale
@@ -526,8 +528,8 @@ class HaplogroupClassifier:
     def classify_from_bam(
         self,
         bam_path: Path | str,
-        min_base_quality: int = 20,
-        min_mapping_quality: int = 20,
+        min_base_quality: int = DEFAULTS.min_base_quality,
+        min_mapping_quality: int = DEFAULTS.min_mapping_quality,
     ) -> HaplogroupCall:
         """
         Classify a sample's Y-chromosome haplogroup directly from BAM file.
@@ -1252,17 +1254,17 @@ def classify(
     tree: Tree | Path | str,
     snp_db: SNPDatabase | Path | str,
     *,
-    reference: ReferenceGenome = "grch38",
+    reference: ReferenceGenome = DEFAULTS.reference,
     sample: str | None = None,
     ancient: bool = False,
     transversions_only: bool = False,
-    damage_rescale: DamageRescaleMode = "none",
+    damage_rescale: DamageRescaleMode = DEFAULTS.damage_rescale,
     min_depth: int | None = None,
     min_quality: int | None = None,
     bayesian: bool = False,
-    prior: str = "uniform",
-    error_rate: float = 0.001,
-    damage_rate: float = 0.1,
+    prior: str = DEFAULTS.prior_type,
+    error_rate: float = DEFAULTS.error_rate,
+    damage_rate: float = DEFAULTS.damage_rate,
     branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
     branch_error_rate: float = BRANCH_ERROR_RATE,
     min_path_derived: int | None = None,
@@ -1308,10 +1310,6 @@ def classify(
     ):
         if value not in allowed:
             raise ValueError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
-    if min_depth is None:
-        min_depth = 1 if ancient else 10
-    if min_quality is None:
-        min_quality = 0 if ancient else 20
 
     classifier = HaplogroupClassifier(
         tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),

@@ -19,6 +19,7 @@ from minitree import MINITREE_DIR, write_vcf
 
 import yallhap
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.cli import classify as cli_classify
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "validate_concordance.py"
 
@@ -337,7 +338,7 @@ class TestCliDefaultsMatchTheClassifier:
         ],
     )
     def test_default_is_the_same(self, cli_param: str, argument: str) -> None:
-        cli_default = {p.name: p.default for p in _load().cli_classify.params}[cli_param]
+        cli_default = {p.name: p.default for p in cli_classify.params}[cli_param]
         signature = inspect.signature(HaplogroupClassifier.__init__)
 
         assert cli_default == signature.parameters[argument].default
