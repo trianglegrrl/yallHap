@@ -300,9 +300,10 @@ def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_do
 # it was (43, 73, 0, 2, 2) under the flat count of 3.
 PINNED = {
     (1.0, 0.1, "heuristic_ancient"): (48, 71, 0, 1, 0),
-    (1.0, 0.2, "heuristic"): (32, 63, 4, 21, 0),
+    # M2 (QC1 per-branch majority, QC3 by major clade): was (32, 63, 4, 21, 0)
+    (1.0, 0.2, "heuristic"): (33, 69, 2, 16, 0),
     (0.5, 0.2, "heuristic"): (23, 90, 0, 7, 0),
-    (0.3, 0.1, "heuristic"): (32, 88, 0, 0, 0),
+    (0.3, 0.1, "heuristic"): (31, 88, 0, 1, 0),  # M2: was (32, 88, 0, 0, 0)
     (0.5, 0.2, "bayesian"): (69, 31, 6, 14, 0),  # M3 lineage back-off: was (74, 16, 7, 23, 0)
 }
 

@@ -547,9 +547,22 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **G8** Replace the GQ-absent weight with a per-site error _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
   186-189`, `bayesian.py:174`. Only per Decision 2, after K6b. Test: GQ absent vs GQ 99 at high-quality sites
   give the same call (fast); calibration not worse (nightly).
-- [ ] **M2** QC3 "same major haplogroup" is a substring test; QC1 is loose _(PG-9, PD-11, AI-9, PR-13; P2;
+- [x] **M2** QC3 "same major haplogroup" is a substring test; QC1 is loose _(PG-9, PD-11, AI-9, PR-13; P2;
   verified)_ `classifier.py:887-889,926,929`. `"R"` matches `ROOT`, `"I"` matches `HIJK`. Fix: precompute each
   node's major clade; QC1 counts ancestral calls. Test: K8's QC golden (fast).
+  Done: QC3 walks the call's path up to its major clade, the nearest node that is B to T or one of A00, A0,
+  A1a and A1b1 (`is_major_clade`), and looks only at the ancestors up to and including it. QC1 counts a branch
+  when its derived calls are at least its ancestral ones. Tests in `tests/test_golden.py`
+  (`TestQCByMajorClade`). The two pinned heuristic minitree cells moved: (1.0, 0.2) has 5 fewer calls on
+  another lineage, and (0.3, 0.1) gains one (target P-BY49600, called under I instead of at BT). Measured on
+  the full tree before landing (owner's rule: all gates pass and no worse off lineage): run on popmix-fast at
+  531aaa2 with this change, the K6b batch matches the committed batch cells and golden calls on all three
+  builds and passes the 21 gates (`results/simulation/m2_batch_check.json`); the grid's heuristic cells have
+  fewer calls on another lineage (`results/sim_tier_grid.json`, re-run at M2). The G2 and B6c sweeps, re-run at
+  M2 (`results/simulation/g2_sweep.json`, run 659c3ad of `results/simulation/b6c_branch_sweep.json`), move only
+  heuristic rows: most have fewer calls on another lineage, but a few `--ancient` rows at very sparse, noisy
+  coverage have 1 or 2 more (G2 at error 0.002 and no damage, 15 to 16 of 200; B6c at 2% of sites and 10% error,
+  1 to 3 of 200 at most). No quoted figure changes.
 - [ ] **I1** One frozen config with the CLI defaults for every entry point _(PD-9, AI-1, AI-11; P2; verified)_
   `classifier.py:195-197`. The class with its own defaults called a different haplogroup in 16 of 48 cases.
   Removes the per-command wiring K2 guards. Test: K2 (fast).

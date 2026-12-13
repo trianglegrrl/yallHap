@@ -1,7 +1,7 @@
 {
  "description": "Simulation sweep behind the figures quoted in docs/output.md, the skill's reading-output.md and troubleshooting.md (G2, G9). Raw counts from scripts/simulate_calls.py, one entry per scenario and configuration; the docs' figures are derived from these counts in tests/test_doc_numbers.py. Entries with quoted=false are the same sparse scenarios at other deamination rates, kept because the earlier hand-recorded figures could not be reproduced at 0.05 and the Bayesian engine's off-lineage count with GQ 99 depends strongly on it.",
  "tool": "scripts/simulate_calls.py",
- "commit": "058d234 (2.2-work with B6c, M3, M4 and H1b), run from a git archive",
+ "commit": "659c3ad (2.2-work with B6c, M3, M4, H1b and M2), run from a git archive",
  "date": "2026-12-13",
  "seed": 7,
  "men": 200,
@@ -153,16 +153,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 189,
+     "ancestor": 190,
      "descendant": 0,
-     "incompatible": 7,
+     "incompatible": 6,
      "no_call": 4
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 139,
+     "ancestor": 140,
      "descendant": 0,
-     "incompatible": 33,
+     "incompatible": 32,
      "no_call": 28
     },
     "Bayesian": {
@@ -206,16 +206,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 189,
+     "ancestor": 190,
      "descendant": 0,
-     "incompatible": 7,
+     "incompatible": 6,
      "no_call": 4
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 139,
+     "ancestor": 140,
      "descendant": 0,
-     "incompatible": 33,
+     "incompatible": 32,
      "no_call": 28
     },
     "Bayesian": {
@@ -371,10 +371,10 @@
    "counts": {
     "Heuristic": {
      "exact": 1,
-     "ancestor": 172,
+     "ancestor": 175,
      "descendant": 0,
-     "incompatible": 19,
-     "no_call": 8
+     "incompatible": 15,
+     "no_call": 9
     },
     "Heuristic, ancient": {
      "exact": 4,
@@ -424,10 +424,10 @@
    "counts": {
     "Heuristic": {
      "exact": 1,
-     "ancestor": 172,
+     "ancestor": 175,
      "descendant": 0,
-     "incompatible": 19,
-     "no_call": 8
+     "incompatible": 15,
+     "no_call": 9
     },
     "Heuristic, ancient": {
      "exact": 4,
@@ -479,10 +479,10 @@
    "counts": {
     "Heuristic": {
      "exact": 1,
-     "ancestor": 179,
+     "ancestor": 181,
      "descendant": 0,
-     "incompatible": 12,
-     "no_call": 8
+     "incompatible": 11,
+     "no_call": 7
     },
     "Heuristic, ancient": {
      "exact": 4,
@@ -532,10 +532,10 @@
    "counts": {
     "Heuristic": {
      "exact": 1,
-     "ancestor": 179,
+     "ancestor": 181,
      "descendant": 0,
-     "incompatible": 12,
-     "no_call": 8
+     "incompatible": 11,
+     "no_call": 7
     },
     "Heuristic, ancient": {
      "exact": 4,
@@ -594,9 +594,9 @@
     },
     "Heuristic, ancient": {
      "exact": 2,
-     "ancestor": 167,
+     "ancestor": 166,
      "descendant": 0,
-     "incompatible": 15,
+     "incompatible": 16,
      "no_call": 16
     },
     "Bayesian": {
@@ -647,9 +647,9 @@
     },
     "Heuristic, ancient": {
      "exact": 2,
-     "ancestor": 167,
+     "ancestor": 166,
      "descendant": 0,
-     "incompatible": 15,
+     "incompatible": 16,
      "no_call": 16
     },
     "Bayesian": {
@@ -695,16 +695,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 167,
+     "ancestor": 171,
      "descendant": 0,
-     "incompatible": 26,
-     "no_call": 7
+     "incompatible": 21,
+     "no_call": 8
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 133,
+     "ancestor": 134,
      "descendant": 0,
-     "incompatible": 37,
+     "incompatible": 36,
      "no_call": 30
     },
     "Bayesian": {
@@ -748,16 +748,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 167,
+     "ancestor": 171,
      "descendant": 0,
-     "incompatible": 26,
-     "no_call": 7
+     "incompatible": 21,
+     "no_call": 8
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 133,
+     "ancestor": 134,
      "descendant": 0,
-     "incompatible": 37,
+     "incompatible": 36,
      "no_call": 30
     },
     "Bayesian": {
@@ -803,17 +803,17 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 182,
+     "ancestor": 184,
      "descendant": 0,
-     "incompatible": 11,
+     "incompatible": 9,
      "no_call": 7
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 137,
+     "ancestor": 138,
      "descendant": 0,
      "incompatible": 33,
-     "no_call": 30
+     "no_call": 29
     },
     "Bayesian": {
      "exact": 1,
@@ -856,17 +856,17 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 182,
+     "ancestor": 184,
      "descendant": 0,
-     "incompatible": 11,
+     "incompatible": 9,
      "no_call": 7
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 137,
+     "ancestor": 138,
      "descendant": 0,
      "incompatible": 33,
-     "no_call": 30
+     "no_call": 29
     },
     "Bayesian": {
      "exact": 1,
@@ -911,16 +911,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 192,
+     "ancestor": 193,
      "descendant": 0,
-     "incompatible": 3,
+     "incompatible": 2,
      "no_call": 5
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 143,
+     "ancestor": 144,
      "descendant": 0,
-     "incompatible": 32,
+     "incompatible": 31,
      "no_call": 25
     },
     "Bayesian": {
@@ -964,16 +964,16 @@
    "counts": {
     "Heuristic": {
      "exact": 0,
-     "ancestor": 192,
+     "ancestor": 193,
      "descendant": 0,
-     "incompatible": 3,
+     "incompatible": 2,
      "no_call": 5
     },
     "Heuristic, ancient": {
      "exact": 0,
-     "ancestor": 143,
+     "ancestor": 144,
      "descendant": 0,
-     "incompatible": 32,
+     "incompatible": 31,
      "no_call": 25
     },
     "Bayesian": {

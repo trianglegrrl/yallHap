@@ -543,3 +543,13 @@ def test_a_build_asked_for_but_missing_from_the_cells_fails() -> None:
     assert [cell for cell, ok in pooled.items() if not ok] == [
         f"c|pooled_gq{gq}|{c}" for gq, c in CONFIGURATIONS
     ]
+
+
+def test_every_grid_gate_record_can_be_printed() -> None:
+    """main prints each gate's measured value and threshold, so every record carries both."""
+    for gates in (
+        sim_tier.evaluate_grid_gates({}, None),
+        sim_tier.evaluate_grid_gates(_complete({}), None, builds=["b", "c"]),
+    ):
+        for g in gates:
+            assert {"name", "measured", "threshold", "passed"} <= g.keys(), g

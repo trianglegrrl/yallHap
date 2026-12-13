@@ -128,6 +128,21 @@
   At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 4-6
   of 250) and is exact for 11 of 250 (plain: 20-22). **Calls change** for
   heuristic `--ancient`, most on BAM input and deep VCFs. Bayesian calls are unchanged (H1b).
+- The heuristic's QC ratios are stricter. QC3 looks only at ancestors inside the call's
+  major clade, found on the tree (the nearest node at or above the call that is B to T or
+  one of the A lineages A00, A0, A1a and A1b1). It used to keep any ancestor whose name
+  held the call's first letter, so IJK and HIJK counted for an I call, DE for an E call,
+  and the root's name for an R call. Major clades that contain others (F, K and P) don't
+  extend it: an R call stops at R. A call at a backbone node above every major clade (BT,
+  CT, CF, DE) has no such ancestor, so its QC3 is 1.0. QC1 counts a branch as consistent only when its
+  derived calls are at least its ancestral ones; one derived call was enough before. QC1
+  picks among candidates and QC3 feeds the support score, so **calls can change** for the
+  heuristic, plain and `--ancient`. Measured on popmix-fast at 531aaa2 with this change,
+  the K6b batch (seed 7) matches the committed `results/sim_tier_batch.json` in every cell
+  and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
+  gates (`results/simulation/m2_batch_check.json`). Heuristic grid cells move a few calls
+  and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
+  unchanged (M2).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

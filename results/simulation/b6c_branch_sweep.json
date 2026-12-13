@@ -988,6 +988,501 @@
      }
     }
    }
+  },
+  "659c3ad": {
+   "note": "2.2-work with M2: the heuristic's QC1 needs derived >= ancestral per branch and QC3 stops at the major clade, so heuristic rows move where noisy branches decided the call (10 rows in 8 cells).",
+   "date": "2026-12-13",
+   "cells": {
+    "full|e0.001": {
+     "heuristic": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "flat3": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.01": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.02": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.05": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.10": {
+      "exact": 84,
+      "ancestor": 36
+     }
+    },
+    "f10|e0.001": {
+     "heuristic": {
+      "ancestor": 178,
+      "exact": 22
+     },
+     "flat3": {
+      "ancestor": 178,
+      "exact": 22
+     },
+     "r0.01": {
+      "ancestor": 178,
+      "exact": 22
+     },
+     "r0.02": {
+      "ancestor": 178,
+      "exact": 22
+     },
+     "r0.05": {
+      "ancestor": 178,
+      "exact": 22
+     },
+     "r0.10": {
+      "ancestor": 178,
+      "exact": 22
+     }
+    },
+    "f2|e0.001": {
+     "heuristic": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "flat3": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "r0.01": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "r0.02": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "r0.05": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "r0.10": {
+      "ancestor": 199,
+      "exact": 1
+     }
+    },
+    "full|e0.01": {
+     "heuristic": {
+      "ancestor": 39,
+      "exact": 81
+     },
+     "flat3": {
+      "no_call": 53,
+      "exact": 26,
+      "ancestor": 41
+     },
+     "r0.01": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.02": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.05": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.10": {
+      "ancestor": 38,
+      "exact": 82
+     }
+    },
+    "f10|e0.01": {
+     "heuristic": {
+      "ancestor": 182,
+      "exact": 18
+     },
+     "flat3": {
+      "ancestor": 189,
+      "exact": 11
+     },
+     "r0.01": {
+      "ancestor": 189,
+      "exact": 11
+     },
+     "r0.02": {
+      "ancestor": 189,
+      "exact": 11
+     },
+     "r0.05": {
+      "ancestor": 189,
+      "exact": 11
+     },
+     "r0.10": {
+      "ancestor": 189,
+      "exact": 11
+     }
+    },
+    "f2|e0.01": {
+     "heuristic": {
+      "ancestor": 197,
+      "exact": 3
+     },
+     "flat3": {
+      "ancestor": 197,
+      "exact": 3
+     },
+     "r0.01": {
+      "ancestor": 197,
+      "exact": 3
+     },
+     "r0.02": {
+      "ancestor": 197,
+      "exact": 3
+     },
+     "r0.05": {
+      "ancestor": 197,
+      "exact": 3
+     },
+     "r0.10": {
+      "ancestor": 197,
+      "exact": 3
+     }
+    },
+    "full|e0.02": {
+     "heuristic": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "flat3": {
+      "no_call": 111,
+      "ancestor": 9
+     },
+     "r0.01": {
+      "ancestor": 51,
+      "exact": 69
+     },
+     "r0.02": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "r0.05": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "r0.10": {
+      "ancestor": 40,
+      "exact": 80
+     }
+    },
+    "f10|e0.02": {
+     "heuristic": {
+      "ancestor": 180,
+      "exact": 20
+     },
+     "flat3": {
+      "ancestor": 185,
+      "exact": 14,
+      "no_call": 1
+     },
+     "r0.01": {
+      "ancestor": 185,
+      "exact": 14,
+      "no_call": 1
+     },
+     "r0.02": {
+      "ancestor": 186,
+      "exact": 14
+     },
+     "r0.05": {
+      "ancestor": 186,
+      "exact": 14
+     },
+     "r0.10": {
+      "ancestor": 186,
+      "exact": 14
+     }
+    },
+    "f2|e0.02": {
+     "heuristic": {
+      "ancestor": 198,
+      "exact": 2
+     },
+     "flat3": {
+      "ancestor": 198,
+      "exact": 2
+     },
+     "r0.01": {
+      "ancestor": 197,
+      "exact": 2,
+      "no_call": 1
+     },
+     "r0.02": {
+      "ancestor": 198,
+      "exact": 2
+     },
+     "r0.05": {
+      "ancestor": 198,
+      "exact": 2
+     },
+     "r0.10": {
+      "ancestor": 198,
+      "exact": 2
+     }
+    },
+    "full|e0.05": {
+     "heuristic": {
+      "exact": 67,
+      "ancestor": 49,
+      "incompatible": 4
+     },
+     "flat3": {
+      "no_call": 120
+     },
+     "r0.01": {
+      "no_call": 119,
+      "ancestor": 1
+     },
+     "r0.02": {
+      "no_call": 80,
+      "ancestor": 39,
+      "exact": 1
+     },
+     "r0.05": {
+      "ancestor": 73,
+      "exact": 47
+     },
+     "r0.10": {
+      "ancestor": 73,
+      "exact": 47
+     }
+    },
+    "f10|e0.05": {
+     "heuristic": {
+      "ancestor": 168,
+      "exact": 26,
+      "incompatible": 6
+     },
+     "flat3": {
+      "ancestor": 166,
+      "no_call": 19,
+      "exact": 13,
+      "incompatible": 2
+     },
+     "r0.01": {
+      "ancestor": 166,
+      "no_call": 20,
+      "exact": 12,
+      "incompatible": 2
+     },
+     "r0.02": {
+      "ancestor": 176,
+      "no_call": 7,
+      "exact": 14,
+      "incompatible": 3
+     },
+     "r0.05": {
+      "ancestor": 179,
+      "exact": 18,
+      "incompatible": 3
+     },
+     "r0.10": {
+      "ancestor": 179,
+      "exact": 18,
+      "incompatible": 3
+     }
+    },
+    "f2|e0.05": {
+     "heuristic": {
+      "ancestor": 199,
+      "exact": 1
+     },
+     "flat3": {
+      "ancestor": 200
+     },
+     "r0.01": {
+      "ancestor": 197,
+      "no_call": 3
+     },
+     "r0.02": {
+      "ancestor": 199,
+      "no_call": 1
+     },
+     "r0.05": {
+      "ancestor": 200
+     },
+     "r0.10": {
+      "ancestor": 200
+     }
+    },
+    "full|e0.1": {
+     "heuristic": {
+      "exact": 46,
+      "ancestor": 66,
+      "incompatible": 8
+     },
+     "flat3": {
+      "no_call": 120
+     },
+     "r0.01": {
+      "no_call": 120
+     },
+     "r0.02": {
+      "no_call": 120
+     },
+     "r0.05": {
+      "no_call": 95,
+      "ancestor": 25
+     },
+     "r0.10": {
+      "ancestor": 89,
+      "exact": 25,
+      "incompatible": 6
+     }
+    },
+    "f10|e0.1": {
+     "heuristic": {
+      "ancestor": 171,
+      "incompatible": 18,
+      "exact": 11
+     },
+     "flat3": {
+      "ancestor": 105,
+      "no_call": 95
+     },
+     "r0.01": {
+      "ancestor": 105,
+      "no_call": 95
+     },
+     "r0.02": {
+      "ancestor": 148,
+      "no_call": 49,
+      "exact": 1,
+      "incompatible": 2
+     },
+     "r0.05": {
+      "ancestor": 190,
+      "no_call": 3,
+      "incompatible": 4,
+      "exact": 3
+     },
+     "r0.10": {
+      "ancestor": 191,
+      "incompatible": 5,
+      "exact": 4
+     }
+    },
+    "f2|e0.1": {
+     "heuristic": {
+      "ancestor": 193,
+      "exact": 2,
+      "incompatible": 5
+     },
+     "flat3": {
+      "ancestor": 197,
+      "incompatible": 3
+     },
+     "r0.01": {
+      "ancestor": 184,
+      "no_call": 15,
+      "incompatible": 1
+     },
+     "r0.02": {
+      "ancestor": 190,
+      "no_call": 8,
+      "incompatible": 2
+     },
+     "r0.05": {
+      "ancestor": 197,
+      "incompatible": 2,
+      "no_call": 1
+     },
+     "r0.10": {
+      "ancestor": 197,
+      "incompatible": 3
+     }
+    },
+    "udg": {
+     "heuristic": {
+      "ancestor": 227,
+      "exact": 23
+     },
+     "flat3": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.01": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.02": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.05": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.10": {
+      "ancestor": 230,
+      "exact": 20
+     }
+    },
+    "non_udg": {
+     "heuristic": {
+      "ancestor": 217,
+      "incompatible": 9,
+      "exact": 24
+     },
+     "flat3": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.01": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.02": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.05": {
+      "ancestor": 230,
+      "exact": 20
+     },
+     "r0.10": {
+      "ancestor": 230,
+      "exact": 20
+     }
+    },
+    "sparse_2pct": {
+     "heuristic": {
+      "ancestor": 249,
+      "exact": 1
+     },
+     "flat3": {
+      "ancestor": 249,
+      "exact": 1
+     },
+     "r0.01": {
+      "ancestor": 249,
+      "exact": 1
+     },
+     "r0.02": {
+      "ancestor": 249,
+      "exact": 1
+     },
+     "r0.05": {
+      "ancestor": 249,
+      "exact": 1
+     },
+     "r0.10": {
+      "ancestor": 249,
+      "exact": 1
+     }
+    }
+   }
   }
  }
 }
