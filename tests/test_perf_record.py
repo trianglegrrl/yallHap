@@ -222,14 +222,36 @@ def _machine(**fields) -> dict:
     return {**_full(a=(1.0, 1.0)), "machine": fields}
 
 
-def test_without_a_machine_type_cpu_count_and_platform_must_match(perf):
-    base = _machine(machine_type=None, cpu_count=8, platform="Linux-x")
-    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=8, platform="Linux-x")) == []
-    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=4, platform="Linux-x"))
-    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=8, platform="Darwin-y"))
+def test_without_a_machine_type_cores_system_and_arch_must_match(perf):
+    base = _machine(machine_type=None, cpu_count=8, system="Linux", arch="x86_64")
+    same = _machine(machine_type=None, cpu_count=8, system="Linux", arch="x86_64")
+    assert perf.mismatches(base, same) == []
+    for change in ({"cpu_count": 4}, {"system": "Darwin"}, {"arch": "arm64"}):
+        fields = {"machine_type": None, "cpu_count": 8, "system": "Linux", "arch": "x86_64"}
+        assert perf.mismatches(base, _machine(**{**fields, **change})), change
 
 
-def test_with_a_machine_type_cpu_count_and_platform_are_not_compared(perf):
-    base = _machine(machine_type="c3-highcpu-44", cpu_count=44, platform="Linux-6")
-    cur = _machine(machine_type="c3-highcpu-44", cpu_count=44, platform="Linux-7")
+def test_a_kernel_update_is_not_a_mismatch(perf):
+    """platform.platform() names the kernel and libc; only the OS and CPU type must match."""
+    fields = {"machine_type": None, "cpu_count": 8, "system": "Linux", "arch": "x86_64"}
+    base = _machine(**fields, platform="Linux-6.8.0-1015-gcp-x86_64-with-glibc2.39")
+    cur = _machine(**fields, platform="Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39")
     assert perf.mismatches(base, cur) == []
+
+
+def test_with_a_machine_type_cores_system_and_arch_are_not_compared(perf):
+    base = _machine(machine_type="c3-highcpu-44", cpu_count=44, system="Linux", arch="x86_64")
+    cur = _machine(machine_type="c3-highcpu-44", cpu_count=44, system="Linux", arch="aarch64")
+    assert perf.mismatches(base, cur) == []
+
+
+def test_machine_info_records_system_and_arch(perf, monkeypatch):
+    import platform
+
+    def offline(*_args, **_kwargs):
+        raise OSError("no metadata server")
+
+    monkeypatch.setattr(perf.urllib.request, "urlopen", offline)
+    info = perf.machine_info()
+    assert info["machine_type"] is None
+    assert info["system"] == platform.system() and info["arch"] == platform.machine()

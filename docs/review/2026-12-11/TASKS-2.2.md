@@ -612,11 +612,14 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **F5** Deprecate `classify_batch(threads=)` _(PD-8; P2; verified)_ `classifier.py:361-370`. Per Decision 13:
   accept it, emit a `DeprecationWarning`, run single-threaded; remove in 3.0. Test: passing `threads=4` warns and
   gives the same calls as `threads=1` (fast).
-- [ ] **B5c** Exit codes for truncated input, out-of-range options and Ctrl-C _(SR-6, SR-8; P2; verified)_
+- [x] **B5c** Exit codes for truncated input, out-of-range options and Ctrl-C _(SR-6, SR-8; P2; verified)_
   `cli.py:184-201`, `:1095` on. Truncated bgzf exits 99; `--min-depth -5` etc. accepted; `--error-rate 1.5`
   fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
   `FloatRange`, truncated input is 11, 130 everywhere, name the file in tree errors, "batch reads VCFs" for BAM.
   Test: each case exits as expected before loading (fast).
+  Done: a bgzip input without its end-of-file block exits 11 before loading (`bgzf.py`); in
+  `batch` it, and a BAM, are that file's error row, so the other files still run (exit 1).
+  `--error-rate` is (0, 0.5), the Bayesian engine's own bound; depths and qualities are >= 0.
 - [x] **B9** A plain `download` into a bundle directory leaves `BUNDLE.json` stale; later runs exit 11 _(SR-10;
   P2; verified)_ `cli.py:1095-1243`. Fix: rename `BUNDLE.json` when a mirrored member is replaced, and say so.
   Test (fast).

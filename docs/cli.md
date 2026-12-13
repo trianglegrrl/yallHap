@@ -54,14 +54,16 @@ Options:
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
-  --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
+  --error-rate FLOAT RANGE        Sequencing error rate for Bayesian mode [default: 0.001]
+                                  [0.0<x<0.5]
   --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
                                   [0.0<=x<0.5]
-  --min-depth INTEGER             Minimum read depth [default: 10; 1 with --ancient]
-  --min-quality INTEGER           Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+                                  [x>=0]
   -o, --output PATH               Output TSV file  [required]
-  --threads INTEGER               Number of worker processes, each with its own copy of the
-                                  reference data [default: 1]
+  --threads INTEGER RANGE         Number of worker processes, each with its own copy of the
+                                  reference data [default: 1]  [x>=1]
   --min-path-derived INTEGER RANGE
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
@@ -83,7 +85,7 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+    11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```
@@ -141,9 +143,12 @@ Options:
                                   Reference genome [default: grch38]
   --sample TEXT                   Sample name for multi-sample VCF [default: first sample]; ignored
                                   for BAM input
-  --min-base-quality INTEGER      Minimum base quality for BAM pileup (BAM input only) [default: 20]
-  --min-mapping-quality INTEGER   Minimum mapping quality for BAM pileup (BAM input only) [default:
-                                  20]
+  --min-base-quality INTEGER RANGE
+                                  Minimum base quality for BAM pileup (BAM input only) [default: 20]
+                                  [x>=0]
+  --min-mapping-quality INTEGER RANGE
+                                  Minimum mapping quality for BAM pileup (BAM input only) [default:
+                                  20]  [x>=0]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
                                   have produced (C>T, G>A); the Bayesian engine models damage in its
                                   likelihood
@@ -152,13 +157,15 @@ Options:
   --damage-rescale [none|moderate|aggressive]
                                   Rescale quality scores for potentially damaged variants [default:
                                   none]
-  --min-depth INTEGER             Minimum read depth [default: 10; 1 with --ancient]
-  --min-quality INTEGER           Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+                                  [x>=0]
   --bayesian                      Use the Bayesian engine: posteriors over the tree, using allelic
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
-  --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
+  --error-rate FLOAT RANGE        Sequencing error rate for Bayesian mode [default: 0.001]
+                                  [0.0<x<0.5]
   --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
                                   [0.0<=x<0.5]
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
@@ -194,7 +201,7 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+    11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```

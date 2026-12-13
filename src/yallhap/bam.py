@@ -16,6 +16,7 @@ from types import TracebackType
 
 import pysam
 
+from yallhap.bgzf import require_complete
 from yallhap.vcf import Y_CONTIG_NAMES, Variant
 
 
@@ -91,6 +92,7 @@ class BAMReader:
         self._sample: str | None = None
 
     def __enter__(self) -> BAMReader:
+        require_complete(self.path)
         self._bam = pysam.AlignmentFile(str(self.path), "rb")
         if not self._bam.has_index():
             self._bam.close()

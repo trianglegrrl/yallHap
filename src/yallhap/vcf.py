@@ -14,6 +14,8 @@ from types import TracebackType
 
 import pysam
 
+from yallhap.bgzf import require_complete
+
 # Y contig names, in order of preference; the VCF and BAM readers both pick by this order
 Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
 
@@ -137,6 +139,7 @@ class VCFReader:
         self._all_samples: list[str] = []
 
     def __enter__(self) -> VCFReader:
+        require_complete(self.path)
         self._vcf = pysam.VariantFile(str(self.path))
         if self._vcf.index is None:
             self._vcf.close()

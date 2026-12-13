@@ -10,6 +10,8 @@
 | 10 | `Error: File not found: T2T liftover chains not found ...` | Run `yallhap download --t2t` with the same `--data-dir`, or set `YALLHAP_DATA` |
 | 11 | `... has no index (.tbi or .csi)` | `bgzip` the VCF if needed, then `tabix -p vcf FILE` |
 | 11 | `... has no index (.bai)` | `samtools index FILE` |
+| 11 | `... is truncated: it lacks the end-of-file block ...` | The file was cut short; download or copy it again |
+| 11 | `... is not a YFull tree JSON file` | `-t` is not a tree from `yallhap download` |
 | 11 | `... has a GRCh37/hg19 chrY (...) but the reference is GRCh38/hg38` | Use the `-r` it names, with the matching `-s` |
 | 11 | `No tree SNP has a grch37 position in the SNP database` | `-s` and `-r` disagree; see [builds-and-t2t](builds-and-t2t.md) |
 | 11 | `No SNPs with positions loaded from ...` | `-s` is not a YBrowse CSV; use one from `yallhap download` |
