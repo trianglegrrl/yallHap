@@ -132,7 +132,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 15. **Release 2.1.0 or go straight to 2.2.0?** PR #4 (the 2.1.0 docs and skill) was merged into `main`
    (`7ab675c`) but never tagged or published. **Agreed 2026-12-11: no 2.1.0 release; the next release is
    2.2.0.** At the version bump, the CHANGELOG's `## 2.1.0` section folds into `## 2.2.0`, with a line saying
-   2.1.0 was not released, and README, CITATION and the pipeline pins go from 2.1.0 to 2.2.0.
+   2.1.0 was not released, and README, CITATION, the pipeline pins and the `yallhap_version` in
+   `docs/output.md`'s JSON example go from 2.1.0 to 2.2.0 (`test_json_example_has_the_fields_a_result_has` fails
+   until the example matches `__version__`).
 
 16. **Bayesian `--ancient` on non-UDG data** (K6b). 4.0-4.8% of men off lineage across the three builds,
    against K6b's 2% gate (UDG 0.8-1.6%; plain Bayesian 20-22%). **Decided 2026-12-11: keep the 2% gate and fix
@@ -531,7 +533,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   re-run also changes the non-ancient configurations' filters to the CLI's (`min_depth` 10), so expect
   changed calls on the dense datasets from that, not only from classifier changes.
   Order at release, since the run refuses an untagged HEAD and pushing a `v*` tag publishes: bump to 2.2.0
-  and commit; tag `v2.2.0` locally only; re-run; commit the results (their `commit` names the code commit);
+  (with the version in `docs/output.md`'s example, which a test enforces) and commit; tag `v2.2.0` locally only; re-run; commit the results (their `commit` names the code commit);
   move the local tag to the results commit; only then push the tag (V5, with the owner's approval).
 - [x] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
