@@ -283,6 +283,34 @@ class TestSummary:
         assert summary["release_tests"]["status"] == "failed"
         assert summary["passed"] is False
 
+    def test_a_non_strict_xfail_that_passes_fails_the_run(
+        self, data_dir: Path, tmp_path_factory
+    ) -> None:
+        """xfail_strict is on: an xfail without strict= that passes is an error, not a pass."""
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n"
+            "@pytest.mark.vm\n"
+            "@pytest.mark.xfail(raises=AssertionError)\n"
+            "def test_fixed_now(): pass\n"
+        )
+        summary = _run(data_dir, [], ["-c", str(ROOT / "pyproject.toml"), str(tests)])
+        assert summary["passed"] is False
+
+    def test_no_release_tests_keeps_pytests_own_output(
+        self, data_dir: Path, tmp_path_factory
+    ) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
+        )
+        args = ["-c", str(ROOT / "pyproject.toml"), str(tests)]
+        tail = vm_tier.run_tier(data_dir, None, True, "abc123", [], args)["release_tests"][
+            "output_tail"
+        ]
+        assert tail[-1] == "--release collected no release-marked test; add them before V4"
+        assert len(tail) > 1 and any("deselected" in line for line in tail)
+
     def test_release_run_with_a_release_test_passes(self, data_dir: Path, tmp_path_factory) -> None:
         tests = tmp_path_factory.mktemp("vmtests")
         (tests / "test_vm_dummy.py").write_text(
@@ -399,3 +427,73 @@ class TestStepInputs:
 
 def test_commit_outside_a_checkout_is_unknown(tmp_path: Path) -> None:
     assert vm_tier.git_commit(tmp_path) == "unknown"
+
+
+# A plugin that prints each collected item's xfail markers as JSON lines
+_XFAIL_REPORTER = """
+import json
+def pytest_collection_finish(session):
+    for item in session.items:
+        for mark in item.iter_markers("xfail"):
+            print("XFAIL " + json.dumps({
+                "test": item.nodeid,
+                "run": mark.kwargs.get("run", True),
+                "raises": repr(mark.kwargs.get("raises")),
+                "strict": mark.kwargs.get("strict"),
+            }))
+    print(f"COLLECTED {len(session.items)}")
+"""
+
+
+def _tier_xfails(paths: list[str], cwd: Path, tmp_path: Path) -> tuple[int, list[dict]]:
+    (tmp_path / "xfail_reporter.py").write_text(_XFAIL_REPORTER)
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", "-c", str(ROOT / "pyproject.toml"), "--rootdir", str(cwd)]
+        + ["-p", "no:cacheprovider", "-p", "xfail_reporter", "-m", "vm or release"]
+        + ["--collect-only", "-q", *paths],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        env={**__import__("os").environ, "PYTHONPATH": f"{tmp_path}:{ROOT / 'src'}"},
+        timeout=120,
+    )
+    lines = done.stdout.splitlines()
+    collected = [int(line.split()[1]) for line in lines if line.startswith("COLLECTED ")]
+    assert collected, done.stdout + done.stderr
+    marks = [json.loads(line[len("XFAIL ") :]) for line in lines if line.startswith("XFAIL ")]
+    return collected[0], marks
+
+
+def _xfail_problems(marks: list[dict]) -> list[str]:
+    return [
+        f"{m['test']}: xfail must run and name raises="
+        for m in marks
+        if m["run"] is not True or m["raises"] == "None"
+    ]
+
+
+class TestTierXfails:
+    def test_the_check_catches_a_loose_xfail(self, tmp_path: Path) -> None:
+        tests = tmp_path / "t"
+        tests.mkdir()
+        (tests / "test_vm_loose.py").write_text(
+            "import pytest\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail\ndef test_a(): pass\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail(run=False, raises=AssertionError)\n"
+            "def test_b(): pass\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail(raises=AssertionError)\ndef test_c(): pass\n"
+        )
+        _, marks = _tier_xfails([str(tests)], tests, tmp_path)
+        assert len(_xfail_problems(marks)) == 2
+
+    def test_every_vm_and_release_xfail_runs_and_names_its_exception(self, tmp_path: Path) -> None:
+        collected, marks = _tier_xfails([str(ROOT / "tests")], ROOT, tmp_path)
+        assert collected > 0
+        assert _xfail_problems(marks) == []
+
+
+def test_xfail_strict_is_on() -> None:
+    import tomllib
+
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert config["tool"]["pytest"]["ini_options"]["xfail_strict"] is True

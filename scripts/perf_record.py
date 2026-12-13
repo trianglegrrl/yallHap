@@ -24,8 +24,11 @@ With --baseline the run exits 1 if any seconds or rss_mb metric is more than --t
 baseline metric is missing from the run. A metric new in this run (not in the baseline) is
 listed, not failed. Seconds under --min-seconds in both runs are too small to compare and
 are skipped. The run refuses to compare at all when the inputs (tree_sites, batch_samples,
-region) or the machine type differ from the baseline's, unless --allow-mismatch is given;
-then the differences are printed as a warning. An unknown --only name is refused.
+region) or the machine type differ from the baseline's (off GCP, where there is no machine
+type, the core count and platform), unless --allow-mismatch is given; then the differences
+are printed as a warning. An unknown --only name is refused. --only with --baseline is still
+a full-set gate: every baseline metric the run leaves out fails as missing, so use --only
+without --baseline for a spot check.
 """
 
 from __future__ import annotations
@@ -50,6 +53,8 @@ THRESHOLD = 0.25
 # What must match between a run and its baseline for the comparison to mean anything
 MATCHED_INPUTS = ("tree_sites", "batch_samples", "region")
 MATCHED_MACHINE = ("machine_type",)
+# Off GCP there is no machine type; then the core count and platform must match instead
+MATCHED_WITHOUT_MACHINE_TYPE = ("cpu_count", "platform")
 MIN_SECONDS = 0.1
 BUILDS = ("grch38", "grch37", "t2t")
 ENGINES = ("heuristic", "bayesian")
@@ -112,7 +117,12 @@ def compare(
 def mismatches(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
     """Each input or machine field that differs between the records; [] if comparable."""
     found = []
-    for section, keys in (("inputs", MATCHED_INPUTS), ("machine", MATCHED_MACHINE)):
+    machine: tuple[str, ...] = MATCHED_MACHINE
+    if (baseline.get("machine") or {}).get("machine_type") is None or (
+        current.get("machine") or {}
+    ).get("machine_type") is None:
+        machine = (*MATCHED_MACHINE, *MATCHED_WITHOUT_MACHINE_TYPE)
+    for section, keys in (("inputs", MATCHED_INPUTS), ("machine", machine)):
         b, c = baseline.get(section) or {}, current.get(section) or {}
         found += [
             f"{section}.{key}: baseline {b.get(key)!r}, this run {c.get(key)!r}"
