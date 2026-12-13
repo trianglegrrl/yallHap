@@ -308,6 +308,7 @@ class TestOtherErrorsExit99:
             "yallhap.classifier.HaplogroupClassifier._classify_variants",
             "yallhap.classifier.HaplogroupClassifier._score_haplogroups",
             "yallhap.cli.write_result",
+            "yallhap.snps.SNPDatabase._add_snp",
         ],
     )
     def test_classify(
@@ -352,7 +353,7 @@ class TestOtherErrorsExit99:
 def test_a_value_error_raised_while_reading_our_own_code_is_not_input(
     inputs: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Only the parser's ValueError is input: a bug in turning a record into a Variant is 99."""
+    """Only the parser's ValueError is input: a bug in filtering calls is 99."""
     bug: Callable[..., None] = _raise_value_error
     monkeypatch.setattr("yallhap.classifier.HaplogroupClassifier._passes_filters", bug)
     res = _classify(inputs["good"])
