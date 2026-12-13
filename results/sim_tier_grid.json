@@ -41906,7 +41906,7 @@
    }
   }
  },
- "commit": "engine 058d234; gate code 17f7945 (git archive)",
+ "commit": "engine 058d234; gate code 17f7945 (git archive); per-cell incompatible and min_incompatible added at 2a70548 without a re-run",
  "full_coverage_men": null,
  "gates": [
   {

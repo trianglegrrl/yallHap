@@ -24,6 +24,8 @@ only in a read-level simulation whose errors hit whole sites.
 
 from __future__ import annotations
 
+from typing import Final, Literal
+
 from yallhap.snps import SNP
 from yallhap.tolerance import binomial_tail
 from yallhap.vcf import Variant
@@ -36,9 +38,10 @@ ANCIENT_LOW_DAMAGE_RATE = 0.03
 ANCIENT_LOW_DAMAGE_P = 0.01
 
 # What the filter does with a call: count it, set it aside, or leave it to the sample
-COUNT = "count"
-SET_ASIDE = "set_aside"
-SAMPLE_DECIDES = "sample_decides"
+Verdict = Literal["count", "set_aside", "sample_decides"]
+COUNT: Final = "count"
+SET_ASIDE: Final = "set_aside"
+SAMPLE_DECIDES: Final = "sample_decides"
 
 
 def read_support(snp: SNP, variant: Variant) -> tuple[int, int] | None:

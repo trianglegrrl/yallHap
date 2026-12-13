@@ -482,7 +482,18 @@ def _outer_repository(path: Path) -> str:
     _git("init", "-q", cwd=path)
     (path / "f").write_text("x")
     _git("add", "f", cwd=path)
-    _git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x", cwd=path)
+    _git(
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-qm",
+        "x",
+        cwd=path,
+    )
     return _git("rev-parse", "HEAD", cwd=path)
 
 
@@ -509,6 +520,8 @@ def test_git_wins_over_yallhap_commit_in_the_scripts_own_checkout(tmp_path, monk
         "user.name=t",
         "-c",
         "user.email=t@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
         "commit",
         "-qm",
         "x",
@@ -516,3 +529,17 @@ def test_git_wins_over_yallhap_commit_in_the_scripts_own_checkout(tmp_path, monk
     )
     monkeypatch.setenv("YALLHAP_COMMIT", "from the environment")
     assert copy._commit() == _git("rev-parse", "HEAD", cwd=checkout)
+
+
+def test_a_grid_run_with_no_cells_fails() -> None:
+    gates = sim_tier.evaluate_grid_gates({}, None)
+    assert gates
+    assert not any(g["passed"] for g in gates)
+
+
+def test_a_build_asked_for_but_missing_from_the_cells_fails() -> None:
+    """The pooled gates are made for every build the run was given, not only those it produced."""
+    pooled = _pooled(sim_tier.evaluate_grid_gates(_complete({}), None, builds=["b", "c"]))
+    assert [cell for cell, ok in pooled.items() if not ok] == [
+        f"c|pooled_gq{gq}|{c}" for gq, c in CONFIGURATIONS
+    ]
