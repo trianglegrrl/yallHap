@@ -25,6 +25,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from yallhap.errors import InputError
+
 try:
     import numpy as np
 except ImportError as e:  # numpy is not a dependency of the classifier itself
@@ -98,12 +100,12 @@ def _check(path: Path, magic: bytes, n_samples: int, n_snps: int, expected_size:
         header = f.read(48).rstrip(b"\0").split()
     counts = (int(header[1]), int(header[2])) if len(header) >= 3 else None
     if header[:1] != [magic] or counts != (n_samples, n_snps):
-        raise ValueError(
+        raise InputError(
             f"{path}: header {b' '.join(header[:3]).decode(errors='replace')!r} doesn't "
             f"match the {n_samples} samples and {n_snps} SNPs of the .ind and .snp files"
         )
     if path.stat().st_size != expected_size:
-        raise ValueError(f"{path}: {path.stat().st_size} bytes, expected {expected_size}")
+        raise InputError(f"{path}: {path.stat().st_size} bytes, expected {expected_size}")
 
 
 class PackedGeno:
@@ -189,7 +191,7 @@ def write_haploid_vcf(
     chosen = samples if samples is not None else [p.id for p in people if p.sex == "M"]
     missing = [s for s in chosen if s not in index]
     if missing:
-        raise ValueError(f"{len(missing)} samples are not in the .ind file, e.g. {missing[0]}")
+        raise InputError(f"{len(missing)} samples are not in the .ind file, e.g. {missing[0]}")
     columns = [index[s] for s in chosen]
 
     y_sites = sorted(

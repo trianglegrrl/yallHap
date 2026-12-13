@@ -18,6 +18,7 @@ import pysam
 
 from yallhap.bgzf import require_complete
 from yallhap.config import DEFAULTS
+from yallhap.errors import InputError, parsing
 from yallhap.vcf import Y_CONTIG_NAMES, Variant
 
 
@@ -94,10 +95,11 @@ class BAMReader:
 
     def __enter__(self) -> BAMReader:
         require_complete(self.path)
-        self._bam = pysam.AlignmentFile(str(self.path), "rb")
+        with parsing():
+            self._bam = pysam.AlignmentFile(str(self.path), "rb")
         if not self._bam.has_index():
             self._bam.close()
-            raise ValueError(
+            raise InputError(
                 f"{self.path} has no index (.bai). Index it: samtools index {self.path}"
             )
         self._detect_y_chrom()
@@ -121,7 +123,7 @@ class BAMReader:
         references = set(self._bam.references)
         present = [name for name in Y_CONTIG_NAMES if name in references]
         if not present:
-            raise ValueError(f"No Y chromosome found in BAM. References: {sorted(references)}")
+            raise InputError(f"No Y chromosome found in BAM. References: {sorted(references)}")
 
         if len(present) == 1:
             self._y_chrom = present[0]
@@ -131,7 +133,7 @@ class BAMReader:
         with_reads = [name for name in present if next(self._bam.fetch(name), None) is not None]
         if len(with_reads) > 1:
             names = ", ".join(repr(n) for n in with_reads)
-            raise ValueError(
+            raise InputError(
                 f"{self.path} has reads on more than one Y contig ({names}); "
                 "it is unclear which is the Y chromosome. Remove the duplicate contig "
                 "(e.g. realign to one reference) and try again."

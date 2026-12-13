@@ -6,7 +6,6 @@ Provides pipeline-friendly CLI with proper exit codes and output formats.
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 import traceback
@@ -28,7 +27,6 @@ from yallhap.classifier import (
     CALL_OK,
     DEFAULT_MIN_PATH_DERIVED,
     DEFAULT_MIN_PATH_DERIVED_BAYESIAN,
-    POSTERIOR,
     HaplogroupCall,
     HaplogroupClassifier,
     default_min_path_derived,
@@ -48,6 +46,7 @@ from yallhap.download import (
     latest_yfull_release,
     record,
 )
+from yallhap.errors import InputError
 from yallhap.liftover import (
     CHAIN_SHA256,
     HG38_TO_HG19_CHAIN,
@@ -59,9 +58,11 @@ from yallhap.liftover import (
     lift_ybrowse,
     unpublished_chain,
 )
+from yallhap.report import CALL_COLUMNS, ClassifyExtras, IsoggLabel, call_row, write_result
 from yallhap.skill_install import install_skill
 from yallhap.snps import SNP, SNPDatabase
 from yallhap.tree import Tree, read_release
+from yallhap.vcf import Variant
 
 
 class _DownloadFile(TypedDict):
@@ -97,7 +98,7 @@ def _load_tree(path: Path) -> Tree:
     try:
         return Tree.from_json(path)
     except (ValueError, KeyError, TypeError, AttributeError) as e:
-        raise ValueError(f"{path} is not a YFull tree JSON file: {e}") from e
+        raise InputError(f"{path} is not a YFull tree JSON file: {e}") from e
 
 
 def _load_snp_database(path: Path) -> SNPDatabase:
@@ -206,7 +207,7 @@ def _classify_file(vcf_path: Path) -> HaplogroupCall:
 def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> HaplogroupCall:
     """Classify one of batch's inputs, which must be a VCF."""
     if _is_bam_file(vcf_path):
-        raise ValueError(
+        raise InputError(
             f"batch reads VCFs, and {vcf_path.name} is a BAM; classify it with "
             "'yallhap classify', one BAM at a time"
         )
@@ -229,7 +230,8 @@ Exit codes:
   1    classify: no call (NA); batch: at least one file failed
   2    usage error, including a path that doesn't exist or can't be written
   10   a file needed while running is missing (e.g. the T2T chains)
-  11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
+  11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+       wrong build or sample
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
 """
@@ -254,7 +256,7 @@ def _exit_on_error(error: BaseException) -> NoReturn:
         raise error  # the group reports it (_Main.invoke)
     if isinstance(error, FileNotFoundError):
         code, message = EXIT_FILE_NOT_FOUND, f"File not found: {error}"
-    elif isinstance(error, ValueError):
+    elif isinstance(error, InputError):
         code, message = EXIT_INVALID_INPUT, f"Invalid input: {error}"
     else:
         code, message = EXIT_INTERNAL, f"{type(error).__name__}: {error}"
@@ -674,65 +676,46 @@ def classify(
                     "genotype quality to rescale. Use --ancient or --transversions-only",
                     err=True,
                 )
-            result = classifier.classify_from_bam(
-                input_file,
-                min_base_quality=min_base_quality,
-                min_mapping_quality=min_mapping_quality,
+            # One pileup serves the call and --estimate-contamination
+            variants, sample_name = classifier.read_bam_variants(
+                input_file, min_base_quality, min_mapping_quality
             )
+            result = classifier._classify_bam_variants(variants, sample_name)
         else:
-            result = classifier.classify(input_file, sample)
+            variants, sample_name = classifier._read_vcf_variants(input_file, sample)
+            result = classifier.classify_variants(variants, sample_name)
 
         # Fields the user asked for; each is written even when it has no value
         floor = min_path_derived or default_min_path_derived(bayesian)
-        extra_data: dict[str, Any] = {
-            "branch_p_value": branch_p_value,
-            "branch_error_rate": branch_error_rate,
-            "min_path_derived": floor,
-        }
+        isogg_label = None
         if isogg or isogg_db:
-            isogg_call = (
+            found = (
                 isogg_mapper.lookup(result.haplogroup)
                 if isogg_mapper and result.haplogroup != "NA"
                 else None
             )
-            extra_data["isogg_haplogroup"] = isogg_call.haplogroup if isogg_call else None
-            extra_data["isogg_status"] = isogg_call.status if isogg_call else None
-
+            isogg_label = IsoggLabel(
+                found.haplogroup if found else None, found.status if found else None
+            )
+        contamination = None
         if estimate_contamination:
-            contamination, deep = _estimate_contamination(
-                classifier,
-                result,
-                input_file,
-                sample,
-                is_bam,
-                (min_base_quality, min_mapping_quality),
-                error_rate,
-                transversions_only or ancient,
+            contamination = _estimate_contamination(
+                classifier, result, variants, error_rate, transversions_only or ancient
             )
-            extra_data.update(
-                {
-                    "contamination_rate": contamination.rate,
-                    "contamination_ci_low": contamination.ci_low,
-                    "contamination_ci_high": contamination.ci_high,
-                    "contamination_sites": contamination.n_sites,
-                    "contamination_reads": contamination.n_reads,
-                    "contamination_deep_rate": deep.rate,
-                    "contamination_deep_ci_low": deep.ci_low,
-                    "contamination_deep_ci_high": deep.ci_high,
-                    "contamination_deep_sites": deep.n_sites,
-                }
-            )
+        extras = ClassifyExtras(
+            branch_p_value, branch_error_rate, floor, isogg_label, contamination
+        )
 
         # Output result
         if output:
             with _atomic_write(output) as f:
-                _write_result(result, f, output_format, extra_data)
+                write_result(result, f, output_format, extras)
             click.echo(f"Result written to {output}", err=True)
         else:
-            _write_result(result, sys.stdout, output_format, extra_data)
+            write_result(result, sys.stdout, output_format, extras)
         if tsv_out:
             with _atomic_write(tsv_out) as f:
-                _write_result(result, f, "tsv", extra_data)
+                write_result(result, f, "tsv", extras)
             click.echo(f"TSV written to {tsv_out}", err=True)
 
         # Exit with appropriate code
@@ -794,26 +777,20 @@ def _prepare_t2t_database(snp_db: SNPDatabase, data_dir: Path) -> SNPDatabase:
 def _estimate_contamination(
     classifier: HaplogroupClassifier,
     result: HaplogroupCall,
-    input_file: Path,
-    sample: str | None,
-    is_bam: bool,
-    bam_qualities: tuple[int, int],
+    variants: dict[int, Variant],
     error_rate: float,
     transversions_only: bool,
 ) -> tuple[ContaminationResult, ContaminationResult]:
     """
     Estimate contamination from the called lineage's sites (see yallhap.contamination).
 
-    Returns the estimate over the whole path and over its deepest branches alone.
+    `variants` is the read the call was made from. Returns the estimate over the
+    whole path and over its deepest branches alone.
     """
     if result.haplogroup == "NA":
         click.echo("Contamination: no haplogroup was called, so no estimate", err=True)
         none = ContaminationResult(None, None, None, 0, 0)
         return none, none
-    if is_bam:
-        variants, _ = classifier.read_bam_variants(input_file, *bam_qualities)
-    else:
-        variants = classifier._read_variants(input_file, sample)
 
     def estimate(sites: list[tuple[int, SNP]]) -> ContaminationResult:
         return estimate_contamination_rate(
@@ -841,113 +818,6 @@ def _estimate_contamination(
             )
         click.echo(message, err=True)
     return whole, deep
-
-
-CONTAMINATION_FIELDS = (
-    "contamination_rate",
-    "contamination_ci_low",
-    "contamination_ci_high",
-    "contamination_sites",
-    "contamination_reads",
-    "contamination_deep_rate",
-    "contamination_deep_ci_low",
-    "contamination_deep_ci_high",
-    "contamination_deep_sites",
-)
-
-
-def _tsv_value(value: object) -> str:
-    if value is None:
-        return "NA"
-    if isinstance(value, float):
-        return f"{value:.4f}"
-    return str(value)
-
-
-# One call's columns, shared by `classify --format tsv` and `batch`. qc1-qc3 are
-# the heuristic's consistency ratios (NA for Bayesian calls); derived, ancestral
-# and missing count the called branch's sites and path_* the whole called path.
-CALL_COLUMNS = [
-    "sample",
-    "haplogroup",
-    "call_status",
-    "confidence",
-    "confidence_type",
-    "qc1",
-    "qc2",
-    "qc3",
-    "derived",
-    "ancestral",
-    "missing",
-    "path_derived",
-    "path_ancestral",
-    "path_missing",
-]
-
-
-def _call_row(result: HaplogroupCall) -> list[str]:
-    """A call's values for CALL_COLUMNS."""
-    qc = result.qc_scores
-    stats = result.snp_stats
-    values: list[object] = [
-        result.sample,
-        result.haplogroup,
-        result.call_status,
-        result.confidence,
-        result.confidence_type,
-        qc.qc1_backbone,
-        qc.qc2_terminal,
-        qc.qc3_path,
-        stats.derived,
-        stats.ancestral,
-        stats.missing,
-        stats.path_derived,
-        stats.path_ancestral,
-        stats.path_missing,
-    ]
-    return [_tsv_value(value) for value in values]
-
-
-def _write_result(
-    result: HaplogroupCall,
-    file: TextIO,
-    format: str,
-    extra_data: dict[str, Any] | None = None,
-) -> None:
-    """Write classification result to file."""
-    if format == "json":
-        output_dict = result.to_dict()
-        # Add extra data if provided
-        if extra_data:
-            output_dict.update(extra_data)
-        json.dump(output_dict, file, indent=2)
-        file.write("\n")
-    elif format == "tsv":
-        header = list(CALL_COLUMNS)
-        row = _call_row(result)
-
-        # Bayesian columns, on every Bayesian row: a no-call has NA in both
-        if result.posterior is not None or result.confidence_type == POSTERIOR:
-            header.extend(["posterior", "credible_set_95"])
-            row.extend(
-                [
-                    "NA" if result.posterior is None else f"{result.posterior:.4f}",
-                    ";".join(result.credible_set_95) or "NA",
-                ]
-            )
-
-        # Add ISOGG and contamination columns if present
-        extra = extra_data or {}
-        extra_columns = [
-            key
-            for key in ("isogg_haplogroup", "isogg_status", *CONTAMINATION_FIELDS)
-            if key in extra
-        ]
-        header.extend(extra_columns)
-        row.extend(_tsv_value(extra[key]) for key in extra_columns)
-
-        file.write("\t".join(header) + "\n")
-        file.write("\t".join(row) + "\n")
 
 
 @main.command(epilog=EXIT_CODES_HELP)
@@ -1222,7 +1092,7 @@ def _write_batch_tsv(
                 message = " ".join(str(outcome).split()) or type(outcome).__name__
                 row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
             else:
-                row = [str(vcf), outcome.call_status, *_call_row(outcome), ""]
+                row = [str(vcf), outcome.call_status, *call_row(outcome), ""]
             f.write("\t".join(row) + "\n")
 
 
@@ -1327,7 +1197,7 @@ def _build_lifted(output_dir: Path, target: str) -> FetchResult:
         raise FileNotFoundError(f"needs {', '.join(missing)}")
     pin = CHAIN_SHA256[chain_file]
     if file_sha256(chain) != pin:
-        raise ValueError(
+        raise InputError(
             f"liftover/{chain_file} is not the published chain (expected sha256 {pin[:12]}...); "
             "not lifting from it"
         )

@@ -20,7 +20,7 @@ from click.testing import CliRunner
 from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
 import yallhap
-from yallhap import cli
+from yallhap import cli, report
 from yallhap.classifier import HaplogroupClassifier
 
 ROOT = Path(__file__).parent.parent
@@ -131,7 +131,7 @@ class TestWorkflowsMatchTheCli:
         stub = WORKFLOW_FILES[1].read_text().split("stub:")[1]
         (header,) = re.findall(r"printf '(sample[^']*?)(?:\\\\n)?' >", stub)
 
-        assert header.split("\\\\t") == cli.CALL_COLUMNS
+        assert header.split("\\\\t") == report.CALL_COLUMNS
 
     def test_classify_runs_once_per_sample(self) -> None:
         """Each sample used to be classified twice, once per output format."""
@@ -208,7 +208,7 @@ class TestTsvOut:
         fields = dict(zip(header, row, strict=True))
         assert fields["haplogroup"] == data["haplogroup"] == "R-L21"
         assert fields["isogg_haplogroup"] == data["isogg_haplogroup"]
-        assert header[: len(cli.CALL_COLUMNS)] == cli.CALL_COLUMNS
+        assert header[: len(report.CALL_COLUMNS)] == report.CALL_COLUMNS
 
     def test_is_written_for_a_no_call_too(self, tmp_path: Path) -> None:
         clf = HaplogroupClassifier(load_tree(), load_snp_db(), reference="grch38")

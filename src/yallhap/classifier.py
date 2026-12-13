@@ -28,6 +28,7 @@ from yallhap.damage_evidence import (
     read_support,
     reads_vouch,
 )
+from yallhap.errors import InputError
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -322,7 +323,7 @@ class HaplogroupClassifier:
         if min_path_derived is None:
             min_path_derived = default_min_path_derived(bayesian)
         if min_path_derived < 1:
-            raise ValueError(f"min_path_derived must be at least 1, not {min_path_derived}")
+            raise InputError(f"min_path_derived must be at least 1, not {min_path_derived}")
         self.tree = tree
         self.snp_db = snp_db
         # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
@@ -414,7 +415,7 @@ class HaplogroupClassifier:
                 )
 
         if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
-            raise ValueError(
+            raise InputError(
                 f"No tree SNP has a {self.reference} position in the SNP database, so "
                 f"nothing can be called. Check that -r matches the database (YBrowse "
                 f"hg38 CSVs are grch38, hg19 CSVs grch37; t2t lifts from grch38)."
@@ -515,15 +516,7 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        variants: dict[int, Variant] = {}
-        with VCFReader(vcf_path, sample) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            actual_sample = reader.sample
-            for variant in reader.iter_variants(self._sites_at_pos):
-                if self._passes_filters(variant):
-                    variants[variant.position] = variant
-
-        return self._classify_variants(variants, actual_sample)
+        return self._classify_variants(*self._read_vcf_variants(vcf_path, sample))
 
     def classify_from_bam(
         self,
@@ -547,18 +540,16 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        variants, sample_name = self.read_bam_variants(
-            bam_path, min_base_quality, min_mapping_quality
+        return self._classify_bam_variants(
+            *self.read_bam_variants(bam_path, min_base_quality, min_mapping_quality)
         )
 
-        # Apply depth filter (BAM variants already passed quality filter)
-        filtered_variants: dict[int, Variant] = {}
-        for pos, variant in variants.items():
-            if variant.depth is not None and variant.depth < self.min_depth:
-                continue
-            filtered_variants[pos] = variant
-
-        return self._classify_variants(filtered_variants, sample_name)
+    def _classify_bam_variants(
+        self, variants: dict[int, Variant], sample_name: str
+    ) -> HaplogroupCall:
+        """Classify a pileup from read_bam_variants, keeping the sites with min_depth reads."""
+        kept = {p: v for p, v in variants.items() if v.depth is None or v.depth >= self.min_depth}
+        return self._classify_variants(kept, sample_name)
 
     def read_bam_variants(
         self,
@@ -838,15 +829,23 @@ class HaplogroupClassifier:
             return False
         return variant.is_snp
 
-    def _read_variants(self, vcf_path: Path | str, sample: str | None) -> dict[int, Variant]:
-        """Read filtered Y-chromosome variants for one sample, indexed by position."""
+    def _read_vcf_variants(
+        self, vcf_path: Path | str, sample: str | None = None
+    ) -> tuple[dict[int, Variant], str]:
+        """
+        One sample's chrY calls at the tree's sites that pass the filters, by position.
+
+        classify_variants on them gives classify()'s call. Returns (variants, the
+        sample's name: `sample`, or the VCF's first).
+        """
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            return {
+            variants = {
                 v.position: v
                 for v in reader.iter_variants(self._sites_at_pos)
                 if self._passes_filters(v)
             }
+            return variants, reader.sample
 
     def _score_haplogroups(
         self, variants: dict[int, Variant], damage_filter: bool | None = None
@@ -1309,7 +1308,7 @@ def classify(
         ("prior", prior, PRIOR_TYPES),
     ):
         if value not in allowed:
-            raise ValueError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
+            raise InputError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
 
     classifier = HaplogroupClassifier(
         tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),

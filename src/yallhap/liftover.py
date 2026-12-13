@@ -24,9 +24,12 @@ import csv
 import gzip
 import json
 import os
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from yallhap.errors import InputError
 
 if TYPE_CHECKING:
     from pyliftover import LiftOver
@@ -115,8 +118,8 @@ def lift_ybrowse(hg38_csv: Path, chain: Path, dest: Path, target: str) -> LiftSu
     chain_name, seqid, _ = TARGETS[target]
     try:
         lo = LiftOver(str(chain))
-    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
-        raise ValueError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError, zlib.error) as e:
+        raise InputError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
     counts = dict.fromkeys(
         ("rows", "lifted", "unmapped", "other_strand", "multiple", "other_contig", "invalid"), 0
     )
@@ -153,16 +156,16 @@ def check_chain(chain: Path, source: str, target: str) -> None:
     """
     sizes = _chry_chain_sizes(chain)
     if sizes is None:
-        raise ValueError(f"Chain {chain.name} has no chrY chain")
+        raise InputError(f"Chain {chain.name} has no chrY chain")
     source_len, target_len = sizes
     if source_len != CHRY_LENGTH[source]:
-        raise ValueError(
+        raise InputError(
             f"Chain {chain.name} has the wrong direction or source: its source chrY is "
             f"{source_len:,} bp, but {BUILD_LABEL[source]} chrY is {CHRY_LENGTH[source]:,} bp. "
             f"Use the {BUILD_LABEL[source]} to {BUILD_LABEL[target]} chain."
         )
     if target_len != CHRY_LENGTH[target]:
-        raise ValueError(
+        raise InputError(
             f"Chain {chain.name} maps to the wrong build: its target chrY is {target_len:,} bp, "
             f"but {BUILD_LABEL[target]} chrY is {CHRY_LENGTH[target]:,} bp."
         )
@@ -184,8 +187,8 @@ def _chry_chain_sizes(chain: Path) -> tuple[int, int] | None:
                     and fields[7] in ("chrY", "Y")
                 ):
                     return int(fields[3]), int(fields[8])
-    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
-        raise ValueError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
+    except (EOFError, gzip.BadGzipFile, UnicodeDecodeError, zlib.error) as e:
+        raise InputError(f"Chain {chain.name} is truncated or corrupt: {e}") from e
     return None
 
 

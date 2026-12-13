@@ -25,6 +25,11 @@ extension, a BAM. It has no BAM base or mapping quality options; both stay at 20
 Unlike the command line, the Python API doesn't lift positions at run time: for
 `reference="t2t"`, load `ybrowse_snps_t2t.csv` from `yallhap download --t2t`.
 
+An input yallHap can't use (a truncated, unindexed or malformed VCF or BAM, a sample the
+VCF doesn't have, the wrong build, an unusable tree, SNP database or bundle) raises
+`yallhap.errors.InputError`, a `ValueError`, with a message saying what is wrong. The
+command line exits 11 for it and 99 for any other error.
+
 ## Many samples
 
 Loading the tree and SNP database takes far longer than a classification. Load them once

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.errors import InputError
 from yallhap.snps import ReferenceGenome, SNPDatabase
 from yallhap.tree import Tree
 
@@ -45,7 +46,7 @@ def load_ground_truth(path: Path | str) -> dict[str, str]:
                 ground_truth[sample_id] = haplogroup
 
     if not ground_truth:
-        raise ValueError(f"No samples found in ground truth file: {path}")
+        raise InputError(f"No samples found in ground truth file: {path}")
 
     return ground_truth
 

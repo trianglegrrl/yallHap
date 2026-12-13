@@ -85,7 +85,8 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
+    11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+         wrong build or sample
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```
@@ -201,7 +202,8 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
+    11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+         wrong build or sample
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```

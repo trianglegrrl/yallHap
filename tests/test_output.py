@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 
 from yallhap.classifier import HaplogroupCall, QCScores, SNPStats
-from yallhap.cli import _write_result
+from yallhap.report import write_result as _write_result
 
 
 class TestTSVOutput:
