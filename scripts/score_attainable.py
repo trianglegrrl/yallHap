@@ -6,8 +6,10 @@ Labels are often made from fuller data than the input: AADR called its
 labels from whole BAMs, but the 1240K VCF has only its chrY target sites.
 A call can't go below the deepest node on the label's path that has a site
 called in that man and usable by the configuration (yallhap.evaluation.
-attainable_node; --transversions-only drops transitions, and the heuristic's
---ancient sets aside derived calls at C>T and G>A sites). This re-scores the
+attainable_node; --transversions-only drops transitions). For the heuristic's
+--ancient the node comes from the calls the classifier itself counts for that
+man: a damage-like derived call counts only when its reads or the sample's
+damage estimate vouch for it (H1b, yallhap.damage_evidence). This re-scores the
 calls in calls.tsv (from scripts/validate_concordance.py) against that node
 and writes summary_attainable.json beside it.
 
@@ -33,6 +35,7 @@ from yallhap.classifier import HaplogroupClassifier
 from yallhap.evaluation import attainable_node, score_against_attainable, summarize
 from yallhap.snps import SNP, SNPDatabase
 from yallhap.tree import Tree
+from yallhap.vcf import Variant
 
 SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
 
@@ -55,25 +58,34 @@ def called_matrix(vcf: Path, samples: list[str]) -> tuple[dict[int, int], np.nda
     return positions, np.vstack(rows)
 
 
-# (ancestral, derived) of the SNPs the heuristic's ancient mode sets aside a derived call at:
-# C>T and G>A, where deamination fakes the derived allele. Derived calls at T>C and A>G are kept.
-DAMAGE_PRONE = {("C", "T"), ("G", "A")}
-
-
 def site_usable(options: dict[str, object], snp: SNP) -> bool:
     """
     Whether a configuration can use a site at all, whatever a man's genotype there is.
 
-    The heuristic's ancient mode sets aside a derived call at a C>T or G>A SNP
-    (HaplogroupClassifier._is_damage_like) and keeps it at T>C and A>G, so for a
-    man derived along his label's path only the former sites are unusable. The
-    Bayesian engine models damage and keeps every site.
+    --transversions-only drops transitions. Every other site is usable: the
+    Bayesian engine models damage, and whether the heuristic's --ancient counts a
+    call at a C>T or G>A site depends on the man's reads and damage, so those
+    configurations take their attainable node from counted_nodes instead.
     """
-    if options.get("transversions_only") and not is_transversion(snp.ancestral, snp.derived):
-        return False
-    if options.get("ancient_mode") and not options.get("bayesian"):
-        return (snp.ancestral, snp.derived) not in DAMAGE_PRONE
-    return True
+    return not (
+        options.get("transversions_only") and not is_transversion(snp.ancestral, snp.derived)
+    )
+
+
+def counts_per_man(options: dict[str, object]) -> bool:
+    """Whether a configuration's attainable node depends on each man's calls (H1b)."""
+    return bool(options.get("ancient_mode")) and not options.get("bayesian")
+
+
+def counted_nodes(clf: HaplogroupClassifier, variants: dict[int, Variant]) -> set[str]:
+    """The branches with at least one call the classifier counts for a man."""
+    scores = clf._score_haplogroups(variants)
+    return {node for node, c in scores.items() if c["derived"] + c["ancestral"] > 0}
+
+
+def attainable_from_counts(tree: Tree, label: str, counted: set[str]) -> str:
+    """A man's attainable node from the branches the classifier counted calls on."""
+    return attainable_node(tree, label, {n for n in tree.path_to_root(label) if n in counted})
 
 
 def config_node_rows(
@@ -136,9 +148,30 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
 
     labels = [r["label_node"] for r in rows]
     attainable: dict[str, list[str]] = {}
+    # The heuristic's --ancient decides each damage-like call from the man's reads and
+    # damage (H1b), so its attainable node comes from the calls it counts
+    sample_variants = (
+        clf.read_batch(vcf, samples)
+        if any(counts_per_man(config_options.get(c, {})) for c in configs)
+        else {}
+    )
     for config in configs:
-        node_rows = config_node_rows(node_sites, positions, config_options.get(config, {}))
-        attainable[config] = attainable_nodes(tree, labels, node_rows, called)
+        options = config_options.get(config, {})
+        if counts_per_man(options):
+            config_clf = HaplogroupClassifier(
+                tree,
+                db,
+                reference=reference,  # type: ignore[arg-type]
+                ancient_mode=True,
+                transversions_only=bool(options.get("transversions_only")),
+            )
+            attainable[config] = [
+                attainable_from_counts(tree, label, counted_nodes(config_clf, sample_variants[s]))
+                for s, label in zip(samples, labels, strict=True)
+            ]
+        else:
+            node_rows = config_node_rows(node_sites, positions, options)
+            attainable[config] = attainable_nodes(tree, labels, node_rows, called)
     # The label-vs-attainable gap is reported for the configuration with no site restriction
     reference_config = next(
         (c for c in configs if not config_options.get(c, {}).get("ancient_mode")), configs[0]

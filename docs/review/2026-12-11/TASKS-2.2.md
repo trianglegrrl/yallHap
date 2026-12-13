@@ -476,7 +476,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
   configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
   transitions, the heuristic's `--ancient` drops C>T and G>A sites, where it sets a derived call aside; derived calls at
-  T>C and A>G sites are kept). _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  T>C and A>G sites are kept). _H1b follow-up (2026-12-13):_ whether the heuristic's `--ancient` counts a call at a
+  C>T or G>A site now depends on the man's reads and damage, so for those configurations `score_attainable.py` reads
+  each man's calls and takes the attainable node from the branches the classifier itself counts
+  (`counted_nodes`, `HaplogroupClassifier._score_haplogroups`); the other configurations keep the called-site matrix. _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
   and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_

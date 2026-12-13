@@ -7,13 +7,28 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import random
 import shutil
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import pytest
 from click.testing import CliRunner
-from minitree import MINITREE_DIR, write_vcf
+from minitree import (
+    MINITREE_DIR,
+    as_variants,
+    damaged_calls,
+    load_snp_db,
+    load_tree,
+    site_alleles,
+    true_calls,
+    write_vcf,
+)
+
+from yallhap.damage_evidence import damage_rate_is_low
+from yallhap.liftover import CHRY_LENGTH
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "score_attainable.py"
 
@@ -88,29 +103,14 @@ class TestPerConfigAttainable:
     def test_transversions_only_cannot_use_the_transition_site(self) -> None:
         assert self._attainable({"ancient_mode": True, "transversions_only": True}) == "A"
 
-    def test_heuristic_ancient_sets_damage_prone_sites_aside(self) -> None:
-        assert self._attainable({"ancient_mode": True}) == "A"
-
-    def test_heuristic_ancient_keeps_derived_calls_at_t_to_c_and_a_to_g_sites(self) -> None:
-        from yallhap.snps import SNP
-        from yallhap.tree import Tree
-
-        tree = Tree.from_dict({"ROOT": ["A"], "A": ["B"]})
-        positions, called = {5: 0, 10: 1}, np.array([[True], [True]])
-        mod = _load()
-        for ancestral, derived in (("T", "C"), ("A", "G")):
-            node_sites = {
-                "A": [(5, SNP(name="a", ancestral="A", derived="T"))],
-                "B": [(10, SNP(name="b", ancestral=ancestral, derived=derived))],
-            }
-            rows = mod.config_node_rows(node_sites, positions, {"ancient_mode": True})
-            assert mod.attainable_nodes(tree, ["B"], rows, called) == ["B"]
-
-    def test_heuristic_ancient_sets_aside_g_to_a_as_well(self) -> None:
+    def test_heuristic_ancient_leaves_damage_prone_sites_to_the_calls(self) -> None:
+        # Under H1b whether a C>T or G>A site counts depends on the man's reads and
+        # damage, so the site itself stays usable; counted_nodes decides per man
         from yallhap.snps import SNP
 
-        snp = SNP(name="b", ancestral="G", derived="A")
-        assert not _load().site_usable({"ancient_mode": True}, snp)
+        for ancestral, derived in (("C", "T"), ("G", "A")):
+            snp = SNP(name="b", ancestral=ancestral, derived=derived)
+            assert _load().site_usable({"ancient_mode": True}, snp)
 
     def test_bayesian_ancient_models_damage_and_keeps_the_site(self) -> None:
         assert self._attainable({"bayesian": True, "ancient_mode": True}) == "B"
@@ -123,6 +123,49 @@ class TestPerConfigAttainable:
         nodes = mod.attainable_nodes(tree, ["B"], rows, np.array([[True], [False]]))
 
         assert nodes == ["A"]
+
+
+class TestHeuristicAncientFollowsH1b:
+    """
+    The heuristic's --ancient attainable node comes from the calls it counts (H1b):
+    a damage-like derived call counts with unanimous reads, or, without read counts,
+    in a sample whose damage is clearly low.
+    """
+
+    LABEL, POS = "F3", 14496387  # F3's only SNP, M481, is a C>T transition
+
+    @pytest.fixture(scope="class")
+    @staticmethod
+    def clf():
+        from yallhap.classifier import HaplogroupClassifier
+
+        return HaplogroupClassifier(
+            load_tree(), load_snp_db("grch37"), reference="grch37", ancient_mode=True
+        )
+
+    def _attainable(self, clf, variants) -> str:
+        mod = _load()
+        return mod.attainable_from_counts(clf.tree, self.LABEL, mod.counted_nodes(clf, variants))
+
+    def test_a_low_damage_sample_without_read_counts_reaches_the_label(self, clf) -> None:
+        variants = as_variants(site_alleles(clf), true_calls(clf, self.LABEL))
+        assert self._attainable(clf, variants) == self.LABEL
+
+    def test_a_damaged_sample_without_read_counts_stops_above_it(self, clf) -> None:
+        alleles = site_alleles(clf)
+        calls = damaged_calls(alleles, true_calls(clf, self.LABEL), 0.3, random.Random(1))
+        calls[self.POS] = 1
+        variants = as_variants(alleles, calls)
+        scores, set_aside, exposed = clf._count_sites(variants, True)
+        assert not damage_rate_is_low(*clf._damage_estimate(scores, set_aside, exposed))
+
+        assert self._attainable(clf, variants) == "F"
+
+    @pytest.mark.parametrize(("ad", "expected"), [((0, 2), "F3"), ((0, 1), "F"), ((1, 5), "F")])
+    def test_read_counts_decide_the_call(self, clf, ad, expected) -> None:
+        variants = as_variants(site_alleles(clf), true_calls(clf, self.LABEL))
+        variants[self.POS] = replace(variants[self.POS], allele_depth=ad)
+        assert self._attainable(clf, variants) == expected
 
 
 class TestMedianGap:
@@ -143,12 +186,18 @@ class TestMain:
 
     LABEL, POS = "F3", 14496387  # F3's only SNP is a C>T transition
 
-    def _run(self, tmp_path: Path, configs: dict, order: list[str]) -> dict:
+    def _run(self, tmp_path: Path, configs: dict, order: list[str], depth: int = 30) -> dict:
         bundle = tmp_path / "bundle"
         bundle.mkdir()
         shutil.copy(MINITREE_DIR / "tree.json", bundle / "yfull_tree.json")
         shutil.copy(MINITREE_DIR / "snps_grch37.csv", bundle / "ybrowse_snps_grch37.csv")
-        vcf = write_vcf(tmp_path / "m.vcf.gz", {self.POS: ("C", "T")}, {"S1": {self.POS: 1}})
+        vcf = write_vcf(
+            tmp_path / "m.vcf.gz",
+            {self.POS: ("C", "T")},
+            {"S1": {self.POS: 1}},
+            depth=depth,
+            contig_length=CHRY_LENGTH["grch37"],  # main() reads GRCh37 by default
+        )
         results = tmp_path / "results"
         results.mkdir()
         header = ["sample", "label_node"] + [f"{c}.call" for c in order]
@@ -165,15 +214,22 @@ class TestMain:
 
     def test_each_config_uses_its_own_options(self, tmp_path: Path) -> None:
         configs = {"heuristic": {}, "heuristic_ancient": {"ancient_mode": True}}
-        summary = self._run(tmp_path, configs, ["heuristic_ancient", "heuristic"])
+        summary = self._run(tmp_path, configs, ["heuristic_ancient", "heuristic"], depth=1)
 
         by_config = summary["results_by_config"]
         # the C>T site is usable plain, so the call at the label is exact...
         assert by_config["heuristic"]["rates"]["exact"] == 1.0
-        # ...and set aside by the heuristic's ancient mode, so the same call is below the
-        # attainable node
+        # ...and its one read can't vouch for it under the heuristic's ancient mode
+        # (H1b), so the same call is below the attainable node
         assert by_config["heuristic_ancient"]["rates"]["exact"] == 0.0
         assert by_config["heuristic_ancient"]["rates"]["descendant"] == 1.0
+
+    def test_heuristic_ancient_counts_a_call_its_reads_vouch_for(self, tmp_path: Path) -> None:
+        configs = {"heuristic": {}, "heuristic_ancient": {"ancient_mode": True}}
+        summary = self._run(tmp_path, configs, ["heuristic_ancient", "heuristic"], depth=30)
+
+        # 30 derived reads and none ancestral: H1b counts the C>T call
+        assert summary["results_by_config"]["heuristic_ancient"]["rates"]["exact"] == 1.0
 
     def test_the_gap_is_reported_for_a_config_without_site_restrictions(
         self, tmp_path: Path
