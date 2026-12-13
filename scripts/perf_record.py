@@ -25,7 +25,7 @@ baseline metric is missing from the run. A metric new in this run (not in the ba
 listed, not failed. Seconds under --min-seconds in both runs are too small to compare and
 are skipped. The run refuses to compare at all when the inputs (tree_sites, batch_samples,
 region) or the machine type differ from the baseline's (off GCP, where there is no machine
-type, the core count and platform), unless --allow-mismatch is given; then the differences
+type, the core count, OS and CPU type), unless --allow-mismatch is given; then the differences
 are printed as a warning. An unknown --only name is refused. --only with --baseline is still
 a full-set gate: every baseline metric the run leaves out fails as missing, so use --only
 without --baseline for a spot check.
@@ -53,8 +53,9 @@ THRESHOLD = 0.25
 # What must match between a run and its baseline for the comparison to mean anything
 MATCHED_INPUTS = ("tree_sites", "batch_samples", "region")
 MATCHED_MACHINE = ("machine_type",)
-# Off GCP there is no machine type; then the core count and platform must match instead
-MATCHED_WITHOUT_MACHINE_TYPE = ("cpu_count", "platform")
+# Off GCP there is no machine type; then the core count, OS and CPU type must match instead.
+# Not platform.platform(): it names the kernel and libc, which change with every update.
+MATCHED_WITHOUT_MACHINE_TYPE = ("cpu_count", "system", "arch")
 MIN_SECONDS = 0.1
 BUILDS = ("grch38", "grch37", "t2t")
 ENGINES = ("heuristic", "bayesian")
@@ -187,6 +188,8 @@ def machine_info() -> dict[str, Any]:
         "cpu_count": os.cpu_count(),
         "load_average": list(os.getloadavg()),
         "platform": platform.platform(),
+        "system": platform.system(),
+        "arch": platform.machine(),
         "python": platform.python_version(),
         "yallhap": yallhap.__version__,
     }

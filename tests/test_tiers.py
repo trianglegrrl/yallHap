@@ -464,11 +464,16 @@ def _tier_xfails(paths: list[str], cwd: Path, tmp_path: Path) -> tuple[int, list
     return collected[0], marks
 
 
+# raises= these is no narrower than no raises= at all
+_TOO_BROAD = {"None", repr(Exception), repr(BaseException)}
+
+
 def _xfail_problems(marks: list[dict]) -> list[str]:
+    """A vm or release xfail must run, stay strict, and name an exception narrower than Exception."""
     return [
-        f"{m['test']}: xfail must run and name raises="
+        f"{m['test']}: xfail must run, stay strict and name a specific raises="
         for m in marks
-        if m["run"] is not True or m["raises"] == "None"
+        if m["run"] is not True or m["strict"] is False or m["raises"] in _TOO_BROAD
     ]
 
 
@@ -482,14 +487,31 @@ class TestTierXfails:
             "@pytest.mark.vm\n@pytest.mark.xfail(run=False, raises=AssertionError)\n"
             "def test_b(): pass\n"
             "@pytest.mark.vm\n@pytest.mark.xfail(raises=AssertionError)\ndef test_c(): pass\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail(raises=Exception)\ndef test_d(): pass\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail(raises=BaseException)\ndef test_e(): pass\n"
+            "@pytest.mark.vm\n@pytest.mark.xfail(strict=False, raises=AssertionError)\n"
+            "def test_f(): pass\n"
         )
         _, marks = _tier_xfails([str(tests)], tests, tmp_path)
-        assert len(_xfail_problems(marks)) == 2
+        flagged = {problem.split("::")[-1].split(":")[0] for problem in _xfail_problems(marks)}
+        assert flagged == {"test_a", "test_b", "test_d", "test_e", "test_f"}
 
     def test_every_vm_and_release_xfail_runs_and_names_its_exception(self, tmp_path: Path) -> None:
         collected, marks = _tier_xfails([str(ROOT / "tests")], ROOT, tmp_path)
         assert collected > 0
         assert _xfail_problems(marks) == []
+
+
+def test_no_test_calls_xfail_imperatively() -> None:
+    """An imperative xfail call has no strict= or raises=, so the marker checks cannot see it."""
+    call = "pytest." + "xfail("
+    offenders = [
+        f"{path.name}:{n}"
+        for path in sorted((ROOT / "tests").glob("*.py"))
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if call in line
+    ]
+    assert offenders == []
 
 
 def test_xfail_strict_is_on() -> None:

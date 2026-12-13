@@ -230,10 +230,12 @@ def pytest_counts(junit: Path) -> dict[str, int]:
     Outcome counts from a pytest --junitxml file; all zero if it was not written.
 
     JUnit writes an xfail as a <skipped type="pytest.xfail">; it is counted as xfailed, not
-    skipped. That is only safe because of two rules the tests enforce: xfail_strict is on in
-    pyproject.toml, so an xfail that passes fails the run, and every vm or release xfail
-    runs (run=True) and names the exception it expects (raises=), so it cannot hide a test
-    that did not run or that fails some other way (tests/test_tiers.py, TestTierXfails).
+    skipped. That is only safe because of the rules tests/test_tiers.py enforces:
+      - xfail_strict is on in pyproject.toml, so an xfail that passes fails the run;
+      - every vm or release xfail marker runs (no run=False), is not strict=False, and
+        names the exception it expects with a raises= narrower than Exception, so it cannot
+        hide a test that did not run or that fails some other way (TestTierXfails);
+      - no test calls pytest's imperative xfail, which those marker checks cannot see.
     """
     counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0, "xfailed": 0}
     try:
