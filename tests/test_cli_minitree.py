@@ -595,7 +595,7 @@ class TestOutputGuards:
         def boom(*_args, **_kwargs):
             raise OSError("disk full")
 
-        monkeypatch.setattr(cli.json, "dump", boom)
+        monkeypatch.setattr("yallhap.report.json.dump", boom)
         CliRunner().invoke(
             cli.main, ["classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-o", str(out)]
         )

@@ -31,7 +31,7 @@ from minitree import (
 )
 
 import yallhap
-from yallhap import cli
+from yallhap import cli, report
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.contamination import ContaminationResult, estimate_contamination
 
@@ -221,7 +221,7 @@ def _api(path: Path, opts: Opts) -> dict:
 
 
 def _row(call) -> dict[str, str]:
-    return dict(zip(cli.CALL_COLUMNS, cli._call_row(call), strict=True))
+    return dict(zip(report.CALL_COLUMNS, report.call_row(call), strict=True))
 
 
 def _check_json(js: dict, opts: Opts, want: dict) -> None:
@@ -301,7 +301,7 @@ def _library_estimate(tree, snp_db, path: Path, opts: Opts):
     call = clf.classify_from_bam(path) if bam else clf.classify(path)
     if call.haplogroup == "NA":  # nothing called, so nothing to estimate from
         return call, ContaminationResult(None, None, None, 0, 0)
-    variants = clf.read_bam_variants(path)[0] if bam else clf._read_variants(path, None)
+    variants = clf.read_bam_variants(path)[0] if bam else clf.read_vcf_variants(path)[0]
     estimate = estimate_contamination(
         variants,
         clf.lineage_sites(call.haplogroup),
@@ -331,7 +331,7 @@ def test_contamination_estimate_matches_the_library(tree, snp_db, inputs, key, o
         )
     )
     assert {k: tsv[k] for k in CONTAMINATION_KEYS} == {
-        k: cli._tsv_value(js[k]) for k in CONTAMINATION_KEYS
+        k: report.tsv_value(js[k]) for k in CONTAMINATION_KEYS
     }
     # without the flag the estimate is absent, and a called sample's estimate is a number
     assert (estimate.rate is None) == (call.haplogroup == "NA")

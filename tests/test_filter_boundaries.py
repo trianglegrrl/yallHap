@@ -174,7 +174,7 @@ class TestBranchPValue:
         probe = _classifier(tree, snp_db, ancient_mode=True)
         calls = self._calls(probe, self._transversions(probe, "R-P297")[:2])
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(probe), {"S1": calls})
-        scores = probe._score_haplogroups(probe._read_variants(vcf, None))
+        scores = probe._score_haplogroups(probe.read_vcf_variants(vcf)[0])
         branch = scores["R-P297"]
         assert branch["ancestral"] == 2
         chance = binomial_tail(2, branch["derived"] + 2, BRANCH_ERROR_RATE)

@@ -623,12 +623,18 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `validate_concordance.config_options`; `tests/test_config.py` pins each to it. `scripts/perf_record.py` passes
   the old filters, so its baselines stay comparable; the other scripts behind committed results already passed
   theirs. The suite passes unchanged.
-- [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
+- [x] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
   `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
   private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).
   Also (Decision 23): an `InputError` type, raised at each input check, maps to exit 11 and every other
   exception to 99, replacing "every `ValueError` is 11" in `_exit_on_error`. Test: a `ValueError` from a
   bug exits 99; each input check's error exits 11 (fast).
+  Done: classify reads once (`read_vcf_variants` or `read_bam_variants`, then `classify_variants` or
+  `classify_bam_variants`) and the contamination estimate uses that read; `yallhap.report.ClassifyExtras`, a
+  frozen dataclass, replaces `extra_data`, and the JSON and TSV writer moved with it from `cli.py`.
+  `tests/test_single_read.py` counts one pileup and one VCF open; the CLI's JSON, TSV and stderr on the minitree
+  (5 inputs x 9 option sets x 3 outputs, plus batch) are byte-identical before and after. Decision 23 is
+  done too (see the decision).
 - [x] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
   `classifier.py:420-426`; `Variant.is_snp` is true for `ALT=.`. A whole-chrY all-sites VCF: ~1-3 min, 4-10 GB.
   Fix: skip positions not in `_sites_at_pos` before building a `Variant`. Test: K11 count guard (fast).

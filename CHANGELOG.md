@@ -44,8 +44,16 @@ removed in 3.0 (Decision 22):
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
   the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
   intervals), rendered from `calls.tsv` (G5).
+- `HaplogroupClassifier.read_vcf_variants(path, sample=None)` returns a sample's filtered
+  calls and its name, and `classify_bam_variants(variants, sample)` classifies a pileup
+  from `read_bam_variants`, so a caller can classify and then reuse the same read;
+  `classify()` and `classify_from_bam()` are built on them and call as before (I2).
 
 ### Changed
+
+- `yallhap classify --estimate-contamination` reads the input once: the estimate uses the
+  call's own read rather than reading the VCF again or running the BAM pileup a second
+  time (about 21 s at 30x). The output is unchanged (I2).
 
 - Exit 11 now means the input is at fault, and every other error exits 99 (Decision 23).
   Each input check raises `yallhap.errors.InputError`, a `ValueError` subclass, so code

@@ -27,7 +27,7 @@ from minitree import (
     write_vcf,
 )
 
-from yallhap import __version__, cli
+from yallhap import __version__, cli, report
 from yallhap.classifier import HaplogroupClassifier
 
 REPO = Path(__file__).parent.parent
@@ -235,7 +235,7 @@ class TestDocsMatchTheCode:
         headers = [line.split("\t") for line in lines if line.startswith("sample\t")]
         batch_headers = [line.split("\t") for line in lines if line.startswith("input\t")]
 
-        assert headers == [cli.CALL_COLUMNS]
+        assert headers == [report.CALL_COLUMNS]
         assert batch_headers == [cli.BATCH_COLUMNS]
 
     def test_names_the_files_download_writes(self) -> None:

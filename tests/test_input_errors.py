@@ -294,7 +294,7 @@ class TestOtherErrorsExit99:
         [
             "yallhap.classifier.HaplogroupClassifier._classify_variants",
             "yallhap.classifier.HaplogroupClassifier._score_haplogroups",
-            "yallhap.cli._write_result",
+            "yallhap.cli.write_result",
         ],
     )
     def test_classify(

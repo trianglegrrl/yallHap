@@ -17,7 +17,8 @@ import pytest
 from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier, QCScores, SNPStats
-from yallhap.cli import BATCH_COLUMNS, _write_result
+from yallhap.cli import BATCH_COLUMNS
+from yallhap.report import write_result as _write_result
 
 TARGET = "R-L21"
 
