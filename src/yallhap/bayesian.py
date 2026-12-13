@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+from yallhap.errors import InputError
 from yallhap.scoring import DAMAGE_TRANSITIONS, score_variant_with_ad
 from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites
 from yallhap.tree import Tree
@@ -320,9 +321,9 @@ class BayesianClassifier:
             site_filter: Optional predicate deciding which observed sites count
         """
         if not 0.0 < error_rate < 0.5:
-            raise ValueError(f"error_rate must be between 0 and 0.5, got {error_rate}")
+            raise InputError(f"error_rate must be between 0 and 0.5, got {error_rate}")
         if not 0.0 <= damage_rate < 0.5:
-            raise ValueError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
+            raise InputError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
         self.tree = tree
         self.snp_db = snp_db
         self.error_rate = error_rate

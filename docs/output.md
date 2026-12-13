@@ -144,8 +144,8 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed (an `NA` there is a row with status `low_evidence` or `no_call`, not a failure) |
 | 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written or is a file the command reads (an input, its index, the tree or a database) |
 | 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
-| 11 | Invalid input: wrong build, unusable SNP database or tree, truncated or unindexed VCF or BAM |
-| 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |
+| 11 | Invalid input: a truncated, unindexed or malformed VCF or BAM, a sample the VCF doesn't have, the wrong build, or an unusable SNP database, tree or bundle |
+| 99 | Internal error: any error not listed above, including a `ValueError` that isn't about the input; rerun as `yallhap --debug <command> ...` for the traceback |
 | 130 | Interrupted (Ctrl-C) |
 
 ## Confidence and quality scores

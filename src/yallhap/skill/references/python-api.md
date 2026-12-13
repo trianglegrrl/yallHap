@@ -21,6 +21,10 @@ reads a VCF, or a BAM by its `.bam` extension, with base and mapping quality fix
 The Python API doesn't lift positions: for `reference="t2t"`, load `ybrowse_snps_t2t.csv`
 from `yallhap download --t2t`.
 
+Bad input (a broken VCF or BAM, a missing sample, the wrong build, an unusable tree or
+SNP database) raises `yallhap.errors.InputError`, a `ValueError`; the CLI exits 11 for
+it and 99 for anything else.
+
 ## Many samples
 
 Loading the tree and SNP database takes far longer than a classification, so load them

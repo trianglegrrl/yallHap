@@ -47,6 +47,14 @@ removed in 3.0 (Decision 22):
 
 ### Changed
 
+- Exit 11 now means the input is at fault, and every other error exits 99 (Decision 23).
+  Each input check raises `yallhap.errors.InputError`, a `ValueError` subclass, so code
+  that catches `ValueError` still catches it: a truncated, unindexed or malformed VCF or
+  BAM, a sample the VCF doesn't have, the wrong build, or an unusable tree, SNP database,
+  bundle or liftover chain. A parser's own error (pysam on a malformed record, a SNP
+  position that isn't a number) is reported as `InputError` with its message unchanged.
+  Before, every `ValueError` exited 11, so one from a bug was reported as bad input; it
+  now exits 99, with its traceback under `--debug`.
 - A direct `HaplogroupClassifier(tree, db)` now filters as `yallhap classify` does: by
   default depth 10 and GQ 20, or depth 1 and GQ 0 with `ancient_mode=True` (Decision 24).
   It used to default to depth 1 and GQ 20, also in ancient mode; with its own defaults it

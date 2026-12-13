@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 
 from yallhap._deprecation import warn_deprecated
 from yallhap.checksum import file_sha256
+from yallhap.errors import InputError, parsing
 from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
 from yallhap.liftover import CHRY_LENGTH, LIFTED_PREFIX, check_chain, unpublished_chain
 
@@ -73,7 +74,7 @@ class SNP:
         elif reference == "t2t":
             return self.position_t2t
         else:
-            raise ValueError(f"Unknown reference: {reference}")
+            raise InputError(f"Unknown reference: {reference}")
 
     @property
     def all_names(self) -> list[str]:
@@ -124,23 +125,23 @@ class SNPDatabase:
         chain = unpublished_chain(path)
         if chain is not None:
             rebuild = "yallhap download --t2t" if "chm13" in chain else "yallhap download"
-            raise ValueError(
+            raise InputError(
                 f"{path.name} was lifted with {chain}, which is not the published chain, so its "
                 f"positions may be wrong. Run '{rebuild}' to rebuild it."
             )
-        with open(path, newline="") as f:
-            header = next(csv.reader(f), [])
-
         try:
-            if header and header[0].strip('"') == "seqid":
-                db = cls.from_ybrowse_gff_csv(path)
-            else:
-                db = cls.from_csv(path)
+            with parsing():  # a binary file, or a position that isn't a number
+                with open(path, newline="") as f:
+                    header = next(csv.reader(f), [])
+                if header and header[0].strip('"') == "seqid":
+                    db = cls.from_ybrowse_gff_csv(path)
+                else:
+                    db = cls.from_csv(path)
         except (KeyError, csv.Error) as e:
-            raise ValueError(f"No SNPs with positions loaded from {path}: {e!r}") from e
+            raise InputError(f"No SNPs with positions loaded from {path}: {e!r}") from e
 
         if not any(db.positions[build] for build in ("grch37", "grch38", "t2t")):
-            raise ValueError(
+            raise InputError(
                 f"No SNPs with positions loaded from {path}. "
                 "Expected a YBrowse CSV such as one written by 'yallhap download'."
             )
@@ -439,7 +440,7 @@ class SNPDatabase:
         elif reference == "t2t":
             return self._by_position_t2t.get(position, [])
         else:
-            raise ValueError(f"Unknown reference: {reference}")
+            raise InputError(f"Unknown reference: {reference}")
 
     def __contains__(self, name: str) -> bool:
         """Check if SNP exists by name or alias."""
@@ -492,7 +493,7 @@ class SNPDatabase:
         from pyliftover import LiftOver
 
         if source_reference == "t2t":
-            raise ValueError("Cannot liftover from T2T to T2T")
+            raise InputError("Cannot liftover from T2T to T2T")
 
         chain_path = Path(chain_file)
         if not chain_path.exists():
@@ -618,7 +619,7 @@ def check_chry_length(length: int | None, reference: ReferenceGenome, source: st
         return
     other = next((build for build, size in CHRY_LENGTH.items() if size == length), None)
     if other is not None:
-        raise ValueError(
+        raise InputError(
             f"{source} has a {_BUILD_LABEL[other]} chrY ({length:,} bp) but the reference "
             f"is {_BUILD_LABEL[reference]}. Use -r {other} with a matching SNP database."
         )

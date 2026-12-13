@@ -15,6 +15,7 @@ from types import TracebackType
 import pysam
 
 from yallhap.bgzf import require_complete
+from yallhap.errors import InputError, parsing
 
 # Y contig names, in order of preference; the VCF and BAM readers both pick by this order
 Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
@@ -140,10 +141,11 @@ class VCFReader:
 
     def __enter__(self) -> VCFReader:
         require_complete(self.path)
-        self._vcf = pysam.VariantFile(str(self.path))
+        with parsing():
+            self._vcf = pysam.VariantFile(str(self.path))
         if self._vcf.index is None:
             self._vcf.close()
-            raise ValueError(
+            raise InputError(
                 f"{self.path} has no index (.tbi or .csi). Compress it with bgzip if "
                 f"needed, then index it: tabix -p vcf {self.path}"
             )
@@ -171,7 +173,7 @@ class VCFReader:
                 self._y_chrom = name
                 return
 
-        raise ValueError(f"No Y chromosome found in VCF. Contigs: {contigs}")
+        raise InputError(f"No Y chromosome found in VCF. Contigs: {contigs}")
 
     def _resolve_sample(self) -> None:
         """Resolve sample name for variant extraction."""
@@ -181,12 +183,12 @@ class VCFReader:
         samples = list(self._vcf.header.samples)
         self._all_samples = samples
         if not samples:
-            raise ValueError("No samples found in VCF")
+            raise InputError("No samples found in VCF")
 
         if self._sample is None:
             self._sample = samples[0]
         elif self._sample not in samples:
-            raise ValueError(f"Sample '{self._sample}' not found. Available: {samples}")
+            raise InputError(f"Sample '{self._sample}' not found. Available: {samples}")
 
     @property
     def sample(self) -> str:
@@ -232,10 +234,11 @@ class VCFReader:
 
         if self._sample is not None:
             self._decode_only([self._sample])
-        for record in self._vcf.fetch(self._y_chrom):
+        for record in self._records():
             if positions is not None and record.pos not in positions:
                 continue
-            variant = self._record_to_variant(record)
+            with parsing():
+                variant = self._record_to_variant(record)
             if variant:
                 yield variant
 
@@ -259,15 +262,16 @@ class VCFReader:
 
         missing = [s for s in samples if s not in self.samples]
         if missing:
-            raise ValueError(f"Sample {missing[0]} not found in VCF")
+            raise InputError(f"Sample {missing[0]} not found in VCF")
 
         self._decode_only(samples)
-        for record in self._vcf.fetch(self._y_chrom):
+        for record in self._records():
             if positions is not None and record.pos not in positions:
                 continue
             by_sample: dict[str, Variant] = {}
             for name in samples:
-                variant = record_to_variant(record, name)
+                with parsing():
+                    variant = record_to_variant(record, name)
                 if variant is not None:
                     by_sample[name] = variant
             if by_sample:
@@ -308,10 +312,20 @@ class VCFReader:
         if self._y_chrom is None:
             raise RuntimeError("Y chromosome not detected")
 
-        for record in self._vcf.fetch(self._y_chrom, position - 1, position):
+        for record in self._records(position - 1, position):
             if record.pos == position:
-                return self._record_to_variant(record)
+                with parsing():
+                    return self._record_to_variant(record)
         return None
+
+    def _records(
+        self, start: int | None = None, stop: int | None = None
+    ) -> Iterator[pysam.VariantRecord]:
+        """The chrY records (from start to stop, if given); a malformed one raises InputError."""
+        if self._vcf is None or self._y_chrom is None:
+            raise RuntimeError("VCF not opened")
+        with parsing():
+            yield from self._vcf.fetch(self._y_chrom, start, stop)
 
 
 def record_to_variant(record: pysam.VariantRecord, sample: str) -> Variant | None:

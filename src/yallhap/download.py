@@ -26,6 +26,7 @@ import requests
 
 from yallhap.bundle import BUNDLE_FILE, PUBLISHED_SHA256, resolve_source, validate_manifest
 from yallhap.checksum import file_sha256
+from yallhap.errors import InputError
 from yallhap.tree import release_path
 
 RETRIES = 3
@@ -229,7 +230,7 @@ def fetch_yfull_tree(release: str, dest: Path, progress: bool = True) -> FetchRe
     suffix, where Tree.from_json reads it.
     """
     if not YFULL_RELEASE.fullmatch(release):
-        raise ValueError(f"{release!r} is not a YFull release number such as 14.06.0")
+        raise InputError(f"{release!r} is not a YFull release number such as 14.06.0")
     url = f"{YFULL_BASE_URL}/ytree/tree_{release}.zip"
     archive_path = dest.with_name(f"tree_{release}.zip")
     fetch(url, archive_path, f"YFull tree {release}", progress=progress)
@@ -296,13 +297,13 @@ def _load_manifest(source: str, expected_sha256: str | None) -> object:
         if expected_sha256 is not None:
             actual = hashlib.sha256(response.content).hexdigest()
             if actual != expected_sha256:
-                raise ValueError(
+                raise InputError(
                     f"the manifest at {source} has sha256 {actual[:12]}..., but yallhap pins "
                     f"{expected_sha256[:12]}... for it; it was not used"
                 )
         return json.loads(response.text)
     if "://" in source:
-        raise ValueError(f"bundle manifest must be a file or an https:// URL, not {source}")
+        raise InputError(f"bundle manifest must be a file or an https:// URL, not {source}")
     return json.loads(Path(source).read_text())
 
 

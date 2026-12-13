@@ -254,6 +254,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 23. **Which exceptions are invalid input** (D9, AI-13). Today every `ValueError` exits 11, so a `ValueError` from a
    bug is reported as bad input. **Decided 2026-12-13: fixed with the I1/I2 refactor in 2.2. An `InputError` type,
    raised at each input check, maps to 11; every other exception maps to 99.** Not implemented in D9.
+   Done in I2: `yallhap.errors.InputError` subclasses `ValueError`. It is raised by the bgzf, VCF, BAM,
+   tree, SNP database, build, sample, bundle and chain checks, and wraps a parser's own `ValueError`
+   (pysam, `int()`) with its message kept; `stats` keeps its `ValueError`, a caller's bug.
+   `tests/test_input_errors.py` runs each check through the CLI (11, same message as before) and shows a
+   `ValueError` from yallHap's own code exits 99.
 24. **The constructor's filter defaults** (I1). `HaplogroupClassifier(tree, db)` filtered at depth 1 and GQ 20,
    also with `ancient_mode=True`, while `yallhap classify`, `yallhap batch` and `yallhap.classify()` use depth 10
    and GQ 20, or 1 and 0 with `--ancient`. **Decided 2026-12-13: the constructor adopts the CLI defaults.** Every

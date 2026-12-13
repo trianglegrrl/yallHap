@@ -28,6 +28,7 @@ from yallhap.damage_evidence import (
     read_support,
     reads_vouch,
 )
+from yallhap.errors import InputError
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -322,7 +323,7 @@ class HaplogroupClassifier:
         if min_path_derived is None:
             min_path_derived = default_min_path_derived(bayesian)
         if min_path_derived < 1:
-            raise ValueError(f"min_path_derived must be at least 1, not {min_path_derived}")
+            raise InputError(f"min_path_derived must be at least 1, not {min_path_derived}")
         self.tree = tree
         self.snp_db = snp_db
         # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
@@ -414,7 +415,7 @@ class HaplogroupClassifier:
                 )
 
         if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
-            raise ValueError(
+            raise InputError(
                 f"No tree SNP has a {self.reference} position in the SNP database, so "
                 f"nothing can be called. Check that -r matches the database (YBrowse "
                 f"hg38 CSVs are grch38, hg19 CSVs grch37; t2t lifts from grch38)."
@@ -1309,7 +1310,7 @@ def classify(
         ("prior", prior, PRIOR_TYPES),
     ):
         if value not in allowed:
-            raise ValueError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
+            raise InputError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
 
     classifier = HaplogroupClassifier(
         tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),

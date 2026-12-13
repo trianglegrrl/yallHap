@@ -48,6 +48,7 @@ from yallhap.download import (
     latest_yfull_release,
     record,
 )
+from yallhap.errors import InputError
 from yallhap.liftover import (
     CHAIN_SHA256,
     HG38_TO_HG19_CHAIN,
@@ -97,7 +98,7 @@ def _load_tree(path: Path) -> Tree:
     try:
         return Tree.from_json(path)
     except (ValueError, KeyError, TypeError, AttributeError) as e:
-        raise ValueError(f"{path} is not a YFull tree JSON file: {e}") from e
+        raise InputError(f"{path} is not a YFull tree JSON file: {e}") from e
 
 
 def _load_snp_database(path: Path) -> SNPDatabase:
@@ -206,7 +207,7 @@ def _classify_file(vcf_path: Path) -> HaplogroupCall:
 def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> HaplogroupCall:
     """Classify one of batch's inputs, which must be a VCF."""
     if _is_bam_file(vcf_path):
-        raise ValueError(
+        raise InputError(
             f"batch reads VCFs, and {vcf_path.name} is a BAM; classify it with "
             "'yallhap classify', one BAM at a time"
         )
@@ -229,7 +230,7 @@ Exit codes:
   1    classify: no call (NA); batch: at least one file failed
   2    usage error, including a path that doesn't exist or can't be written
   10   a file needed while running is missing (e.g. the T2T chains)
-  11   invalid input: wrong build, bad SNP database or tree, truncated or unindexed VCF/BAM
+  11   invalid input: a bad VCF/BAM, tree, SNP database or bundle; wrong build or sample
   99   internal error (rerun with --debug for the traceback)
   130  interrupted (Ctrl-C)
 """
@@ -254,7 +255,7 @@ def _exit_on_error(error: BaseException) -> NoReturn:
         raise error  # the group reports it (_Main.invoke)
     if isinstance(error, FileNotFoundError):
         code, message = EXIT_FILE_NOT_FOUND, f"File not found: {error}"
-    elif isinstance(error, ValueError):
+    elif isinstance(error, InputError):
         code, message = EXIT_INVALID_INPUT, f"Invalid input: {error}"
     else:
         code, message = EXIT_INTERNAL, f"{type(error).__name__}: {error}"
@@ -1327,7 +1328,7 @@ def _build_lifted(output_dir: Path, target: str) -> FetchResult:
         raise FileNotFoundError(f"needs {', '.join(missing)}")
     pin = CHAIN_SHA256[chain_file]
     if file_sha256(chain) != pin:
-        raise ValueError(
+        raise InputError(
             f"liftover/{chain_file} is not the published chain (expected sha256 {pin[:12]}...); "
             "not lifting from it"
         )
