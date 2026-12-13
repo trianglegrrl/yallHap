@@ -684,9 +684,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `yallhap` command in the docs and the skill parses, the Python examples run on the minitree, and
   the JSON and TSV examples match what the CLI writes. The `ValueError` to exit 11 mapping moves
   to I2 (Decision 23).
-- [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
+- [x] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
   verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
   and a frozen-dataclass check (fast).
+  Done as a pure move. `classifier.py` (1,333 lines) keeps HaplogroupClassifier, its reading, the Bayesian
+  path and `yallhap.classify()` (733); the result types and their constants went to `call.py` (175), and
+  the heuristic's constants, `is_major_clade` and its scoring methods to `heuristic.py` (484), as a base
+  class HaplogroupClassifier inherits them from. `cli.py` (1,491) keeps the group, `download` and `bundle`
+  (509); `classify` went to `cli_classify.py`, `batch` and its workers to `cli_batch.py`, and what they
+  share to `cli_common.py`. Every name is still importable from `yallhap.classifier` and `yallhap.cli`.
+  `tests/test_code_size.py` holds every module to 800 lines, with 21 functions over 50 lines and 14
+  mutable dataclasses named, each list only to shrink. The CLI's JSON, TSV, stderr and exit codes on the
+  minitree, and every bad input's exit code, are byte-identical to 9a7f252. The new modules, `report.py`,
+  `config.py` and `errors.py` are in `[tool.mutmut]` source_paths.
 - [x] **L5** Delete `docker/` _(SR-16; P2)_ per Decision 12.
 - [ ] **C5** Independent accuracy by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x men, truth = own
   full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. The one measure of

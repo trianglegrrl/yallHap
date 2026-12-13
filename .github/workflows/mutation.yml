@@ -1,7 +1,7 @@
 name: Mutation testing
 
-# Nightly mutmut run on classifier.py, bayesian.py, scoring.py and cli.py
-# (config: [tool.mutmut] in pyproject.toml). It fails when a module's kill
+# Nightly mutmut run on the modules [tool.mutmut] source_paths in pyproject.toml
+# names: the classifier and its engines, the CLI, and the output and config. It fails when a module's kill
 # rate falls below .github/mutation-baseline.json, or when a function gains a
 # surviving mutant the baseline doesn't list (scripts/check_mutation.py). It is
 # nightly, not per push, because it takes tens of minutes. After a change that

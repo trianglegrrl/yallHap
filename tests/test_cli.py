@@ -46,9 +46,9 @@ class TestExitCodes:
     - 10+: Various error conditions
     """
 
-    @patch("yallhap.cli.Tree")
-    @patch("yallhap.cli._load_snp_database")
-    @patch("yallhap.cli.HaplogroupClassifier")
+    @patch("yallhap.cli_common.Tree")
+    @patch("yallhap.cli_classify._load_snp_database")
+    @patch("yallhap.cli_classify.HaplogroupClassifier")
     def test_exit_code_zero_on_high_confidence(
         self,
         mock_classifier_cls: MagicMock,
@@ -88,9 +88,9 @@ class TestExitCodes:
         )
         assert result.exit_code == 0
 
-    @patch("yallhap.cli.Tree")
-    @patch("yallhap.cli._load_snp_database")
-    @patch("yallhap.cli.HaplogroupClassifier")
+    @patch("yallhap.cli_common.Tree")
+    @patch("yallhap.cli_classify._load_snp_database")
+    @patch("yallhap.cli_classify.HaplogroupClassifier")
     def test_exit_code_zero_on_low_confidence(
         self,
         mock_classifier_cls: MagicMock,
@@ -134,9 +134,9 @@ class TestExitCodes:
         )
         assert result.exit_code == 0, f"Low confidence should exit 0, got {result.exit_code}"
 
-    @patch("yallhap.cli.Tree")
-    @patch("yallhap.cli._load_snp_database")
-    @patch("yallhap.cli.HaplogroupClassifier")
+    @patch("yallhap.cli_common.Tree")
+    @patch("yallhap.cli_classify._load_snp_database")
+    @patch("yallhap.cli_classify.HaplogroupClassifier")
     def test_exit_code_one_on_failed_classification(
         self,
         mock_classifier_cls: MagicMock,

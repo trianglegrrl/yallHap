@@ -154,9 +154,17 @@ exclude_lines = [
 [tool.mutmut]
 source_paths = [
     "src/yallhap/classifier.py",
+    "src/yallhap/call.py",
+    "src/yallhap/heuristic.py",
     "src/yallhap/bayesian.py",
     "src/yallhap/scoring.py",
     "src/yallhap/cli.py",
+    "src/yallhap/cli_common.py",
+    "src/yallhap/cli_classify.py",
+    "src/yallhap/cli_batch.py",
+    "src/yallhap/report.py",
+    "src/yallhap/config.py",
+    "src/yallhap/errors.py",
 ]
 also_copy = [
     "src/yallhap/",
@@ -175,9 +183,11 @@ also_copy = [
     "reference/",
 ]
 # The ignored files check repository metadata (docs, packaging, the Zenodo
-# bundle, the mutation baseline), which a mutant of the mutated modules cannot affect
+# bundle, the mutation baseline), which a mutant of the mutated modules cannot affect,
+# and the size of the source, which mutmut's rewritten copy would fail
 pytest_add_cli_args = [
     "-p", "no:cacheprovider",
+    "--ignore=tests/test_code_size.py",
     "--ignore=tests/test_docs.py",
     "--ignore=tests/test_packaging.py",
     "--ignore=tests/test_zenodo.py",

@@ -189,17 +189,19 @@ class TestDocsMatchTheCode:
             )
         }
         used: set[int] = set()
-        for path in (REPO / "src" / "yallhap").glob("*.py"):
-            tree = ast.parse(path.read_text())
-            constants = {
-                t.id: n.value.value
-                for n in ast.walk(tree)
-                if isinstance(n, ast.Assign)
-                and isinstance(n.value, ast.Constant)
-                and isinstance(n.value.value, int)
-                for t in n.targets
-                if isinstance(t, ast.Name) and t.id.startswith("EXIT_")
-            }
+        trees = [ast.parse(p.read_text()) for p in (REPO / "src" / "yallhap").glob("*.py")]
+        # Over every module: a command may exit with a constant another module defines (I4)
+        constants = {
+            t.id: n.value.value
+            for tree in trees
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Assign)
+            and isinstance(n.value, ast.Constant)
+            and isinstance(n.value.value, int)
+            for t in n.targets
+            if isinstance(t, ast.Name) and t.id.startswith("EXIT_")
+        }
+        for tree in trees:
             for n in ast.walk(tree):
                 if (
                     isinstance(n, ast.Call)
@@ -211,7 +213,7 @@ class TestDocsMatchTheCode:
                     used.add(
                         constants[arg.id] if isinstance(arg, ast.Name) else ast.literal_eval(arg)
                     )
-            used |= set(constants.values())
+        used |= set(constants.values())
 
         assert used <= documented
         assert documented - used == set()

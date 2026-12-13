@@ -12,7 +12,7 @@ import pytest
 from click.testing import CliRunner
 from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
-from yallhap import cli
+from yallhap import cli, cli_batch
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.download import FetchResult
 from yallhap.liftover import CHAIN_SHA256
@@ -92,7 +92,7 @@ class TestWorkerPreparesT2T:
             db._rebuild_t2t_index()
             return db
 
-        monkeypatch.setattr(cli, "_prepare_t2t_database", fake_lift)
+        monkeypatch.setattr(cli_batch, "_prepare_t2t_database", fake_lift)
 
         cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"}, Path("data"))
 
@@ -608,8 +608,8 @@ def test_a_worker_setup_error_is_raised_for_each_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # B5b review: an error only a worker meets stays with that worker's rows
-    monkeypatch.setattr(cli, "_worker_classifier", None)
-    monkeypatch.setattr(cli, "_worker_error", None)
+    monkeypatch.setattr(cli_batch, "_worker_classifier", None)
+    monkeypatch.setattr(cli_batch, "_worker_error", None)
     missing = tmp_path / "gone.csv"
 
     cli._init_worker(Path(TREE), missing, {"reference": "grch38"}, tmp_path)
