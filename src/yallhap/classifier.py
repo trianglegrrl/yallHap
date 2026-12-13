@@ -21,6 +21,7 @@ from yallhap.damage_evidence import (
     COUNT,
     SAMPLE_DECIDES,
     SET_ASIDE,
+    Verdict,
     damage_rate_is_low,
     read_support,
     reads_vouch,
@@ -883,7 +884,7 @@ class HaplogroupClassifier:
                     exposed[node_name] = exposed.get(node_name, 0) + 1
         return scores, set_aside, exposed
 
-    def _damage_verdict(self, snp: SNP, variant: Variant, called: str) -> str:
+    def _damage_verdict(self, snp: SNP, variant: Variant, called: str) -> Verdict:
         """
         Under ancient mode's damage filter, whether a call counts (COUNT), is set
         aside (SET_ASIDE), or is set aside unless the sample's damage proves low

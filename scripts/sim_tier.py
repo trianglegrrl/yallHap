@@ -265,11 +265,20 @@ def grid_cell_summary(triples: list[tuple[float, str]]) -> dict[str, Any]:
 
 
 def evaluate_grid_gates(
-    cells: dict[str, dict[str, Any]], baseline: dict[str, dict[str, Any]] | None
+    cells: dict[str, dict[str, Any]],
+    baseline: dict[str, dict[str, Any]] | None,
+    builds: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Posterior (Bayesian) cells: confident calls on another lineage within 1%, per cell
     (from MIN_INCOMPATIBLE_AT_99_IN_A_CELL calls) and pooled per configuration, and ECE not
-    above the baseline."""
+    above the baseline.
+
+    The pooled gates are made for every build in builds (the run's --builds) as well as
+    those the cells come from, so a build that produced nothing fails. A run with no
+    cells and no builds fails outright.
+    """
+    if not cells and not builds:
+        return [{"name": "grid_has_cells", "cell": None, "measured": 0, "passed": False}]
     results = []
     pooled: dict[str, list[int]] = {}
     for key, cell in sorted(cells.items()):
@@ -302,8 +311,7 @@ def evaluate_grid_gates(
                     "passed": cell["ece_on_lineage"] <= ceiling,
                 }
             )
-    builds = {key.split("|")[0] for key in cells}
-    for build in builds:
+    for build in {key.split("|")[0] for key in cells} | set(builds or ()):
         for gq in GRID_GQ:
             for config in POOLED_CONFIGURATIONS:
                 pooled.setdefault(f"{build}|pooled_gq{gq}|{config}", [0, 0])
@@ -556,7 +564,7 @@ def main(
         build = chosen[0]
         cells = run_grid(data, build, men, workers, seed)
         baseline = json.loads(grid_baseline.read_text())["cells"] if grid_baseline else None
-        gates = evaluate_grid_gates(cells, baseline)
+        gates = evaluate_grid_gates(cells, baseline, builds=[build])
         summary.update(build=build, cells=cells, gates=gates)
     else:
         rows = run_batch(data, chosen, men, full_men, workers, seed)

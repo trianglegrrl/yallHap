@@ -119,6 +119,7 @@ disallow_untyped_defs = true
 disallow_incomplete_defs = true
 check_untyped_defs = true
 strict_optional = true
+strict_equality = true
 
 [[tool.mypy.overrides]]
 module = ["pysam.*", "pyliftover.*"]
