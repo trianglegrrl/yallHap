@@ -144,8 +144,10 @@
   and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
   unchanged (M2).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
-  can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
-  G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of
+  can use. It reads each man's calls with the configuration's own depth and quality filters and
+  uses the branches the classifier counts: `--transversions-only` drops transitions, and under the
+  heuristic's `--ancient` a C>T or G>A call counts where its reads or the sample's damage
+  estimate vouch for it (H1b). The median number of
   levels a label lies below its attainable node is taken over the men who fall short, not all men.
   Re-running the validations changes the published attainable-node tables (C4b, C12).
 - The validation runs give the modern configurations (`heuristic`, `bayes_uniform`, `bayes_edge`)

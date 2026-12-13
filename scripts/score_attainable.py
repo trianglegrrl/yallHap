@@ -4,12 +4,19 @@ Score validation calls against what each man's data can show (C1).
 
 Labels are often made from fuller data than the input: AADR called its
 labels from whole BAMs, but the 1240K VCF has only its chrY target sites.
-A call can't go below the deepest node on the label's path that has a site
-called in that man and usable by the configuration (yallhap.evaluation.
-attainable_node; --transversions-only drops transitions, and the heuristic's
---ancient sets aside derived calls at C>T and G>A sites). This re-scores the
-calls in calls.tsv (from scripts/validate_concordance.py) against that node
-and writes summary_attainable.json beside it.
+A call can't go below the deepest node on the label's path where the
+configuration counts a call in that man (yallhap.evaluation.attainable_node).
+The branches it counts on come from the classifier itself, set up as the
+configuration ran: its depth and quality filters, --transversions-only, and,
+for the heuristic's --ancient, the damage filter, under which a damage-like
+derived call counts only when its reads or the sample's damage estimate vouch
+for it (H1b, yallhap.damage_evidence). The Bayesian engine models damage and
+counts every usable site. This re-scores the calls in calls.tsv (from
+scripts/validate_concordance.py) against that node and writes
+summary_attainable.json beside it.
+
+Each group of configurations sharing depth and quality filters reads the VCF
+once, and holds every man's calls in memory while it is scored.
 
 Example:
     python scripts/score_attainable.py results/aadr_v66p1 \\
@@ -20,87 +27,97 @@ Example:
 from __future__ import annotations
 
 import csv
-import gzip
+import importlib.util
 import json
 from collections import Counter
 from pathlib import Path
+from types import ModuleType
 
 import click
-import numpy as np
 
-from yallhap.ancient import is_transversion
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.evaluation import attainable_node, score_against_attainable, summarize
-from yallhap.snps import SNP, SNPDatabase
+from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
+from yallhap.vcf import Variant
 
 SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
+FILTERS = ("min_depth", "min_quality")
 
 
-def called_matrix(vcf: Path, samples: list[str]) -> tuple[dict[int, int], np.ndarray]:
-    """Position -> row, and a sites x samples boolean matrix of calls."""
-    with gzip.open(vcf, "rt") as f:
-        for line in f:
-            if line.startswith("#CHROM"):
-                header = line.rstrip("\n").split("\t")[9:]
-                break
-        columns = np.array([header.index(s) for s in samples])
-        rows, positions = [], {}
-        for i, line in enumerate(f):
-            fields = line.rstrip("\n").split("\t")
-            positions[int(fields[1])] = i
-            # GT is the first FORMAT field; missing is "." or "./." (gnomAD)
-            gts = [fields[9 + c].split(":", 1)[0] for c in columns]
-            rows.append(np.array([not g.startswith(".") for g in gts]))
-    return positions, np.vstack(rows)
+def _validate_concordance() -> ModuleType:
+    """scripts/validate_concordance.py, whose config_options are the CLI's (C7)."""
+    path = Path(__file__).with_name("validate_concordance.py")
+    spec = importlib.util.spec_from_file_location("validate_concordance", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-# (ancestral, derived) of the SNPs the heuristic's ancient mode sets aside a derived call at:
-# C>T and G>A, where deamination fakes the derived allele. Derived calls at T>C and A>G are kept.
-DAMAGE_PRONE = {("C", "T"), ("G", "A")}
-
-
-def site_usable(options: dict[str, object], snp: SNP) -> bool:
+def config_filters(
+    recorded: dict[str, dict[str, object]], configs: list[str]
+) -> dict[str, dict[str, object]]:
     """
-    Whether a configuration can use a site at all, whatever a man's genotype there is.
-
-    The heuristic's ancient mode sets aside a derived call at a C>T or G>A SNP
-    (HaplogroupClassifier._is_damage_like) and keeps it at T>C and A>G, so for a
-    man derived along his label's path only the former sites are unusable. The
-    Bayesian engine models damage and keeps every site.
+    Each configuration's options with its depth and quality filters: summary.json's
+    where it records them, else validate_concordance's for a configuration of that
+    name. A configuration with neither is refused rather than read with guessed filters.
     """
-    if options.get("transversions_only") and not is_transversion(snp.ancestral, snp.derived):
-        return False
-    if options.get("ancient_mode") and not options.get("bayesian"):
-        return (snp.ancestral, snp.derived) not in DAMAGE_PRONE
-    return True
+    known = _validate_concordance().config_options()
+    options = {}
+    for config in configs:
+        own = {**known.get(config, {}), **recorded.get(config, {})}
+        missing = [f for f in FILTERS if f not in own]
+        if missing:
+            raise click.ClickException(
+                f"configuration {config!r} records no {' or '.join(missing)} in summary.json "
+                "and isn't one of validate_concordance's"
+            )
+        options[config] = own
+    return options
 
 
-def config_node_rows(
-    node_sites: dict[str, list[tuple[int, SNP]]],
-    positions: dict[int, int],
-    options: dict[str, object],
-) -> dict[str, list[int]]:
-    """Node -> rows of the called matrix for the sites on it that the configuration can use."""
-    return {
-        node: [
-            positions[pos] for pos, snp in sites if pos in positions and site_usable(options, snp)
-        ]
-        for node, sites in node_sites.items()
-    }
+def filter_groups(options: dict[str, dict[str, object]]) -> dict[tuple[int, int], list[str]]:
+    """Configurations by (min_depth, min_quality): each group shares one read of the VCF."""
+    groups: dict[tuple[int, int], list[str]] = {}
+    for config, own in options.items():
+        key = (int(own["min_depth"]), int(own["min_quality"]))  # type: ignore[call-overload]
+        groups.setdefault(key, []).append(config)
+    return groups
 
 
-def attainable_nodes(
-    tree: Tree, labels: list[str], node_rows: dict[str, list[int]], called: np.ndarray
-) -> list[str]:
-    """Each man's attainable node: deepest on his label's path with a usable site called."""
-    nodes = []
-    for col, label in enumerate(labels):
-        informative = {
-            n for n in tree.path_to_root(label) if any(called[r, col] for r in node_rows.get(n, ()))
-        }
-        nodes.append(attainable_node(tree, label, informative))
-    return nodes
+def config_classifier(
+    tree: Tree, db: SNPDatabase, reference: str, options: dict[str, object]
+) -> HaplogroupClassifier:
+    """A classifier with the configuration's filters and site options."""
+    return HaplogroupClassifier(
+        tree,
+        db,
+        reference=reference,  # type: ignore[arg-type]
+        min_depth=int(options["min_depth"]),  # type: ignore[call-overload]
+        min_quality=int(options["min_quality"]),  # type: ignore[call-overload]
+        ancient_mode=bool(options.get("ancient_mode")),
+        transversions_only=bool(options.get("transversions_only")),
+        bayesian=bool(options.get("bayesian")),
+    )
+
+
+def counted_nodes(clf: HaplogroupClassifier, variants: dict[int, Variant]) -> set[str]:
+    """
+    The branches with at least one call the classifier counts for a man: calls
+    that pass its depth and quality filters (as read_batch applies them), after,
+    in the heuristic's --ancient, its damage filter (H1b). The Bayesian engine
+    models damage instead and counts every usable site.
+    """
+    kept = {pos: v for pos, v in variants.items() if clf._passes_filters(v)}
+    damage_filter = clf.ancient_mode and not clf.bayesian
+    scores = clf._score_haplogroups(kept, damage_filter=damage_filter)
+    return {node for node, c in scores.items() if c["derived"] + c["ancestral"] > 0}
+
+
+def attainable_from_counts(tree: Tree, label: str, counted: set[str]) -> str:
+    """A man's attainable node from the branches the classifier counted calls on."""
+    return attainable_node(tree, label, {n for n in tree.path_to_root(label) if n in counted})
 
 
 def median_gap(gap: Counter[int]) -> int | None:
@@ -118,31 +135,30 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
     """Re-score RESULTS/calls.tsv against each man's attainable node."""
     tree = Tree.from_json(bundle / "yfull_tree.json")
     db = SNPDatabase.from_ybrowse_gff_csv(bundle / SNP_FILES[reference])
-    clf = HaplogroupClassifier(tree, db, reference=reference)  # type: ignore[arg-type]
 
     with open(results / "calls.tsv", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     configs = [c[: -len(".call")] for c in rows[0] if c.endswith(".call")]
     samples = [r["sample"] for r in rows]
-    positions, called = called_matrix(vcf, samples)
-    node_sites = {
-        node: [(pos, clf._snp_name_to_snp[name]) for pos, name in sites]
-        for node, sites in clf._node_to_snp_info.items()
-    }
-    summary_path = results / "summary.json"
-    config_options = (
-        json.loads(summary_path.read_text()).get("configs", {}) if (summary_path.exists()) else {}
-    )
-
     labels = [r["label_node"] for r in rows]
-    attainable: dict[str, list[str]] = {}
-    for config in configs:
-        node_rows = config_node_rows(node_sites, positions, config_options.get(config, {}))
-        attainable[config] = attainable_nodes(tree, labels, node_rows, called)
-    # The label-vs-attainable gap is reported for the configuration with no site restriction
-    reference_config = next(
-        (c for c in configs if not config_options.get(c, {}).get("ancient_mode")), configs[0]
+    summary_path = results / "summary.json"
+    recorded = (
+        json.loads(summary_path.read_text()).get("configs", {}) if summary_path.exists() else {}
     )
+    options = config_filters(recorded, configs)
+
+    attainable: dict[str, list[str]] = {}
+    for group in filter_groups(options).values():
+        classifiers = {c: config_classifier(tree, db, reference, options[c]) for c in group}
+        sample_variants = classifiers[group[0]].read_batch(vcf, samples)
+        for config, clf in classifiers.items():
+            attainable[config] = [
+                attainable_from_counts(tree, label, counted_nodes(clf, sample_variants[s]))
+                for s, label in zip(samples, labels, strict=True)
+            ]
+        del sample_variants
+    # The label-vs-attainable gap is reported for the configuration with no site restriction
+    reference_config = next((c for c in configs if not options[c].get("ancient_mode")), configs[0])
     gap = Counter(
         tree.get(label).depth - tree.get(node).depth
         for label, node in zip(labels, attainable[reference_config], strict=True)
@@ -151,8 +167,8 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
     summary = {
         "results": results.name,
         "metric": (
-            "relation of the call to the deepest node on the label's path with a called site "
-            "the configuration can use; a call off the label's lineage is incompatible"
+            "relation of the call to the deepest node on the label's path where the "
+            "configuration counts a call; a call off the label's lineage is incompatible"
         ),
         "label_equals_attainable": gap[0],
         "label_deeper_than_attainable": sum(v for k, v in gap.items() if k > 0),
