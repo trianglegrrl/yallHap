@@ -569,9 +569,65 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"(plain {plain_exact})"
     )
     return {
-        "CHANGELOG.md": [m3, floor, h1b, h1b_sparse, b6c_alone, grid_cl, g2_cl],
-        "docs/review/2026-12-11/TASKS-2.2.md": [h1b_tasks, grid_tasks],
+        "CHANGELOG.md": [m3, floor, h1b, h1b_sparse, b6c_alone, grid_cl, g2_cl, *_gate_rule()[0]],
+        "docs/review/2026-12-11/TASKS-2.2.md": [h1b_tasks, grid_tasks, *_gate_rule()[1]],
     }
+
+
+def _sim_tier():
+    spec = importlib.util.spec_from_file_location("sim_tier_rule", REPO / "scripts/sim_tier.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _gate_rule() -> tuple[list[str], list[str]]:
+    """The grid gate's rule (Decision 21) as the CHANGELOG and TASKS state it, from sim_tier's
+    constants, and the seeds behind it from the committed gate records."""
+    st = _sim_tier()
+    p, floor, limit = (
+        st.POOLED_P_VALUE,
+        st.MIN_INCOMPATIBLE_AT_99_IN_A_CELL,
+        st.MAX_INCOMPATIBLE_AT_99,
+    )
+    percent = f"{100 * limit:g}%"
+    changelog = [
+        f"at P < {p:g}, and a cell fails only with at least {floor} such calls and more than "
+        f"{percent} of its confident calls"
+    ]
+
+    def fails_from(alpha: float, n: int = 800) -> int:
+        return next(k for k in range(n + 1) if st.binomial_tail(k, n, limit) < alpha)
+
+    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
+    runs = {"7": seven, **others}
+    assert all(run["passed"] for run in runs.values())
+
+    def wrong(seed: str) -> tuple[list[dict], list[dict]]:
+        gates = runs[seed]["gates"]
+        cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
+        pools = [
+            g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]
+        ]
+        return cells, pools
+
+    (c7, p7), (c11, p11), (c13, _) = wrong("7"), wrong("11"), wrong("13")
+    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
+    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
+    cells = sum(1 for g in seven["gates"] if g["name"] == "incompatible_at_0.99")
+    tasks = [
+        f"seed 7 and seed 11 each had one such cell of {cells} ({p7[0]['incompatible']} of "
+        f"{p7[0]['n']} and {p11[0]['incompatible']} of {p11[0]['n']} calls over their "
+        f"configuration), seed 13 none",
+        f"at P < {p:g} (`POOLED_P_VALUE`); a cell fails only with at least {floor} such calls "
+        f"(`MIN_INCOMPATIBLE_AT_99_IN_A_CELL`) and more than {percent}",
+        f"at about 800 confident calls it fails from {fails_from(p)} wrong calls "
+        f"({fails_from(p) / 800:.2%}), at 0.01 from {fails_from(0.01)}",
+        "Under it the grid at seeds 7, 11 and 13 passes every gate",
+    ]
+    return changelog, tasks
 
 
 @pytest.mark.parametrize(

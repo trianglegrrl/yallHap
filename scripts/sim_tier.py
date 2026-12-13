@@ -96,6 +96,8 @@ MIN_INCOMPATIBLE_AT_99_IN_A_CELL = 2
 #: Pooled over a configuration's cells, its confident calls fail when a one-sided binomial
 #: test rejects "at most 1% on another lineage" at this P
 POOLED_P_VALUE = 0.05
+#: Every grid build must have these configurations, with and without GQ, or its gate fails
+POOLED_CONFIGURATIONS = ("Bayesian", "Bayesian, ancient")
 ECE_TOLERANCE = 0.01
 
 
@@ -279,6 +281,8 @@ def evaluate_grid_gates(
                 "name": "incompatible_at_0.99",
                 "cell": key,
                 "measured": at99["rate"],
+                "incompatible": at99["incompatible"],
+                "min_incompatible": MIN_INCOMPATIBLE_AT_99_IN_A_CELL,
                 "threshold": MAX_INCOMPATIBLE_AT_99,
                 "passed": at99["rate"] <= MAX_INCOMPATIBLE_AT_99
                 or at99["incompatible"] < MIN_INCOMPATIBLE_AT_99_IN_A_CELL,
@@ -298,8 +302,14 @@ def evaluate_grid_gates(
                     "passed": cell["ece_on_lineage"] <= ceiling,
                 }
             )
+    builds = {key.split("|")[0] for key in cells}
+    for build in builds:
+        for gq in GRID_GQ:
+            for config in POOLED_CONFIGURATIONS:
+                pooled.setdefault(f"{build}|pooled_gq{gq}|{config}", [0, 0])
     for configuration, (wrong, n) in sorted(pooled.items()):
-        p_value = binomial_tail(wrong, n, MAX_INCOMPATIBLE_AT_99)
+        # a configuration with no confident calls was not tested, so it fails
+        p_value = binomial_tail(wrong, n, MAX_INCOMPATIBLE_AT_99) if n else 0.0
         results.append(
             {
                 "name": "pooled_incompatible_at_0.99",
@@ -438,17 +448,26 @@ def run_grid(
 
 
 def _commit() -> str:
-    """HEAD's commit, else $YALLHAP_COMMIT (a run from a git archive has no repository)."""
+    """HEAD of the checkout this script belongs to, else $YALLHAP_COMMIT, else "unknown".
+
+    git walks up from any directory into an enclosing repository, so a git archive unpacked
+    inside another checkout would report that checkout's HEAD; git's answer counts only when
+    its top level is this script's own checkout (the directory above scripts/).
+    """
+    here = Path(__file__).resolve().parent
     try:
-        return subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=Path(__file__).resolve().parent,
-        ).stdout.strip()
+        top = _git_output(["rev-parse", "--show-toplevel"], here)
+        if Path(top).resolve() == here.parent:
+            return _git_output(["rev-parse", "HEAD"], here)
     except (OSError, subprocess.CalledProcessError):
-        return os.environ.get("YALLHAP_COMMIT", "unknown")
+        pass
+    return os.environ.get("YALLHAP_COMMIT", "unknown")
+
+
+def _git_output(args: list[str], cwd: Path) -> str:
+    return subprocess.run(
+        ["git", *args], capture_output=True, text=True, check=True, cwd=cwd
+    ).stdout.strip()
 
 
 def _peak_rss_gb() -> float:

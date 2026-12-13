@@ -177,7 +177,9 @@ def test_grid_cell_ignores_no_calls_in_calibration() -> None:
 
 def _grid_cell(rate_n: int, wrong: int, ece: float) -> dict:
     return {
-        "incompatible_at": {"0.99": {"n": rate_n, "incompatible": wrong, "rate": wrong / rate_n}},
+        "incompatible_at": {
+            "0.99": {"n": rate_n, "incompatible": wrong, "rate": wrong / rate_n if rate_n else 0.0}
+        },
         "ece_on_lineage": ece,
     }
 
@@ -214,6 +216,19 @@ def test_two_calls_within_1_percent_pass_a_large_cell() -> None:
     ]
 
 
+CONFIGURATIONS = [(gq, c) for gq in ("99", "None") for c in ("Bayesian", "Bayesian, ancient")]
+
+
+def _complete(cells: dict) -> dict:
+    """cells plus a clean cell of each pooled configuration, so none is missing."""
+    clean = {f"b|clean_gq{gq}|{c}": _grid_cell(40, 0, 0.0) for gq, c in CONFIGURATIONS}
+    return {**clean, **cells}
+
+
+def _pooled(gates: list[dict]) -> dict[str, bool]:
+    return dict(_gate(gates, "pooled_incompatible_at_0.99"))
+
+
 def _pooled_cells(wrong_per_cell: int, n_per_cell: int = 40, cells: int = 20) -> dict:
     """Cells of one configuration, each under the per-cell floor."""
     return {
@@ -223,25 +238,33 @@ def _pooled_cells(wrong_per_cell: int, n_per_cell: int = 40, cells: int = 20) ->
 
 def test_a_pooled_rate_above_1_percent_fails_the_configuration() -> None:
     """20 cells of 40 confident calls with one wrong each: every cell passes, 2.5% pooled fails."""
-    gates = sim_tier.evaluate_grid_gates(_pooled_cells(1), None)
+    gates = sim_tier.evaluate_grid_gates(_complete(_pooled_cells(1)), None)
     assert all(ok for _, ok in _gate(gates, "incompatible_at_0.99"))
-    assert _gate(gates, "pooled_incompatible_at_0.99") == [("b|pooled_gq99|Bayesian", False)]
+    assert _pooled(gates) == {
+        "b|pooled_gq99|Bayesian": False,
+        "b|pooled_gq99|Bayesian, ancient": True,
+        "b|pooled_gqNone|Bayesian": True,
+        "b|pooled_gqNone|Bayesian, ancient": True,
+    }
 
 
 def test_a_pooled_rate_within_1_percent_passes() -> None:
     cells = {**_pooled_cells(0), "b|f99_gq99|Bayesian": _grid_cell(19, 1, 0.0)}
-    gates = sim_tier.evaluate_grid_gates(cells, None)
-    assert _gate(gates, "pooled_incompatible_at_0.99") == [("b|pooled_gq99|Bayesian", True)]
+    gates = sim_tier.evaluate_grid_gates(_complete(cells), None)
+    assert all(g["passed"] for g in gates)
 
 
 def test_pooled_gate_is_one_sided_binomial_at_the_named_p() -> None:
     """The pooled count fails when P(X >= k) under 1% is below POOLED_P_VALUE."""
     n, k = 800, 14
     tail = sim_tier.binomial_tail(k, n, sim_tier.MAX_INCOMPATIBLE_AT_99)
-    cells = {"b|f1_gq99|Bayesian": _grid_cell(n, k, 0.0)}
+    cells = _complete({"b|f1_gq99|Bayesian": _grid_cell(n - 40, k, 0.0)})
     pooled = [
-        g for g in sim_tier.evaluate_grid_gates(cells, None) if g["name"].startswith("pooled")
+        g
+        for g in sim_tier.evaluate_grid_gates(cells, None)
+        if g["cell"] == "b|pooled_gq99|Bayesian"
     ]
+    assert (pooled[0]["incompatible"], pooled[0]["n"]) == (k, n)
     assert pooled[0]["p_value"] == pytest.approx(tail)
     assert pooled[0]["passed"] is (tail >= sim_tier.POOLED_P_VALUE)
     assert sim_tier.POOLED_P_VALUE == 0.05
@@ -252,14 +275,36 @@ def test_pooled_gate_keeps_configurations_apart() -> None:
         **{f"b|f{i}_gq99|Bayesian": _grid_cell(40, 1, 0.0) for i in range(20)},
         **{f"b|f{i}_gqNone|Bayesian, ancient": _grid_cell(40, 0, 0.0) for i in range(20)},
     }
-    pooled = dict(_gate(sim_tier.evaluate_grid_gates(cells, None), "pooled_incompatible_at_0.99"))
-    assert pooled == {"b|pooled_gq99|Bayesian": False, "b|pooled_gqNone|Bayesian, ancient": True}
+    pooled = _pooled(sim_tier.evaluate_grid_gates(_complete(cells), None))
+    assert pooled["b|pooled_gq99|Bayesian"] is False
+    assert pooled["b|pooled_gqNone|Bayesian, ancient"] is True
+
+
+@pytest.mark.parametrize("gq, config", CONFIGURATIONS)
+def test_a_missing_configuration_fails_its_pooled_gate(gq, config) -> None:
+    cells = {k: v for k, v in _complete({}).items() if k != f"b|clean_gq{gq}|{config}"}
+    pooled = _pooled(sim_tier.evaluate_grid_gates(cells, None))
+    assert pooled[f"b|pooled_gq{gq}|{config}"] is False
+    assert sum(not ok for ok in pooled.values()) == 1
+
+
+def test_a_configuration_with_no_confident_calls_fails_its_pooled_gate() -> None:
+    cells = _complete({"b|clean_gq99|Bayesian": _grid_cell(0, 0, 0.0)})
+    assert _pooled(sim_tier.evaluate_grid_gates(cells, None))["b|pooled_gq99|Bayesian"] is False
+
+
+def test_each_cell_gate_records_its_count_and_the_floor() -> None:
+    gates = sim_tier.evaluate_grid_gates(
+        _complete({"b|f1_gq99|Bayesian": _grid_cell(19, 1, 0.0)}), None
+    )
+    record = next(g for g in gates if g["cell"] == "b|f1_gq99|Bayesian")
+    assert (record["incompatible"], record["min_incompatible"]) == (1, 2)
 
 
 def test_grid_gate_fails_when_ece_rises_past_the_baseline() -> None:
-    cells = {"b|k|Bayesian": _grid_cell(100, 0, 0.10)}
-    ok = sim_tier.evaluate_grid_gates(cells, {"b|k|Bayesian": {"ece_on_lineage": 0.095}})
-    worse = sim_tier.evaluate_grid_gates(cells, {"b|k|Bayesian": {"ece_on_lineage": 0.05}})
+    cells = _complete({"b|k_gq99|Bayesian": _grid_cell(100, 0, 0.10)})
+    ok = sim_tier.evaluate_grid_gates(cells, {"b|k_gq99|Bayesian": {"ece_on_lineage": 0.095}})
+    worse = sim_tier.evaluate_grid_gates(cells, {"b|k_gq99|Bayesian": {"ece_on_lineage": 0.05}})
     assert all(g["passed"] for g in ok)
     assert [g["name"] for g in worse if not g["passed"]] == ["ece_not_regressed"]
 
@@ -415,15 +460,59 @@ def test_commit_comes_from_yallhap_commit_when_git_cannot_name_one(monkeypatch, 
     assert sim_tier._commit() == "unknown"
 
 
-def test_git_wins_over_yallhap_commit_and_runs_in_the_scripts_directory(monkeypatch) -> None:
-    """An archive unpacked inside another checkout must not record that checkout's HEAD."""
-    seen = {}
+def _git(*args: str, cwd: Path) -> str:
+    return sim_tier.subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+    ).stdout.strip()
 
-    def git(args, **kwargs):
-        seen.update(kwargs)
-        return sim_tier.subprocess.CompletedProcess(args, 0, stdout="abc123\n")
 
-    monkeypatch.setattr(sim_tier.subprocess, "run", git)
+def _copy_of_sim_tier(root: Path):
+    """sim_tier.py loaded from root/scripts, as in a git archive unpacked at root."""
+    (root / "scripts").mkdir(parents=True)
+    shutil.copy(SCRIPTS / "sim_tier.py", root / "scripts" / "sim_tier.py")
+    spec = importlib.util.spec_from_file_location("sim_tier_copy", root / "scripts" / "sim_tier.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _outer_repository(path: Path) -> str:
+    path.mkdir()
+    _git("init", "-q", cwd=path)
+    (path / "f").write_text("x")
+    _git("add", "f", cwd=path)
+    _git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x", cwd=path)
+    return _git("rev-parse", "HEAD", cwd=path)
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_an_archive_inside_another_checkout_does_not_record_its_head(tmp_path, monkeypatch) -> None:
+    """git walks up from the script's directory into an outer repository, whatever cwd is, so
+    its answer counts only when that repository's top level is the script's own checkout."""
+    outer_head = _outer_repository(tmp_path / "outer")
+    copy = _copy_of_sim_tier(tmp_path / "outer" / "archive")
+    monkeypatch.setenv("YALLHAP_COMMIT", "058d234 (git archive)")
+    assert copy._commit() == "058d234 (git archive)"
+    monkeypatch.delenv("YALLHAP_COMMIT")
+    assert copy._commit() == "unknown" != outer_head
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_git_wins_over_yallhap_commit_in_the_scripts_own_checkout(tmp_path, monkeypatch) -> None:
+    checkout = tmp_path / "checkout"
+    copy = _copy_of_sim_tier(checkout)
+    _git("init", "-q", cwd=checkout)
+    _git("add", "scripts", cwd=checkout)
+    _git(
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.invalid",
+        "commit",
+        "-qm",
+        "x",
+        cwd=checkout,
+    )
     monkeypatch.setenv("YALLHAP_COMMIT", "from the environment")
-    assert sim_tier._commit() == "abc123"
-    assert Path(seen["cwd"]) == SCRIPTS
+    assert copy._commit() == _git("rev-parse", "HEAD", cwd=checkout)

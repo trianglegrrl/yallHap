@@ -235,7 +235,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    (`POOLED_P_VALUE`); a cell fails only with at least 2 such calls (`MIN_INCOMPATIBLE_AT_99_IN_A_CELL`) and more
    than 1%.** P < 0.05 rather than 0.01 because a release gate should rather flag a configuration that is merely
    unlucky than miss one that has drifted: at about 800 confident calls it fails from 14 wrong calls (1.75%), at
-   0.01 from 16. Under it the grid at seeds 7, 11 and 13 passes every gate.
+   0.01 from 16. Under it the grid at seeds 7, 11 and 13 passes every gate (seed 7: `results/sim_tier_grid.json`;
+   seeds 11 and 13: `results/simulation/grid_gate_seeds.json`).
 
 ## 2.2 gate: wrong results and silent failures
 
