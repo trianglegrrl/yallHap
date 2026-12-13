@@ -76,7 +76,8 @@ class TestBatchMatchesClassify:
         order = ["R-P312", "R-L21", "I-FTB22815", "E-M2"]
 
         serial = clf.classify_batch(vcf, order, threads=1)
-        parallel = clf.classify_batch(vcf, order, threads=4)
+        with pytest.deprecated_call():  # F5: threads= is deprecated and runs serially
+            parallel = clf.classify_batch(vcf, order, threads=4)
 
         assert [c.sample for c in parallel] == order
         assert [c.to_dict() for c in parallel] == [c.to_dict() for c in serial]

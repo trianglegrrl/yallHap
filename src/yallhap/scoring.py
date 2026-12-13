@@ -12,8 +12,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from yallhap._deprecation import warn_deprecated
 from yallhap.snps import SNP
 from yallhap.vcf import Variant
+
+# score_variant_with_ad's damage rate when none is passed
+_DEFAULT_DAMAGE_RATE = 0.1
 
 # Damage-typical transitions (C>T on forward strand, G>A on reverse)
 DAMAGE_TRANSITIONS = frozenset([("C", "T"), ("G", "A")])
@@ -34,6 +38,10 @@ class VariantScore:
         support_ratio: Fraction of reads supporting called allele (from AD)
         quality_factor: Quality-based confidence factor (from GQ)
         damage_probability: Probability this call is due to DNA damage
+
+    quality_factor and damage_probability are deprecated in 2.2 and removed in 3.0
+    (Decision 22): yallHap never reads them. Reading them doesn't warn, so that equality,
+    repr, asdict and replace stay quiet.
     """
 
     log_likelihood: float
@@ -132,7 +140,7 @@ def score_variant_with_ad(
     variant: Variant,
     snp: SNP,
     error_rate: float = 0.001,
-    damage_rate: float = 0.1,
+    damage_rate: float = _DEFAULT_DAMAGE_RATE,
     min_support: float = 0.7,
     is_ancient: bool = False,
     use_quality: bool = True,
@@ -147,15 +155,22 @@ def score_variant_with_ad(
         variant: The variant call from VCF
         snp: The SNP definition from database
         error_rate: Expected sequencing error rate
-        damage_rate: Expected ancient DNA damage rate
+        damage_rate: Expected ancient DNA damage rate. Deprecated in 2.2, removed in
+            3.0 (Decision 22), with is_ancient: a value but 0.1 warns
         min_support: Minimum read support for confident calls
-        is_ancient: Whether to apply ancient DNA damage modeling
+        is_ancient: Whether to apply ancient DNA damage modeling. Deprecated in 2.2,
+            removed in 3.0 (Decision 22): True warns
         use_quality: Whether GQ sets the weight; if not, the weight is that of a
             call without GQ (the Bayesian engine puts GQ into the site's error)
 
     Returns:
         VariantScore with all scoring components
     """
+    if is_ancient or damage_rate != _DEFAULT_DAMAGE_RATE:
+        warn_deprecated(
+            "score_variant_with_ad(is_ancient=, damage_rate=)",
+            "HaplogroupClassifier(bayesian=True, ancient_mode=True) models damage itself",
+        )
     # Determine if derived allele was called
     called_allele = variant.called_allele
     is_derived = called_allele == snp.derived

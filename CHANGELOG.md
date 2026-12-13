@@ -30,6 +30,18 @@ removed in 3.0 (Decision 22):
   doesn't. It stays an ordinary field, so equality, `repr`, `dataclasses.asdict` and
   `replace` are unchanged for a call made without a value; `replace` on a call made with
   one warns, because it passes the value back to the constructor.
+- `HaplogroupClassifier.classify_batch(threads=)` (Decision 13): any value but 1 warns,
+  and the samples are classified one after another whatever it is. Classifying holds the
+  GIL, so 8 threads took 405 s against 448 s for 1,000 samples, at more memory; the calls
+  and their order are the same.
+  `yallhap batch --threads` is unchanged.
+- `yallhap.scoring.score_variant_with_ad(is_ancient=, damage_rate=)`: passing
+  `is_ancient=True` or a damage rate other than 0.1 warns, and the score is computed as
+  before. The Bayesian engine models damage itself with
+  `HaplogroupClassifier(bayesian=True, ancient_mode=True)`, and never passes either.
+- `VariantScore.quality_factor` and `VariantScore.damage_probability`: yallHap never reads
+  them. Reading them doesn't warn: equality, `repr`, `dataclasses.asdict` and `replace`
+  read every field, so a warning there would reach everyone who uses a `VariantScore`.
 - `from yallhap.ancient import *` no longer exports the four `ancient` names above. Import
   them by name (which warns), or see them in `dir(yallhap.ancient)`.
 
