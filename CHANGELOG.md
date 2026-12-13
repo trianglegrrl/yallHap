@@ -93,6 +93,17 @@
   `branch_error_rate` replace `max_tolerance`, and the JSON field `max_tolerance` is now
   `branch_p_value` beside `branch_error_rate`. **Calls change** for heuristic `--ancient` on
   noisy or high-coverage input. Bayesian calls are unchanged (B6c).
+- **Meaning change:** heuristic `--ancient` counts a derived T or A at a C>T or G>A site
+  when the data show it is not damage, instead of always setting it aside. A call with read
+  counts (BAM input, or a VCF with `AD`) counts when at least two reads show the derived
+  allele and none the ancestral. A call without them counts when the sample's damage-like
+  rate, measured on branches with no other derived call, is below 0.03 by a one-sided binomial
+  test at P < 0.01. Ancestral calls that damage could have produced are still set aside, and
+  `filtered_damage` counts only the calls set aside. On the full-tree simulation all 21 gates
+  pass with the sample rule; the read rule was measured in a read-level simulation only, and
+  real data with per-read errors are still to check (C5). The 2.2 figures are filled at the
+  regeneration. **Calls change** for heuristic `--ancient`, most on BAM input and deep VCFs.
+  Bayesian calls are unchanged (H1).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use (`--transversions-only` drops transitions; the heuristic's `--ancient` drops C>T and
   G>A sites, where it sets a derived call aside, and keeps T>C and A>G). The median number of

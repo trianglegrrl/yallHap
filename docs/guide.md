@@ -245,9 +245,16 @@ figures by share of sites called.
 
 ### Heuristic ancient mode
 
-With `--ancient` alone, the heuristic sets aside every call that deamination could have
-produced from the site's other allele, and tolerates the ancestral calls that errors
-make: it tests each branch of a candidate's path on its own, and drops the candidate, and
+With `--ancient` alone, the heuristic sets aside a call that deamination could have
+produced from the site's other allele, unless the data show it is real. A derived T or A
+at a C>T or G>A site counts when its reads vouch for it: at least two show the derived
+allele and none the ancestral (BAM input, or a VCF with per-allele depths, `AD`). A call
+without read counts counts when the sample's damage is clearly low: on branches with no
+other derived call, where such a call is presumably damage, the rate of damage-like
+derived calls is tested against 0.03, and they all count when a one-sided binomial test
+puts it below that at P < 0.01. An ancestral call that damage could have produced (a T at
+a T>C site, or an A at an A>G site) is always set aside. The heuristic also tolerates the
+ancestral calls that errors make: it tests each branch of a candidate's path on its own, and drops the candidate, and
 every haplogroup below it, when a branch has more ancestral calls than errors make
 likely: the chance of that many or more, at `--branch-error-rate` (default 0.05,
 chosen from a simulation sweep on the full tree), is below `--branch-p-value` (default

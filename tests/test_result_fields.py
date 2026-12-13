@@ -104,7 +104,8 @@ class TestSnpStats:
     def test_ancient_filter_reports_the_calls_it_set_aside(self, tree, snp_db, tmp_path) -> None:
         clf = _classifier(tree, snp_db, ancient_mode=True)
         calls = true_calls(clf, TARGET)
-        vcf = write_vcf(tmp_path / "a.vcf.gz", site_alleles(clf), {"S1": calls})
+        # one read per site: too few for a damage-like derived call to count (H1)
+        vcf = write_vcf(tmp_path / "a.vcf.gz", site_alleles(clf), {"S1": calls}, depth=1)
 
         call = clf.classify(vcf)
 

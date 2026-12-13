@@ -17,6 +17,7 @@ from typing import get_args
 from yallhap import __version__
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
+from yallhap.damage_evidence import damage_rate_is_low, read_support, reads_vouch
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -814,8 +815,11 @@ class HaplogroupClassifier:
         Sites are matched to SNPs by name, so several SNPs can share a position.
 
         With damage_filter (by default, in ancient mode), a call deamination
-        could have produced stays missing and is counted under "damage". The
-        Bayesian engine's counts turn it off: it models damage in its likelihood.
+        could have produced stays missing and is counted under "damage", unless
+        yallhap.damage_evidence vouches for it: a derived call with unanimous
+        reads, or, for calls without read counts, any derived call in a sample
+        whose damage is clearly low. The Bayesian engine's counts turn the filter
+        off: it models damage in its likelihood.
 
         Returns {haplogroup: {"derived": n, "ancestral": n, "missing": n, "damage": n}}
         """
@@ -825,6 +829,10 @@ class HaplogroupClassifier:
             node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info), "damage": 0}
             for node_name, snp_info in self._node_to_snp_info.items()
         }
+        # Per branch, for calls without read counts: damage-like derived calls set
+        # aside, and ancestral calls at sites where damage could fake a derived one
+        set_aside: dict[str, int] = {}
+        exposed: dict[str, int] = {}
 
         for pos, variant in variants.items():
             sites = self._sites_at_pos.get(pos)
@@ -838,16 +846,64 @@ class HaplogroupClassifier:
                     # Discordant genotype - neither ancestral nor derived
                     continue
                 # Ancient DNA filter: a call that deamination (C>T, G>A) could
-                # have produced from the other allele is treated as missing
+                # have produced from the other allele is treated as missing,
+                # unless it is a derived call its reads vouch for (H1)
+                is_derived = called == snp.derived
                 if damage_filter and self._is_damage_like(snp, called):
-                    scores[node_name]["damage"] += 1
-                    continue
-                kind = "derived" if called == snp.derived else "ancestral"
+                    reads = read_support(snp, variant) if is_derived else None
+                    if reads is None or not reads_vouch(*reads):
+                        scores[node_name]["damage"] += 1
+                        if is_derived and reads is None:
+                            # no read counts: the sample's damage rate decides, below
+                            set_aside[node_name] = set_aside.get(node_name, 0) + 1
+                        continue
                 counts = scores[node_name]
-                counts[kind] += 1
+                counts["derived" if is_derived else "ancestral"] += 1
                 counts["missing"] -= 1
+                if (
+                    damage_filter
+                    and not is_derived
+                    and self._is_damage_like(snp, snp.derived)
+                    and read_support(snp, variant) is None
+                ):
+                    exposed[node_name] = exposed.get(node_name, 0) + 1
 
+        if set_aside and self._sample_damage_is_low(scores, set_aside, exposed):
+            return self._count_set_aside(scores, set_aside)
         return scores
+
+    @staticmethod
+    def _sample_damage_is_low(
+        scores: dict[str, dict[str, int]], set_aside: dict[str, int], exposed: dict[str, int]
+    ) -> bool:
+        """
+        Estimate the sample's damage-like rate where every such call is presumably
+        damage: branches with an ancestral call and no other derived one. Each set-aside
+        derived call there is a hit, and each ancestral call at a C>T/G>A site a miss.
+        """
+        hits = trials = 0
+        for node_name, counts in scores.items():
+            if counts["derived"] == 0 and counts["ancestral"] >= 1:
+                hit = set_aside.get(node_name, 0)
+                hits += hit
+                trials += hit + exposed.get(node_name, 0)
+        return damage_rate_is_low(hits, trials)
+
+    @staticmethod
+    def _count_set_aside(
+        scores: dict[str, dict[str, int]], set_aside: dict[str, int]
+    ) -> dict[str, dict[str, int]]:
+        """The scores with each branch's set-aside derived calls counted as derived."""
+        counted = {}
+        for node_name, counts in scores.items():
+            n = set_aside.get(node_name, 0)
+            counted[node_name] = {
+                **counts,
+                "derived": counts["derived"] + n,
+                "missing": counts["missing"] - n,
+                "damage": counts["damage"] - n,
+            }
+        return counted
 
     def _snp_stats(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> SNPStats:
         """Site counts for a called haplogroup's own branch and for its whole path."""

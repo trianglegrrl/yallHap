@@ -512,7 +512,11 @@ class TestDamageCanFakeAncestral:
 
 def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
     """Reference scoring: visit every indexed tree site, as the engine first did."""
+    from yallhap.damage_evidence import read_support, reads_vouch
+
     scores = {}
+    set_aside: dict[str, int] = {}
+    exposed: dict[str, int] = {}
     for node, snp_info in clf._node_to_snp_info.items():
         counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
         for pos, name in snp_info:
@@ -525,15 +529,24 @@ def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
                 or called not in (snp.derived, snp.ancestral)
             ):
                 counts["missing"] += 1
-            elif clf.ancient_mode and clf._is_damage_like(snp, called):
-                counts["missing"] += 1
-                counts["damage"] += 1
-            elif called == snp.derived:
+                continue
+            reads = read_support(snp, variant)
+            if clf.ancient_mode and clf._is_damage_like(snp, called):
+                vouched = called == snp.derived and reads is not None and reads_vouch(*reads)
+                if not vouched:
+                    counts["missing"] += 1
+                    counts["damage"] += 1
+                    if called == snp.derived and reads is None:
+                        set_aside[node] = set_aside.get(node, 0) + 1
+                    continue
+            if called == snp.derived:
                 counts["derived"] += 1
-            elif called == snp.ancestral:
-                counts["ancestral"] += 1
             else:
-                counts["missing"] += 1
+                counts["ancestral"] += 1
+                if clf.ancient_mode and reads is None and clf._is_damage_like(snp, snp.derived):
+                    exposed[node] = exposed.get(node, 0) + 1
+    if set_aside and clf._sample_damage_is_low(scores, set_aside, exposed):
+        return clf._count_set_aside(scores, set_aside)
     return scores
 
 

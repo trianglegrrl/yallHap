@@ -208,6 +208,15 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    gates fail. **Decided 2026-12-12: change heuristic `--ancient` in 2.2 (task H1), so that it uses a damage-like
    derived call when the data show it is not damage. Candidate rules are measured first, and the owner picks
    one; the 2% off-lineage gates must still hold.**
+20. **The heuristic `--ancient` damage rule** (H1). Measured on the full tree: counting a damage-like derived call
+   when its branch has one or two other derived calls put men off lineage past the 2% gate in the harsh cells.
+   Counting all of them when the sample's damage-like rate is clearly below a threshold kept every off-lineage
+   gate at thresholds up to 0.03; at 0.05 it switched on in a 10%-of-sites, 0.05-damage cell. In a read-level
+   simulation (mean depth 3 and 8), counting a call with at least 2 reads, none ancestral, matched plain-mode
+   exact calls with no man off lineage. **Decided 2026-12-13: read counts first (at least 2 reads, none
+   ancestral), else the sample rule at 0.03 (P < 0.01), else set aside. All 21 `sim_tier` gates pass for the
+   sample rule at 0.03 (seed 7). The read rule was measured only with errors that hit whole sites, and needs
+   checking on real data with per-read errors (C5).**
 
 ## 2.2 gate: wrong results and silent failures
 
