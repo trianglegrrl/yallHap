@@ -141,12 +141,11 @@ def test_name_index_only_tree_names(tree):
     assert set(clf._snp_name_to_snp) <= used
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="F1: drop _pos_to_snp (every database position)"
-)
 def test_no_position_index_beyond_tree_sites(tree):
+    """F1: no index holds every database position (_pos_to_snp, removed in D5, did)."""
     clf, _ = _index_sizes(tree)
-    assert len(getattr(clf, "_pos_to_snp", {})) <= len(clf._sites_at_pos)
+    assert not hasattr(clf, "_pos_to_snp")
+    assert len(clf._sites_at_pos) <= len(_tree_names(tree))
 
 
 def _count_branch_likelihoods(tree, monkeypatch):

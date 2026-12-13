@@ -363,10 +363,6 @@ class HaplogroupClassifier:
         self._snp_name_to_pos: dict[str, int] = {}
         self._snp_name_to_snp: dict[str, SNP] = {}
         self._node_to_snp_info: dict[str, list[tuple[int, str]]] = {}
-        # Keep _node_to_positions for backwards compatibility
-        self._node_to_positions: dict[str, list[int]] = {}
-        # Keep _pos_to_snp for backwards compatibility (used by Bayesian classifier)
-        self._pos_to_snp: dict[int, SNP] = {}
 
         # Build SNP name → position and SNP name → SNP indices
         for snp in self.snp_db:
@@ -375,7 +371,6 @@ class HaplogroupClassifier:
                 # Index by primary name and aliases
                 self._snp_name_to_pos[snp.name] = pos
                 self._snp_name_to_snp[snp.name] = snp
-                self._pos_to_snp[pos] = snp  # May overwrite, but kept for compat
                 for alias in snp.aliases:
                     self._snp_name_to_pos[alias] = pos
                     self._snp_name_to_snp[alias] = snp
@@ -397,7 +392,6 @@ class HaplogroupClassifier:
                 self.polarity_conflicts[node.name] = conflicts
             if sites:
                 self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
-                self._node_to_positions[node.name] = [pos for pos, _, _ in sites]
 
         # Position -> (node, SNP) for every tree site, so scoring a sample
         # visits only the positions it has calls at, not the whole tree
@@ -616,7 +610,7 @@ class HaplogroupClassifier:
             return self._classify_bayesian(variants, sample_name)
 
         haplogroup_scores = self._score_haplogroups(variants)
-        best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
+        best_hg, confidence, qc_scores = self._find_best_haplogroup(haplogroup_scores)
         if best_hg == "NA":
             return self._no_call(
                 sample_name,
@@ -1042,8 +1036,7 @@ class HaplogroupClassifier:
     def _find_best_haplogroup(
         self,
         haplogroup_scores: dict[str, dict[str, int]],
-        _variants: dict[int, Variant],  # Reserved for future QC calculations
-    ) -> tuple[str, float, QCScores, SNPStats]:
+    ) -> tuple[str, float, QCScores]:
         """
         Find the best haplogroup assignment.
 
@@ -1052,7 +1045,7 @@ class HaplogroupClassifier:
         2. Score each by: derived ratio, path consistency, and specificity
         3. Pick the most specific haplogroup with high confidence
 
-        Returns (haplogroup, confidence, qc_scores, snp_stats)
+        Returns (haplogroup, confidence, qc_scores)
         """
         # Find all candidate haplogroups with derived calls
         candidates: list[tuple[str, float, QCScores, SNPStats]] = []
@@ -1101,7 +1094,7 @@ class HaplogroupClassifier:
             ]
 
         if not candidates:
-            return "NA", 0.0, QCScores(), SNPStats()
+            return "NA", 0.0, QCScores()
 
         # Strategy: Balance specificity (depth) with evidence AND path consistency.
         # A haplogroup with ancestral calls in its path shouldn't be picked over
@@ -1170,8 +1163,8 @@ class HaplogroupClassifier:
         )
 
         # Return the best candidate
-        best_hg, best_confidence, best_qc, best_stats = selected[0]
-        return best_hg, best_confidence, best_qc, best_stats
+        best_hg, best_confidence, best_qc, _ = selected[0]
+        return best_hg, best_confidence, best_qc
 
     def _path_contradicted(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
         """Whether some branch from the root down to a haplogroup has too many ancestral calls."""

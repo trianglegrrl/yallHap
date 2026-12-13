@@ -630,6 +630,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `bayesian.py:344-354`, `isogg.py:409`, `classifier.py:272-285,607`, `_find_best_haplogroup`'s unused
   parameter and return value.
   Also: `ancient.DamageFilter.filter_variants` and `TransversionOnlyFilter.filter_variants` judge a Variant by `alt[0]` only and have no callers.
+  Partly done: the private items are removed (`_get_leaf_haplogroups`, `_get_all_haplogroups`,
+  `_node_to_positions`, `_pos_to_snp`, and `_find_best_haplogroup`'s `_variants` and 4th return value).
+  Held back as public names, awaiting a decision: `DamageFilter`, `TransversionOnlyFilter` (with
+  `DamagePattern`, `DEAMINATION_DAMAGE`), `SNPDatabase.from_ybrowse_vcf` (and its private
+  `_parse_vcf_line`), `ISOGGMapper.from_isogg`, `HaplogroupCall.log_likelihood`.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
   906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
