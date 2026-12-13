@@ -544,9 +544,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## Should do
 
-- [ ] **G8** Replace the GQ-absent weight with a per-site error _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
+- [x] **G8** Replace the GQ-absent weight with a per-site error _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
   186-189`, `bayesian.py:174`. Only per Decision 2, after K6b. Test: GQ absent vs GQ 99 at high-quality sites
   give the same call (fast); calibration not worse (nightly).
+  Done by M4 (Decision 2's M4 note): GQ sets the site's error and never raises the weight above a GQ-less
+  call's, so GQ 99 and no GQ give the same call; the weight itself stays, as Decision 2 chose. Tests:
+  `test_golden.py::TestBayesianGolden::test_gq_99_and_no_gq_give_the_same_call` (fails on the code before M4),
+  `test_bayesian.py::TestGqSetsTheErrorNotTheWeight`; calibration in `results/sim_tier_grid.json`.
 - [x] **M2** QC3 "same major haplogroup" is a substring test; QC1 is loose _(PG-9, PD-11, AI-9, PR-13; P2;
   verified)_ `classifier.py:887-889,926,929`. `"R"` matches `ROOT`, `"I"` matches `HIJK`. Fix: precompute each
   node's major clade; QC1 counts ancestral calls. Test: K8's QC golden (fast).

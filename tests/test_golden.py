@@ -157,7 +157,9 @@ class TestBayesianGolden:
     """
 
     @staticmethod
-    def _sample(clf: HaplogroupClassifier, tmp_path: Path, quality: int, transversions=False):
+    def _sample(
+        clf: HaplogroupClassifier, tmp_path: Path, quality: int | None, transversions=False
+    ):
         derived = (
             _sites(clf, "E-M5479", transversions)[: 1 if transversions else 3]
             + _sites(clf, "E-P147", transversions)[:2]
@@ -201,6 +203,27 @@ class TestBayesianGolden:
         assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
             [0.1409, 0.0077, 0.0063], abs=5e-5
+        )
+
+    @pytest.mark.parametrize("ancient", [False, True])
+    def test_gq_99_and_no_gq_give_the_same_call(
+        self, tree, snp_db, tmp_path: Path, ancient: bool
+    ) -> None:
+        # G8: GQ 99's error (10^-9.9) is below --error-rate (and --ancient's floor),
+        # and GQ never raises the weight above a GQ-less call's (M4), so the same
+        # calls with GQ 99 and with no GQ give the same call and posteriors.
+        clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=ancient, min_quality=0)
+        (tmp_path / "gq").mkdir()
+        (tmp_path / "nogq").mkdir()
+        with_gq = clf.classify(self._sample(clf, tmp_path / "gq", quality=99))
+        without = clf.classify(self._sample(clf, tmp_path / "nogq", quality=None))
+
+        assert with_gq.haplogroup == without.haplogroup == "E-P177"
+        assert with_gq.posterior == pytest.approx(without.posterior)
+        assert with_gq.credible_set_95 == without.credible_set_95
+        assert [hg for hg, _ in with_gq.alternatives] == [hg for hg, _ in without.alternatives]
+        assert [p for _, p in with_gq.alternatives] == pytest.approx(
+            [p for _, p in without.alternatives]
         )
 
     def test_edge_length_prior_weights_a_zero_length_branch_by_a_half(
