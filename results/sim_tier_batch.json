@@ -342,7 +342,7 @@
    "no_call": 0
   }
  },
- "commit": "unknown",
+ "commit": "058d234 (git archive)",
  "full_coverage_men": 100,
  "gates": [
   {

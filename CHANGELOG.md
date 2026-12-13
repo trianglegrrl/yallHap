@@ -60,13 +60,14 @@
   (`results/sim_tier_batch.json`, seed 7) it puts 1 of 250 men on another lineage on each
   build and is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4
   below it (plain `--bayesian` at 15% damage: 12-17 of 250 on another lineage). The --seed
-  fix also changed each simulated man's noise, so these are new draws. `alternatives` are the most probable regions other than the call (M3).
+  fix also changed each simulated man's noise, so these are new draws. `alternatives` are
+  the most probable regions other than the call (M3).
 - `--ancient` floors a Bayesian site's error at 0.01, as 2.1 did at 0.05. With the call
   rule above, a floor of 0.05 left `--ancient --bayesian` short of plain mode's exact calls
   at full coverage; 0.01 keeps it within 2 in 100. A lower floor counts each site for
   more, so a true error well above it does more harm. At full coverage `--ancient
-  --bayesian` is exact for 99, 100 and 99 of 100 men (GRCh37, GRCh38, T2T) against 100 for
-  plain mode (`results/sim_tier_batch.json`) (M3).
+  --bayesian` is exact for 99, 100 and 99 of 100 simulated men (GRCh37, GRCh38, T2T)
+  against 100 for plain mode (`results/sim_tier_batch.json`) (M3).
 - Genotype quality (GQ) can no longer make a Bayesian site count for more than a call
   without GQ. A site's log-likelihood ratio uses the error max(`--error-rate`,
   10^(-GQ/10)) and the weight a GQ-less call gets, which allelic depth alone sets; a call
@@ -83,7 +84,8 @@
   this needed a damage rate of 0.9, which the API refused.)
   In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), 1 of 216
   Bayesian cells fails: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
-  damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain GQ
+  damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. The gate allows 1%
+  of a cell's confident calls, so with 19 a single call fails it. Over every plain GQ
   99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. In the G2
   sweep plain `--bayesian` puts 6 of 200 men on another lineage with or without GQ 99
   (`results/simulation/g2_sweep.json`) (M4).

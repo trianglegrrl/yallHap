@@ -185,7 +185,7 @@ halved, so the default `--error-rate` 0.001 acts like an error rate near 0.03. W
 the ratio is scaled by about 0.7 at full read support (the square root of 0.5), which acts
 like an error rate near 0.008; BAM calls carry the read counts as AD. No site's weight
 falls below 0.1. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
-`--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 6 (at one in 500 and one in a hundred), because `--ancient`
+`--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 6 (at one in 500 and one in a hundred). `--ancient`
 floors the error at 0.01 and also models deamination damage (rate `--damage-rate`, default 0.1). AD enters only as a weight on a
 site's evidence, not as read counts.
 

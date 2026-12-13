@@ -9,10 +9,13 @@ plain heuristic, by heuristic --ancient with the old flat count (more than 3 anc
 calls on any branch of the path drops a candidate), and by heuristic --ancient with the
 binomial branch test at error rates 0.01, 0.02, 0.05 and 0.10. Cells are full coverage,
 10% and 2% of sites at errors 0.001-0.1, plus K6b's udg, non_udg and sparse_2pct
-scenarios. The output is {cell: {rule: {relation: count}}}.
+scenarios. Without --commit the output is {cell: {rule: {relation: count}}}. With
+--commit, the counts are added under "runs" in a results file with the sweep's
+description (results/simulation/b6c_branch_sweep.json), keeping its other runs.
 
 Usage:
-    python scripts/branch_test_sweep.py REPO DATA_DIR OUT_JSON WORKERS
+    python scripts/branch_test_sweep.py REPO DATA_DIR OUT_JSON WORKERS \
+        [--commit 0f786a1 --note "B6c's commit"]
 """
 
 from __future__ import annotations
@@ -23,11 +26,47 @@ import multiprocessing as mp
 import random
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 #: Set by setup() before the pool forks, so every worker shares them
 G: dict[str, Any] = {}
+
+
+#: The results file's fields other than "runs"
+DESCRIPTION: dict[str, Any] = {
+    "description": (
+        "Sweep behind B6c's --branch-error-rate and the figures in its CHANGELOG entry: "
+        "heuristic --ancient's binomial branch test (rules r0.01-r0.10, the error rate it "
+        "assumes) against the flat count of 3 it replaced (flat3), with the plain heuristic "
+        "for reference. Counts per cell, rule and relation; a cell's men are drawn once and "
+        "called by every rule. Cells: full coverage (120 men), 10% of sites with 2% damage and "
+        "2% of sites (200 men each) at errors 0.001-0.1, and K6b's udg, non_udg and "
+        "sparse_2pct scenarios (250 men). Each run is keyed by the commit it ran, and was "
+        "added by this script's --commit."
+    ),
+    "tool": "scripts/branch_test_sweep.py",
+    "seed": 7,
+    "reference": "grch38",
+    "tree": "YFull 14.06.0 (yfull_tree.json)",
+    "snp_db": "ybrowse_snps_grch38.csv",
+    "relations": (
+        "exact, ancestor, descendant, incompatible (another lineage), no_call; "
+        "a relation with no men is left out"
+    ),
+}
+
+
+def add_run(
+    path: Path, commit: str, note: str, cells: dict[str, Any], day: str | None = None
+) -> dict[str, Any]:
+    """The results file at path with this run added under its commit, written back."""
+    runs = json.loads(path.read_text())["runs"] if path.exists() else {}
+    runs = {**runs, commit: {"note": note, "date": day or date.today().isoformat(), "cells": cells}}
+    document = {**DESCRIPTION, "runs": runs}
+    path.write_text(json.dumps(document, indent=1) + "\n")
+    return document
 
 
 def setup(repo: Path, data: Path) -> None:
@@ -109,6 +148,8 @@ def main() -> None:
     parser.add_argument("data", type=Path, help="directory with yfull_tree.json and the SNPs")
     parser.add_argument("out", type=Path, help="JSON file to write")
     parser.add_argument("workers", type=int)
+    parser.add_argument("--commit", help="add the counts to OUT_JSON's runs under this commit")
+    parser.add_argument("--note", default="", help="what the run at --commit measures")
     args = parser.parse_args()
     setup(args.repo, args.data)
     jobs = [(c, i) for c, v in CELLS.items() for i in range(v[3])]
@@ -118,9 +159,11 @@ def main() -> None:
         for cell, res in pool.imap_unordered(job, jobs, chunksize=4):
             for r, rel in res.items():
                 tally[cell][r][rel] += 1
-    args.out.write_text(
-        json.dumps({c: {r: dict(v) for r, v in d.items()} for c, d in tally.items()}, indent=1)
-    )
+    cells = {c: {r: dict(v) for r, v in d.items()} for c, d in tally.items()}
+    if args.commit:
+        add_run(args.out, args.commit, args.note, cells)
+    else:
+        args.out.write_text(json.dumps(cells, indent=1))
     print("OK")
 
 

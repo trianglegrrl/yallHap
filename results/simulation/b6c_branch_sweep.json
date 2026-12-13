@@ -1,16 +1,15 @@
 {
- "description": "Sweep behind B6c's --branch-error-rate and the figures in its CHANGELOG entry: heuristic --ancient's binomial branch test (rules r0.01-r0.10, the error rate it assumes) against the flat count of 3 it replaced (flat3), with the plain heuristic for reference. Counts per cell, rule and relation; a cell's men are drawn once and called by every rule. Cells: full coverage (120 men), 10% of sites with 2% damage and 2% of sites (200 men each) at errors 0.001-0.1, and K6b's udg, non_udg and sparse_2pct scenarios (250 men).",
+ "description": "Sweep behind B6c's --branch-error-rate and the figures in its CHANGELOG entry: heuristic --ancient's binomial branch test (rules r0.01-r0.10, the error rate it assumes) against the flat count of 3 it replaced (flat3), with the plain heuristic for reference. Counts per cell, rule and relation; a cell's men are drawn once and called by every rule. Cells: full coverage (120 men), 10% of sites with 2% damage and 2% of sites (200 men each) at errors 0.001-0.1, and K6b's udg, non_udg and sparse_2pct scenarios (250 men). Each run is keyed by the commit it ran, and was added by this script's --commit.",
  "tool": "scripts/branch_test_sweep.py",
  "seed": 7,
  "reference": "grch38",
  "tree": "YFull 14.06.0 (yfull_tree.json)",
  "snp_db": "ybrowse_snps_grch38.csv",
- "run_on": "popmix-fast, run from a git archive of each commit",
- "date": "2026-12-13",
  "relations": "exact, ancestor, descendant, incompatible (another lineage), no_call; a relation with no men is left out",
  "runs": {
   "0f786a1": {
    "note": "B6c's commit: the branch test alone. The CHANGELOG's B6c figures come from here.",
+   "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
      "heuristic": {
@@ -495,7 +494,8 @@
    }
   },
   "058d234": {
-   "note": "2.2-work with H1b: heuristic --ancient also counts damage-like derived calls the data vouch for, so every --ancient rule here differs from 0f786a1 where H1b counts such calls.",
+   "note": "2.2-work with H1b: heuristic --ancient also counts damage-like derived calls the data vouch for, so its rules differ from 0f786a1 only in the cells where H1b counts such calls (8 of 18).",
+   "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
      "heuristic": {

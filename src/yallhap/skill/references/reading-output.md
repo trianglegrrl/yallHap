@@ -47,7 +47,7 @@ never makes a site count for more than a call without GQ. Without AD (most AADR 
 Genomes files) each site's log-likelihood ratio is halved, so the default `--error-rate`
 0.001 acts like an error rate near 0.03; with AD (every BAM) it is scaled by about 0.7 at
 full read support (near 0.008). No site's weight falls below 0.1. At one site in 200
-called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 6 (at one in 500 and one in a hundred), because
+called, a deamination rate of 0.05 and an error rate of one in 500, plain `--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 6 (at one in 500 and one in a hundred).
 `--ancient` floors the error at 0.01 and also models deamination damage (rate 0.1). AD
 enters only as a weight on a site's evidence.
 

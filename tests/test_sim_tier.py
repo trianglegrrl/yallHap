@@ -327,3 +327,16 @@ def test_the_seed_sets_each_mans_noise_and_reproduces_it(tmp_path: Path) -> None
     assert seven == again
     assert len(seven) == len(eight) == 2
     assert all(a != b for a, b in zip(seven, eight, strict=True))
+
+
+def test_commit_comes_from_yallhap_commit_when_git_is_unavailable(monkeypatch) -> None:
+    """A run from a git archive has no repository, so the commit is taken from the environment."""
+
+    def no_git(*_args, **_kwargs):
+        raise OSError("git not found")
+
+    monkeypatch.setattr(sim_tier.subprocess, "run", no_git)
+    monkeypatch.setenv("YALLHAP_COMMIT", "058d234 (git archive)")
+    assert sim_tier._commit() == "058d234 (git archive)"
+    monkeypatch.delenv("YALLHAP_COMMIT")
+    assert sim_tier._commit() == "unknown"

@@ -464,3 +464,129 @@ def _sweep_sentences() -> dict[str, list[str]]:
 )
 def test_simulation_sweep_counts_are_the_json_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+# The 2.2 regeneration's figures in the CHANGELOG and Decision 20 are counts, not
+# percentages, so each sentence is built here from the results files and must appear.
+BUILD_ORDER = ("grch37", "grch38", "t2t")  # the docs list builds as GRCh37, GRCh38, T2T
+
+
+def _span(values: list[int]) -> str:
+    """'4-6', or '5' when every build agrees."""
+    low, high = min(values), max(values)
+    return str(low) if low == high else f"{low}-{high}"
+
+
+def _three(values: list[int]) -> str:
+    return f"{values[0]}, {values[1]} and {values[2]}"
+
+
+def _regeneration_sentences() -> dict[str, list[str]]:
+    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    grid = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
+    branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
+    men, full = batch["men"], batch["full_coverage_men"]
+    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
+
+    def per_build(scenario: str, config: str, relation: str) -> list[int]:
+        return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
+
+    anc_off = per_build("non_udg", "Bayesian, ancient", "incompatible")
+    assert len(set(anc_off)) == 1
+    m3 = (
+        f"it puts {anc_off[0]} of {men} men on another lineage on each build and is exact for "
+        f"{_span(per_build('non_udg', 'Bayesian, ancient', 'exact'))}; of the rest, "
+        f"{_span(per_build('non_udg', 'Bayesian, ancient', 'ancestor'))} are called above the "
+        f"true node and {_span(per_build('non_udg', 'Bayesian, ancient', 'descendant'))} below "
+        f"it (plain `--bayesian` at 15% damage: "
+        f"{_span(per_build('non_udg', 'Bayesian', 'incompatible'))} of {men} on another lineage)"
+    )
+    plain_full = per_build("modern_full", "Bayesian", "exact")
+    assert len(set(plain_full)) == 1
+    floor = (
+        f"is exact for {_three(per_build('modern_full', 'Bayesian, ancient', 'exact'))} of "
+        f"{full} simulated men (GRCh37, GRCh38, T2T) against {plain_full[0]} for plain mode"
+    )
+    heur_full = per_build("modern_full", "Heuristic, ancient", "exact")
+    assert heur_full == per_build("modern_full", "Heuristic", "exact")
+    heur_off = per_build("non_udg", "Heuristic, ancient", "incompatible")
+    heur_exact = per_build("non_udg", "Heuristic, ancient", "exact")
+    assert set(heur_off) == {0} and len(set(heur_exact)) == 1
+    plain_off = _span(per_build("non_udg", "Heuristic", "incompatible"))
+    plain_exact = _span(per_build("non_udg", "Heuristic", "exact"))
+    h1b = (
+        f"exact for as many men as the plain heuristic on each build ({_three(heur_full)} of "
+        f"{full})"
+    )
+    h1b_sparse = (
+        f"At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: "
+        f"{plain_off} of {men}) and is exact for {heur_exact[0]} of {men} (plain: {plain_exact})"
+    )
+    alone = branch["runs"]["0f786a1"]["cells"]["full|e0.001"]
+    b6c_alone = (
+        f"alone it was exact for {alone['r0.05']['exact']} of "
+        f"{sum(alone['r0.05'].values())} men against {alone['heuristic']['exact']}"
+    )
+
+    failed = [g for g in grid["gates"] if not g["passed"]]
+    assert len(failed) == 1, failed
+    cell = grid["cells"][failed[0]["cell"]]["incompatible_at"]["0.99"]
+    f, e, d, _ = failed[0]["cell"].split("|")[1].split("_")
+    assert failed[0]["cell"].endswith("_gq99|Bayesian")
+
+    def confident(gq: str, config: str) -> tuple[int, int]:
+        rows = [
+            v["incompatible_at"]["0.99"]
+            for k, v in grid["cells"].items()
+            if k.endswith(f"_gq{gq}|{config}")
+        ]
+        return sum(r["incompatible"] for r in rows), sum(r["n"] for r in rows)
+
+    plain_wrong, plain_n = confident("99", "Bayesian")
+    assert {
+        confident(gq, c)[0]
+        for gq, c in (
+            ("99", "Bayesian, ancient"),
+            ("None", "Bayesian"),
+            ("None", "Bayesian, ancient"),
+        )
+    } == {0}
+    share = f"{100 * float(f[1:]):g}% of sites"
+    grid_cl = (
+        f"{len(failed)} of {len(grid['gates'])} Bayesian cells fails: plain `--bayesian` with "
+        f"GQ 99 at {share}, error {e[1:]} and {100 * float(d[1:]):g}% damage put "
+        f"{cell['incompatible']} of its {cell['n']} calls at posterior >= 0.99 on another "
+        f"lineage. The gate allows 1% of a cell's confident calls, so with {cell['n']} a single "
+        f"call fails it. Over every plain GQ 99 cell that is {plain_wrong} of {plain_n} such "
+        f"calls, and none with `--ancient` or without GQ"
+    )
+    grid_tasks = (
+        f"has {len(failed)} failing cell of {len(grid['gates'])}: plain `--bayesian`, GQ 99, "
+        f"{share}, error {e[1:]}, {100 * float(d[1:]):g}% damage, {cell['incompatible']} of "
+        f"{cell['n']} calls at posterior >= 0.99 off lineage ({plain_wrong} of {plain_n} over "
+        f"every plain GQ 99 cell). The gate allows 1% of a cell's confident calls, so with "
+        f"{cell['n']} a single call fails it"
+    )
+    g2 = {c["id"]: c["counts"] for c in sweep["cells"]}["sparse_error0.002_damage0.05_gq99"]
+    g2_cl = (
+        f"plain `--bayesian` puts {g2['Bayesian']['incompatible']} of {sweep['men']} men on "
+        f"another lineage with or without GQ 99"
+    )
+    h1b_tasks = (
+        f"heuristic `--ancient` at full coverage is exact for {_three(heur_full)} of {full} men "
+        f"(GRCh37, GRCh38, T2T), as many as the plain heuristic; at 10% of sites with 15% damage "
+        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {heur_exact[0]} "
+        f"(plain {plain_exact})"
+    )
+    return {
+        "CHANGELOG.md": [m3, floor, h1b, h1b_sparse, b6c_alone, grid_cl, g2_cl],
+        "docs/review/2026-12-11/TASKS-2.2.md": [h1b_tasks, grid_tasks],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "sentence"), [(n, s) for n, ss in _regeneration_sentences().items() for s in ss]
+)
+def test_regeneration_figures_are_the_json_values(name, sentence) -> None:
+    assert sentence in _flat(name)

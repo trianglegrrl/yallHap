@@ -28,6 +28,7 @@ import csv
 import itertools
 import json
 import multiprocessing
+import os
 import random
 import resource
 import subprocess
@@ -403,12 +404,13 @@ def run_grid(
 
 
 def _commit() -> str:
+    """HEAD's commit, else $YALLHAP_COMMIT (a run from a git archive has no repository)."""
     try:
         return subprocess.run(
             ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        return "unknown"
+        return os.environ.get("YALLHAP_COMMIT", "unknown")
 
 
 def _peak_rss_gb() -> float:

@@ -223,7 +223,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    and is exact for 11 (plain 20-22). The K6b calls carry no read counts, so these measure the sample rule only;
    the read rule is still measured only in the read-level simulation. The calibration grid
    (`results/sim_tier_grid.json`) has 1 failing cell of 216: plain `--bayesian`, GQ 99, 10% of sites, error 0.005,
-   15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 848 over every plain GQ 99 cell); H1b does not
+   15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 848 over every plain GQ 99 cell). The gate
+   allows 1% of a cell's confident calls, so with 19 a single call fails it. H1b does not
    touch the Bayesian engine, and the --seed fix redrew every man's noise since M4's 0 of 216.
 
 ## 2.2 gate: wrong results and silent failures
