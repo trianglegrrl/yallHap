@@ -261,9 +261,10 @@ class HaplogroupClassifier:
     """
     Classifier for Y-chromosome haplogroups.
 
-    Uses a likelihood-based approach with tree traversal to find
-    the most probable haplogroup assignment. Optionally uses full
-    Bayesian inference with allelic depth support.
+    The default engine counts derived and ancestral calls on each branch and
+    picks the deepest well-supported haplogroup (`_find_best_haplogroup`). With
+    `bayesian=True` it computes posteriors over the tree instead, using allelic
+    depths when the input has them.
     """
 
     def __init__(
@@ -1038,14 +1039,18 @@ class HaplogroupClassifier:
         haplogroup_scores: dict[str, dict[str, int]],
     ) -> tuple[str, float, QCScores]:
         """
-        Find the best haplogroup assignment.
+        Find the best haplogroup assignment (the heuristic engine).
 
-        Strategy:
-        1. Evaluate all haplogroups that have derived calls
-        2. Score each by: derived ratio, path consistency, and specificity
-        3. Pick the most specific haplogroup with high confidence
+        1. Candidates are the haplogroups with a derived call and a confidence
+           above 0, the geometric mean of QC1-QC3. Ancient mode drops those whose
+           path is contradicted (`_path_contradicted`).
+        2. The first non-empty tier is kept: fully supported branches, then
+           looser backbone and derived-count thresholds, then confidence >= 0.5,
+           then every candidate.
+        3. Of those, the call has the most ancestors with 3 or more derived
+           calls, then the greatest depth, then the most derived calls.
 
-        Returns (haplogroup, confidence, qc_scores)
+        Returns (haplogroup, confidence, qc_scores); "NA" when no candidate is left.
         """
         # Find all candidate haplogroups with derived calls
         candidates: list[tuple[str, float, QCScores, SNPStats]] = []
@@ -1096,16 +1101,8 @@ class HaplogroupClassifier:
         if not candidates:
             return "NA", 0.0, QCScores()
 
-        # Strategy: Balance specificity (depth) with evidence AND path consistency.
-        # A haplogroup with ancestral calls in its path shouldn't be picked over
-        # one with a clean path, even if the former is deeper.
-        #
-        # Key insight: We want the DEEPEST haplogroup that has GOOD path consistency.
-        # Path consistency (backbone score) filters out wrong lineages.
-
-        # Filter: Balance backbone score (path consistency) with evidence
-        # Try progressively looser thresholds until we find good candidates
-
+        # Step 2: progressively looser thresholds on the backbone score (path
+        # consistency, which filters out wrong lineages) and the derived count
         def filter_candidates(cands: list, min_backbone: float, min_derived: int) -> list:
             return [
                 c
@@ -1137,12 +1134,8 @@ class HaplogroupClassifier:
             or candidates
         )
 
-        # Strategy: Pick the deepest haplogroup that has good evidence AND
-        # whose ancestors also have good evidence.
-        #
-        # We score each candidate by checking if its parent haplogroups have derived calls.
-        # A deep haplogroup with no evidence in its parents is likely a false positive.
-
+        # Step 3: a deep haplogroup with no evidence in its ancestors is likely a
+        # false positive, so lineage support ranks before depth
         def score_lineage_support(hg: str) -> int:
             """Count how many ancestors have derived calls."""
             path = list(self.tree.path_to_root(hg))

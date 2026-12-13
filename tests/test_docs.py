@@ -25,7 +25,7 @@ from minitree import (
     write_vcf,
 )
 
-from yallhap import cli
+from yallhap import __version__, cli
 from yallhap.classifier import HaplogroupClassifier
 
 REPO = Path(__file__).parent.parent
@@ -226,6 +226,7 @@ class TestDocsMatchTheCode:
         assert list(example) == list(actual)
         for nested in ("snp_stats", "quality_scores", "reference_data"):
             assert list(example[nested]) == list(actual[nested]), nested
+        assert example["yallhap_version"] == actual["yallhap_version"] == __version__
 
     def test_tsv_examples_have_the_columns_written(self) -> None:
         lines = [line for text in PROSE.values() for line in text.splitlines()]

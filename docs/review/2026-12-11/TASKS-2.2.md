@@ -637,6 +637,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `_parse_vcf_line`), `ISOGGMapper.from_isogg`, `HaplogroupCall.log_likelihood`.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
   906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
+  Partly done: the class and `_find_best_haplogroup` docstrings say what the code does, the
+  restated Strategy blocks are cut, the `_pos_to_snp` comment went with D5, and `docs/output.md`'s
+  version is tied to `__version__` by a test. The backbone docstring was already right. Every
+  `yallhap` command in the docs and the skill parses, the Python examples run on the minitree, and
+  the JSON and TSV examples match what the CLI writes. Held back: the `ValueError` to exit 11
+  mapping needs an input-error type raised at each check, a design change, not a comment fix.
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
   verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
   and a frozen-dataclass check (fast).
