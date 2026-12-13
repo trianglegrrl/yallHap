@@ -173,11 +173,3 @@ class HaplogroupCall:
             result["log_likelihood"] = self.log_likelihood
 
         return result
-
-
-# I4 moved these types here from yallhap.classifier, which still exports them. A pickle
-# and help() name a class by its __module__, so keep the old one: a call pickled by 2.2
-# then loads in 2.0 and 2.1
-SNPStats.__module__ = "yallhap.classifier"
-QCScores.__module__ = "yallhap.classifier"
-HaplogroupCall.__module__ = "yallhap.classifier"

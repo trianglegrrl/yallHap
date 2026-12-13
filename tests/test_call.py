@@ -1,12 +1,14 @@
-"""The result types keep yallhap.classifier as their module after the I4 move to yallhap.call.
+"""The result types' home after the I4 move from yallhap.classifier to yallhap.call.
 
-A pickle names a class by its module, so a call pickled by 2.2 must still name
-yallhap.classifier for 2.0 and 2.1 to load it, and a pickle from 2.0 or 2.1 must load here.
+They live in yallhap.call, so inspect.getsource finds them and a 2.2 pickle names
+yallhap.call (2.1 and earlier can't load it). A pickle from before the move names
+yallhap.classifier, which still exports them, so it loads here.
 """
 
 from __future__ import annotations
 
 import base64
+import inspect
 import pickle
 
 import pytest
@@ -43,18 +45,19 @@ def _call() -> HaplogroupCall:
 
 
 @pytest.mark.parametrize("cls", [HaplogroupCall, SNPStats, QCScores])
-def test_the_type_is_named_from_yallhap_classifier(cls: type) -> None:
-    assert cls.__module__ == "yallhap.classifier"
+def test_the_source_of_the_type_is_found(cls: type) -> None:
+    assert cls.__module__ == "yallhap.call"
+    assert inspect.getsource(cls).startswith(f"@dataclass\nclass {cls.__name__}:")
 
 
 @pytest.mark.parametrize(
     "obj", [_call(), SNPStats(derived=3), QCScores(qc1_backbone=1.0)], ids=type
 )
-def test_a_pickle_names_yallhap_classifier(obj: object) -> None:
+def test_a_pickle_names_yallhap_call(obj: object) -> None:
     data = pickle.dumps(obj, protocol=2)
 
-    assert f"cyallhap.classifier\n{type(obj).__name__}\n".encode() in data
-    assert b"yallhap.call" not in data
+    assert f"cyallhap.call\n{type(obj).__name__}\n".encode() in data
+    assert b"yallhap.classifier" not in data
 
 
 @pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))

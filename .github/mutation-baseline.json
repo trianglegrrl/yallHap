@@ -18,7 +18,7 @@
   "call.py": {
     "excluded_by_function": {},
     "killed": 78,
-    "source_sha256": "aeb072369fa2c61cdd3d4365f7b4f506ccf147082510ea5937c7361bf61e5712",
+    "source_sha256": "399c24ec67dc6f697d29310fd0bfa64e2947c2b5f1622eea06ad59a8d300e55c",
     "survivors_by_function": {
       "yallhap.call.x\u01c1HaplogroupCall\u01c1__post_init__": 2,
       "yallhap.call.x\u01c1HaplogroupCall\u01c1to_dict": 11
