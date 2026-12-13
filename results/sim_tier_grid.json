@@ -1024,10 +1024,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7652534128560886,
+     "confidence": 0.7368062997280773,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 2
+     "n": 1
     },
     {
      "accuracy": 0.0,
@@ -1041,21 +1041,21 @@
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 9
+     "n": 10
     }
    ],
-   "ece_exact": 0.9573188023374706,
-   "ece_on_lineage": 0.7755006205192888,
+   "ece_exact": 0.9760732999752797,
+   "ece_on_lineage": 0.7942551181570979,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 7,
-     "n": 9,
-     "rate": 0.7777777777777778
+     "incompatible": 8,
+     "n": 10,
+     "rate": 0.8
     },
     "0.99": {
-     "incompatible": 7,
-     "n": 9,
-     "rate": 0.7777777777777778
+     "incompatible": 8,
+     "n": 10,
+     "rate": 0.8
     }
    },
    "men": 25,
@@ -1800,10 +1800,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7211247851537042,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -1820,8 +1820,8 @@
      "n": 8
     }
    ],
-   "ece_exact": 0.9690138650170782,
-   "ece_on_lineage": 0.19123608723930047,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.125,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
@@ -1835,13 +1835,13 @@
     }
    },
    "men": 25,
-   "no_call": 16,
+   "no_call": 17,
    "relations": {
     "ancestor": 7,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 2,
-    "no_call": 16
+    "incompatible": 1,
+    "no_call": 17
    }
   },
   "grch38|f0.001_e0.001_d0_gq99|Heuristic, ancient": {
@@ -1897,10 +1897,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7211247851537042,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -1917,8 +1917,8 @@
      "n": 2
     }
    ],
-   "ece_exact": 0.9070415950512348,
-   "ece_on_lineage": 0.24037492838456806,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.0,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -1932,13 +1932,13 @@
     }
    },
    "men": 25,
-   "no_call": 22,
+   "no_call": 23,
    "relations": {
     "ancestor": 2,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 1,
-    "no_call": 22
+    "incompatible": 0,
+    "no_call": 23
    }
   },
   "grch38|f0.001_e0.001_d0_gqNone|Bayesian": {
@@ -4142,14 +4142,14 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.9916872996741882,
+     "confidence": 0.9847600494026784,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 11
+     "n": 12
     }
    ],
-   "ece_exact": 0.9916872996741882,
-   "ece_on_lineage": 0.5371418451287338,
+   "ece_exact": 0.9847600494026784,
+   "ece_on_lineage": 0.5680933827360117,
    "incompatible_at": {
     "0.95": {
      "incompatible": 5,
@@ -4163,13 +4163,13 @@
     }
    },
    "men": 25,
-   "no_call": 14,
+   "no_call": 13,
    "relations": {
     "ancestor": 5,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 6,
-    "no_call": 14
+    "incompatible": 7,
+    "no_call": 13
    }
   },
   "grch38|f0.001_e0.005_d0_gq99|Heuristic, ancient": {
@@ -4918,24 +4918,24 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.9883484330813304,
+     "confidence": 0.9818170256824782,
      "hi": 1.0,
      "lo": 0.9,
      "n": 14
     }
    ],
-   "ece_exact": 0.9883484330813304,
-   "ece_on_lineage": 0.7740627187956161,
+   "ece_exact": 0.9818170256824782,
+   "ece_on_lineage": 0.7675313113967638,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 9,
-     "n": 12,
-     "rate": 0.75
+     "incompatible": 8,
+     "n": 11,
+     "rate": 0.7272727272727273
     },
     "0.99": {
-     "incompatible": 9,
-     "n": 12,
-     "rate": 0.75
+     "incompatible": 8,
+     "n": 11,
+     "rate": 0.7272727272727273
     }
    },
    "men": 25,
@@ -5306,24 +5306,24 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 1.0,
+     "confidence": 0.990856029641607,
      "hi": 1.0,
      "lo": 0.9,
      "n": 10
     }
    ],
-   "ece_exact": 0.9885073149760273,
-   "ece_on_lineage": 0.7157800422487545,
+   "ece_exact": 0.9801946146502154,
+   "ece_on_lineage": 0.7074673419229427,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 7,
-     "n": 10,
-     "rate": 0.7
+     "incompatible": 6,
+     "n": 9,
+     "rate": 0.6666666666666666
     },
     "0.99": {
-     "incompatible": 7,
-     "n": 10,
-     "rate": 0.7
+     "incompatible": 6,
+     "n": 9,
+     "rate": 0.6666666666666666
     }
    },
    "men": 25,
@@ -6844,10 +6844,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7937005259840998,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -6861,21 +6861,21 @@
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 6
+     "n": 7
     }
    ],
-   "ece_exact": 0.9705286465691572,
-   "ece_on_lineage": 0.6848143608548715,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.7142857142857143,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 4,
-     "n": 6,
-     "rate": 0.6666666666666666
+     "incompatible": 5,
+     "n": 7,
+     "rate": 0.7142857142857143
     },
     "0.99": {
-     "incompatible": 4,
-     "n": 6,
-     "rate": 0.6666666666666666
+     "incompatible": 5,
+     "n": 7,
+     "rate": 0.7142857142857143
     }
    },
    "men": 25,
@@ -7232,10 +7232,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7368062997280773,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -7249,21 +7249,21 @@
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 24
+     "n": 25
     }
    ],
-   "ece_exact": 0.989472251989123,
-   "ece_on_lineage": 0.029472251989123094,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.040000000000000036,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 0,
-     "n": 24,
-     "rate": 0.0
+     "incompatible": 1,
+     "n": 25,
+     "rate": 0.04
     },
     "0.99": {
-     "incompatible": 0,
-     "n": 24,
-     "rate": 0.0
+     "incompatible": 1,
+     "n": 25,
+     "rate": 0.04
     }
    },
    "men": 25,
@@ -7606,10 +7606,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.5984084805885754,
+     "confidence": 0.0,
      "hi": 0.6,
      "lo": 0.5,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -7637,30 +7637,30 @@
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 23
+     "n": 24
     }
    ],
-   "ece_exact": 0.9832670200245239,
-   "ece_on_lineage": 0.024933686691190643,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.0,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 23,
+     "n": 24,
      "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
-     "n": 23,
+     "n": 24,
      "rate": 0.0
     }
    },
    "men": 25,
    "no_call": 1,
    "relations": {
-    "ancestor": 23,
+    "ancestor": 24,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 1,
+    "incompatible": 0,
     "no_call": 1
    }
   },
@@ -8105,10 +8105,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7211247851537042,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -8119,33 +8119,33 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.9949200164675595,
+     "confidence": 0.9951873840218984,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 18
+     "n": 19
     }
    ],
-   "ece_exact": 0.9805097411352514,
-   "ece_on_lineage": 0.08577289902998815,
+   "ece_exact": 0.9951873840218984,
+   "ece_on_lineage": 0.04781896296926691,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 17,
+     "n": 18,
      "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
-     "n": 17,
+     "n": 18,
      "rate": 0.0
     }
    },
    "men": 25,
    "no_call": 6,
    "relations": {
-    "ancestor": 17,
+    "ancestor": 18,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 2,
+    "incompatible": 1,
     "no_call": 6
    }
   },
@@ -8382,10 +8382,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.5848035476425733,
+     "confidence": 0.0,
      "hi": 0.6,
      "lo": 0.5,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -8396,10 +8396,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7277014351471155,
+     "confidence": 0.709491705985192,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 3
+     "n": 1
     },
     {
      "accuracy": 0.0,
@@ -8410,34 +8410,34 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.992232288720887,
+     "confidence": 0.9929077418755925,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 21
+     "n": 23
     }
    ],
-   "ece_exact": 0.9441914366489018,
-   "ece_on_lineage": 0.14419143664890188,
+   "ece_exact": 0.9810987403801592,
+   "ece_on_lineage": 0.06443207371349245,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
-     "n": 19,
-     "rate": 0.05263157894736842
+     "n": 21,
+     "rate": 0.047619047619047616
     },
     "0.99": {
      "incompatible": 1,
-     "n": 19,
-     "rate": 0.05263157894736842
+     "n": 21,
+     "rate": 0.047619047619047616
     }
    },
    "men": 25,
-   "no_call": 0,
+   "no_call": 1,
    "relations": {
-    "ancestor": 20,
+    "ancestor": 22,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 5,
-    "no_call": 0
+    "incompatible": 2,
+    "no_call": 1
    }
   },
   "grch38|f0.005_e0.001_d0.15_gqNone|Heuristic, ancient": {
@@ -10426,17 +10426,17 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.0,
+     "confidence": 0.6197980942410934,
      "hi": 0.7,
      "lo": 0.6,
-     "n": 0
+     "n": 1
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7515961159846458,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 2
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -10450,30 +10450,30 @@
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 19
+     "n": 20
     }
    ],
-   "ece_exact": 0.9763424872366329,
-   "ece_on_lineage": 0.1668186777128234,
+   "ece_exact": 0.981895147344814,
+   "ece_on_lineage": 0.12475229020195681,
    "incompatible_at": {
     "0.95": {
      "incompatible": 2,
-     "n": 19,
-     "rate": 0.10526315789473684
+     "n": 20,
+     "rate": 0.1
     },
     "0.99": {
      "incompatible": 2,
-     "n": 19,
-     "rate": 0.10526315789473684
+     "n": 20,
+     "rate": 0.1
     }
    },
    "men": 25,
    "no_call": 4,
    "relations": {
-    "ancestor": 17,
+    "ancestor": 18,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 4,
+    "incompatible": 3,
     "no_call": 4
    }
   },
@@ -10717,10 +10717,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.6839903786706788,
+     "confidence": 0.0,
      "hi": 0.7,
      "lo": 0.6,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -10738,14 +10738,14 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.993460709795526,
+     "confidence": 0.9907464205008188,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 23
+     "n": 24
     }
    ],
-   "ece_exact": 0.9805661126653241,
-   "ece_on_lineage": 0.06389944599865736,
+   "ece_exact": 0.9907464205008188,
+   "ece_on_lineage": 0.03241308716748548,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
@@ -10761,10 +10761,10 @@
    "men": 25,
    "no_call": 1,
    "relations": {
-    "ancestor": 22,
+    "ancestor": 23,
     "descendant": 0,
     "exact": 0,
-    "incompatible": 2,
+    "incompatible": 1,
     "no_call": 1
    }
   },
@@ -10828,31 +10828,31 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.8109602660764533,
+     "confidence": 0.0,
      "hi": 0.9,
      "lo": 0.8,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
      "confidence": 1.0,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 21
+     "n": 22
     }
    ],
-   "ece_exact": 0.991407284821657,
-   "ece_on_lineage": 0.21868001209438423,
+   "ece_exact": 1.0,
+   "ece_on_lineage": 0.22727272727272727,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 4,
-     "n": 21,
-     "rate": 0.19047619047619047
+     "incompatible": 5,
+     "n": 22,
+     "rate": 0.22727272727272727
     },
     "0.99": {
-     "incompatible": 4,
-     "n": 21,
-     "rate": 0.19047619047619047
+     "incompatible": 5,
+     "n": 22,
+     "rate": 0.22727272727272727
     }
    },
    "men": 25,
@@ -11874,7 +11874,7 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.5,
+     "confidence": 0.5313292845913056,
      "hi": 0.6,
      "lo": 0.5,
      "n": 1
@@ -11908,8 +11908,8 @@
      "n": 24
     }
    ],
-   "ece_exact": 0.98,
-   "ece_on_lineage": 0.05999999999999996,
+   "ece_exact": 0.9812531713836522,
+   "ece_on_lineage": 0.06125317138365219,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
@@ -11971,17 +11971,17 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.5848035476425733,
+     "confidence": 0.0,
      "hi": 0.6,
      "lo": 0.5,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.6057068642773799,
+     "confidence": 0.6813971122164021,
      "hi": 0.7,
      "lo": 0.6,
-     "n": 1
+     "n": 2
     },
     {
      "accuracy": 0.0,
@@ -12005,8 +12005,8 @@
      "n": 20
     }
    ],
-   "ece_exact": 0.9590486685607282,
-   "ece_on_lineage": 0.18632139583345558,
+   "ece_exact": 0.9668797509476761,
+   "ece_on_lineage": 0.19415247822040335,
    "incompatible_at": {
     "0.95": {
      "incompatible": 2,
@@ -12269,17 +12269,17 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.6299605249474366,
+     "confidence": 0.0,
      "hi": 0.7,
      "lo": 0.6,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7368062997280773,
+     "confidence": 0.7289655424408907,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 2
     },
     {
      "accuracy": 0.0,
@@ -12296,8 +12296,8 @@
      "n": 23
     }
    ],
-   "ece_exact": 0.9723121141422618,
-   "ece_on_lineage": 0.05702923183177935,
+   "ece_exact": 0.9759586845505125,
+   "ece_on_lineage": 0.06067580224003006,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -12664,7 +12664,7 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7317195735571729,
+     "confidence": 0.7738239835566267,
      "hi": 0.8,
      "lo": 0.7,
      "n": 2
@@ -12684,8 +12684,8 @@
      "n": 23
     }
    ],
-   "ece_exact": 0.9336668466171959,
-   "ece_on_lineage": 0.0536668466171958,
+   "ece_exact": 0.9370351994171522,
+   "ece_on_lineage": 0.057035199417152106,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
@@ -13038,10 +13038,10 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.5503212081491045,
+     "confidence": 0.0,
      "hi": 0.6,
      "lo": 0.5,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
@@ -13052,38 +13052,38 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.7368062997280773,
+     "confidence": 0.0,
      "hi": 0.8,
      "lo": 0.7,
-     "n": 1
+     "n": 0
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.8735804647362989,
+     "confidence": 0.8837419999164333,
      "hi": 0.9,
      "lo": 0.8,
-     "n": 1
+     "n": 2
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.990159221644039,
+     "confidence": 0.9906065297511281,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 21
+     "n": 22
     }
    ],
-   "ece_exact": 0.9564188177974291,
-   "ece_on_lineage": 0.09195377906940432,
+   "ece_exact": 0.9817011522649035,
+   "ece_on_lineage": 0.10670115226490352,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 1,
-     "n": 19,
-     "rate": 0.05263157894736842
+     "incompatible": 2,
+     "n": 20,
+     "rate": 0.1
     },
     "0.99": {
-     "incompatible": 1,
-     "n": 18,
-     "rate": 0.05555555555555555
+     "incompatible": 2,
+     "n": 19,
+     "rate": 0.10526315789473684
     }
    },
    "men": 25,
@@ -21990,14 +21990,14 @@
     },
     {
      "accuracy": 0.12,
-     "confidence": 0.993659901260347,
+     "confidence": 0.9928171200724725,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.873659901260347,
-   "ece_on_lineage": 0.006340098739653022,
+   "ece_exact": 0.8728171200724725,
+   "ece_on_lineage": 0.00718287992752753,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -22378,18 +22378,18 @@
     },
     {
      "accuracy": 0.16,
-     "confidence": 0.9911391277684253,
+     "confidence": 0.990657837030183,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.8311391277684252,
-   "ece_on_lineage": 0.008860872231574723,
+   "ece_exact": 0.8306578370301829,
+   "ece_on_lineage": 0.009342162969817047,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 23,
      "rate": 0.0
     },
     "0.99": {
@@ -23542,18 +23542,18 @@
     },
     {
      "accuracy": 0.12,
-     "confidence": 0.9978469757193191,
+     "confidence": 0.9991997844023716,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.8778469757193191,
-   "ece_on_lineage": 0.002153024280680871,
+   "ece_exact": 0.8791997844023716,
+   "ece_on_lineage": 0.0008002155976284397,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 25,
      "rate": 0.0
     },
     "0.99": {
@@ -23639,18 +23639,18 @@
     },
     {
      "accuracy": 0.08,
-     "confidence": 0.9978469757193191,
+     "confidence": 0.9991997844023716,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.9178469757193192,
-   "ece_on_lineage": 0.002153024280680871,
+   "ece_exact": 0.9191997844023716,
+   "ece_on_lineage": 0.0008002155976284397,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 25,
      "rate": 0.0
     },
     "0.99": {
@@ -24310,22 +24310,22 @@
      "n": 0
     },
     {
-     "accuracy": 0.0,
-     "confidence": 0.0,
+     "accuracy": 1.0,
+     "confidence": 0.8846396193254021,
      "hi": 0.9,
      "lo": 0.8,
-     "n": 0
+     "n": 1
     },
     {
-     "accuracy": 0.24,
-     "confidence": 0.9940595955680637,
+     "accuracy": 0.20833333333333334,
+     "confidence": 0.9970986130466216,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 25
+     "n": 24
     }
    ],
-   "ece_exact": 0.7540595955680637,
-   "ece_on_lineage": 0.00594040443193633,
+   "ece_exact": 0.7618290837517406,
+   "ece_on_lineage": 0.007399746702227161,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -24706,14 +24706,14 @@
     },
     {
      "accuracy": 0.2,
-     "confidence": 0.9880949175031019,
+     "confidence": 0.9878726613384822,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.7880949175031017,
-   "ece_on_lineage": 0.02809491750310189,
+   "ece_exact": 0.7878726613384821,
+   "ece_on_lineage": 0.027872661338482208,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -25870,14 +25870,14 @@
     },
     {
      "accuracy": 0.12,
-     "confidence": 0.9960934503494243,
+     "confidence": 0.9957469866018147,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.8760934503494243,
-   "ece_on_lineage": 0.003906549650575686,
+   "ece_exact": 0.8757469866018147,
+   "ece_on_lineage": 0.00425301339818529,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -25967,14 +25967,14 @@
     },
     {
      "accuracy": 0.12,
-     "confidence": 0.9953995853290257,
+     "confidence": 0.9949042487558237,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.8753995853290257,
-   "ece_on_lineage": 0.004600414670974273,
+   "ece_exact": 0.8749042487558237,
+   "ece_on_lineage": 0.005095751244176272,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -26258,14 +26258,14 @@
     },
     {
      "accuracy": 0.2,
-     "confidence": 0.99633568194806,
+     "confidence": 0.9960795861955998,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.79633568194806,
-   "ece_on_lineage": 0.0036643180519400076,
+   "ece_exact": 0.7960795861955998,
+   "ece_on_lineage": 0.003920413804400225,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -26646,14 +26646,14 @@
     },
     {
      "accuracy": 0.16,
-     "confidence": 0.9923659575175044,
+     "confidence": 0.9919828575389669,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.8323659575175044,
-   "ece_on_lineage": 0.032365957517504484,
+   "ece_exact": 0.8319828575389668,
+   "ece_on_lineage": 0.0319828575389669,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -27027,26 +27027,26 @@
     },
     {
      "accuracy": 0.0,
-     "confidence": 0.0,
+     "confidence": 0.8863913855226415,
      "hi": 0.9,
      "lo": 0.8,
-     "n": 0
+     "n": 1
     },
     {
-     "accuracy": 0.12,
-     "confidence": 0.9819438329359378,
+     "accuracy": 0.125,
+     "confidence": 0.982081731576879,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 25
+     "n": 24
     }
    ],
-   "ece_exact": 0.8619438329359377,
-   "ece_on_lineage": 0.021943832935937824,
+   "ece_exact": 0.8582541177347095,
+   "ece_on_lineage": 0.027342806892898093,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
-     "n": 22,
-     "rate": 0.045454545454545456
+     "n": 20,
+     "rate": 0.05
     },
     "0.99": {
      "incompatible": 0,
@@ -28974,19 +28974,19 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.9911541447374576,
+     "confidence": 0.990667682478179,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5511541447374575,
-   "ece_on_lineage": 0.03115414473745759,
+   "ece_exact": 0.5506676824781791,
+   "ece_on_lineage": 0.03066768247817908,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 1,
-     "n": 24,
-     "rate": 0.041666666666666664
+     "incompatible": 0,
+     "n": 23,
+     "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
@@ -29354,26 +29354,26 @@
      "n": 0
     },
     {
-     "accuracy": 0.0,
-     "confidence": 0.0,
+     "accuracy": 1.0,
+     "confidence": 0.8933514018275606,
      "hi": 0.9,
      "lo": 0.8,
-     "n": 0
+     "n": 1
     },
     {
-     "accuracy": 0.32,
-     "confidence": 0.9861842928582228,
+     "accuracy": 0.2916666666666667,
+     "confidence": 0.988992244375111,
      "hi": 1.0,
      "lo": 0.9,
-     "n": 25
+     "n": 24
     }
    ],
-   "ece_exact": 0.6661842928582229,
-   "ece_on_lineage": 0.013815707141777156,
+   "ece_exact": 0.6736984985270041,
+   "ece_on_lineage": 0.014833389326791,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 23,
      "rate": 0.0
     },
     "0.99": {
@@ -30526,14 +30526,14 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.9980698429812602,
+     "confidence": 0.9980159565115945,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5580698429812603,
-   "ece_on_lineage": 0.0019301570187397754,
+   "ece_exact": 0.5580159565115945,
+   "ece_on_lineage": 0.001984043488405529,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -30623,14 +30623,14 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.998375198400947,
+     "confidence": 0.998321311931281,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5583751984009471,
-   "ece_on_lineage": 0.001624801599052983,
+   "ece_exact": 0.5583213119312811,
+   "ece_on_lineage": 0.0016786880687189587,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -31302,14 +31302,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9920664666331045,
+     "confidence": 0.9916449285654422,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5920664666331045,
-   "ece_on_lineage": 0.007933533366895507,
+   "ece_exact": 0.5916449285654422,
+   "ece_on_lineage": 0.008355071434557826,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -31690,14 +31690,14 @@
     },
     {
      "accuracy": 0.36,
-     "confidence": 0.9867159252334572,
+     "confidence": 0.9863168020909734,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.6267159252334572,
-   "ece_on_lineage": 0.06671592523345715,
+   "ece_exact": 0.6263168020909734,
+   "ece_on_lineage": 0.06631680209097335,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -32078,14 +32078,14 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.9971320293132113,
+     "confidence": 0.9970625862966591,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5571320293132114,
-   "ece_on_lineage": 0.002867970686788679,
+   "ece_exact": 0.5570625862966592,
+   "ece_on_lineage": 0.0029374137033408854,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -32175,14 +32175,14 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.9971320293132113,
+     "confidence": 0.9970625862966591,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5571320293132114,
-   "ece_on_lineage": 0.002867970686788679,
+   "ece_exact": 0.5570625862966592,
+   "ece_on_lineage": 0.0029374137033408854,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -32466,14 +32466,14 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.9990968587633491,
+     "confidence": 0.9990775707193883,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5190968587633491,
-   "ece_on_lineage": 0.0009031412366509173,
+   "ece_exact": 0.5190775707193883,
+   "ece_on_lineage": 0.0009224292806117029,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -32563,14 +32563,14 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.9990968587633491,
+     "confidence": 0.9990775707193883,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5190968587633491,
-   "ece_on_lineage": 0.0009031412366509173,
+   "ece_exact": 0.5190775707193883,
+   "ece_on_lineage": 0.0009224292806117029,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -32853,19 +32853,19 @@
      "n": 0
     },
     {
-     "accuracy": 0.4,
-     "confidence": 0.9894505306997411,
+     "accuracy": 0.44,
+     "confidence": 0.9921338491525826,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5894505306997411,
-   "ece_on_lineage": 0.02945053069974113,
+   "ece_exact": 0.5521338491525827,
+   "ece_on_lineage": 0.007866150847417375,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 25,
      "rate": 0.0
     },
     "0.99": {
@@ -32879,8 +32879,8 @@
    "relations": {
     "ancestor": 14,
     "descendant": 0,
-    "exact": 10,
-    "incompatible": 1,
+    "exact": 11,
+    "incompatible": 0,
     "no_call": 0
    }
   },
@@ -32951,14 +32951,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9933925645898016,
+     "confidence": 0.9932800103784445,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5933925645898016,
-   "ece_on_lineage": 0.00660743541019837,
+   "ece_exact": 0.5932800103784445,
+   "ece_on_lineage": 0.006719989621555511,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -33242,14 +33242,14 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.9929063936665066,
+     "confidence": 0.9926740069529206,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5129063936665066,
-   "ece_on_lineage": 0.00709360633349343,
+   "ece_exact": 0.5126740069529206,
+   "ece_on_lineage": 0.007325993047079371,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -33339,14 +33339,14 @@
     },
     {
      "accuracy": 0.36,
-     "confidence": 0.9907696013578549,
+     "confidence": 0.9905494744184595,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.6307696013578549,
-   "ece_on_lineage": 0.009230398642145143,
+   "ece_exact": 0.6305494744184595,
+   "ece_on_lineage": 0.00945052558154047,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -33630,19 +33630,19 @@
     },
     {
      "accuracy": 0.36,
-     "confidence": 0.9904214023509301,
+     "confidence": 0.9896501631195954,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.6304214023509301,
-   "ece_on_lineage": 0.03042140235093016,
+   "ece_exact": 0.6296501631195954,
+   "ece_on_lineage": 0.029650163119595452,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 1,
-     "n": 25,
-     "rate": 0.04
+     "incompatible": 0,
+     "n": 24,
+     "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
@@ -33727,14 +33727,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9972306872321003,
+     "confidence": 0.9971298854092349,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5972306872321003,
-   "ece_on_lineage": 0.002769312767899712,
+   "ece_exact": 0.5971298854092348,
+   "ece_on_lineage": 0.002870114590765138,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -34017,24 +34017,24 @@
      "n": 0
     },
     {
-     "accuracy": 0.4,
-     "confidence": 0.9878874736435275,
+     "accuracy": 0.44,
+     "confidence": 0.9912711075968359,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5878874736435274,
-   "ece_on_lineage": 0.027887473643527505,
+   "ece_exact": 0.551271107596836,
+   "ece_on_lineage": 0.008728892403164101,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 25,
      "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
-     "n": 16,
+     "n": 17,
      "rate": 0.0
     }
    },
@@ -34043,8 +34043,8 @@
    "relations": {
     "ancestor": 14,
     "descendant": 0,
-    "exact": 10,
-    "incompatible": 1,
+    "exact": 11,
+    "incompatible": 0,
     "no_call": 0
    }
   },
@@ -34115,14 +34115,14 @@
     },
     {
      "accuracy": 0.36,
-     "confidence": 0.9914257123294007,
+     "confidence": 0.9910376454172226,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.6314257123294007,
-   "ece_on_lineage": 0.008574287670599312,
+   "ece_exact": 0.6310376454172226,
+   "ece_on_lineage": 0.008962354582777388,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -34794,14 +34794,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9912998392846535,
+     "confidence": 0.9907183344642405,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5912998392846535,
-   "ece_on_lineage": 0.008700160715346517,
+   "ece_exact": 0.5907183344642405,
+   "ece_on_lineage": 0.009281665535759487,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -34891,14 +34891,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9916844784931358,
+     "confidence": 0.9911029736727228,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5916844784931358,
-   "ece_on_lineage": 0.00831552150686421,
+   "ece_exact": 0.5911029736727228,
+   "ece_on_lineage": 0.00889702632727718,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -35570,14 +35570,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.9993566019615805,
+     "confidence": 0.9993148442623614,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.3593566019615805,
-   "ece_on_lineage": 0.000643398038419507,
+   "ece_exact": 0.3593148442623614,
+   "ece_on_lineage": 0.0006851557376386097,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -35957,24 +35957,24 @@
      "n": 0
     },
     {
-     "accuracy": 0.56,
-     "confidence": 0.9845246500336446,
+     "accuracy": 0.6,
+     "confidence": 0.9877567788839714,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.4245246500336446,
-   "ece_on_lineage": 0.0645246500336446,
+   "ece_exact": 0.3877567788839714,
+   "ece_on_lineage": 0.027756778883971434,
    "incompatible_at": {
     "0.95": {
-     "incompatible": 1,
+     "incompatible": 0,
      "n": 23,
-     "rate": 0.043478260869565216
+     "rate": 0.0
     },
     "0.99": {
      "incompatible": 0,
-     "n": 13,
+     "n": 14,
      "rate": 0.0
     }
    },
@@ -35983,8 +35983,8 @@
    "relations": {
     "ancestor": 9,
     "descendant": 0,
-    "exact": 14,
-    "incompatible": 2,
+    "exact": 15,
+    "incompatible": 1,
     "no_call": 0
    }
   },
@@ -36346,14 +36346,14 @@
     },
     {
      "accuracy": 0.56,
-     "confidence": 0.9929685350103271,
+     "confidence": 0.9927504512028743,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.43296853501032706,
-   "ece_on_lineage": 0.0070314649896728865,
+   "ece_exact": 0.43275045120287425,
+   "ece_on_lineage": 0.007249548797125693,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -37510,14 +37510,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.9976530124836204,
+     "confidence": 0.997611254784401,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.35765301248362036,
-   "ece_on_lineage": 0.0023469875163796283,
+   "ece_exact": 0.3576112547844011,
+   "ece_on_lineage": 0.002388745215598953,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -37607,14 +37607,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.9986006461207839,
+     "confidence": 0.9985588884215646,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.3586006461207839,
-   "ece_on_lineage": 0.001399353879216081,
+   "ece_exact": 0.3585588884215646,
+   "ece_on_lineage": 0.0014411115784354056,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -38286,14 +38286,14 @@
     },
     {
      "accuracy": 0.6,
-     "confidence": 0.9900977305994401,
+     "confidence": 0.9900159146128611,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.3900977305994401,
-   "ece_on_lineage": 0.009902269400559938,
+   "ece_exact": 0.3900159146128611,
+   "ece_on_lineage": 0.009984085387138908,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -38674,14 +38674,14 @@
     },
     {
      "accuracy": 0.56,
-     "confidence": 0.9877439013616174,
+     "confidence": 0.9871609844375346,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.42774390136161733,
-   "ece_on_lineage": 0.027743901361617418,
+   "ece_exact": 0.4271609844375346,
+   "ece_on_lineage": 0.027160984437534674,
    "incompatible_at": {
     "0.95": {
      "incompatible": 1,
@@ -38771,14 +38771,14 @@
     },
     {
      "accuracy": 0.44,
-     "confidence": 0.9969833212589566,
+     "confidence": 0.9969384961715951,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5569833212589566,
-   "ece_on_lineage": 0.003016678741043388,
+   "ece_exact": 0.5569384961715951,
+   "ece_on_lineage": 0.0030615038284048657,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -39838,14 +39838,14 @@
     },
     {
      "accuracy": 0.56,
-     "confidence": 0.99288590008316,
+     "confidence": 0.9927486947285082,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.43288590008315997,
-   "ece_on_lineage": 0.007114099916839978,
+   "ece_exact": 0.4327486947285082,
+   "ece_on_lineage": 0.007251305271491759,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -39935,14 +39935,14 @@
     },
     {
      "accuracy": 0.4,
-     "confidence": 0.9959587619777431,
+     "confidence": 0.9959024277121258,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5959587619777431,
-   "ece_on_lineage": 0.004041238022256866,
+   "ece_exact": 0.5959024277121258,
+   "ece_on_lineage": 0.004097572287874218,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -40226,14 +40226,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.991984448220335,
+     "confidence": 0.9922956557869418,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.35198444822033503,
-   "ece_on_lineage": 0.008015551779664953,
+   "ece_exact": 0.3522956557869418,
+   "ece_on_lineage": 0.007704344213058212,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -40323,14 +40323,14 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.9933042409406978,
+     "confidence": 0.993771006337961,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5133042409406978,
-   "ece_on_lineage": 0.006695759059302198,
+   "ece_exact": 0.513771006337961,
+   "ece_on_lineage": 0.006228993662038995,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -40614,18 +40614,18 @@
     },
     {
      "accuracy": 0.56,
-     "confidence": 0.9859293052337721,
+     "confidence": 0.9870824910189121,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.42592930523377204,
-   "ece_on_lineage": 0.06592930523377205,
+   "ece_exact": 0.42708249101891205,
+   "ece_on_lineage": 0.06708249101891206,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 22,
+     "n": 23,
      "rate": 0.0
     },
     "0.99": {
@@ -40711,18 +40711,18 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.9938023159196432,
+     "confidence": 0.9957143032708163,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.5138023159196432,
-   "ece_on_lineage": 0.006197684080356813,
+   "ece_exact": 0.5157143032708164,
+   "ece_on_lineage": 0.004285696729183663,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
-     "n": 24,
+     "n": 25,
      "rate": 0.0
     },
     "0.99": {
@@ -41002,14 +41002,14 @@
     },
     {
      "accuracy": 0.52,
-     "confidence": 0.9872962213639159,
+     "confidence": 0.9869312142345487,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.4672962213639159,
-   "ece_on_lineage": 0.027296221363915962,
+   "ece_exact": 0.46693121423454864,
+   "ece_on_lineage": 0.026931214234548695,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41018,7 +41018,7 @@
     },
     "0.99": {
      "incompatible": 0,
-     "n": 11,
+     "n": 12,
      "rate": 0.0
     }
    },
@@ -41099,14 +41099,14 @@
     },
     {
      "accuracy": 0.48,
-     "confidence": 0.992897027222811,
+     "confidence": 0.9932734455741187,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.512897027222811,
-   "ece_on_lineage": 0.007102972777188965,
+   "ece_exact": 0.5132734455741187,
+   "ece_on_lineage": 0.006726554425881326,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41115,7 +41115,7 @@
     },
     "0.99": {
      "incompatible": 0,
-     "n": 17,
+     "n": 18,
      "rate": 0.0
     }
    },
@@ -41390,14 +41390,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.9933208262288573,
+     "confidence": 0.993301495226973,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.3533208262288573,
-   "ece_on_lineage": 0.006679173771142688,
+   "ece_exact": 0.35330149522697296,
+   "ece_on_lineage": 0.006698504773027025,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41487,14 +41487,14 @@
     },
     {
      "accuracy": 0.64,
-     "confidence": 0.997345380577432,
+     "confidence": 0.9973260495755477,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.35734538057743204,
-   "ece_on_lineage": 0.00265461942256795,
+   "ece_exact": 0.3573260495755477,
+   "ece_on_lineage": 0.002673950424452287,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41778,14 +41778,14 @@
     },
     {
      "accuracy": 0.6,
-     "confidence": 0.9946259491655915,
+     "confidence": 0.9944887438109398,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.39462594916559157,
-   "ece_on_lineage": 0.00537405083440845,
+   "ece_exact": 0.3944887438109398,
+   "ece_on_lineage": 0.005511256189060232,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41875,14 +41875,14 @@
     },
     {
      "accuracy": 0.6,
-     "confidence": 0.9948940992004038,
+     "confidence": 0.9947568938457519,
      "hi": 1.0,
      "lo": 0.9,
      "n": 25
     }
    ],
-   "ece_exact": 0.39489409920040386,
-   "ece_on_lineage": 0.005105900799596164,
+   "ece_exact": 0.39475689384575197,
+   "ece_on_lineage": 0.005243106154248056,
    "incompatible_at": {
     "0.95": {
      "incompatible": 0,
@@ -41906,7 +41906,7 @@
    }
   }
  },
- "commit": "engine 058d234; gate code 17f7945 (git archive); per-cell incompatible and min_incompatible added at 2a70548 without a re-run",
+ "commit": "659c3ad (git archive)",
  "full_coverage_men": null,
  "gates": [
   {
@@ -43899,6 +43899,6 @@
  "passed": true,
  "peak_rss_gb": 4.34,
  "seed": 7,
- "wall_seconds": 959.0,
+ "wall_seconds": 957.2,
  "workers": 12
 }
