@@ -216,3 +216,20 @@ def test_allow_mismatch_compares_with_a_warning(tmp_path):
     done = _cli(tmp_path, base, '{"seconds": 10.0}, 1000.0, ""', "--only", "a", "--allow-mismatch")
     assert done.returncode == 0, done.stderr
     assert "batch_samples" in done.stderr and "warning" in done.stderr.lower()
+
+
+def _machine(**fields) -> dict:
+    return {**_full(a=(1.0, 1.0)), "machine": fields}
+
+
+def test_without_a_machine_type_cpu_count_and_platform_must_match(perf):
+    base = _machine(machine_type=None, cpu_count=8, platform="Linux-x")
+    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=8, platform="Linux-x")) == []
+    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=4, platform="Linux-x"))
+    assert perf.mismatches(base, _machine(machine_type=None, cpu_count=8, platform="Darwin-y"))
+
+
+def test_with_a_machine_type_cpu_count_and_platform_are_not_compared(perf):
+    base = _machine(machine_type="c3-highcpu-44", cpu_count=44, platform="Linux-6")
+    cur = _machine(machine_type="c3-highcpu-44", cpu_count=44, platform="Linux-7")
+    assert perf.mismatches(base, cur) == []

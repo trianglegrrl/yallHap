@@ -230,7 +230,10 @@ def pytest_counts(junit: Path) -> dict[str, int]:
     Outcome counts from a pytest --junitxml file; all zero if it was not written.
 
     JUnit writes an xfail as a <skipped type="pytest.xfail">; it is counted as xfailed, not
-    skipped, because a strict xfail is a pinned expectation, not a test that did not run.
+    skipped. That is only safe because of two rules the tests enforce: xfail_strict is on in
+    pyproject.toml, so an xfail that passes fails the run, and every vm or release xfail
+    runs (run=True) and names the exception it expects (raises=), so it cannot hide a test
+    that did not run or that fails some other way (tests/test_tiers.py, TestTierXfails).
     """
     counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0, "xfailed": 0}
     try:
@@ -272,6 +275,7 @@ def _release_tests(pytest_args: list[str], env: dict[str, str]) -> dict[str, obj
     if result["returncode"] == 5:
         result["status"] = "failed"
         result["output_tail"] = [
+            *result["output_tail"],  # type: ignore[misc]
             "--release collected no release-marked test; add them before V4",
         ]
     return result
@@ -283,9 +287,10 @@ def _step_record(name: str, work_dir: Path) -> object | None:
     if rel is None:
         return None
     try:
-        return json.loads((work_dir / rel).read_text())
+        record: object = json.loads((work_dir / rel).read_text())
     except (OSError, ValueError):
         return None
+    return record
 
 
 def run_tier(
