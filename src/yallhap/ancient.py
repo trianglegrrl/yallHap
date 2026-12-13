@@ -313,6 +313,11 @@ _DEPRECATED = {
 }
 
 
+def __dir__() -> list[str]:
+    """The module's names, the deprecated ones included; `import *` doesn't export those."""
+    return sorted({*globals(), *_DEPRECATED})
+
+
 def __getattr__(name: str) -> Any:
     if name in _DEPRECATED:
         value, instead = _DEPRECATED[name]

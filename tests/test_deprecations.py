@@ -1,13 +1,17 @@
 """
 Decision 22: public names with no caller are deprecated in 2.2 and removed in 3.0.
 
-Each warns on use, or on access for the constant and the attribute, and names its
-replacement or says there is none. yallHap's own code warns about none of them:
-pyproject's filterwarnings = ["error"] fails the suite on any warning it raises.
+Each warns on use (the module names on access), and names its replacement or says there
+is none. HaplogroupCall.log_likelihood warns only when passed a value: it stays an
+ordinary dataclass field, so equality, repr, asdict, fields and replace behave as they
+did at 92f98c5 for everyone who doesn't use it. yallHap's own code warns about none of
+them: pyproject's filterwarnings = ["error"] fails the suite on any warning it raises.
 """
 
 from __future__ import annotations
 
+import dataclasses
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -68,29 +72,6 @@ def test_from_isogg_warns_saying_there_is_none() -> None:
         assert mapper.from_isogg("R1b") is None
 
 
-class TestLogLikelihood:
-    def test_reading_it_warns(self) -> None:
-        call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
-        with pytest.deprecated_call(match=rf"log_likelihood.*{REMOVED_IN}.*no replacement"):
-            assert call.log_likelihood is None
-
-    def test_passing_it_warns_and_keeps_it(self) -> None:
-        with pytest.deprecated_call(match="log_likelihood"):
-            call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, log_likelihood=-2.0)
-        with pytest.deprecated_call():
-            assert call.log_likelihood == -2.0
-        assert call.to_dict()["log_likelihood"] == -2.0
-
-    def test_an_ordinary_call_does_not_warn(self) -> None:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error")
-            call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
-            other = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
-            assert call == other
-            repr(call)
-            assert "log_likelihood" not in call.to_dict()
-
-
 def test_building_an_ancient_classifier_warns_about_none() -> None:
     """The damage filtering yallHap uses itself doesn't go through the deprecated names."""
     from yallhap.classifier import HaplogroupClassifier
@@ -108,11 +89,15 @@ LOG_LIKELIHOOD_MESSAGE = (
 )
 
 
+def _under_mutmut() -> bool:
+    return "MUTANT_UNDER_TEST" in os.environ or "mutmut.mutation.trampoline" in sys.modules
+
+
 def _assert_points_at_this_file(warning: warnings.WarningMessage) -> None:
     """The warning names the caller's line (stacklevel), not yallHap's."""
     # mutmut's trampoline adds a frame to every mutated function, so under mutmut no
     # stacklevel is right; the plain suite checks it
-    if "mutmut.mutation.trampoline" in sys.modules:
+    if _under_mutmut():
         return
     assert warning.filename == __file__
 
@@ -122,35 +107,103 @@ def _one_deprecation(record: pytest.WarningsRecorder) -> warnings.WarningMessage
     return record[0]
 
 
-class TestLogLikelihoodWarnings:
-    """The whole message, and that it points at the caller's line (stacklevel)."""
+def _call(**fields: object) -> HaplogroupCall:
+    return HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, **fields)  # type: ignore[arg-type]
 
-    def test_passing_it(self) -> None:
+
+class TestLogLikelihoodWarning:
+    """Passing a value warns, with the whole message, at the caller's line."""
+
+    def test_passing_a_value_warns(self) -> None:
         with pytest.warns(DeprecationWarning) as record:
-            HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, log_likelihood=-2.0)
+            call = _call(log_likelihood=-2.0)
         warning = _one_deprecation(record)
         assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
         _assert_points_at_this_file(warning)
+        assert call.log_likelihood == -2.0
+        assert call.to_dict()["log_likelihood"] == -2.0
 
-    def test_reading_it(self) -> None:
-        call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
-        with pytest.warns(DeprecationWarning) as record:
-            call.log_likelihood  # noqa: B018
-        warning = _one_deprecation(record)
-        assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
-        _assert_points_at_this_file(warning)
-
-    def test_setting_it_warns_and_stores_it(self) -> None:
-        call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0)
-        with pytest.warns(DeprecationWarning) as record:
-            call.log_likelihood = -3.5
-        warning = _one_deprecation(record)
-        assert str(warning.message) == LOG_LIKELIHOOD_MESSAGE
-        _assert_points_at_this_file(warning)
-        assert call.to_dict()["log_likelihood"] == -3.5
-
-    def test_passing_none_stores_none_without_a_warning(self) -> None:
+    def test_passing_none_does_not(self) -> None:
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            call = HaplogroupCall(sample="S", haplogroup="R", confidence=1.0, log_likelihood=None)
-        assert call._log_likelihood is None
+            assert _call(log_likelihood=None).log_likelihood is None
+
+
+# HaplogroupCall as it was at 92f98c5, before the deprecation (measured on that commit)
+FIELDS_AT_92F98C5 = [
+    "sample", "haplogroup", "confidence", "confidence_type", "qc_scores", "path",
+    "defining_snps", "alternatives", "snp_stats", "reference", "tree_version", "posterior",
+    "credible_set_95", "log_likelihood", "reference_data", "call_status", "stopped_above",
+]  # fmt: skip
+REPR_AT_92F98C5 = (
+    "HaplogroupCall(sample='S', haplogroup='R', confidence=1.0, confidence_type='support_score', "
+    "qc_scores=QCScores(qc1_backbone=None, qc2_terminal=None, qc3_path=None), path=[], "
+    "defining_snps=[], alternatives=[], snp_stats=SNPStats(informative_tested=0, derived=0, "
+    "ancestral=0, missing=0, filtered_damage=0, path_tested=0, path_derived=0, "
+    "path_ancestral=0, path_missing=0), reference='', tree_version='', posterior=None, "
+    "credible_set_95=[], log_likelihood=None, reference_data={}, call_status='ok', "
+    "stopped_above=None)"
+)
+
+
+class TestHaplogroupCallAsAt92f98c5:
+    """For anyone who doesn't pass log_likelihood, nothing changed, and nothing warns."""
+
+    @pytest.fixture(autouse=True)
+    def _no_warnings(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            yield
+
+    def test_fields(self) -> None:
+        assert [f.name for f in dataclasses.fields(HaplogroupCall)] == FIELDS_AT_92F98C5
+
+    def test_constructor_parameters(self) -> None:
+        import inspect
+
+        assert list(inspect.signature(HaplogroupCall).parameters) == FIELDS_AT_92F98C5
+
+    def test_repr(self) -> None:
+        assert repr(_call()) == REPR_AT_92F98C5
+
+    def test_asdict(self) -> None:
+        as_dict = dataclasses.asdict(_call())
+        assert list(as_dict) == FIELDS_AT_92F98C5
+        assert as_dict["log_likelihood"] is None
+
+    def test_equality_includes_it(self) -> None:
+        assert _call() == _call()
+        with pytest.deprecated_call():
+            other = _call(log_likelihood=-1.0)
+        assert _call() != other
+
+    def test_replace(self) -> None:
+        call = _call()
+        assert dataclasses.replace(call) == call
+        assert dataclasses.replace(call, haplogroup="R1b").log_likelihood is None
+
+    def test_reading_and_setting_it(self) -> None:
+        call = _call()
+        assert call.log_likelihood is None
+        call.log_likelihood = -3.5
+        assert call.log_likelihood == -3.5
+
+    def test_to_dict_leaves_it_out(self) -> None:
+        assert "log_likelihood" not in _call().to_dict()
+
+
+def test_dir_lists_the_deprecated_names_without_warning() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        names = dir(ancient)
+    assert set(MODULE_NAMES) <= set(names)
+    assert {"is_transversion", "apply_damage_rescale"} <= set(names)
+
+
+def test_import_star_no_longer_exports_them() -> None:
+    namespace: dict[str, object] = {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        exec("from yallhap.ancient import *", namespace)
+    assert not set(MODULE_NAMES) & set(namespace)
+    assert "is_transversion" in namespace

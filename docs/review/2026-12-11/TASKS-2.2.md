@@ -244,8 +244,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    `DEAMINATION_DAMAGE`, `SNPDatabase.from_ybrowse_vcf`, `ISOGGMapper.from_isogg` and
    `HaplogroupCall.log_likelihood` have no caller in yallHap, but each is reachable without an underscore.
    **Decided 2026-12-13: deprecate them in 2.2 and remove them in 3.0.** Each emits a `DeprecationWarning` on use
-   (on access, for the constant and the attribute) naming its replacement or saying there is none; the
-   module-level names go through `ancient.__getattr__`. yallHap's own code and tests trigger none of them
+   (on access, for the module-level names) naming its replacement or saying there is none; the module-level
+   names go through `ancient.__getattr__`, and `ancient.__dir__` still lists them, though `import *` no
+   longer exports them. `HaplogroupCall.log_likelihood` warns only when the constructor is passed a value:
+   reading or setting the always-None attribute doesn't, since it stays an ordinary dataclass field, so that
+   equality, `repr`, `dataclasses.asdict`, `fields` and `replace` behave as before for everyone else (a warning on
+   read would fire inside each of them). yallHap's own code and tests trigger none of them
    (`tests/test_deprecations.py`; the suite passes under `-W error::DeprecationWarning`).
 23. **Which exceptions are invalid input** (D9, AI-13). Today every `ValueError` exits 11, so a `ValueError` from a
    bug is reported as bad input. **Decided 2026-12-13: fixed with the I1/I2 refactor in 2.2. An `InputError` type,

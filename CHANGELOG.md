@@ -26,7 +26,11 @@ removed in 3.0 (Decision 22):
   `yallhap download`. It put every position in GRCh38, whatever the file's build.
 - `ISOGGMapper.from_isogg`: no replacement.
 - `HaplogroupCall.log_likelihood`: no replacement. yallHap never set it, so it was always
-  `None`.
+  `None`. Only passing a value to the constructor warns; reading or setting the attribute
+  doesn't. It stays an ordinary field, so equality, `repr`, `dataclasses.asdict` and
+  `replace` are unchanged.
+- `from yallhap.ancient import *` no longer exports the four `ancient` names above. Import
+  them by name (which warns), or see them in `dir(yallhap.ancient)`.
 
 ### Removed
 
