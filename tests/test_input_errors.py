@@ -172,6 +172,14 @@ class TestEachInputCheckExits11:
         assert _error(res).startswith("Error: Invalid input: ")
         assert fragment in _error(res)
 
+    def test_a_wrong_build_names_the_vcf(self, inputs: dict[str, Path]) -> None:
+        res = _classify(inputs["vcf_wrong_build"])
+
+        assert res.exit_code == 11, res.output
+        # The error line shortens a long path, so check the label and where it starts.
+        assert _error(res).startswith(f"Error: Invalid input: VCF {inputs['vcf_wrong_build'].anchor}")
+        assert " has a GRCh37/hg19 chrY " in _error(res)
+
     @pytest.mark.parametrize(
         ("name", "fragment"),
         [
