@@ -39,8 +39,8 @@ Usage: yallhap batch [OPTIONS] [VCF_FILES]...
   fails is recorded in its row and the others still run.
 
 Options:
-  -t, --tree PATH                 Path to YFull tree JSON file  [required]
-  -s, --snp-db PATH               Path to SNP database CSV file  [required]
+  -t, --tree FILE                 Path to YFull tree JSON file  [required]
+  -s, --snp-db FILE               Path to SNP database CSV file  [required]
   -r, --reference [grch37|grch38|t2t]
                                   Reference genome [default: grch38]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
@@ -137,8 +137,8 @@ Usage: yallhap classify [OPTIONS] INPUT_FILE
   Use the SNP database (-s) and reference (-r) that match the input's build.
 
 Options:
-  -t, --tree PATH                 Path to YFull tree JSON file  [required]
-  -s, --snp-db PATH               Path to SNP database CSV file  [required]
+  -t, --tree FILE                 Path to YFull tree JSON file  [required]
+  -s, --snp-db FILE               Path to SNP database CSV file  [required]
   -r, --reference [grch37|grch38|t2t]
                                   Reference genome [default: grch38]
   --sample TEXT                   Sample name for multi-sample VCF [default: first sample]; ignored
@@ -188,7 +188,7 @@ Options:
   --isogg                         Include ISOGG haplogroup name in output
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
-  --isogg-db PATH                 Path to ISOGG SNP database file (pathPhynder format); implies
+  --isogg-db FILE                 Path to ISOGG SNP database file (pathPhynder format); implies
                                   --isogg
   -o, --output PATH               Output file [default: stdout]
   --format [json|tsv]             Output format [default: json]
