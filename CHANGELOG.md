@@ -28,7 +28,8 @@ removed in 3.0 (Decision 22):
 - `HaplogroupCall.log_likelihood`: no replacement. yallHap never set it, so it was always
   `None`. Only passing a value to the constructor warns; reading or setting the attribute
   doesn't. It stays an ordinary field, so equality, `repr`, `dataclasses.asdict` and
-  `replace` are unchanged.
+  `replace` are unchanged for a call made without a value; `replace` on a call made with
+  one warns, because it passes the value back to the constructor.
 - `from yallhap.ancient import *` no longer exports the four `ancient` names above. Import
   them by name (which warns), or see them in `dir(yallhap.ancient)`.
 
