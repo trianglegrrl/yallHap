@@ -317,7 +317,7 @@ class TestOtherErrorsExit99:
         [
             "yallhap.classifier.HaplogroupClassifier._classify_variants",
             "yallhap.classifier.HaplogroupClassifier._score_haplogroups",
-            "yallhap.cli.write_result",
+            "yallhap.cli_classify.write_result",
             "yallhap.snps.SNPDatabase._add_snp",
         ],
     )

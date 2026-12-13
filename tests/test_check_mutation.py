@@ -219,7 +219,13 @@ def test_committed_baseline_is_well_formed() -> None:
     if not path.exists():
         pytest.skip("no .github directory (running from the sdist)")
     baseline = json.loads(path.read_text())
-    assert sorted(baseline) == ["bayesian.py", "classifier.py", "cli.py", "scoring.py"]
+    # One entry per module mutmut mutates, so a module added to source_paths has a baseline
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.10
+        import tomli as tomllib
+    config = tomllib.loads((path.parent.parent / "pyproject.toml").read_text())["tool"]["mutmut"]
+    assert sorted(baseline) == sorted(Path(p).name for p in config["source_paths"])
     for name, module in baseline.items():
         if module.get("provisional"):
             continue
