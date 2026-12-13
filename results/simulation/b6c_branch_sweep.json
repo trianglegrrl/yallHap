@@ -990,7 +990,7 @@
    }
   },
   "659c3ad": {
-   "note": "2.2-work with M2: the heuristic's QC1 needs derived >= ancestral per branch and QC3 stops at the major clade, so heuristic rows move where noisy branches decided the call (10 rows in 8 cells).",
+   "note": "2.2-work with M2: the heuristic's QC1 needs derived >= ancestral per branch and QC3 stops at the major clade, so heuristic rows move where noisy branches decided the call (10 rows in 5 cells).",
    "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
