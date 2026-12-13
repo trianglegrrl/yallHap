@@ -476,10 +476,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   _Code done:_ `score_attainable.py` computes the attainable node per configuration, from the sites the
   configuration can use (options read from `summary.json`'s `configs`; `--transversions-only` drops
   transitions, the heuristic's `--ancient` drops C>T and G>A sites, where it sets a derived call aside; derived calls at
-  T>C and A>G sites are kept). _H1b follow-up (2026-12-13):_ whether the heuristic's `--ancient` counts a call at a
-  C>T or G>A site now depends on the man's reads and damage, so for those configurations `score_attainable.py` reads
-  each man's calls and takes the attainable node from the branches the classifier itself counts
-  (`counted_nodes`, `HaplogroupClassifier._score_haplogroups`); the other configurations keep the called-site matrix. _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
+  T>C and A>G sites are kept). _H1b follow-up (2026-12-13):_ whether the heuristic's
+  `--ancient` counts a call at a C>T or G>A site now depends on the man's reads and
+  damage. `score_attainable.py` now reads each man's calls for every configuration,
+  with that configuration's depth and quality filters (summary.json's, else
+  `validate_concordance.config_options`), one VCF read per filter group. It takes the
+  attainable node from the branches the classifier itself counts (`counted_nodes`,
+  `HaplogroupClassifier._score_haplogroups`). The called-site matrix is gone. _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
   and re-render; the committed `summary_attainable.json` files are the old shared-node scoring until then.
 - [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_
@@ -547,7 +550,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## Should do
 
-- [x] **G8** Replace the GQ-absent weight with a per-site error _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
+- [x] **G8** Replace the GQ-absent weight with a per-site error (closed: covered by M4; weight kept per
+  Decision 2) _(PR-7, PG-8; P2; verified)_ `scoring.py:96-128,
   186-189`, `bayesian.py:174`. Only per Decision 2, after K6b. Test: GQ absent vs GQ 99 at high-quality sites
   give the same call (fast); calibration not worse (nightly).
   Done by M4 (Decision 2's M4 note): GQ sets the site's error and never raises the weight above a GQ-less
