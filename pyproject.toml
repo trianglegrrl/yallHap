@@ -163,9 +163,10 @@ source_paths = [
     "src/yallhap/cli_classify.py",
     "src/yallhap/cli_batch.py",
     "src/yallhap/report.py",
-    "src/yallhap/config.py",
-    "src/yallhap/errors.py",
 ]
+# Not config.py or errors.py: mutmut makes no mutants of a method on a dataclass or of
+# a decorated function (parsing() is a @contextmanager), and check_mutation.py fails a
+# module with no mutants
 also_copy = [
     "src/yallhap/",
     "CHANGELOG.md",
