@@ -278,7 +278,9 @@ def evaluate_grid_gates(
     cells and no builds fails outright.
     """
     if not cells and not builds:
-        return [{"name": "grid_has_cells", "cell": None, "measured": 0, "passed": False}]
+        return [
+            {"name": "grid_has_cells", "cell": None, "measured": 0, "threshold": 1, "passed": False}
+        ]
     results = []
     pooled: dict[str, list[int]] = {}
     for key, cell in sorted(cells.items()):

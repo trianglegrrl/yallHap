@@ -261,3 +261,68 @@ class TestBayesianGolden:
         assert [p for _, p in call.alternatives] == pytest.approx(
             [0.1427, 0.0011, 0.0002], abs=5e-5
         )
+
+
+def _counts(derived: int, ancestral: int) -> dict[str, int]:
+    return {"derived": derived, "ancestral": ancestral, "missing": 0}
+
+
+class TestQCByMajorClade:
+    """
+    QC3 looks only at ancestors inside the call's major clade, found on the tree
+    rather than by a letter in the name (task M2). QC1 counts a branch as
+    consistent only when its derived calls are at least its ancestral ones.
+    """
+
+    def test_qc3_stops_at_the_major_clade(self, tree, snp_db) -> None:
+        # I-L121's path: I-L121, I1, I, IJ, IJK, HIJK, ... Its major clade is I, so
+        # QC3 looks at I1 and I. IJ and HIJK contain the letter "I" but sit above
+        # the clade, so their ancestral calls don't count: QC3 = 2/2, not 2/4.
+        clf = _classifier(tree, snp_db)
+        scores = {
+            "I-L121": _counts(3, 0),
+            "I1": _counts(3, 0),
+            "I": _counts(3, 0),
+            "IJ": _counts(0, 3),
+            "HIJK": _counts(0, 3),
+        }
+
+        assert clf._calculate_path_score("I-L121", scores) == pytest.approx(1.0)
+
+    def test_qc3_leaves_out_a_clade_above_whose_name_holds_the_letter(self, tree, snp_db) -> None:
+        # DE holds "E" but is E's parent, outside the E clade.
+        clf = _classifier(tree, snp_db)
+        scores = {
+            "E-P177": _counts(3, 0),
+            "E-P147": _counts(2, 0),
+            "E": _counts(2, 0),
+            "DE": _counts(0, 4),
+        }
+
+        assert clf._calculate_path_score("E-P177", scores) == pytest.approx(1.0)
+
+    def test_an_a_lineage_major_clade_has_no_same_clade_ancestor(self, tree, snp_db) -> None:
+        # A1b1 is a major clade itself. Its parent A1b holds "A", as does the
+        # root's name ("Adam"); neither is inside A1b1.
+        clf = _classifier(tree, snp_db)
+        scores = {"A1b1": _counts(3, 0), "A1b": _counts(0, 3)}
+
+        assert clf._calculate_path_score("A1b1", scores) == pytest.approx(1.0)
+
+    def test_qc1_does_not_count_a_mostly_ancestral_branch(self, tree, snp_db) -> None:
+        # E-P147 has 1 derived and 5 ancestral calls: it is not consistent, so
+        # QC1 = 2/3 (E-P177, E-M5479), not 3/3.
+        clf = _classifier(tree, snp_db)
+        scores = {
+            "E-P177": _counts(3, 0),
+            "E-P147": _counts(1, 5),
+            "E-M5479": _counts(3, 0),
+        }
+
+        assert clf._calculate_backbone_score("E-P177", scores) == pytest.approx(2 / 3)
+
+    def test_qc1_counts_a_branch_with_as_many_derived_as_ancestral(self, tree, snp_db) -> None:
+        clf = _classifier(tree, snp_db)
+        scores = {"E-P177": _counts(3, 0), "E-P147": _counts(2, 2)}
+
+        assert clf._calculate_backbone_score("E-P177", scores) == pytest.approx(1.0)

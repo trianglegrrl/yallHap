@@ -115,10 +115,11 @@ class QCScores:
     The heuristic engine's consistency ratios; None when they don't apply
     (Bayesian calls and no-calls).
 
-    qc1_backbone: share of called branches on the path with a derived call
+    qc1_backbone: share of called branches on the path whose derived calls are
+        at least their ancestral ones
     qc2_terminal: share of the called branch's called sites that are derived
-    qc3_path: share of called ancestors in the same major haplogroup that are
-        mostly derived
+    qc3_path: share of called ancestors inside the call's major clade (found on
+        the tree) whose derived calls are at least their ancestral ones
     """
 
     qc1_backbone: float | None = None
@@ -223,6 +224,29 @@ class HaplogroupCall:
             result["log_likelihood"] = self.log_likelihood
 
         return result
+
+
+# The major clades: the single-letter haplogroups B to T, and the A lineages,
+# which YFull names A00, A0, A1a and A1b1.
+A_MAJOR_CLADES = frozenset({"A00", "A0", "A1a", "A1b1"})
+
+
+def is_major_clade(name: str) -> bool:
+    """Whether a tree node is a major clade (B to T, or one of the A lineages)."""
+    return (len(name) == 1 and "B" <= name <= "T") or name in A_MAJOR_CLADES
+
+
+def _same_clade_ancestors(path: list[str]) -> list[str]:
+    """
+    The ancestors of path[0] inside its major clade, the clade's own node included.
+
+    path runs from the node up to the root. A node that is a major clade, or that
+    sits above every major clade, has none.
+    """
+    for i, name in enumerate(path):
+        if is_major_clade(name):
+            return path[1 : i + 1]
+    return []
 
 
 class HaplogroupClassifier:
@@ -1156,61 +1180,41 @@ class HaplogroupClassifier:
         return False
 
     def _calculate_path_score(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> float:
-        """Calculate QC3: within-haplogroup path consistency."""
-        path = self.tree.path_to_root(haplogroup)
-        if len(path) <= 1:
-            return 1.0
+        """
+        QC3: share of called ancestors inside the call's major clade that are
+        mostly derived.
 
+        The major clade is found on the tree (the nearest node at or above the
+        call that is a major clade), not by a letter in the name, so IJK and
+        HIJK do not count for an I call, nor DE for an E call.
+        """
         matching = 0
         total = 0
-
-        # Check each ancestor (skip self)
-        for ancestor in path[1:]:
-            if ancestor not in scores:
+        for ancestor in _same_clade_ancestors(self.tree.path_to_root(haplogroup)):
+            counts = scores.get(ancestor)
+            if not counts or counts["derived"] + counts["ancestral"] == 0:
                 continue
-
-            # Only check ancestors in same major haplogroup
-            major = haplogroup[0] if haplogroup else ""
-            if major and major in ancestor:
-                ancestor_scores = scores[ancestor]
-                derived = ancestor_scores["derived"]
-                ancestral = ancestor_scores["ancestral"]
-
-                if derived + ancestral > 0:
-                    # Ancestor should be derived
-                    if derived >= ancestral:
-                        matching += 1
-                    total += 1
-
+            total += 1
+            if counts["derived"] >= counts["ancestral"]:
+                matching += 1
         return matching / total if total > 0 else 1.0
 
     def _calculate_backbone_score(
         self, haplogroup: str, scores: dict[str, dict[str, int]]
     ) -> float:
-        """Calculate QC1: backbone consistency."""
-        # Simplified backbone check - verify major haplogroup markers
-        # In full implementation, this would check intermediate markers
-        # like A0-T, BT, CT, CF, etc.
-
-        # For now, return a simplified score based on path depth
-        path = self.tree.path_to_root(haplogroup)
-
+        """
+        QC1: share of called branches on the path, the call's own included,
+        whose derived calls are at least their ancestral ones.
+        """
         matching = 0
         total = 0
-
-        for node_name in path:
-            if node_name not in scores:
+        for node_name in self.tree.path_to_root(haplogroup):
+            counts = scores.get(node_name)
+            if not counts or counts["derived"] + counts["ancestral"] == 0:
                 continue
-
-            node_scores = scores[node_name]
-            derived = node_scores["derived"]
-            ancestral = node_scores["ancestral"]
-
-            if derived + ancestral > 0:
-                total += 1
-                if derived > 0:
-                    matching += 1
-
+            total += 1
+            if counts["derived"] >= counts["ancestral"]:
+                matching += 1
         return matching / total if total > 0 else 0.5
 
     def _get_alternatives(
