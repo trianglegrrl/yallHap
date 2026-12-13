@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+from yallhap._deprecation import NO_REPLACEMENT, warn_deprecated
 
 if TYPE_CHECKING:
     from yallhap.vcf import Variant
@@ -79,7 +81,7 @@ def is_transition(ref: str, alt: str) -> bool:
 
 
 @dataclass
-class DamagePattern:
+class _DamagePattern:
     """
     A specific DNA damage pattern to filter.
 
@@ -101,13 +103,13 @@ class DamagePattern:
 # Standard ancient DNA damage patterns
 # C>T: Cytosine deamination on + strand
 # G>A: Cytosine deamination on - strand (reverse complement)
-DEAMINATION_DAMAGE = [
-    DamagePattern("C", "T", "C>T deamination (5' end bias)"),
-    DamagePattern("G", "A", "G>A deamination (3' end bias)"),
+_DEAMINATION_DAMAGE = [
+    _DamagePattern("C", "T", "C>T deamination (5' end bias)"),
+    _DamagePattern("G", "A", "G>A deamination (3' end bias)"),
 ]
 
 
-class DamageFilter:
+class _DamageFilter:
     """
     Filter for ancient DNA damage patterns.
 
@@ -117,7 +119,7 @@ class DamageFilter:
 
     def __init__(
         self,
-        damage_patterns: list[DamagePattern] | None = None,
+        damage_patterns: list[_DamagePattern] | None = None,
         strict: bool = False,
     ):
         """
@@ -128,7 +130,7 @@ class DamageFilter:
                             Defaults to standard deamination patterns.
             strict: If True, filter all transitions (not just deamination).
         """
-        self.damage_patterns = damage_patterns or DEAMINATION_DAMAGE
+        self.damage_patterns = damage_patterns or _DEAMINATION_DAMAGE
         self.strict = strict
 
     def is_damage_like(
@@ -201,7 +203,7 @@ class DamageFilter:
         return filtered, count_filtered
 
 
-class TransversionOnlyFilter:
+class _TransversionOnlyFilter:
     """
     Filter that only allows transversion mutations.
 
@@ -293,3 +295,27 @@ def apply_damage_rescale(
         return float(quality) * (1 - other_transition_penalty)
 
     return float(quality)
+
+
+# Decision 22: deprecated in 2.2, removed in 3.0. Nothing in yallHap uses them; the
+# classifier filters damage itself (ancient_mode, transversions_only).
+_DEPRECATED = {
+    "DamageFilter": (
+        _DamageFilter,
+        "use HaplogroupClassifier(ancient_mode=True), which filters damage itself",
+    ),
+    "TransversionOnlyFilter": (
+        _TransversionOnlyFilter,
+        "use is_transversion, or HaplogroupClassifier(transversions_only=True)",
+    ),
+    "DamagePattern": (_DamagePattern, NO_REPLACEMENT),
+    "DEAMINATION_DAMAGE": (_DEAMINATION_DAMAGE, NO_REPLACEMENT),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _DEPRECATED:
+        value, instead = _DEPRECATED[name]
+        warn_deprecated(f"yallhap.ancient.{name}", instead)
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

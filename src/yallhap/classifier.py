@@ -10,11 +10,12 @@ posteriors over the tree.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import get_args
 
 from yallhap import __version__
+from yallhap._deprecation import NO_REPLACEMENT, warn_deprecated
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
 from yallhap.damage_evidence import (
@@ -150,7 +151,8 @@ class HaplogroupCall:
         tree_version: Version of phylogenetic tree used
         posterior: True Bayesian posterior probability (when using --bayesian)
         credible_set_95: 95% credible set of haplogroups (when using --bayesian)
-        log_likelihood: Log-likelihood of best path (when using --bayesian)
+        log_likelihood: Deprecated in 2.2, removed in 3.0 (Decision 22); never set,
+            so always None unless a caller passes it
         reference_data: Which reference files produced the call (release, sha256s)
         call_status: "ok"; "low_evidence" (NA: derived calls too few, fewer than
             min_path_derived on the chosen call's path, or too inconsistent to
@@ -175,10 +177,16 @@ class HaplogroupCall:
     tree_version: str = ""
     posterior: float | None = None
     credible_set_95: list[str] = field(default_factory=list)
-    log_likelihood: float | None = None
+    log_likelihood: InitVar[float | None] = None
     reference_data: dict[str, object] = field(default_factory=dict)
     call_status: str = CALL_OK
     stopped_above: str | None = None
+    _log_likelihood: float | None = field(default=None, init=False, repr=False, compare=False)
+
+    def __post_init__(self, log_likelihood: float | None) -> None:
+        if log_likelihood is not None:
+            warn_deprecated("HaplogroupCall.log_likelihood", NO_REPLACEMENT, stacklevel=4)
+        self._log_likelihood = log_likelihood
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
@@ -222,10 +230,26 @@ class HaplogroupCall:
             result["posterior"] = self.posterior
         if self.credible_set_95 or self.confidence_type == POSTERIOR:
             result["credible_set_95"] = self.credible_set_95
-        if self.log_likelihood is not None:
-            result["log_likelihood"] = self.log_likelihood
+        if self._log_likelihood is not None:
+            result["log_likelihood"] = self._log_likelihood
 
         return result
+
+
+def _get_log_likelihood(call: HaplogroupCall) -> float | None:
+    warn_deprecated("HaplogroupCall.log_likelihood", NO_REPLACEMENT)
+    return call._log_likelihood
+
+
+def _set_log_likelihood(call: HaplogroupCall, value: float | None) -> None:
+    warn_deprecated("HaplogroupCall.log_likelihood", NO_REPLACEMENT)
+    call._log_likelihood = value
+
+
+# Decision 22: the attribute warns when read or set; the constructor argument when given.
+# Set after the class, since the dataclass takes the name for its InitVar
+_LOG_LIKELIHOOD = property(_get_log_likelihood, _set_log_likelihood)
+setattr(HaplogroupCall, "log_likelihood", _LOG_LIKELIHOOD)  # noqa: B010 (mypy: not a field)
 
 
 # The major clades: the single-letter haplogroups B to T, and the A lineages,
@@ -769,7 +793,6 @@ class HaplogroupClassifier:
             reference_data=self.reference_data,
             posterior=best_prob,
             credible_set_95=credible_set,
-            log_likelihood=None,  # Could add if needed
         )
 
     def _below_floor(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:

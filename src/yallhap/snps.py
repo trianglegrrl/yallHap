@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from yallhap._deprecation import warn_deprecated
 from yallhap.checksum import file_sha256
 from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
 from yallhap.liftover import CHRY_LENGTH, LIFTED_PREFIX, check_chain, unpublished_chain
@@ -175,12 +176,19 @@ class SNPDatabase:
         """
         Load database from YBrowse VCF format.
 
+        Deprecated in 2.2, removed in 3.0 (Decision 22): it puts every position in
+        GRCh38 whatever the file's build. Use `SNPDatabase.load` with a YBrowse CSV.
+
         Args:
             path: Path to VCF file (can be gzipped)
 
         Returns:
             Populated SNPDatabase instance
         """
+        warn_deprecated(
+            "SNPDatabase.from_ybrowse_vcf",
+            "use SNPDatabase.load with a YBrowse CSV from 'yallhap download'",
+        )
         import gzip
 
         db = cls()

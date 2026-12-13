@@ -238,6 +238,17 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    0.01 from 16. Under it the grid at seeds 7, 11 and 13 passes every gate (seed 7: `results/sim_tier_grid.json`;
    seeds 11 and 13: `results/simulation/grid_gate_seeds.json`).
 
+22. **Public names with no caller** (D5). `ancient.DamageFilter`, `TransversionOnlyFilter`, `DamagePattern`,
+   `DEAMINATION_DAMAGE`, `SNPDatabase.from_ybrowse_vcf`, `ISOGGMapper.from_isogg` and
+   `HaplogroupCall.log_likelihood` have no caller in yallHap, but each is reachable without an underscore.
+   **Decided 2026-12-13: deprecate them in 2.2 and remove them in 3.0.** Each emits a `DeprecationWarning` on use
+   (on access, for the constant and the attribute) naming its replacement or saying there is none; the
+   module-level names go through `ancient.__getattr__`. yallHap's own code and tests trigger none of them
+   (`tests/test_deprecations.py`; the suite passes under `-W error::DeprecationWarning`).
+23. **Which exceptions are invalid input** (D9, AI-13). Today every `ValueError` exits 11, so a `ValueError` from a
+   bug is reported as bad input. **Decided 2026-12-13: fixed with the I1/I2 refactor in 2.2. An `InputError` type,
+   raised at each input check, maps to 11; every other exception maps to 99.** Not implemented in D9.
+
 ## 2.2 gate: wrong results and silent failures
 
 - [x] **A1b** `download --t2t` lifts with an unchecked chain; a 1.x reversed chain gives wrong positions, exit 0
@@ -594,6 +605,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
   `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
   private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).
+  Also (Decision 23): an `InputError` type, raised at each input check, maps to exit 11 and every other
+  exception to 99, replacing "every `ValueError` is 11" in `_exit_on_error`. Test: a `ValueError` from a
+  bug exits 99; each input check's error exits 11 (fast).
 - [x] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
   `classifier.py:420-426`; `Variant.is_snp` is true for `ALT=.`. A whole-chrY all-sites VCF: ~1-3 min, 4-10 GB.
   Fix: skip positions not in `_sites_at_pos` before building a `Variant`. Test: K11 count guard (fast).
@@ -632,7 +646,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   Also: `ancient.DamageFilter.filter_variants` and `TransversionOnlyFilter.filter_variants` judge a Variant by `alt[0]` only and have no callers.
   Partly done: the private items are removed (`_get_leaf_haplogroups`, `_get_all_haplogroups`,
   `_node_to_positions`, `_pos_to_snp`, and `_find_best_haplogroup`'s `_variants` and 4th return value).
-  Held back as public names, awaiting a decision: `DamageFilter`, `TransversionOnlyFilter` (with
+  Deprecated in 2.2 and removed in 3.0 (Decision 22): `DamageFilter`, `TransversionOnlyFilter` (with
   `DamagePattern`, `DEAMINATION_DAMAGE`), `SNPDatabase.from_ybrowse_vcf` (and its private
   `_parse_vcf_line`), `ISOGGMapper.from_isogg`, `HaplogroupCall.log_likelihood`.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
@@ -641,8 +655,8 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   restated Strategy blocks are cut, the `_pos_to_snp` comment went with D5, and `docs/output.md`'s
   version is tied to `__version__` by a test. The backbone docstring was already right. Every
   `yallhap` command in the docs and the skill parses, the Python examples run on the minitree, and
-  the JSON and TSV examples match what the CLI writes. Held back: the `ValueError` to exit 11
-  mapping needs an input-error type raised at each check, a design change, not a comment fix.
+  the JSON and TSV examples match what the CLI writes. The `ValueError` to exit 11 mapping moves
+  to I2 (Decision 23).
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
   verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
   and a frozen-dataclass check (fast).
