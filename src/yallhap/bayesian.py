@@ -382,18 +382,6 @@ class BayesianClassifier:
             for pos in {snp.get_position(reference) for snp in snps} - {None}:
                 self._haplogroups_at_pos.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
 
-    def _get_leaf_haplogroups(self) -> list[str]:
-        """Get all leaf haplogroups (terminal nodes) in the tree."""
-        leaves = []
-        for node in self.tree.iter_depth_first():
-            if not node.children_names:
-                leaves.append(node.name)
-        return leaves
-
-    def _get_all_haplogroups(self) -> list[str]:
-        """Get all haplogroups in the tree."""
-        return list(self.tree.nodes.keys())
-
     def _compute_all_branch_likelihoods(
         self,
         variants: dict[int, Variant],

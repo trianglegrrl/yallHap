@@ -11,8 +11,10 @@ import ast
 import importlib.util
 import json
 import re
+import shlex
 from pathlib import Path
 
+import click
 import pytest
 from click.testing import CliRunner
 from minitree import (
@@ -25,7 +27,7 @@ from minitree import (
     write_vcf,
 )
 
-from yallhap import cli
+from yallhap import __version__, cli
 from yallhap.classifier import HaplogroupClassifier
 
 REPO = Path(__file__).parent.parent
@@ -226,6 +228,7 @@ class TestDocsMatchTheCode:
         assert list(example) == list(actual)
         for nested in ("snp_stats", "quality_scores", "reference_data"):
             assert list(example[nested]) == list(actual[nested]), nested
+        assert example["yallhap_version"] == actual["yallhap_version"] == __version__
 
     def test_tsv_examples_have_the_columns_written(self) -> None:
         lines = [line for text in PROSE.values() for line in text.splitlines()]
@@ -331,3 +334,74 @@ def test_readme_quotes_the_published_call_for_hg00096() -> None:
 
     assert f"For HG00096 the heuristic calls {row['heuristic.call']}, one level below" in README
     assert (row["heuristic.relation"], row["heuristic.depth_difference"]) == ("descendant", "1")
+
+
+# Every doc a person or agent reads commands from; docs/cli.md is --help itself
+COMMAND_DOCS = sorted(
+    (
+        {REPO / name for name in ("README.md", "VALIDATION_TESTING.md", "REFERENCE_DATA.md")}
+        | {*DOCS.glob("*.md"), *(DOCS / "validation").glob("*.md")}
+        | {*REPO.glob("pipelines/*/*.md"), *(REPO / "src" / "yallhap" / "skill").rglob("*.md")}
+    )
+    - {DOCS / "cli.md"}
+)
+SHELL_BLOCK = re.compile(r"```(?:bash|sh|shell|console|text|)\n(.*?)```", re.S)
+# Where a shell line stops being yallhap's arguments
+SHELL_END = re.compile(r"\s(?:\|\|?|&&|;|>|2>|<<)\s")
+
+
+def _doc_commands(path: Path) -> list[str]:
+    """The `yallhap ...` commands in a doc: in shell blocks, and in inline code."""
+    text = path.read_text()
+    lines = [
+        line.strip().removeprefix("$ ")
+        for block in SHELL_BLOCK.findall(text)
+        for line in block.replace("\\\n", " ").splitlines()
+    ]
+    lines += re.findall(r"`(yallhap [^`]+)`", text)
+    return [
+        SHELL_END.split(line[line.index("yallhap") :])[0]
+        for line in lines
+        if re.match(r"(?:\S+=\S+\s+)*yallhap(?:\s|$)", line)
+    ]
+
+
+def _parse(command: str) -> None:
+    """Parse a command line as the CLI would, without running it or opening its files."""
+    args = [a for a in shlex.split(command)[1:] if a != "..."]
+    group: click.Command = cli.main
+    ctx = click.Context(group, info_name="yallhap")
+    while True:
+        _, rest, _ = group.make_parser(ctx).parse_args(args)
+        # A placeholder such as <command> stands for any command
+        if not isinstance(group, click.Group) or not rest or rest[0].startswith("<"):
+            return
+        sub = group.get_command(ctx, rest[0])
+        if sub is None:
+            raise click.UsageError(f"No such command {rest[0]!r}")
+        ctx, group, args = click.Context(sub, parent=ctx, info_name=rest[0]), sub, rest[1:]
+
+
+class TestDocCommands:
+    """Every yallhap command the docs show parses: its commands and options exist."""
+
+    def test_the_docs_have_commands(self) -> None:
+        assert sum(len(_doc_commands(path)) for path in COMMAND_DOCS) >= 90
+
+    @pytest.mark.parametrize("path", COMMAND_DOCS, ids=lambda p: str(p.relative_to(REPO)))
+    def test_each_command_parses(self, path: Path) -> None:
+        problems = []
+        for command in _doc_commands(path):
+            try:
+                _parse(command)
+            except click.ClickException as e:
+                problems.append(f"{command}: {e.format_message()}")
+        assert problems == []
+
+    def test_a_wrong_option_is_caught(self) -> None:
+        with pytest.raises(click.NoSuchOption):
+            _parse("yallhap classify x.vcf.gz --no-such-option")
+        with pytest.raises(click.UsageError, match="No such command"):
+            _parse("yallhap clasify x.vcf.gz")
+        with pytest.raises(click.NoSuchOption):
+            _parse("yallhap bundle create --nmae x")

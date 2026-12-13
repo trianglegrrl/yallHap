@@ -252,8 +252,7 @@ def _exit_on_error(error: BaseException) -> NoReturn:
     if isinstance(error, click.ClickException):
         raise error
     if isinstance(error, KeyboardInterrupt):
-        click.echo("Interrupted", err=True)
-        sys.exit(EXIT_INTERRUPTED)
+        raise error  # the group reports it (_Main.invoke)
     if isinstance(error, FileNotFoundError):
         code, message = EXIT_FILE_NOT_FOUND, f"File not found: {error}"
     elif isinstance(error, ValueError):
@@ -358,12 +357,18 @@ def _atomic_write(path: Path) -> Iterator[TextIO]:
 
 
 class _Main(click.Group):
-    """The command group; Ctrl-C in any command exits 130, not click's 1 ("Aborted!")."""
+    """
+    The command group. Ctrl-C in any command exits 130, not click's 1 ("Aborted!"), with
+    the traceback first under --debug.
+    """
 
     def invoke(self, ctx: click.Context) -> Any:
         try:
             return super().invoke(ctx)
-        except KeyboardInterrupt:
+        except KeyboardInterrupt as interrupt:
+            if ctx.params.get("debug"):
+                # Through click, so the stream is click's stderr (a test can tell)
+                click.echo("".join(traceback.format_exception(interrupt)), err=True)
             click.echo("Interrupted", err=True)
             ctx.exit(EXIT_INTERRUPTED)
 
@@ -382,18 +387,18 @@ def main(debug: bool) -> None:
 
 
 @main.command(epilog=EXIT_CODES_HELP)
-@click.argument("input_file", type=click.Path(exists=True, path_type=Path))
+@click.argument("input_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
     "--tree",
     "-t",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     required=True,
     help="Path to YFull tree JSON file",
 )
 @click.option(
     "--snp-db",
     "-s",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     required=True,
     help="Path to SNP database CSV file",
 )
@@ -523,7 +528,7 @@ def main(debug: bool) -> None:
 @data_dir_option
 @click.option(
     "--isogg-db",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
     help="Path to ISOGG SNP database file (pathPhynder format); implies --isogg",
 )
@@ -947,18 +952,18 @@ def _write_result(
 
 
 @main.command(epilog=EXIT_CODES_HELP)
-@click.argument("vcf_files", nargs=-1, type=click.Path(exists=True, path_type=Path))
+@click.argument("vcf_files", nargs=-1, type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
     "--tree",
     "-t",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     required=True,
     help="Path to YFull tree JSON file",
 )
 @click.option(
     "--snp-db",
     "-s",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     required=True,
     help="Path to SNP database CSV file",
 )

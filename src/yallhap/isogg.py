@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from yallhap._deprecation import NO_REPLACEMENT, warn_deprecated
 from yallhap.tree import Node, Tree
 
 # ISOGG writes some clades under two names, the letter shortcut first:
@@ -555,7 +556,10 @@ class ISOGGMapper:
 
         Returns:
             YFull haplogroup name, or None if no mapping exists
+
+        Deprecated in 2.2, removed in 3.0 (Decision 22); there is no replacement.
         """
+        warn_deprecated("ISOGGMapper.from_isogg", NO_REPLACEMENT)
         for yfull, isogg in self._yfull_to_isogg.items():
             if isogg == isogg_haplogroup:
                 return yfull

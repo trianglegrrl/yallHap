@@ -109,8 +109,10 @@ class TestBatchReadsVcfs:
         assert res.exit_code == 1, res.output
         rows = _batch_rows(out)
         assert [r["status"] for r in rows] == ["error", "ok"]
-        assert "batch reads VCFs" in rows[0]["error"]
-        assert "yallhap classify" in rows[0]["error"]
+        assert rows[0]["error"] == (
+            "batch reads VCFs, and x.bam is a BAM; classify it with "
+            "'yallhap classify', one BAM at a time"
+        )
 
 
 CLASSIFY_OUT_OF_RANGE = [
@@ -207,3 +209,68 @@ class TestCtrlC:
         res = _invoke("install-skill", "--dest", str(tmp_path / "skill"))
 
         assert res.exit_code == 130, res.output
+
+
+class TestDirectoryInputs:
+    """A directory where a file belongs is a usage error, caught as click parses it."""
+
+    def test_classify_given_a_directory_exits_2(self, tmp_path: Path) -> None:
+        res = _classify(tmp_path)
+
+        assert res.exit_code == 2, res.output
+        assert "is a directory" in res.output
+
+    def test_batch_given_a_directory_exits_2(self, l21_vcf: Path, tmp_path: Path) -> None:
+        res = _batch(tmp_path / "b.tsv", str(l21_vcf), str(tmp_path))
+
+        assert res.exit_code == 2, res.output
+        assert "is a directory" in res.output
+        assert not (tmp_path / "b.tsv").exists()
+
+    @pytest.mark.parametrize("option", ["-t", "-s", "--isogg-db"])
+    def test_a_directory_for_a_reference_file_exits_2(
+        self, l21_vcf: Path, tmp_path: Path, option: str
+    ) -> None:
+        res = _classify(l21_vcf, option, str(tmp_path))
+
+        assert res.exit_code == 2, res.output
+        assert "is a directory" in res.output
+
+
+class TestCtrlCUnderDebug:
+    def _interrupted_classify(
+        self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch, *debug: str
+    ) -> Result:
+        monkeypatch.setattr(cli.Tree, "from_json", _interrupt)
+        return _invoke(*debug, "classify", str(l21_vcf), "-t", TREE, "-s", DB38, "-r", "grch38")
+
+    def test_debug_shows_the_traceback_and_still_exits_130(
+        self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        res = self._interrupted_classify(l21_vcf, monkeypatch, "--debug")
+
+        assert res.exit_code == 130, res.output
+        assert "Traceback (most recent call last):\n  File " in res.stderr  # joined intact
+        assert "KeyboardInterrupt" in res.stderr
+        assert res.stderr.splitlines()[-1] == "Interrupted"
+        assert "Traceback" not in res.stdout and "Interrupted" not in res.stdout
+
+    def test_without_debug_there_is_no_traceback(
+        self, l21_vcf: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        res = self._interrupted_classify(l21_vcf, monkeypatch)
+
+        assert res.exit_code == 130, res.output
+        assert "Traceback" not in res.output
+        assert res.stderr.splitlines()[-1] == "Interrupted"
+        assert res.output.count("Interrupted") == 1
+        assert "Interrupted" not in res.stdout
+
+    def test_debug_traceback_in_a_command_without_its_own_handler(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setattr(skill_install, "_install", _interrupt)
+        res = _invoke("--debug", "install-skill", "--dest", str(tmp_path / "skill"))
+
+        assert res.exit_code == 130, res.output
+        assert "Traceback" in res.output

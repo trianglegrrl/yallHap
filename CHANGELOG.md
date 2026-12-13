@@ -11,6 +11,27 @@
   ran only the heuristic. `scripts/validate_isogg.py` and `scripts/power_analysis_ancient.py`
   (a first-letter metric) are deleted; the Zenodo record keeps its own copy (C10, C11).
 
+### Deprecated
+
+These have no caller in yallHap. Each now emits a `DeprecationWarning`, and all are
+removed in 3.0 (Decision 22):
+
+- `yallhap.ancient.DamageFilter`: use `HaplogroupClassifier(ancient_mode=True)`, which
+  filters damage itself.
+- `yallhap.ancient.TransversionOnlyFilter`: use `yallhap.ancient.is_transversion`, or
+  `HaplogroupClassifier(transversions_only=True)`.
+- `yallhap.ancient.DamagePattern` and `yallhap.ancient.DEAMINATION_DAMAGE`: no
+  replacement.
+- `SNPDatabase.from_ybrowse_vcf`: use `SNPDatabase.load` with a YBrowse CSV from
+  `yallhap download`. It put every position in GRCh38, whatever the file's build.
+- `ISOGGMapper.from_isogg`: no replacement.
+- `HaplogroupCall.log_likelihood`: no replacement. yallHap never set it, so it was always
+  `None`. Only passing a value to the constructor warns; reading or setting the attribute
+  doesn't. It stays an ordinary field, so equality, `repr`, `dataclasses.asdict` and
+  `replace` are unchanged.
+- `from yallhap.ancient import *` no longer exports the four `ancient` names above. Import
+  them by name (which warns), or see them in `dir(yallhap.ancient)`.
+
 ### Removed
 
 - `docker/`: a Dockerfile that was never built and had drifted from the package. The README

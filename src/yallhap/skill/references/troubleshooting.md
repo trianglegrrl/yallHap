@@ -16,7 +16,7 @@
 | 11 | `No tree SNP has a grch37 position in the SNP database` | `-s` and `-r` disagree; see [builds-and-t2t](builds-and-t2t.md) |
 | 11 | `No SNPs with positions loaded from ...` | `-s` is not a YBrowse CSV; use one from `yallhap download` |
 | 11 | `No Y chromosome found` | The VCF header declares no chrY contig, or names it otherwise |
-| 11 | `... does not match bundle ...` | A file in a bundle directory has changed; rerun `yallhap download --bundle`, or remove `BUNDLE.json` |
+| 11 | `... does not match bundle ...` | A file in a bundle directory has changed; rerun `yallhap download --bundle <manifest>`, or remove `BUNDLE.json` |
 | 11 | `reference files come from different reference bundles` | `-t` and `-s` come from two bundles; take both from one data directory |
 | 11 | `Sample 'X' not found. Available: ...` | Pass a name from the list to `--sample` |
 | 99 | Any other | Rerun as `yallhap --debug <command> ...` and report the traceback |

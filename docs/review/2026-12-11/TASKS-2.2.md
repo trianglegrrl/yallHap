@@ -132,7 +132,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 15. **Release 2.1.0 or go straight to 2.2.0?** PR #4 (the 2.1.0 docs and skill) was merged into `main`
    (`7ab675c`) but never tagged or published. **Agreed 2026-12-11: no 2.1.0 release; the next release is
    2.2.0.** At the version bump, the CHANGELOG's `## 2.1.0` section folds into `## 2.2.0`, with a line saying
-   2.1.0 was not released, and README, CITATION and the pipeline pins go from 2.1.0 to 2.2.0.
+   2.1.0 was not released, and README, CITATION, the pipeline pins and the `yallhap_version` in
+   `docs/output.md`'s JSON example go from 2.1.0 to 2.2.0 (`test_json_example_has_the_fields_a_result_has` fails
+   until the example matches `__version__`).
 
 16. **Bayesian `--ancient` on non-UDG data** (K6b). 4.0-4.8% of men off lineage across the three builds,
    against K6b's 2% gate (UDG 0.8-1.6%; plain Bayesian 20-22%). **Decided 2026-12-11: keep the 2% gate and fix
@@ -237,6 +239,21 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    unlucky than miss one that has drifted: at about 800 confident calls it fails from 14 wrong calls (1.75%), at
    0.01 from 16. Under it the grid at seeds 7, 11 and 13 passes every gate (seed 7: `results/sim_tier_grid.json`;
    seeds 11 and 13: `results/simulation/grid_gate_seeds.json`).
+
+22. **Public names with no caller** (D5). `ancient.DamageFilter`, `TransversionOnlyFilter`, `DamagePattern`,
+   `DEAMINATION_DAMAGE`, `SNPDatabase.from_ybrowse_vcf`, `ISOGGMapper.from_isogg` and
+   `HaplogroupCall.log_likelihood` have no caller in yallHap, but each is reachable without an underscore.
+   **Decided 2026-12-13: deprecate them in 2.2 and remove them in 3.0.** Each emits a `DeprecationWarning` on use
+   (on access, for the module-level names) naming its replacement or saying there is none; the module-level
+   names go through `ancient.__getattr__`, and `ancient.__dir__` still lists them, though `import *` no
+   longer exports them. `HaplogroupCall.log_likelihood` warns only when the constructor is passed a value:
+   reading or setting the always-None attribute doesn't, since it stays an ordinary dataclass field, so that
+   equality, `repr`, `dataclasses.asdict`, `fields` and `replace` behave as before for everyone else (a warning on
+   read would fire inside each of them). yallHap's own code and tests trigger none of them
+   (`tests/test_deprecations.py`; the suite passes under `-W error::DeprecationWarning`).
+23. **Which exceptions are invalid input** (D9, AI-13). Today every `ValueError` exits 11, so a `ValueError` from a
+   bug is reported as bad input. **Decided 2026-12-13: fixed with the I1/I2 refactor in 2.2. An `InputError` type,
+   raised at each input check, maps to 11; every other exception maps to 99.** Not implemented in D9.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -520,7 +537,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   re-run also changes the non-ancient configurations' filters to the CLI's (`min_depth` 10), so expect
   changed calls on the dense datasets from that, not only from classifier changes.
   Order at release, since the run refuses an untagged HEAD and pushing a `v*` tag publishes: bump to 2.2.0
-  and commit; tag `v2.2.0` locally only; re-run; commit the results (their `commit` names the code commit);
+  (with the version in `docs/output.md`'s example, which a test enforces) and commit; tag `v2.2.0` locally only; re-run; commit the results (their `commit` names the code commit);
   move the local tag to the results commit; only then push the tag (V5, with the owner's approval).
 - [x] **C10** Withdraw the 4/9 tool comparison and the ISOGG 96.3% table _(PR-5, PR-12; P1; verified)_
   `VALIDATION_TESTING.md:246,248-283,343-351`, `scripts/validate_isogg.py:117-168`. 4/9 came from
@@ -594,6 +611,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - [ ] **I2** Typed result and one read of the input _(AI-11, PD-10; P2; verified)_ `cli.py:515-544,627-630`:
   `extra_data` dict; `--estimate-contamination` re-reads the VCF or re-runs the BAM pileup (~21 s at 30x) via
   private `_read_variants`. Test: contamination on a BAM runs one pileup (fast, counted).
+  Also (Decision 23): an `InputError` type, raised at each input check, maps to exit 11 and every other
+  exception to 99, replacing "every `ValueError` is 11" in `_exit_on_error`. Test: a `ValueError` from a
+  bug exits 99; each input check's error exits 11 (fast).
 - [x] **F9** VCF readers keep every chrY record _(PD-4; P1; verified)_ `vcf.py:208-251`,
   `classifier.py:420-426`; `Variant.is_snp` is true for `ALT=.`. A whole-chrY all-sites VCF: ~1-3 min, 4-10 GB.
   Fix: skip positions not in `_sites_at_pos` before building a `Variant`. Test: K11 count guard (fast).
@@ -630,8 +650,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `bayesian.py:344-354`, `isogg.py:409`, `classifier.py:272-285,607`, `_find_best_haplogroup`'s unused
   parameter and return value.
   Also: `ancient.DamageFilter.filter_variants` and `TransversionOnlyFilter.filter_variants` judge a Variant by `alt[0]` only and have no callers.
+  Partly done: the private items are removed (`_get_leaf_haplogroups`, `_get_all_haplogroups`,
+  `_node_to_positions`, `_pos_to_snp`, and `_find_best_haplogroup`'s `_variants` and 4th return value).
+  Deprecated in 2.2 and removed in 3.0 (Decision 22): `DamageFilter`, `TransversionOnlyFilter` (with
+  `DamagePattern`, `DEAMINATION_DAMAGE`), `SNPDatabase.from_ybrowse_vcf` (and its private
+  `_parse_vcf_line`), `ISOGGMapper.from_isogg`, `HaplogroupCall.log_likelihood`.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
   906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
+  Partly done: the class and `_find_best_haplogroup` docstrings say what the code does, the
+  restated Strategy blocks are cut, the `_pos_to_snp` comment went with D5, and `docs/output.md`'s
+  version is tied to `__version__` by a test. The backbone docstring was already right. Every
+  `yallhap` command in the docs and the skill parses, the Python examples run on the minitree, and
+  the JSON and TSV examples match what the CLI writes. The `ValueError` to exit 11 mapping moves
+  to I2 (Decision 23).
 - [ ] **I4** Split `cli.py` (1,297 lines) and `classifier.py` (1,037), with a code-size guard _(AI-12; P2;
   verified)_ 19 functions over 50 lines. Test: eveHap-style `test_code_size.py` with a shrinking allow-list
   and a frozen-dataclass check (fast).

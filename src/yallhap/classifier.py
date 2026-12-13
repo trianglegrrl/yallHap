@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import get_args
 
 from yallhap import __version__
+from yallhap._deprecation import NO_REPLACEMENT, warn_deprecated
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.bundle import bundle_of
 from yallhap.damage_evidence import (
@@ -150,7 +151,8 @@ class HaplogroupCall:
         tree_version: Version of phylogenetic tree used
         posterior: True Bayesian posterior probability (when using --bayesian)
         credible_set_95: 95% credible set of haplogroups (when using --bayesian)
-        log_likelihood: Log-likelihood of best path (when using --bayesian)
+        log_likelihood: Deprecated in 2.2, removed in 3.0 (Decision 22); never set,
+            so always None unless a caller passes it, which warns
         reference_data: Which reference files produced the call (release, sha256s)
         call_status: "ok"; "low_evidence" (NA: derived calls too few, fewer than
             min_path_derived on the chosen call's path, or too inconsistent to
@@ -179,6 +181,12 @@ class HaplogroupCall:
     reference_data: dict[str, object] = field(default_factory=dict)
     call_status: str = CALL_OK
     stopped_above: str | None = None
+
+    def __post_init__(self) -> None:
+        # Only passing a value warns: reading or setting the attribute can't, since the
+        # dataclass's own __eq__, __repr__, asdict and replace read it (Decision 22)
+        if self.log_likelihood is not None:
+            warn_deprecated("HaplogroupCall.log_likelihood", NO_REPLACEMENT, stacklevel=4)
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON output."""
@@ -261,9 +269,10 @@ class HaplogroupClassifier:
     """
     Classifier for Y-chromosome haplogroups.
 
-    Uses a likelihood-based approach with tree traversal to find
-    the most probable haplogroup assignment. Optionally uses full
-    Bayesian inference with allelic depth support.
+    The default engine counts derived and ancestral calls on each branch and
+    picks the deepest well-supported haplogroup (`_find_best_haplogroup`). With
+    `bayesian=True` it computes posteriors over the tree instead, using allelic
+    depths when the input has them.
     """
 
     def __init__(
@@ -363,10 +372,6 @@ class HaplogroupClassifier:
         self._snp_name_to_pos: dict[str, int] = {}
         self._snp_name_to_snp: dict[str, SNP] = {}
         self._node_to_snp_info: dict[str, list[tuple[int, str]]] = {}
-        # Keep _node_to_positions for backwards compatibility
-        self._node_to_positions: dict[str, list[int]] = {}
-        # Keep _pos_to_snp for backwards compatibility (used by Bayesian classifier)
-        self._pos_to_snp: dict[int, SNP] = {}
 
         # Build SNP name → position and SNP name → SNP indices
         for snp in self.snp_db:
@@ -375,7 +380,6 @@ class HaplogroupClassifier:
                 # Index by primary name and aliases
                 self._snp_name_to_pos[snp.name] = pos
                 self._snp_name_to_snp[snp.name] = snp
-                self._pos_to_snp[pos] = snp  # May overwrite, but kept for compat
                 for alias in snp.aliases:
                     self._snp_name_to_pos[alias] = pos
                     self._snp_name_to_snp[alias] = snp
@@ -397,7 +401,6 @@ class HaplogroupClassifier:
                 self.polarity_conflicts[node.name] = conflicts
             if sites:
                 self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
-                self._node_to_positions[node.name] = [pos for pos, _, _ in sites]
 
         # Position -> (node, SNP) for every tree site, so scoring a sample
         # visits only the positions it has calls at, not the whole tree
@@ -616,7 +619,7 @@ class HaplogroupClassifier:
             return self._classify_bayesian(variants, sample_name)
 
         haplogroup_scores = self._score_haplogroups(variants)
-        best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
+        best_hg, confidence, qc_scores = self._find_best_haplogroup(haplogroup_scores)
         if best_hg == "NA":
             return self._no_call(
                 sample_name,
@@ -774,7 +777,6 @@ class HaplogroupClassifier:
             reference_data=self.reference_data,
             posterior=best_prob,
             credible_set_95=credible_set,
-            log_likelihood=None,  # Could add if needed
         )
 
     def _below_floor(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
@@ -1042,17 +1044,20 @@ class HaplogroupClassifier:
     def _find_best_haplogroup(
         self,
         haplogroup_scores: dict[str, dict[str, int]],
-        _variants: dict[int, Variant],  # Reserved for future QC calculations
-    ) -> tuple[str, float, QCScores, SNPStats]:
+    ) -> tuple[str, float, QCScores]:
         """
-        Find the best haplogroup assignment.
+        Find the best haplogroup assignment (the heuristic engine).
 
-        Strategy:
-        1. Evaluate all haplogroups that have derived calls
-        2. Score each by: derived ratio, path consistency, and specificity
-        3. Pick the most specific haplogroup with high confidence
+        1. Candidates are the haplogroups with a derived call and a confidence
+           above 0, the geometric mean of QC1-QC3. Ancient mode drops those whose
+           path is contradicted (`_path_contradicted`).
+        2. The first non-empty tier is kept: fully supported branches, then
+           looser backbone and derived-count thresholds, then confidence >= 0.5,
+           then every candidate.
+        3. Of those, the call has the most ancestors with 3 or more derived
+           calls, then the greatest depth, then the most derived calls.
 
-        Returns (haplogroup, confidence, qc_scores, snp_stats)
+        Returns (haplogroup, confidence, qc_scores); "NA" when no candidate is left.
         """
         # Find all candidate haplogroups with derived calls
         candidates: list[tuple[str, float, QCScores, SNPStats]] = []
@@ -1101,18 +1106,10 @@ class HaplogroupClassifier:
             ]
 
         if not candidates:
-            return "NA", 0.0, QCScores(), SNPStats()
+            return "NA", 0.0, QCScores()
 
-        # Strategy: Balance specificity (depth) with evidence AND path consistency.
-        # A haplogroup with ancestral calls in its path shouldn't be picked over
-        # one with a clean path, even if the former is deeper.
-        #
-        # Key insight: We want the DEEPEST haplogroup that has GOOD path consistency.
-        # Path consistency (backbone score) filters out wrong lineages.
-
-        # Filter: Balance backbone score (path consistency) with evidence
-        # Try progressively looser thresholds until we find good candidates
-
+        # Step 2: progressively looser thresholds on the backbone score (path
+        # consistency, which filters out wrong lineages) and the derived count
         def filter_candidates(cands: list, min_backbone: float, min_derived: int) -> list:
             return [
                 c
@@ -1144,12 +1141,8 @@ class HaplogroupClassifier:
             or candidates
         )
 
-        # Strategy: Pick the deepest haplogroup that has good evidence AND
-        # whose ancestors also have good evidence.
-        #
-        # We score each candidate by checking if its parent haplogroups have derived calls.
-        # A deep haplogroup with no evidence in its parents is likely a false positive.
-
+        # Step 3: a deep haplogroup with no evidence in its ancestors is likely a
+        # false positive, so lineage support ranks before depth
         def score_lineage_support(hg: str) -> int:
             """Count how many ancestors have derived calls."""
             path = list(self.tree.path_to_root(hg))
@@ -1170,8 +1163,8 @@ class HaplogroupClassifier:
         )
 
         # Return the best candidate
-        best_hg, best_confidence, best_qc, best_stats = selected[0]
-        return best_hg, best_confidence, best_qc, best_stats
+        best_hg, best_confidence, best_qc, _ = selected[0]
+        return best_hg, best_confidence, best_qc
 
     def _path_contradicted(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
         """Whether some branch from the root down to a haplogroup has too many ancestral calls."""
