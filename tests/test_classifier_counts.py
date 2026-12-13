@@ -145,7 +145,7 @@ class TestNaStatus:
             ({"derived": 0, "ancestral": 0, "missing": 2, "damage": 1}, CALL_LOW_EVIDENCE),
             ({"derived": 1, "ancestral": 0, "missing": 2, "damage": 1}, CALL_LOW_EVIDENCE),
             ({"derived": 0, "ancestral": 3, "missing": 2, "damage": 0}, CALL_NO_CALL),
-            # A branch's counts may leave out a zero: an absent count reads as 0
+            # _count_sites fills all four keys; .get reads an absent one as 0
             ({"derived": 1}, CALL_LOW_EVIDENCE),
             ({"damage": 1}, CALL_LOW_EVIDENCE),
             ({"ancestral": 3}, CALL_NO_CALL),

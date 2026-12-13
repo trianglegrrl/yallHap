@@ -87,8 +87,16 @@ The counts after the re-taken baseline are in its commit message.
 
 Some of these tests use inputs no caller in the package produces:
 
-- `_na_status` with a counts dict that leaves out a key. `_count_sites` always fills all four.
-- `compute_branch_likelihood` with an error rate of 0.5. The CLI keeps it below 0.5.
-- `score_variant_with_ad` with `is_ancient` or a damage rate. The Bayesian engine passes neither.
+- `_na_status` with a counts dict that leaves out a key. `_count_sites` always
+  fills all four keys. So the six `_na_status` mutants that only those cases
+  kill (5, 7, 10, 12, 14 and 17) are equivalent for every real caller. They
+  change a `.get` default that no real caller ever reaches.
+- `compute_branch_likelihood` with an error rate of 0.5, or a damage rate of
+  0.99. BayesianClassifier rejects an error rate of 0.5 or more, and a damage
+  rate of 0.5 or more (bayesian.py:322).
+- `score_variant_with_ad` with `is_ancient` or a damage rate. Its one caller in
+  src, compute_branch_likelihood, passes neither. Nothing in src reads
+  `VariantScore.quality_factor` or `.damage_probability` either. Task D10 will
+  remove these paths and fields.
 
 The functions accept these inputs as written, so the tests pin what they do with them.

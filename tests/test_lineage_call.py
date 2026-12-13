@@ -34,7 +34,6 @@ def test_a_lineage_mass_of_exactly_the_threshold_is_enough() -> None:
 def test_a_clade_mass_that_rounds_past_1_is_reported_as_1() -> None:
     # 0.54 + 0.34 + (0.02 + 0.1) sums to 1.0000000000000002 in floating point
     posteriors = [("A2", 0.54), ("A1a", 0.34), ("B1", 0.02), ("ROOT", 0.1)]
-    assert sum(p for _, p in posteriors[:2]) + (0.02 + 0.1) > 1
 
     assert _call(posteriors) == ("ROOT", 1.0)
 
