@@ -328,8 +328,15 @@ class TestScoreWithDamageAdjustment:
             allele_depth=(0, 30),
         )
 
-        modern_score = score_variant_with_ad(variant, damage_snp, is_ancient=False, damage_rate=0.0)
-        ancient_score = score_variant_with_ad(variant, damage_snp, is_ancient=True, damage_rate=0.1)
+        # D10: is_ancient and damage_rate are deprecated
+        with pytest.deprecated_call():
+            modern_score = score_variant_with_ad(
+                variant, damage_snp, is_ancient=False, damage_rate=0.0
+            )
+        with pytest.deprecated_call():
+            ancient_score = score_variant_with_ad(
+                variant, damage_snp, is_ancient=True, damage_rate=0.1
+            )
 
         # Ancient mode should reduce confidence in C>T calls
         assert modern_score.weight > ancient_score.weight
@@ -347,10 +354,12 @@ class TestScoreWithDamageAdjustment:
             allele_depth=(0, 30),
         )
 
-        modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
-        ancient_score = score_variant_with_ad(
-            variant, non_damage_snp, is_ancient=True, damage_rate=0.1
-        )
+        with pytest.deprecated_call():  # D10: any value passed warns
+            modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
+        with pytest.deprecated_call():  # D10
+            ancient_score = score_variant_with_ad(
+                variant, non_damage_snp, is_ancient=True, damage_rate=0.1
+            )
 
         # Weights should be equal (no damage penalty for transversions)
         assert abs(modern_score.weight - ancient_score.weight) < 0.01
@@ -454,14 +463,16 @@ class TestScoreVariantWithAdFields:
         assert score.quality_factor == pytest.approx(0.99, rel=1e-12)
 
     def test_ancient_damage_probability_defaults_to_a_damage_rate_of_0_1(self) -> None:
-        score = score_variant_with_ad(self._derived(), self.SNP_CT, is_ancient=True)
+        with pytest.deprecated_call():  # D10
+            score = score_variant_with_ad(self._derived(), self.SNP_CT, is_ancient=True)
 
         assert score.damage_probability == compute_damage_probability("C", "T", 0.1)
 
     def test_ancient_damage_probability_uses_the_damage_rate_given(self) -> None:
-        score = score_variant_with_ad(
-            self._derived(), self.SNP_CT, damage_rate=0.3, is_ancient=True
-        )
+        with pytest.deprecated_call():  # D10
+            score = score_variant_with_ad(
+                self._derived(), self.SNP_CT, damage_rate=0.3, is_ancient=True
+            )
 
         assert score.damage_probability == compute_damage_probability("C", "T", 0.3)
         assert score.damage_probability != compute_damage_probability("C", "T", 0.1)

@@ -650,9 +650,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   count guard; VM record).
 - [ ] **F3** `batch --threads N` reloads the reference per worker _(PD-2; P1; verified)_ `cli.py:119-142,924-940`:
   2 files at 2 threads 23.5 s vs 20.0 s at 1. Fix: F1, or load in the parent and fork. Test: K11 (VM).
-- [ ] **F5** Deprecate `classify_batch(threads=)` _(PD-8; P2; verified)_ `classifier.py:361-370`. Per Decision 13:
+- [x] **F5** Deprecate `classify_batch(threads=)` _(PD-8; P2; verified)_ `classifier.py:361-370`. Per Decision 13:
   accept it, emit a `DeprecationWarning`, run single-threaded; remove in 3.0. Test: passing `threads=4` warns and
   gives the same calls as `threads=1` (fast).
+  Done: the default is `None`, and any value passed (1 included) warns at the caller's line; the samples run in
+  the caller's thread, in input order. Only leaving it out is silent. `batch --threads` is unchanged.
 - [x] **B5c** Exit codes for truncated input, out-of-range options and Ctrl-C _(SR-6, SR-8; P2; verified)_
   `cli.py:184-201`, `:1095` on. Truncated bgzf exits 99; `--min-depth -5` etc. accepted; `--error-rate 1.5`
   fails only after a 22 s load; `download`/`bundle create`/`install-skill` exit 1 on Ctrl-C. Fix: `IntRange`/
@@ -676,6 +678,16 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   Deprecated in 2.2 and removed in 3.0 (Decision 22): `DamageFilter`, `TransversionOnlyFilter` (with
   `DamagePattern`, `DEAMINATION_DAMAGE`), `SNPDatabase.from_ybrowse_vcf` (and its private
   `_parse_vcf_line`), `ISOGGMapper.from_isogg`, `HaplogroupCall.log_likelihood`.
+- [x] **D10** Deprecate `score_variant_with_ad`'s damage arguments and `VariantScore`'s unread fields _(K12
+  review; P2)_ `scoring.py`. Its one caller, `compute_branch_likelihood`, passes neither `is_ancient` nor
+  `damage_rate`, and nothing in src reads `VariantScore.quality_factor` or `.damage_probability`
+  (K12-survivors.md). Per Decision 22: deprecate in 2.2, remove in 3.0.
+  Done: both default to `None` (meaning `False` and 0.1), and any value passed warns at the caller's line,
+  the old defaults included; the score is unchanged.
+  The two fields are deprecated in the docstring and the CHANGELOG but don't warn on read: equality, `repr`,
+  `asdict` and `replace` read every field by attribute, so a warning on read would reach everyone. Test
+  (fast): the warnings, no warning for the defaults or from the ancient Bayesian engine, and `VariantScore`'s
+  fields, equality, repr, asdict and replace unchanged.
 - [ ] **D9** Stale comments and doc examples _(AI-13, SR-19; P2; verified)_ `classifier.py:182-187,275,
   906-910`; `docs/output.md:9` shows 2.0.0; every `ValueError` becomes exit 11 (`cli.py:183-200`, suspected).
   Partly done: the class and `_find_best_haplogroup` docstrings say what the code does, the

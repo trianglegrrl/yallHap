@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import get_args
 
+from yallhap._deprecation import warn_deprecated
 from yallhap.ancient import DamageRescaleMode
 from yallhap.bundle import bundle_of
 
@@ -227,7 +228,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         self,
         vcf_path: Path | str,
         samples: list[str],
-        threads: int = 1,
+        threads: int | None = None,
         progress_callback: Callable[[], None] | None = None,
     ) -> list[HaplogroupCall]:
         """
@@ -240,35 +241,26 @@ class HaplogroupClassifier(_HeuristicEngine):
         Args:
             vcf_path: Path to VCF file
             samples: List of sample names to classify
-            threads: Number of parallel threads for classification (default: 1)
+            threads: Deprecated in 2.2, removed in 3.0 (Decision 13). Any value passed
+                warns; samples are classified one after another whatever it is.
             progress_callback: Optional callback invoked after each sample is classified
 
         Returns:
             List of HaplogroupCall results, one per sample (in input order)
         """
+        if threads is not None:
+            # Classifying holds the GIL: 4 threads took 46.95 s against 39.9 s for 1 (F5)
+            warn_deprecated(
+                "HaplogroupClassifier.classify_batch(threads=)",
+                "it runs one sample after another whatever its value",
+            )
         sample_variants = self.read_batch(vcf_path, samples)
-
-        def classify_one(sample_name: str) -> HaplogroupCall:
-            return self._classify_variants(sample_variants[sample_name], sample_name)
-
-        if threads <= 1:
-            results = []
-            for s in samples:
-                results.append(classify_one(s))
-                if progress_callback:
-                    progress_callback()
-            return results
-
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-
-        results_dict: dict[str, HaplogroupCall] = {}
-        with ThreadPoolExecutor(max_workers=threads) as executor:
-            futures = {executor.submit(classify_one, s): s for s in samples}
-            for future in as_completed(futures):
-                results_dict[futures[future]] = future.result()
-                if progress_callback:
-                    progress_callback()
-        return [results_dict[s] for s in samples]
+        results = []
+        for s in samples:
+            results.append(self._classify_variants(sample_variants[s], s))
+            if progress_callback:
+                progress_callback()
+        return results
 
     def read_batch(self, vcf_path: Path | str, samples: list[str]) -> dict[str, dict[int, Variant]]:
         """
