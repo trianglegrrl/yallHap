@@ -177,7 +177,9 @@ def _run(data_dir: Path, steps: list, pytest_args: list[str]) -> dict:
 class TestSummary:
     def test_bad_data_stops_before_anything_runs(self, data_dir: Path) -> None:
         (data_dir / "yfull_tree.json").unlink()
-        summary = _run(data_dir, [("never", [sys.executable, "-c", "raise SystemExit(0)"])], [])
+        summary = _run(
+            data_dir, [vm_tier.Step("never", [sys.executable, "-c", "raise SystemExit(0)"])], []
+        )
         assert summary["passed"] is False
         assert summary["pytest"] is None and summary["steps"] == []
         assert summary["data_problems"]
@@ -191,13 +193,19 @@ class TestSummary:
             "    assert os.environ['YALLHAP_TEST_DATA']\n"
             "def test_fast_is_left_out(): raise AssertionError\n"
         )
-        steps = [("ok", [sys.executable, "-c", "print('{data}')"])]
+        steps = [vm_tier.Step("ok", [sys.executable, "-c", "print('{data}')"])]
         summary = _run(data_dir, steps, ["-c", str(ROOT / "pyproject.toml"), str(tests)])
         assert summary["passed"] is True, summary
         assert summary["commit"] == "abc123"
         assert summary["yallhap_version"]
         assert set(summary["data_sha256"]) == {"yfull_tree.json", "ybrowse_snps_grch38.csv"}
-        assert summary["pytest"]["counts"] == {"passed": 1, "failed": 0, "errors": 0, "skipped": 0}
+        assert summary["pytest"]["counts"] == {
+            "passed": 1,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0,
+            "xfailed": 0,
+        }
         assert [s["name"] for s in summary["steps"]] == ["ok"]
         assert summary["steps"][0]["status"] == "passed"
         assert str(data_dir) in summary["steps"][0]["output_tail"][0]
@@ -209,7 +217,7 @@ class TestSummary:
         (tests / "test_vm_dummy.py").write_text(
             "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
         )
-        steps = [("bad", [sys.executable, "-c", "raise SystemExit(3)"])]
+        steps = [vm_tier.Step("bad", [sys.executable, "-c", "raise SystemExit(3)"])]
         summary = _run(data_dir, steps, ["-c", str(ROOT / "pyproject.toml"), str(tests)])
         assert summary["passed"] is False
         assert summary["steps"][0]["returncode"] == 3
@@ -231,11 +239,145 @@ class TestSummary:
         assert summary["passed"] is False
         assert summary["pytest"]["returncode"] == 5
 
+    def test_skipped_vm_test_fails_the_run(self, data_dir: Path, tmp_path_factory) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n"
+            "@pytest.mark.vm\n"
+            "def test_ok(): pass\n"
+            "@pytest.mark.vm\n"
+            "def test_skips(): pytest.skip('optional input missing')\n"
+        )
+        summary = _run(data_dir, [], ["-c", str(ROOT / "pyproject.toml"), str(tests)])
+        assert summary["pytest"]["counts"]["skipped"] == 1
+        assert summary["pytest"]["status"] == "failed"
+        assert summary["passed"] is False
+
+    def test_xfailed_vm_test_is_not_counted_as_a_skip(
+        self, data_dir: Path, tmp_path_factory
+    ) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n"
+            "@pytest.mark.vm\n"
+            "def test_ok(): pass\n"
+            "@pytest.mark.vm\n"
+            "@pytest.mark.xfail(strict=True, raises=AssertionError)\n"
+            "def test_known(): assert False\n"
+        )
+        summary = _run(data_dir, [], ["-c", str(ROOT / "pyproject.toml"), str(tests)])
+        assert summary["pytest"]["counts"]["skipped"] == 0
+        assert summary["pytest"]["counts"]["xfailed"] == 1
+        assert summary["passed"] is True, summary
+
+    def test_release_run_with_no_release_tests_fails(
+        self, data_dir: Path, tmp_path_factory
+    ) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
+        )
+        args = ["-c", str(ROOT / "pyproject.toml"), str(tests)]
+        summary = vm_tier.run_tier(data_dir, None, True, "abc123", [], args)
+        assert summary["pytest"]["status"] == "passed"
+        assert summary["release_tests"]["status"] == "failed"
+        assert summary["passed"] is False
+
+    def test_release_run_with_a_release_test_passes(self, data_dir: Path, tmp_path_factory) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n"
+            "@pytest.mark.vm\n"
+            "def test_ok(): pass\n"
+            "@pytest.mark.release\n"
+            "def test_release(): pass\n"
+        )
+        args = ["-c", str(ROOT / "pyproject.toml"), str(tests)]
+        summary = vm_tier.run_tier(data_dir, None, True, "abc123", [], args)
+        assert summary["release_tests"]["status"] == "passed"
+        assert summary["pytest"]["counts"]["passed"] == 2
+        assert summary["passed"] is True, summary
+
+    def test_plain_vm_run_has_no_release_check(self, data_dir: Path, tmp_path_factory) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
+        )
+        summary = _run(data_dir, [], ["-c", str(ROOT / "pyproject.toml"), str(tests)])
+        assert summary["release_tests"] is None
+        assert summary["passed"] is True
+
+    def test_steps_get_the_commit_and_a_work_directory(
+        self, data_dir: Path, tmp_path_factory
+    ) -> None:
+        tests = tmp_path_factory.mktemp("vmtests")
+        (tests / "test_vm_dummy.py").write_text(
+            "import pytest\n@pytest.mark.vm\ndef test_ok(): pass\n"
+        )
+        work = tmp_path_factory.mktemp("work")
+        step = vm_tier.Step(
+            "env",
+            [sys.executable, "-c", "import os; print(os.environ['YALLHAP_COMMIT'], '{work}')"],
+        )
+        summary = vm_tier.run_tier(
+            data_dir,
+            None,
+            False,
+            "abc123",
+            [step],
+            ["-c", str(ROOT / "pyproject.toml"), str(tests)],
+            work_dir=work,
+        )
+        assert summary["steps"][0]["output_tail"] == [f"abc123 {work}"]
+
     def test_registered_nesting_step_has_ceilings(self) -> None:
-        names = [name for name, _ in vm_tier.STEPS]
-        assert "isogg-nesting" in names
-        argv = dict(vm_tier.STEPS)["isogg-nesting"]
+        steps = {step.name: step for step in vm_tier.STEPS}
+        assert "isogg-nesting" in steps
+        argv = steps["isogg-nesting"].argv
         assert "--ceiling" in argv and "{data}/yfull_tree.json" in argv
+
+
+class TestStepInputs:
+    def test_every_data_file_a_step_reads_is_one_of_its_inputs(self) -> None:
+        for step in vm_tier.STEPS:
+            read = {a.split("{data}/", 1)[1] for a in step.argv if "{data}/" in a}
+            assert read <= set(step.inputs), step.name
+
+    def test_steps_that_read_the_whole_data_directory_name_their_inputs(self) -> None:
+        for step in vm_tier.STEPS:
+            if "{data}" in step.argv:
+                assert step.inputs, step.name
+
+    def test_no_step_writes_into_the_committed_results(self) -> None:
+        for step in vm_tier.STEPS:
+            outputs = [
+                step.argv[i + 1]
+                for i, a in enumerate(step.argv[:-1])
+                if a in ("--out", "--calls-out", "--workdir")
+            ]
+            assert all(o.startswith("{work}/") for o in outputs), (step.name, outputs)
+
+    def test_a_step_input_the_manifest_does_not_list_fails(self, data_dir: Path) -> None:
+        step = vm_tier.Step("needs-isogg", ["true"], ("isogg_snps_grch38.txt",))
+        _, problems = vm_tier.verify_data(data_dir, None, [step])
+        assert any("does not list isogg_snps_grch38.txt" in p for p in problems)
+
+    def test_a_step_input_listed_but_missing_fails(self, data_dir: Path) -> None:
+        manifest = json.loads((data_dir / "MANIFEST.json").read_text())
+        manifest["isogg_snps_grch38.txt"] = {"sha256": _sha("isogg")}
+        (data_dir / "MANIFEST.json").write_text(json.dumps(manifest))
+        step = vm_tier.Step("needs-isogg", ["true"], ("isogg_snps_grch38.txt",))
+        _, problems = vm_tier.verify_data(data_dir, None, [step])
+        assert problems == [f"isogg_snps_grch38.txt: missing from {data_dir}"]
+
+    def test_a_step_input_present_and_listed_is_hashed(self, data_dir: Path) -> None:
+        manifest = json.loads((data_dir / "MANIFEST.json").read_text())
+        manifest["isogg_snps_grch38.txt"] = {"sha256": _sha("isogg")}
+        (data_dir / "MANIFEST.json").write_text(json.dumps(manifest))
+        (data_dir / "isogg_snps_grch38.txt").write_text("isogg")
+        step = vm_tier.Step("needs-isogg", ["true"], ("isogg_snps_grch38.txt",))
+        hashes, problems = vm_tier.verify_data(data_dir, None, [step])
+        assert problems == [] and hashes["isogg_snps_grch38.txt"] == _sha("isogg")
 
 
 def test_commit_outside_a_checkout_is_unknown(tmp_path: Path) -> None:

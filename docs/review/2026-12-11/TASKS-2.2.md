@@ -415,6 +415,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
   reference data and chains on a fresh VM and verifies them by sha256, runs the VM items in the table below and writes a summary JSON
   (Decision 10). Test: the fast run excludes the markers; the VM script fails on a missing file (VM).
+  Review fixes (2026-12-13): a skipped `vm` or `release` test fails the run (a strict xfail does not);
+  `--release` fails when no test is marked `release`, which is the case until V4 adds them; each step names the
+  data files it reads and the manifest must list them; steps write under `--work`, not the committed
+  `results/`, and get `YALLHAP_COMMIT`.
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output

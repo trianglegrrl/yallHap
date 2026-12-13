@@ -7,15 +7,20 @@ The VM tier's one entry script (K9, Decision 10 in docs/review/2026-12-11/TASKS-
      checks every file by sha256: against the manifest in DIR (BUNDLE.json, else
      MANIFEST.json, or --manifest FILE) and against the package's pinned chain
      checksums. A mismatch or a missing file fails the run before anything else runs.
+     Each step's inputs must be listed in that manifest too, so they are sha-checked.
   2. Runs 'pytest -m vm' (with --release, 'pytest -m "vm or release"') with
-     YALLHAP_TEST_DATA set to DIR, then each registered step in STEPS.
+     YALLHAP_TEST_DATA set to DIR, then each registered step in STEPS. A skipped test
+     fails the run (an xfail does not), and so does --release with no release-marked
+     test.
   3. Writes a summary JSON (--out): git commit, package version, the data files'
      sha256, each step's status and duration, and the pytest outcome counts. Exits
      non-zero if anything failed.
 
-Add a step by appending (name, argv) to STEPS; "{python}", "{repo}" and "{data}" in argv
-are replaced with the interpreter, the repository root and the data directory. A step
-passes when it exits 0.
+Add a step by appending a Step(name, argv, inputs) to STEPS. "{python}", "{repo}",
+"{data}" and "{work}" in argv are replaced with the interpreter, the repository root, the
+data directory and a scratch directory (--work); steps write only under {work}, never into
+the committed results/. Steps see YALLHAP_COMMIT set to the recorded commit. `inputs` names
+every file under {data} the step reads. A step passes when it exits 0.
 
 Usage:
     python scripts/vm_tier.py --data ~/yallhap/data --out vm-summary.json
@@ -30,8 +35,10 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 import click
 
@@ -45,6 +52,16 @@ DOWNLOAD_MANIFEST = "MANIFEST.json"
 
 # The files every tier needs; a manifest that does not list them cannot vouch for the data
 REQUIRED = ("yfull_tree.json", "ybrowse_snps_grch38.csv")
+SNP_FILES = tuple(f"ybrowse_snps_{build}.csv" for build in ("grch38", "grch37", "t2t"))
+
+
+class Step(NamedTuple):
+    """A command the tier runs after pytest, and the data files (under {data}) it reads."""
+
+    name: str
+    argv: list[str]
+    inputs: tuple[str, ...] = ()
+
 
 # Falling ceilings for the full-tree ISOGG nesting report (A9b): what
 # scripts/isogg_nesting_report.py counted on YFull 14.06.0 at 2.2 (69,676 nodes). Lower
@@ -57,9 +74,9 @@ NESTING_CEILINGS = (
     "runs_flagged=1",
 )
 
-# (name, argv) steps run after pytest. K6b and K11 append theirs here.
-STEPS: list[tuple[str, list[str]]] = [
-    (
+# Steps run after pytest. K6b and K11 append theirs here.
+STEPS: list[Step] = [
+    Step(
         "isogg-nesting",
         [
             "{python}",
@@ -70,8 +87,9 @@ STEPS: list[tuple[str, list[str]]] = [
             "{data}/isogg_snps_grch38.txt",
             *[arg for ceiling in NESTING_CEILINGS for arg in ("--ceiling", ceiling)],
         ],
+        ("yfull_tree.json", "isogg_snps_grch38.txt"),
     ),
-    (
+    Step(
         "perf-record",
         [
             "{python}",
@@ -79,16 +97,17 @@ STEPS: list[tuple[str, list[str]]] = [
             "--data",
             "{data}",
             "--out",
-            "{repo}/perf_latest.json",
+            "{work}/perf_latest.json",
             "--workdir",
-            "{repo}/perf_work",
+            "{work}/perf_work",
             "--batch-samples",
             "100",
             "--baseline",
             "{repo}/results/perf/popmix-fast-c3-highcpu-44.json",
         ],
+        ("yfull_tree.json", *SNP_FILES),
     ),
-    (
+    Step(
         "full-tree-simulation",
         [
             "{python}",
@@ -96,24 +115,31 @@ STEPS: list[tuple[str, list[str]]] = [
             "--data",
             "{data}",
             "--out",
-            "{repo}/results/sim_tier_batch.json",
+            "{work}/sim_tier_batch.json",
             "--calls-out",
-            "{repo}/results/sim_tier_batch.calls.tsv",
+            "{work}/sim_tier_batch.calls.tsv",
             "--golden",
             "{repo}/results/sim_tier_golden.tsv",
             "--workers",
             "12",
         ],
+        ("yfull_tree.json", *SNP_FILES),
     ),
 ]
 
+# Where a step's JSON record is copied into the summary, if the step wrote one
+STEP_RECORDS = {"perf-record": "perf_latest.json"}
 
-def load_expected(data_dir: Path, manifest: Path | None) -> tuple[dict[str, str], list[str]]:
+
+def load_expected(
+    data_dir: Path, manifest: Path | None, steps: Sequence[Step] = ()
+) -> tuple[dict[str, str], list[str]]:
     """
     The sha256 each reference file must have, and any problems with the manifest itself.
 
-    Reads `manifest`, else BUNDLE.json, else MANIFEST.json in `data_dir`. Chains are
-    also held to the checksums pinned in the package, whatever the manifest says.
+    Reads `manifest`, else BUNDLE.json, else MANIFEST.json in `data_dir`. The manifest must
+    list REQUIRED and every input of `steps`. Chains are also held to the checksums pinned
+    in the package, whatever the manifest says.
     """
     path = manifest
     if path is None:
@@ -130,8 +156,9 @@ def load_expected(data_dir: Path, manifest: Path | None) -> tuple[dict[str, str]
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         return {}, [f"cannot read manifest {path}: {e!r}"]
 
+    needed = dict.fromkeys([*REQUIRED, *(rel for step in steps for rel in step.inputs)])
     problems = [
-        f"manifest {path.name} does not list {rel}" for rel in REQUIRED if rel not in expected
+        f"manifest {path.name} does not list {rel}" for rel in needed if rel not in expected
     ]
     for name, pin in CHAIN_SHA256.items():
         rel = f"liftover/{name}"
@@ -144,14 +171,17 @@ def load_expected(data_dir: Path, manifest: Path | None) -> tuple[dict[str, str]
     return expected, problems
 
 
-def verify_data(data_dir: Path, manifest: Path | None = None) -> tuple[dict[str, str], list[str]]:
+def verify_data(
+    data_dir: Path, manifest: Path | None = None, steps: Sequence[Step] = ()
+) -> tuple[dict[str, str], list[str]]:
     """
-    Check every file the manifest lists exists in `data_dir` and matches its sha256.
+    Check every file the manifest lists exists in `data_dir` and matches its sha256, and
+    that the manifest lists every input of `steps`.
 
     Returns:
         (sha256 of each file found, problems); the run may go on only if there are none
     """
-    expected, problems = load_expected(data_dir, manifest)
+    expected, problems = load_expected(data_dir, manifest, steps)
     found: dict[str, str] = {}
     for rel, want in sorted(expected.items()):
         path = data_dir / rel
@@ -196,22 +226,66 @@ def run_step(name: str, argv: list[str], env: dict[str, str] | None = None) -> d
 
 
 def pytest_counts(junit: Path) -> dict[str, int]:
-    """Outcome counts from a pytest --junitxml file; all zero if it was not written."""
-    counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0}
+    """
+    Outcome counts from a pytest --junitxml file; all zero if it was not written.
+
+    JUnit writes an xfail as a <skipped type="pytest.xfail">; it is counted as xfailed, not
+    skipped, because a strict xfail is a pinned expectation, not a test that did not run.
+    """
+    counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0, "xfailed": 0}
     try:
         root = ET.parse(junit).getroot()
     except (OSError, ET.ParseError):
         return counts
-    for suite in root.iter("testsuite"):
-        tests = int(suite.get("tests", 0))
-        failed = int(suite.get("failures", 0))
-        errors = int(suite.get("errors", 0))
-        skipped = int(suite.get("skipped", 0))
-        counts["failed"] += failed
-        counts["errors"] += errors
-        counts["skipped"] += skipped
-        counts["passed"] += tests - failed - errors - skipped
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None:
+            counts["failed"] += 1
+        elif case.find("error") is not None:
+            counts["errors"] += 1
+        elif (skip := case.find("skipped")) is not None:
+            counts["xfailed" if skip.get("type") == "pytest.xfail" else "skipped"] += 1
+        else:
+            counts["passed"] += 1
     return counts
+
+
+def _pytest_result(argv: list[str], env: dict[str, str]) -> dict[str, object]:
+    """Run pytest; a skipped test fails it, as any non-zero exit (5: none collected) does."""
+    with tempfile.TemporaryDirectory() as tmp:
+        junit = Path(tmp) / "pytest.xml"
+        result = run_step("pytest", [*argv, f"--junitxml={junit}"], env)
+        counts = pytest_counts(junit)
+    result["counts"] = counts
+    if counts["skipped"]:
+        result["status"] = "failed"
+        result["output_tail"] = [
+            *result["output_tail"],  # type: ignore[misc]
+            f"{counts['skipped']} vm/release test(s) skipped; a tier test must run or fail",
+        ]
+    return result
+
+
+def _release_tests(pytest_args: list[str], env: dict[str, str]) -> dict[str, object]:
+    """Whether any release-marked test is collected; --release with none fails."""
+    argv = [sys.executable, "-m", "pytest", "-m", "release", "--collect-only", "-q"]
+    result = run_step("release-tests", [*argv, *pytest_args], env)
+    if result["returncode"] == 5:
+        result["status"] = "failed"
+        result["output_tail"] = [
+            "--release collected no release-marked test; add them before V4",
+        ]
+    return result
+
+
+def _step_record(name: str, work_dir: Path) -> object | None:
+    """The JSON record a step wrote under {work}, to keep in the summary."""
+    rel = STEP_RECORDS.get(name)
+    if rel is None:
+        return None
+    try:
+        return json.loads((work_dir / rel).read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def run_tier(
@@ -219,31 +293,42 @@ def run_tier(
     manifest: Path | None,
     release: bool,
     commit: str,
-    steps: list[tuple[str, list[str]]],
+    steps: Sequence[Step],
     pytest_args: list[str],
+    work_dir: Path | None = None,
 ) -> dict[str, object]:
     """Verify the data, run pytest and the steps, and return the summary."""
     started = time.monotonic()
     started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    hashes, problems = verify_data(data_dir, manifest)
+    hashes, problems = verify_data(data_dir, manifest, steps)
     pytest_result: dict[str, object] | None = None
+    release_result: dict[str, object] | None = None
     step_results: list[dict[str, object]] = []
     if not problems:
-        env = {**os.environ, "YALLHAP_TEST_DATA": str(data_dir)}
+        env = {**os.environ, "YALLHAP_TEST_DATA": str(data_dir), "YALLHAP_COMMIT": commit}
+        marker = "vm or release" if release else "vm"
+        argv = [sys.executable, "-m", "pytest", "-m", marker, *pytest_args]
+        pytest_result = _pytest_result(argv, env)
+        if release:
+            release_result = _release_tests(pytest_args, env)
         with tempfile.TemporaryDirectory() as tmp:
-            junit = Path(tmp) / "pytest.xml"
-            marker = "vm or release" if release else "vm"
-            pytest_result = run_step(
-                "pytest",
-                [sys.executable, "-m", "pytest", "-m", marker, f"--junitxml={junit}", *pytest_args],
-                env,
-            )
-            pytest_result["counts"] = pytest_counts(junit)
-        # Exit 5 is "no tests collected"; it is a failure here, as any non-zero exit is
-        subs = {"{python}": sys.executable, "{repo}": str(REPO), "{data}": str(data_dir)}
-        for name, argv in steps:
-            step_results.append(run_step(name, [_fill(a, subs) for a in argv], env))
+            work = work_dir if work_dir is not None else Path(tmp)
+            work.mkdir(parents=True, exist_ok=True)
+            subs = {
+                "{python}": sys.executable,
+                "{repo}": str(REPO),
+                "{data}": str(data_dir),
+                "{work}": str(work),
+            }
+            for step in steps:
+                result = run_step(step.name, [_fill(a, subs) for a in step.argv], env)
+                record = _step_record(step.name, work)
+                if record is not None:
+                    result["record"] = record
+                step_results.append(result)
     everything = [pytest_result, *step_results]
+    if release:
+        everything.append(release_result)
     return {
         "commit": commit,
         "yallhap_version": __version__,
@@ -255,6 +340,7 @@ def run_tier(
         "data_sha256": hashes,
         "data_problems": problems,
         "pytest": pytest_result,
+        "release_tests": release_result,
         "steps": step_results,
         "passed": not problems
         and all(r is not None and r["status"] == "passed" for r in everything),
@@ -293,6 +379,12 @@ def _fill(arg: str, subs: dict[str, str]) -> str:
     help="Where to write the summary JSON",
 )
 @click.option("--commit", help="Commit to record [default: git HEAD of this checkout]")
+@click.option(
+    "--work",
+    "work_dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Scratch directory for the steps' outputs [default: OUT's name + '-work' beside it]",
+)
 @click.argument("pytest_args", nargs=-1, type=click.UNPROCESSED)
 def main(
     data_dir: Path,
@@ -301,6 +393,7 @@ def main(
     release: bool,
     out: Path,
     commit: str | None,
+    work_dir: Path | None,
     pytest_args: tuple[str, ...],
 ) -> None:
     """Verify the reference data, run the VM tier and write a summary JSON."""
@@ -320,12 +413,22 @@ def main(
             click.echo("\n".join(step["output_tail"]), err=True)  # type: ignore[arg-type]
             raise click.ClickException(f"download of bundle {bundle} failed")
     summary = run_tier(
-        data_dir, manifest, release, commit or git_commit(REPO), STEPS, list(pytest_args)
+        data_dir,
+        manifest,
+        release,
+        commit or git_commit(REPO),
+        STEPS,
+        list(pytest_args),
+        work_dir if work_dir is not None else out.parent / f"{out.stem}-work",
     )
     out.write_text(json.dumps(summary, indent=2) + "\n")
     for problem in summary["data_problems"]:  # type: ignore[attr-defined]
         click.echo(f"DATA: {problem}", err=True)
-    for result in [summary["pytest"], *summary["steps"]]:  # type: ignore[misc]
+    for result in [
+        summary["pytest"],
+        summary["release_tests"],
+        *summary["steps"],  # type: ignore[misc]
+    ]:
         if result is not None:
             click.echo(
                 f"{result['status']:7} {result['seconds']:7.1f}s  {result['name']}", err=True
