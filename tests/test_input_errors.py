@@ -177,7 +177,9 @@ class TestEachInputCheckExits11:
 
         assert res.exit_code == 11, res.output
         # The error line shortens a long path, so check the label and where it starts.
-        assert _error(res).startswith(f"Error: Invalid input: VCF {inputs['vcf_wrong_build'].anchor}")
+        assert _error(res).startswith(
+            f"Error: Invalid input: VCF {inputs['vcf_wrong_build'].anchor}"
+        )
         assert " has a GRCh37/hg19 chrY " in _error(res)
 
     @pytest.mark.parametrize(
