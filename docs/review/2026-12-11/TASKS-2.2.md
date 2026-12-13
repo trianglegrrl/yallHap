@@ -205,9 +205,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 19. **Heuristic `--ancient` at full coverage** (K6b, B6c). With B6c's branch test, heuristic `--ancient` is exact for
    62 of 120 men at full coverage and 0.1% error, against 84 for the plain heuristic, because it sets aside every
    derived C>T and G>A call. No tolerance setting closes this, so the three heuristic "ancient not below plain"
-   gates fail. **Decided 2026-12-12: change heuristic `--ancient` in 2.2 (task H1), so that it uses a damage-like
+   gates fail. **Decided 2026-12-12: change heuristic `--ancient` in 2.2 (task H1b), so that it uses a damage-like
    derived call when the data show it is not damage. Candidate rules are measured first, and the owner picks
    one; the 2% off-lineage gates must still hold.**
+20. **The heuristic `--ancient` damage rule** (H1b). Candidate rules were measured on scratch code (commit 99eafdf
+   on branch `task-h1`, not merged), and every figure behind this decision is to be measured again on the committed
+   code at the regeneration. On the full tree, counting a damage-like derived call when its branch has one or two
+   other derived calls put men off lineage past the 2% gate in the harsh cells; counting all of them when the
+   sample's damage-like rate is clearly below a threshold kept the off-lineage gates up to a threshold of 0.03. In
+   a read-level simulation, counting a call with at least 2 reads, none ancestral, put no man off lineage.
+   **Decided 2026-12-13: read counts first (at least 2 reads, none ancestral; a call with read counts is decided
+   by them alone, so a single-read call stays set aside), else the sample rule at 0.03 (P < 0.01), else set aside.
+   The read rule was measured only with errors that hit whole sites, and needs checking on real data with
+   per-read errors (C5).**
 
 ## 2.2 gate: wrong results and silent failures
 

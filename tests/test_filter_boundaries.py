@@ -163,14 +163,14 @@ class TestBranchPValue:
 
     @pytest.mark.parametrize(
         ("scale", "expected"),
-        [(1.01, "R-L761"), (1.0, "R-L21"), (0.99, "R-L21")],
+        [(1.01, "R-L389"), (1.0, "R-L21"), (0.99, "R-L21")],
         ids=["below", "at", "above"],
     )
     def test_threshold_equal_to_the_chance_keeps_the_call(
         self, tree, snp_db, tmp_path, scale, expected
     ) -> None:
         # `tail < branch_p_value` written `<=` drops R-L21 at exactly the chance of two
-        # ancestral calls on R-P297, and the call moves to R-L761, the branch above it
+        # ancestral calls on R-P297, and the call moves to R-L389, the branch above it
         probe = _classifier(tree, snp_db, ancient_mode=True)
         calls = self._calls(probe, self._transversions(probe, "R-P297")[:2])
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(probe), {"S1": calls})

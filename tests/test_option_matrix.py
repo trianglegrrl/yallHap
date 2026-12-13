@@ -152,7 +152,9 @@ def inputs(tmp_path_factory, base) -> dict[str, Path]:
 # (id, input, options under test, options of the answer it must differ from)
 # Each option is set to a value that changes the call on that input.
 VCF_CASES = [
-    ("ancient", "hq", {"ancient": True}, {}),
+    # contaminated reads stop the damage-like calls from counting (H1b), so --ancient
+    # sets them aside
+    ("ancient", "contam", {"ancient": True}, {}),
     ("transversions-only", "hq", {"transversions_only": True}, {}),
     ("damage-rescale", "lowgq", {"damage_rescale": "moderate"}, {}),
     ("bayesian", "hq", {"bayesian": True}, {}),
@@ -180,7 +182,7 @@ VCF_CASES = [
     ("min-path-derived", "hq", {"min_path_derived": 500}, {}),
 ]
 BAM_CASES = [
-    ("ancient", "bam_hq", {"ancient": True}, {}),
+    ("ancient", "bam_contam", {"ancient": True}, {}),
     ("transversions-only", "bam_hq", {"transversions_only": True}, {}),
     ("bayesian", "bam_hq", {"bayesian": True}, {}),
     ("prior", "bam_sparse", {"bayesian": True, "prior": "edge-length"}, {"bayesian": True}),

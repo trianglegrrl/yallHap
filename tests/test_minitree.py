@@ -512,7 +512,11 @@ class TestDamageCanFakeAncestral:
 
 def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
     """Reference scoring: visit every indexed tree site, as the engine first did."""
+    from yallhap.damage_evidence import damage_rate_is_low, read_support, reads_vouch
+
     scores = {}
+    set_aside: dict[str, int] = {}
+    exposed: dict[str, int] = {}
     for node, snp_info in clf._node_to_snp_info.items():
         counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
         for pos, name in snp_info:
@@ -525,15 +529,35 @@ def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
                 or called not in (snp.derived, snp.ancestral)
             ):
                 counts["missing"] += 1
-            elif clf.ancient_mode and clf._is_damage_like(snp, called):
-                counts["missing"] += 1
-                counts["damage"] += 1
-            elif called == snp.derived:
+                continue
+            reads = read_support(snp, variant)
+            if clf.ancient_mode and clf._is_damage_like(snp, called):
+                vouched = called == snp.derived and reads is not None and reads_vouch(*reads)
+                if not vouched:
+                    counts["missing"] += 1
+                    counts["damage"] += 1
+                    if called == snp.derived and reads is None:
+                        set_aside[node] = set_aside.get(node, 0) + 1
+                    continue
+            if called == snp.derived:
                 counts["derived"] += 1
-            elif called == snp.ancestral:
-                counts["ancestral"] += 1
             else:
-                counts["missing"] += 1
+                counts["ancestral"] += 1
+                if clf.ancient_mode and reads is None and clf._is_damage_like(snp, snp.derived):
+                    exposed[node] = exposed.get(node, 0) + 1
+    # The sample's damage-like rate, on branches with an ancestral call that is not
+    # itself a trial and no counted derived call
+    hits = trials = 0
+    for node, counts in scores.items():
+        if counts["derived"] == 0 and counts["ancestral"] - exposed.get(node, 0) >= 1:
+            hits += set_aside.get(node, 0)
+            trials += set_aside.get(node, 0) + exposed.get(node, 0)
+    if not (set_aside and damage_rate_is_low(hits, trials)):
+        return scores
+    for node, n in set_aside.items():
+        scores[node]["derived"] += n
+        scores[node]["missing"] -= n
+        scores[node]["damage"] -= n
     return scores
 
 
