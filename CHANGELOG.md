@@ -51,7 +51,9 @@ removed in 3.0 (Decision 22):
   default depth 10 and GQ 20, or depth 1 and GQ 0 with `ancient_mode=True` (Decision 24).
   It used to default to depth 1 and GQ 20, also in ancient mode; with its own defaults it
   called a different haplogroup in 16 of 48 cases of the option matrix. Pass
-  `min_depth=1, min_quality=20` to reproduce older results. The defaults of every entry
+  `min_depth=1, min_quality=20` to reproduce older results. This includes
+  `yallhap.validation.ValidationRunner`, which builds one with the defaults, so on
+  low-depth VCFs it now drops calls below depth 10. The defaults of every entry
   point (the CLI, `yallhap.classify()`, the constructor, the BAM readers and
   `scripts/validate_concordance.py`) now come from one frozen config,
   `yallhap.config.DEFAULTS` (I1).
