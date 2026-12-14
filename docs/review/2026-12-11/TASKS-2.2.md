@@ -332,16 +332,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   shared ordered tuple; error when two Y contigs have reads. Test: a BAM with `Y` and `chrY` under two
   `PYTHONHASHSEED`s in subprocesses gives the same contig or an error; same VCF and BAM under 4 seeds give
   byte-identical JSON (fast, ~2 s).
-- [ ] **G11** More sites can make the heuristic's call shallower _(C5 review; P1; owner put it in 2.2 on
-  2026-12-14, before V4)_
+- [x] **G11** More sites can make the heuristic's call shallower _(C5 review; P1; owner put it in 2.2 on
+  2026-12-14, before V4; Decision 25)_
   `heuristic.py:358-377`. At 1,000 random tree sites on gnomAD 30x men, 62% of heuristic calls stop on the
   backbone (CT 1,813, BT 1,168, F 995), against 43% at 300 sites; 36.5% reach the man's major clade, against
   97.7% for the Bayesian engine; HG02966 is E-M2 at 300 sites and CT at 1,000. Once a long backbone branch has
   3 or more derived calls, the "fully supported" tier is non-empty and shuts out every deeper candidate with 1
-  or 2. Fix: to be chosen from the prototypes on `task-g11`, keeping G2's floor, G10's `stopped_above`, B6c's
-  branch test and H1b. Test: `tests/test_backbone_support.py`, more derived calls on CT do not make a sparse
-  J-P58 call shallower, plain and `--ancient` (fast); sim_tier, the G2 and B6c sweeps and C5's arms on
-  simulated men (release, VM).
+  or 2. Fix (walk:2, chosen from the prototypes on `task-g11`): from the tiers' choice the call walks down into the one
+  child whose subtree holds 2 or more derived calls, and never stops on a single-site branch; G2's floor,
+  G10's `stopped_above`, B6c's branch test and H1b are unchanged. Test: `tests/test_backbone_support.py`,
+  for 1 to 8 derived calls on CT a sparse J-P58 man is called J-L620 or below, plain and `--ancient`, and no
+  full-coverage minitree call is a single-site branch (fast); sim_tier, the G2 and B6c sweeps and C5's arms
+  on simulated men (`results/simulation/g11_prototype/`, release, VM). The heuristic validation tables and
+  C5's page predate it: the heuristic rows there are pre-G11 (for V4).
 
 ## 2.2 gate: tests, CI and verification
 
