@@ -4,8 +4,9 @@
 
 2.1.0 was never released (Decision 15): its version number reached `main`, but no tag or
 package followed, so its entries are part of this release. Where an entry below compares
-with 2.1, the classifier behaved as in 2.0.0: 2.1.0 changed only the docs, the agent
-skill, `yallhap install-skill` and `--help`.
+with 2.1, the classifier and its output behaved as in 2.0.0: 2.1.0 changed only the docs,
+the agent skill, `yallhap install-skill`, `--help` and how the validation scores a call
+against the attainable node.
 
 ### Withdrawn
 
