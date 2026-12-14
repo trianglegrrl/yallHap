@@ -138,8 +138,9 @@ def _error(res: Result) -> str:
     return lines[0]
 
 
-# (input, extra arguments, a fragment of the message, which says what is wrong)
-CLI_CASES = {
+# (input, extra arguments, a fragment of the message, which says what is wrong; a tuple
+# when the message depends on the library's version: any one of them must appear)
+CLI_CASES: dict[str, tuple[str, tuple[str, ...], str | tuple[str, ...]]] = {
     "vcf_truncated": ("vcf_truncated", (), "is truncated"),
     "vcf_plain_gzip": ("vcf_plain_gzip", (), "not bgzip-compressed"),
     "vcf_unindexed": ("vcf_unindexed", (), "has no index"),
@@ -151,7 +152,13 @@ CLI_CASES = {
     "vcf_empty": ("vcf_empty", (), "invalid file"),
     "vcf_bad_dp": ("vcf_bad_dp", (), "error in vcf_parse"),
     "vcf_bad_gq": ("vcf_bad_gq", (), "error in vcf_parse"),
-    "vcf_short_record": ("vcf_short_record", (), "invalid number of columns"),
+    # pysam 0.22.0 (htslib 1.18, the minimum pin) says "error in vcf_parse"; pysam 0.24.1
+    # (htslib 1.24) says "invalid number of columns"
+    "vcf_short_record": (
+        "vcf_short_record",
+        (),
+        ("invalid number of columns", "error in vcf_parse"),
+    ),
     "vcf_bad_header": ("vcf_bad_header", (), "badheader"),
     "build_without_positions": ("vcf_wrong_build", ("-r", "grch37"), "No tree SNP has a grch37"),
     "bam_unindexed": ("bam_unindexed", (), "has no index (.bai)"),
@@ -170,7 +177,8 @@ class TestEachInputCheckExits11:
 
         assert res.exit_code == 11, res.output
         assert _error(res).startswith("Error: Invalid input: ")
-        assert fragment in _error(res)
+        fragments = (fragment,) if isinstance(fragment, str) else fragment
+        assert any(f in _error(res) for f in fragments), _error(res)
 
     def test_a_wrong_build_names_the_vcf(self, inputs: dict[str, Path]) -> None:
         res = _classify(inputs["vcf_wrong_build"])
