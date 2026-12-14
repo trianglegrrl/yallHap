@@ -350,6 +350,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `scripts/simulate_calls.py`) and what quotes it: `docs/guide.md`'s ancient-DNA table and "The heuristic put
   no man on another lineage in any condition", `src/yallhap/skill/SKILL.md:68` and
   `src/yallhap/skill/references/ancient-dna.md:25-26` ("no simulated man on another lineage", "at most 6 of 80").
+  Also for V4 (TASKS-2.2.md has no V4 entry yet, so it is noted here): `.github/mutation-baseline.json`'s
+  hash for `heuristic.py` is stale after G11's last comment change and was not re-taken; V4 re-takes every
+  module's baseline, including the hashes already stale for `bayesian.py`, `classifier.py`, `cli_batch.py`
+  and `scoring.py`.
 
 ## 2.2 gate: tests, CI and verification
 

@@ -85,11 +85,10 @@ since damage makes ancestral reads at transitions.
 
 The heuristic does not call a branch defined by a single SNP: one derived call there could
 be an error. The branch it calls has two or more sites, and two or more derived calls on it
-or in its subtree. The one exception is a sample so sparse that no candidate has two derived
-calls: the heuristic then falls back to its best single-call candidate, which can be a
-one-site branch, and the evidence floor (`--min-path-derived`) decides whether that call
-stands. About one of
-every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
+or in its subtree. The one exception is a sample in which no candidate has two derived calls
+on a consistent path (backbone 0.7 or more): the heuristic then falls back to its best
+remaining candidate, which can be a one-site branch, and the evidence floor
+(`--min-path-derived`) decides whether that call stands. About one of every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
 the branch above it, which is on the right lineage but less deep, and `stopped_above`
 names the single-site branch it stopped short of. That branch is a descendant of the call
 with no ancestral call on any branch between them; the branches between may be untested,

@@ -150,8 +150,9 @@ class TestFullCoverageNoError:
             else:
                 one_site.append(_relation(tree, target, called.haplogroup))
 
-        # A single-site branch is never the heuristic's call (the A13 floor); it stops
-        # at the parent, which is still on the lineage
+        # At full coverage a single-site branch is never the heuristic's call (the A13
+        # floor; sparse samples have the fallback exception, test_backbone_support); it
+        # stops at the parent, which is still on the lineage
         assert one_site, "fixture: sample should include single-site branches"
         assert set(one_site) == {"ancestor"}
 

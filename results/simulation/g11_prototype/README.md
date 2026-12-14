@@ -44,7 +44,9 @@ targets at full coverage). Measured again from a git archive of cc7efa3
   heuristic: one call more is NA).
 - B6c's sweep, `--ancient` at the default rate 0.05: at errors 0.05-0.10 it adds
   1-4 calls on another lineage per 200 men (f10 e0.05 3→5, f2 e0.05 0→4, f10 e0.1
-  4→5, f2 e0.1 2→6); none at lower errors or in the udg and non_udg cells.
+  4→5, f2 e0.1 2→6); none at lower errors or in the udg and non_udg cells. The
+  plain heuristic adds 1-5: f10 e0.01 0→1, f10 e0.05 6→9, f2 e0.05 0→2, f10 e0.1
+  18→21, f2 e0.1 5→10, and non_udg 9→13 of 250 (`b6c_final.json`).
 - sim_tier: every gate passes. Off-lineage, summed over the three builds: plain
   heuristic non_udg 16→22 of 750, udg 1→2; `--ancient` non_udg 0→0, udg 1→2.
   Exact: udg 93→148 (`--ancient` 76→128), non_udg 64→101 (33→80), sparse_2pct

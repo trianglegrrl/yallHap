@@ -64,8 +64,9 @@ mean contamination or the wrong build.
 ## The single-site floor
 
 About one tree branch in seven has one SNP, and the heuristic does not call them: one derived
-call could be an error. (The exception: in a sample so sparse that no branch has two derived
-calls, its fallback can name one, and `--min-path-derived` decides whether that stands.) A sample derived at one is called at the branch above, and
+call could be an error. (The exception: in a sample where no candidate has two derived
+calls on a consistent path, backbone 0.7 or more, its fallback can name one, and
+`--min-path-derived` decides whether that stands.) A sample derived at one is called at the branch above, and
 `stopped_above` names the one-SNP branch it stopped short of: a descendant of the call
 with no ancestral call on any branch between (those branches may be untested, so treat it
 as the deepest candidate, not a proven placement). The call is on the right lineage, just

@@ -136,9 +136,14 @@ def test_a_consistent_candidate_needs_both_scores_at_least_0_9(backbone, termina
 def test_only_the_fallback_for_a_very_sparse_sample_calls_a_single_site_branch(tree):
     """
     docs/output.md's exception to the single-site floor: when no candidate has 2 derived
-    calls, the last tiers take the best single-call candidate, which can have one site.
-    One derived call on each of CT, J1, J-Z2215 and J-Z2324 (one site) is called J-Z2324;
-    G2's floor counts 4 derived calls on its path, so the call stands.
+    calls on a consistent path (backbone 0.7 or more, the last count tier), the fallback
+    tiers decide, and they can call a branch with one site. One derived call on each of
+    CT, J1, J-Z2215 and J-Z2324 (one site) is called J-Z2324; G2's floor counts 4 derived
+    calls on its path, so the call stands. Two derived calls on R-L21 do not change that
+    when ancestral calls on its ancestors leave it a backbone of 0.22 (the ancestral call
+    on R also takes its path score to 0, so it is no candidate). Without the call on R,
+    R-L21 is a candidate in the fallback tiers, still below the count tiers, and wins on
+    depth.
     """
     clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38", min_depth=1, min_quality=0)
     assert len(clf._node_to_snp_info["J-Z2324"]) == 1
@@ -147,3 +152,21 @@ def test_only_the_fallback_for_a_very_sparse_sample_calls_a_single_site_branch(t
     }
     called = clf.classify_variants(as_variants(site_alleles(clf), calls), "man")
     assert (called.haplogroup, called.call_status) == ("J-Z2324", "ok")
+
+    against = ("K", "K2", "K2b", "P", "P-V1651", "P-M1254", "R")
+    calls |= {pos: 0 for node in against for pos, _ in clf._node_to_snp_info[node]}
+    calls |= {pos: 1 for pos, _ in clf._node_to_snp_info["R-L21"]}
+    variants = as_variants(site_alleles(clf), calls)
+    scores = clf._score_haplogroups(variants)
+    assert scores["R-L21"]["derived"] == 2
+    assert clf._calculate_backbone_score("R-L21", scores) == pytest.approx(2 / 9)
+    called = clf.classify_variants(variants, "man")
+    assert (called.haplogroup, called.call_status) == ("J-Z2324", "ok")
+
+    calls |= {pos: None for pos, _ in clf._node_to_snp_info["R"]}
+    variants = as_variants(site_alleles(clf), calls)
+    scores = clf._score_haplogroups(variants)
+    assert clf._calculate_backbone_score("R-L21", scores) == pytest.approx(2 / 8)
+    assert clf._calculate_path_score("R-L21", scores) == 1.0
+    called = clf.classify_variants(variants, "man")
+    assert (called.haplogroup, called.call_status) == ("R-L21", "ok")

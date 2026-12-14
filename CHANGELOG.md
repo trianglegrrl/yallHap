@@ -207,8 +207,9 @@ removed in 3.0 (Decision 22):
   `--ancient`). The costs, in men put on another lineage: in the B6c sweep at error rates
   of 0.05 to 0.10, heuristic `--ancient` puts 1 to 4 more of 200 there (10% of sites at
   0.05: 3 to 5; 2% at 0.05: 0 to 4; 10% at 0.10: 4 to 5; 2% at 0.10: 2 to 6) and the plain
-  heuristic 2 to 5 more (6 to 9, 0 to 2, 18 to 21, 5 to 10). In the full-tree simulation
-  tier, summed over the three builds, the plain heuristic on damaged non-UDG data puts 22
+  heuristic 2 to 5 more (6 to 9, 0 to 2, 18 to 21, 5 to 10), and also 1 more at 10% of
+  sites and error 0.01 (0 to 1) and 4 more of 250 in the damaged non-UDG cell (9 to
+  13). In the full-tree simulation tier, summed over the three builds, the plain heuristic on damaged non-UDG data puts 22
   of 750 men there instead of 16 (`--ancient` none either way), and on UDG-treated data 2
   instead of 1, plain and `--ancient`. Full-coverage calls are unchanged in that tier. Of
   its golden calls 619 change, every one deeper on the lineage of the old call; 2 of them
