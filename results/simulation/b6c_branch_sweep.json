@@ -9,7 +9,7 @@
  "relations": "exact, ancestor, descendant, incompatible (another lineage), no_call; a relation with no men is left out",
  "runs": {
   "0f786a1": {
-   "note": "B6c's commit: the branch test alone. The CHANGELOG's B6c figures come from here.",
+   "note": "B6c's commit: the branch test alone. The CHANGELOG's B6c figures come from here. The YBrowse SNP file this run read was not recorded.",
    "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
@@ -495,7 +495,7 @@
    }
   },
   "058d234": {
-   "note": "2.2-work with H1b: heuristic --ancient also counts damage-like derived calls the data vouch for, so its rules differ from 0f786a1 only in the cells where H1b counts such calls (8 of 18).",
+   "note": "2.2-work with H1b: heuristic --ancient also counts damage-like derived calls the data vouch for, so its rules differ from 0f786a1 only in the cells where H1b counts such calls (8 of 18). The YBrowse SNP file this run read was not recorded.",
    "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
@@ -990,7 +990,7 @@
    }
   },
   "659c3ad": {
-   "note": "2.2-work with M2: the heuristic's QC1 needs derived >= ancestral per branch and QC3 stops at the major clade, so heuristic rows move where noisy branches decided the call (10 rows in 5 cells).",
+   "note": "2.2-work with M2: the heuristic's QC1 needs derived >= ancestral per branch and QC3 stops at the major clade, so heuristic rows move where noisy branches decided the call (10 rows in 5 cells). The YBrowse SNP file this run read was not recorded.",
    "date": "2026-12-13",
    "cells": {
     "full|e0.001": {
