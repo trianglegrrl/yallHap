@@ -206,7 +206,9 @@ In this 80-man run, on untreated libraries `--ancient` cut wrong-lineage calls f
 to 0. On treated libraries it put 1 man on another lineage against none, and cost depth.
 With only 2% of sites called (5% damage), as for many AADR men, it cut them from 4 men to
 1 with `--bayesian`, and exact calls fell from 6 to 4. Heuristic `--ancient` put no man on
-another lineage in any condition; the plain heuristic put 3 there at 15% damage.
+another lineage in any condition; the plain heuristic put 3 there at 15% damage. At 15%
+damage `--ancient --bayesian` put none there either, and was exact for 15 men against the
+heuristic's 8.
 
 **AADR v66.p1.** These are real 1240K genotype calls, scored for agreement with labels
 from another tool. The first column is scored against the deepest node on the label's

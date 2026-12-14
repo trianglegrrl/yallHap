@@ -693,6 +693,8 @@ def _simulation_sentences() -> dict[str, list[str]]:
             f"`--bayesian`, and exact calls fell from {exact('adna_sparse', b)} to "
             f"{exact('adna_sparse', ba)}",
             heuristic,
+            f"At 15% damage `--ancient --bayesian` put none there either, and was exact for "
+            f"{exact('adna_nonudg', ba)} men against the heuristic's {exact('adna_nonudg', ha)}",
         ],
         "src/yallhap/skill/SKILL.md": [
             f"put no man on another lineage, against {off('adna_nonudg', b)} for `--bayesian` "
