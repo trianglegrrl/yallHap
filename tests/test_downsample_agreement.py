@@ -402,7 +402,16 @@ def test_the_job_pins_its_reference_bundle() -> None:
     job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
     assert "BUNDLE=${BUNDLE:-2026.10}" in job
     assert 'yallhap download --bundle "$BUNDLE" --data-dir data' in job
-    assert "--provenance data/BUNDLE.json" in job
+    assert '--provenance "$bundle"' in job
+
+
+def test_the_job_can_use_an_existing_data_directory_instead() -> None:
+    """V4: the private copy of YBrowse's 2026-12-14 files, which no bundle download can give."""
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
+    assert 'if [ -n "${DATA:-}" ]; then' in job
+    assert 'ln -sfn "$DATA" data' in job
+    # BUNDLE.json is provenance only when the data directory has one
+    assert 'bundle=data/BUNDLE.json; [ -f "$bundle" ] || bundle=' in job
 
 
 def site_alleles_positions() -> set[int]:
