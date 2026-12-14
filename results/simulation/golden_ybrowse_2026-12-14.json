@@ -1,6 +1,11 @@
 {
  "description": "The sim_tier golden calls (results/sim_tier_golden.tsv) that changed when the golden was regenerated on YBrowse's SNP file of 2026-12-14 (10dc011) instead of the file of 2026-12-11. The same code on the 2026-12-11 file reproduces every old call. IDs and calls only.",
- "previous_golden": "10dc011^:results/sim_tier_golden.tsv",
+ "previous_golden": {
+  "git_blob": "075431e3a07e40bb023cdd8ab1965f5f1a2bf246",
+  "sha256": "b77a8f8455ed73286b11d6170c027953c5bcc1d3f6b457044e853b4498c82ede",
+  "spec": "10dc011^:results/sim_tier_golden.tsv",
+  "note": "spec is information only: a rebase or squash changes 10dc011; the blob id and sha256 don't."
+ },
  "golden_calls": 2400,
  "changes": [
   {

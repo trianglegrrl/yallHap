@@ -10,6 +10,7 @@ named non-validation figures in OTHER_FIGURES.
 from __future__ import annotations
 
 import csv
+import hashlib
 import importlib.util
 import io
 import json
@@ -782,7 +783,10 @@ def test_the_golden_change_record_is_every_change_from_the_previous_golden() -> 
     """golden_ybrowse_2026-12-14.json lists each golden call that differs from the golden
     before it, with that golden's call, and no other."""
     record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
-    previous = read_git_object(record["previous_golden"]).decode()
+    named = record["previous_golden"]
+    raw = read_git_object(named["git_blob"])
+    assert hashlib.sha256(raw).hexdigest() == named["sha256"]
+    previous = raw.decode()
     old = _golden_rows(previous)
     new = _golden_rows((RESULTS / "sim_tier_golden.tsv").read_text())
     assert set(old) == set(new) and len(new) == record["golden_calls"]
