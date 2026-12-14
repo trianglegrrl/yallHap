@@ -442,8 +442,9 @@ class HaplogroupClassifier(_HeuristicEngine):
         """
         The deepest single-site branch below a call whose one site is derived.
 
-        The heuristic never calls a branch with one site (BRANCH_MIN_DERIVED), so a
-        sample derived there is called at the branch above. The walk goes down from
+        The heuristic does not call a branch with one site (BRANCH_MIN_DERIVED; only
+        its fallback can, when no candidate has 2 derived calls with backbone 0.7 or
+        more), so a sample derived there is called at the branch above. The search goes down from
         the call through branches with no ancestral call, so a branch the sample
         contradicts on the way (a stray call on another lineage) is never named; the
         result is a descendant of the call that no ancestral call separates from it.

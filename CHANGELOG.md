@@ -190,6 +190,32 @@ removed in 3.0 (Decision 22):
   the old per-cell gate on its own. Every grid gate passes. In the G2
   sweep plain `--bayesian` puts 6 of 200 men on another lineage with or without GQ 99
   (`results/simulation/g2_sweep.json`) (M4).
+- **Calls change:** heuristic calls go deeper where a long backbone branch used to shut
+  out the branches below it. Once such a branch had 3 derived calls it was "fully
+  supported" alone, and no candidate below it with 1 or 2 derived calls could be the
+  call, so more sites could give a shallower call. On gnomAD men down-sampled to 1,000
+  sites, 62% of heuristic calls stopped on the backbone, against 43% at 300 (C5's
+  review), and 36.5% reached the major clade of the man's own full-coverage call,
+  against 97.7% for the Bayesian engine (`docs/validation/downsample_agreement.md`, run
+  before this change). From the tiers' choice the call now walks down into the one child
+  whose subtree holds 2 or more derived calls, through branches that have no more
+  ancestral calls than derived, and stops when no child or more than one does. It never stops on a single-site branch, so `stopped_above` means what it did, and
+  G2's floor applies to the call it ends on. On simulated men down-sampled from a cohort's
+  sites, at an error rate of 0.002, heuristic calls at 1,000 sites reach the major clade
+  of the man's own full-coverage call for 89.2% of men instead of 27.0% (`--ancient`:
+  70.8% instead of 16.1%), with no more calls on another lineage (0.0%, and 0.2% for
+  `--ancient`). The costs, in men put on another lineage: in the B6c sweep at error rates
+  of 0.05 to 0.10, heuristic `--ancient` puts 1 to 4 more of 200 there (10% of sites at
+  0.05: 3 to 5; 2% at 0.05: 0 to 4; 10% at 0.10: 4 to 5; 2% at 0.10: 2 to 6) and the plain
+  heuristic 2 to 5 more (6 to 9, 0 to 2, 18 to 21, 5 to 10), and also 1 more at 10% of
+  sites and error 0.01 (0 to 1) and 4 more of 250 in the damaged non-UDG cell (9 to
+  13). In the full-tree simulation tier, summed over the three builds, the plain heuristic on damaged non-UDG data puts 22
+  of 750 men there instead of 16 (`--ancient` none either way), and on UDG-treated data 2
+  instead of 1, plain and `--ancient`. Full-coverage calls are unchanged in that tier. Of
+  its golden calls 619 change, every one deeper on the lineage of the old call; 2 of them
+  leave the simulated man's lineage, both his R-M269 call becoming R-L52 for a man on
+  R-PF7590 (T2T, UDG-treated, plain and `--ancient`) (`results/simulation/g11_prototype/`,
+  G11).
 - **Meaning change:** heuristic `--ancient` no longer counts ancestral calls per branch. It
   tests each branch of a candidate's path and drops the candidate (and everything below) when
   the chance of that many ancestral calls, at the new `--branch-error-rate` (default 0.05),

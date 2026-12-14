@@ -1,0 +1,2867 @@
+{
+ "men": 400,
+ "errors": [
+  0.0005,
+  0.002
+ ],
+ "sites": 109084,
+ "cohort": 2765,
+ "cells": {
+  "e0.0005|own_full_call|Bayesian|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 35,
+   "off_lineage": 0,
+   "no_call": 1014
+  },
+  "e0.0005|own_full_call|Bayesian|current|100": {
+   "n": 1200,
+   "exact": 1,
+   "same_major_clade": 307,
+   "off_lineage": 8,
+   "no_call": 194
+  },
+  "e0.0005|own_full_call|Bayesian|current|1000": {
+   "n": 1200,
+   "exact": 44,
+   "same_major_clade": 1158,
+   "off_lineage": 3,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Bayesian|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 109,
+   "off_lineage": 4,
+   "no_call": 685
+  },
+  "e0.0005|own_full_call|Bayesian|current|300": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 758,
+   "off_lineage": 7,
+   "no_call": 7
+  },
+  "e0.0005|own_full_call|Bayesian|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 56,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 194,
+   "off_lineage": 0,
+   "no_call": 17
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 263,
+   "off_lineage": 16,
+   "no_call": 533
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1052
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1076,
+   "off_lineage": 18,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|300": {
+   "n": 1200,
+   "exact": 28,
+   "same_major_clade": 503,
+   "off_lineage": 25,
+   "no_call": 351
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 63,
+   "off_lineage": 10,
+   "no_call": 1076
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|1000": {
+   "n": 1200,
+   "exact": 77,
+   "same_major_clade": 1031,
+   "off_lineage": 16,
+   "no_call": 2
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1191
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|300": {
+   "n": 1200,
+   "exact": 26,
+   "same_major_clade": 440,
+   "off_lineage": 24,
+   "no_call": 412
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|descend:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 59,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|1000": {
+   "n": 1200,
+   "exact": 69,
+   "same_major_clade": 982,
+   "off_lineage": 25,
+   "no_call": 17
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|300": {
+   "n": 1200,
+   "exact": 16,
+   "same_major_clade": 312,
+   "off_lineage": 26,
+   "no_call": 533
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|inherit|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 57,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 7,
+   "same_major_clade": 433,
+   "off_lineage": 0,
+   "no_call": 17
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 267,
+   "off_lineage": 16,
+   "no_call": 533
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|lineage_tiers|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1052
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1074,
+   "off_lineage": 18,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|300": {
+   "n": 1200,
+   "exact": 28,
+   "same_major_clade": 502,
+   "off_lineage": 25,
+   "no_call": 351
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 58,
+   "off_lineage": 9,
+   "no_call": 1076
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 847,
+   "off_lineage": 0,
+   "no_call": 2
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1191
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 345,
+   "off_lineage": 18,
+   "no_call": 412
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1053
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|1000": {
+   "n": 1200,
+   "exact": 77,
+   "same_major_clade": 1068,
+   "off_lineage": 17,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 494,
+   "off_lineage": 24,
+   "no_call": 354
+  },
+  "e0.0005|own_full_call|Heuristic, ancient|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 136,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|own_full_call|Heuristic|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 325,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|own_full_call|Heuristic|current|300": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 272,
+   "off_lineage": 25,
+   "no_call": 201
+  },
+  "e0.0005|own_full_call|Heuristic|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 206,
+   "off_lineage": 25,
+   "no_call": 805
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|1000": {
+   "n": 1200,
+   "exact": 102,
+   "same_major_clade": 1167,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|300": {
+   "n": 1200,
+   "exact": 42,
+   "same_major_clade": 791,
+   "off_lineage": 38,
+   "no_call": 68
+  },
+  "e0.0005|own_full_call|Heuristic|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 172,
+   "off_lineage": 22,
+   "no_call": 854
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|1000": {
+   "n": 1200,
+   "exact": 98,
+   "same_major_clade": 1159,
+   "off_lineage": 18,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 14,
+   "off_lineage": 2,
+   "no_call": 1171
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|300": {
+   "n": 1200,
+   "exact": 43,
+   "same_major_clade": 710,
+   "off_lineage": 34,
+   "no_call": 94
+  },
+  "e0.0005|own_full_call|Heuristic|descend:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 147,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|1000": {
+   "n": 1200,
+   "exact": 99,
+   "same_major_clade": 1159,
+   "off_lineage": 36,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|300": {
+   "n": 1200,
+   "exact": 24,
+   "same_major_clade": 499,
+   "off_lineage": 46,
+   "no_call": 201
+  },
+  "e0.0005|own_full_call|Heuristic|inherit|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 137,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 16,
+   "same_major_clade": 742,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 299,
+   "off_lineage": 25,
+   "no_call": 201
+  },
+  "e0.0005|own_full_call|Heuristic|lineage_tiers|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 206,
+   "off_lineage": 24,
+   "no_call": 805
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|1000": {
+   "n": 1200,
+   "exact": 101,
+   "same_major_clade": 1163,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|300": {
+   "n": 1200,
+   "exact": 42,
+   "same_major_clade": 790,
+   "off_lineage": 38,
+   "no_call": 68
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 151,
+   "off_lineage": 19,
+   "no_call": 854
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|1000": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 1067,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1171
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|300": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 522,
+   "off_lineage": 26,
+   "no_call": 94
+  },
+  "e0.0005|own_full_call|Heuristic|walk:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 204,
+   "off_lineage": 24,
+   "no_call": 806
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|1000": {
+   "n": 1200,
+   "exact": 100,
+   "same_major_clade": 1161,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|300": {
+   "n": 1200,
+   "exact": 40,
+   "same_major_clade": 777,
+   "off_lineage": 39,
+   "no_call": 68
+  },
+  "e0.0005|own_full_call|Heuristic|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Bayesian|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 35,
+   "off_lineage": 0,
+   "no_call": 1014
+  },
+  "e0.0005|simulated|Bayesian|current|100": {
+   "n": 1200,
+   "exact": 1,
+   "same_major_clade": 307,
+   "off_lineage": 8,
+   "no_call": 194
+  },
+  "e0.0005|simulated|Bayesian|current|1000": {
+   "n": 1200,
+   "exact": 44,
+   "same_major_clade": 1158,
+   "off_lineage": 3,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Bayesian|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 109,
+   "off_lineage": 4,
+   "no_call": 685
+  },
+  "e0.0005|simulated|Bayesian|current|300": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 758,
+   "off_lineage": 7,
+   "no_call": 7
+  },
+  "e0.0005|simulated|Bayesian|current|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 56,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 194,
+   "off_lineage": 0,
+   "no_call": 17
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 263,
+   "off_lineage": 16,
+   "no_call": 533
+  },
+  "e0.0005|simulated|Heuristic, ancient|current|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1052
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1076,
+   "off_lineage": 18,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|300": {
+   "n": 1200,
+   "exact": 28,
+   "same_major_clade": 503,
+   "off_lineage": 25,
+   "no_call": 351
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 63,
+   "off_lineage": 10,
+   "no_call": 1076
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|1000": {
+   "n": 1200,
+   "exact": 73,
+   "same_major_clade": 1031,
+   "off_lineage": 16,
+   "no_call": 2
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1191
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|300": {
+   "n": 1200,
+   "exact": 25,
+   "same_major_clade": 440,
+   "off_lineage": 24,
+   "no_call": 412
+  },
+  "e0.0005|simulated|Heuristic, ancient|descend:2|full": {
+   "n": 400,
+   "exact": 330,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 59,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|1000": {
+   "n": 1200,
+   "exact": 69,
+   "same_major_clade": 982,
+   "off_lineage": 25,
+   "no_call": 17
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|300": {
+   "n": 1200,
+   "exact": 16,
+   "same_major_clade": 312,
+   "off_lineage": 26,
+   "no_call": 533
+  },
+  "e0.0005|simulated|Heuristic, ancient|inherit|full": {
+   "n": 400,
+   "exact": 396,
+   "same_major_clade": 400,
+   "off_lineage": 4,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 57,
+   "off_lineage": 9,
+   "no_call": 1083
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 433,
+   "off_lineage": 0,
+   "no_call": 17
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1192
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 267,
+   "off_lineage": 16,
+   "no_call": 533
+  },
+  "e0.0005|simulated|Heuristic, ancient|lineage_tiers|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1052
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1074,
+   "off_lineage": 18,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|300": {
+   "n": 1200,
+   "exact": 28,
+   "same_major_clade": 502,
+   "off_lineage": 25,
+   "no_call": 351
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 58,
+   "off_lineage": 9,
+   "no_call": 1076
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 847,
+   "off_lineage": 0,
+   "no_call": 2
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 1,
+   "no_call": 1191
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 345,
+   "off_lineage": 18,
+   "no_call": 412
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:2|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 78,
+   "off_lineage": 11,
+   "no_call": 1053
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|1000": {
+   "n": 1200,
+   "exact": 77,
+   "same_major_clade": 1068,
+   "off_lineage": 17,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 5,
+   "off_lineage": 1,
+   "no_call": 1189
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 494,
+   "off_lineage": 24,
+   "no_call": 354
+  },
+  "e0.0005|simulated|Heuristic, ancient|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 136,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|simulated|Heuristic|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 325,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|simulated|Heuristic|current|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 272,
+   "off_lineage": 25,
+   "no_call": 201
+  },
+  "e0.0005|simulated|Heuristic|current|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|descend:1|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 206,
+   "off_lineage": 25,
+   "no_call": 805
+  },
+  "e0.0005|simulated|Heuristic|descend:1|1000": {
+   "n": 1200,
+   "exact": 102,
+   "same_major_clade": 1167,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|simulated|Heuristic|descend:1|300": {
+   "n": 1200,
+   "exact": 42,
+   "same_major_clade": 791,
+   "off_lineage": 38,
+   "no_call": 68
+  },
+  "e0.0005|simulated|Heuristic|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|descend:2|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 172,
+   "off_lineage": 22,
+   "no_call": 854
+  },
+  "e0.0005|simulated|Heuristic|descend:2|1000": {
+   "n": 1200,
+   "exact": 90,
+   "same_major_clade": 1159,
+   "off_lineage": 18,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 14,
+   "off_lineage": 2,
+   "no_call": 1171
+  },
+  "e0.0005|simulated|Heuristic|descend:2|300": {
+   "n": 1200,
+   "exact": 39,
+   "same_major_clade": 710,
+   "off_lineage": 34,
+   "no_call": 94
+  },
+  "e0.0005|simulated|Heuristic|descend:2|full": {
+   "n": 400,
+   "exact": 330,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 147,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|simulated|Heuristic|inherit|1000": {
+   "n": 1200,
+   "exact": 99,
+   "same_major_clade": 1159,
+   "off_lineage": 36,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|simulated|Heuristic|inherit|300": {
+   "n": 1200,
+   "exact": 24,
+   "same_major_clade": 499,
+   "off_lineage": 46,
+   "no_call": 201
+  },
+  "e0.0005|simulated|Heuristic|inherit|full": {
+   "n": 400,
+   "exact": 396,
+   "same_major_clade": 400,
+   "off_lineage": 4,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 137,
+   "off_lineage": 18,
+   "no_call": 890
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 742,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1172
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 299,
+   "off_lineage": 25,
+   "no_call": 201
+  },
+  "e0.0005|simulated|Heuristic|lineage_tiers|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 206,
+   "off_lineage": 24,
+   "no_call": 805
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|1000": {
+   "n": 1200,
+   "exact": 101,
+   "same_major_clade": 1163,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|300": {
+   "n": 1200,
+   "exact": 42,
+   "same_major_clade": 790,
+   "off_lineage": 38,
+   "no_call": 68
+  },
+  "e0.0005|simulated|Heuristic|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 151,
+   "off_lineage": 19,
+   "no_call": 854
+  },
+  "e0.0005|simulated|Heuristic|walk:2|1000": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 1067,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 2,
+   "no_call": 1171
+  },
+  "e0.0005|simulated|Heuristic|walk:2|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 522,
+   "off_lineage": 26,
+   "no_call": 94
+  },
+  "e0.0005|simulated|Heuristic|walk:2|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 204,
+   "off_lineage": 24,
+   "no_call": 806
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|1000": {
+   "n": 1200,
+   "exact": 100,
+   "same_major_clade": 1161,
+   "off_lineage": 19,
+   "no_call": 0
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 16,
+   "off_lineage": 2,
+   "no_call": 1162
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|300": {
+   "n": 1200,
+   "exact": 40,
+   "same_major_clade": 777,
+   "off_lineage": 39,
+   "no_call": 68
+  },
+  "e0.0005|simulated|Heuristic|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Bayesian|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 35,
+   "off_lineage": 0,
+   "no_call": 1014
+  },
+  "e0.002|own_full_call|Bayesian|current|100": {
+   "n": 1200,
+   "exact": 1,
+   "same_major_clade": 306,
+   "off_lineage": 10,
+   "no_call": 195
+  },
+  "e0.002|own_full_call|Bayesian|current|1000": {
+   "n": 1200,
+   "exact": 44,
+   "same_major_clade": 1158,
+   "off_lineage": 6,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Bayesian|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 109,
+   "off_lineage": 8,
+   "no_call": 681
+  },
+  "e0.002|own_full_call|Bayesian|current|300": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 752,
+   "off_lineage": 10,
+   "no_call": 6
+  },
+  "e0.002|own_full_call|Bayesian|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 57,
+   "off_lineage": 17,
+   "no_call": 1077
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 193,
+   "off_lineage": 3,
+   "no_call": 16
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 257,
+   "off_lineage": 62,
+   "no_call": 520
+  },
+  "e0.002|own_full_call|Heuristic, ancient|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1044
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|1000": {
+   "n": 1200,
+   "exact": 80,
+   "same_major_clade": 1070,
+   "off_lineage": 47,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 488,
+   "off_lineage": 100,
+   "no_call": 339
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 64,
+   "off_lineage": 20,
+   "no_call": 1070
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1028,
+   "off_lineage": 43,
+   "no_call": 1
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1189
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|300": {
+   "n": 1200,
+   "exact": 25,
+   "same_major_clade": 428,
+   "off_lineage": 87,
+   "no_call": 397
+  },
+  "e0.002|own_full_call|Heuristic, ancient|descend:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 61,
+   "off_lineage": 18,
+   "no_call": 1077
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|1000": {
+   "n": 1200,
+   "exact": 68,
+   "same_major_clade": 977,
+   "off_lineage": 78,
+   "no_call": 16
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|300": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 308,
+   "off_lineage": 76,
+   "no_call": 520
+  },
+  "e0.002|own_full_call|Heuristic, ancient|inherit|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 58,
+   "off_lineage": 17,
+   "no_call": 1077
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 7,
+   "same_major_clade": 430,
+   "off_lineage": 4,
+   "no_call": 16
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 261,
+   "off_lineage": 62,
+   "no_call": 520
+  },
+  "e0.002|own_full_call|Heuristic, ancient|lineage_tiers|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1044
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|1000": {
+   "n": 1200,
+   "exact": 80,
+   "same_major_clade": 1068,
+   "off_lineage": 47,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 488,
+   "off_lineage": 100,
+   "no_call": 339
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 58,
+   "off_lineage": 17,
+   "no_call": 1070
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 850,
+   "off_lineage": 3,
+   "no_call": 1
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1189
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 341,
+   "off_lineage": 65,
+   "no_call": 397
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1045
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1054,
+   "off_lineage": 46,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 483,
+   "off_lineage": 99,
+   "no_call": 340
+  },
+  "e0.002|own_full_call|Heuristic, ancient|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 137,
+   "off_lineage": 37,
+   "no_call": 884
+  },
+  "e0.002|own_full_call|Heuristic|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 324,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.002|own_full_call|Heuristic|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|own_full_call|Heuristic|current|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 277,
+   "off_lineage": 45,
+   "no_call": 201
+  },
+  "e0.002|own_full_call|Heuristic|current|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 203,
+   "off_lineage": 50,
+   "no_call": 797
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|1000": {
+   "n": 1200,
+   "exact": 102,
+   "same_major_clade": 1166,
+   "off_lineage": 42,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|300": {
+   "n": 1200,
+   "exact": 41,
+   "same_major_clade": 770,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|own_full_call|Heuristic|descend:1|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 172,
+   "off_lineage": 44,
+   "no_call": 843
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|1000": {
+   "n": 1200,
+   "exact": 99,
+   "same_major_clade": 1157,
+   "off_lineage": 38,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 7,
+   "no_call": 1168
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|300": {
+   "n": 1200,
+   "exact": 42,
+   "same_major_clade": 697,
+   "off_lineage": 81,
+   "no_call": 90
+  },
+  "e0.002|own_full_call|Heuristic|descend:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 146,
+   "off_lineage": 40,
+   "no_call": 884
+  },
+  "e0.002|own_full_call|Heuristic|inherit|1000": {
+   "n": 1200,
+   "exact": 95,
+   "same_major_clade": 1157,
+   "off_lineage": 102,
+   "no_call": 1
+  },
+  "e0.002|own_full_call|Heuristic|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|own_full_call|Heuristic|inherit|300": {
+   "n": 1200,
+   "exact": 23,
+   "same_major_clade": 496,
+   "off_lineage": 86,
+   "no_call": 201
+  },
+  "e0.002|own_full_call|Heuristic|inherit|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 138,
+   "off_lineage": 37,
+   "no_call": 884
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 16,
+   "same_major_clade": 742,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 304,
+   "off_lineage": 45,
+   "no_call": 201
+  },
+  "e0.002|own_full_call|Heuristic|lineage_tiers|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 203,
+   "off_lineage": 49,
+   "no_call": 797
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|1000": {
+   "n": 1200,
+   "exact": 101,
+   "same_major_clade": 1162,
+   "off_lineage": 42,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|300": {
+   "n": 1200,
+   "exact": 39,
+   "same_major_clade": 767,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|own_full_call|Heuristic|walk:2u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 152,
+   "off_lineage": 38,
+   "no_call": 843
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|1000": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 1070,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1168
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|300": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 525,
+   "off_lineage": 47,
+   "no_call": 90
+  },
+  "e0.002|own_full_call|Heuristic|walk:2|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 200,
+   "off_lineage": 49,
+   "no_call": 799
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|1000": {
+   "n": 1200,
+   "exact": 97,
+   "same_major_clade": 1155,
+   "off_lineage": 40,
+   "no_call": 0
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|300": {
+   "n": 1200,
+   "exact": 37,
+   "same_major_clade": 748,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|own_full_call|Heuristic|walk:3u|full": {
+   "n": 400,
+   "exact": 400,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Bayesian|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 35,
+   "off_lineage": 0,
+   "no_call": 1014
+  },
+  "e0.002|simulated|Bayesian|current|100": {
+   "n": 1200,
+   "exact": 1,
+   "same_major_clade": 306,
+   "off_lineage": 10,
+   "no_call": 195
+  },
+  "e0.002|simulated|Bayesian|current|1000": {
+   "n": 1200,
+   "exact": 44,
+   "same_major_clade": 1158,
+   "off_lineage": 6,
+   "no_call": 0
+  },
+  "e0.002|simulated|Bayesian|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 109,
+   "off_lineage": 8,
+   "no_call": 681
+  },
+  "e0.002|simulated|Bayesian|current|300": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 752,
+   "off_lineage": 10,
+   "no_call": 6
+  },
+  "e0.002|simulated|Bayesian|current|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|current|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 57,
+   "off_lineage": 17,
+   "no_call": 1077
+  },
+  "e0.002|simulated|Heuristic, ancient|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 193,
+   "off_lineage": 3,
+   "no_call": 16
+  },
+  "e0.002|simulated|Heuristic, ancient|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|simulated|Heuristic, ancient|current|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 257,
+   "off_lineage": 62,
+   "no_call": 520
+  },
+  "e0.002|simulated|Heuristic, ancient|current|full": {
+   "n": 400,
+   "exact": 303,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1044
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|1000": {
+   "n": 1200,
+   "exact": 80,
+   "same_major_clade": 1070,
+   "off_lineage": 47,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 488,
+   "off_lineage": 100,
+   "no_call": 339
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:1|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 64,
+   "off_lineage": 20,
+   "no_call": 1070
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|1000": {
+   "n": 1200,
+   "exact": 75,
+   "same_major_clade": 1028,
+   "off_lineage": 43,
+   "no_call": 1
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1189
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|300": {
+   "n": 1200,
+   "exact": 24,
+   "same_major_clade": 428,
+   "off_lineage": 87,
+   "no_call": 397
+  },
+  "e0.002|simulated|Heuristic, ancient|descend:2|full": {
+   "n": 400,
+   "exact": 329,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 61,
+   "off_lineage": 18,
+   "no_call": 1077
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|1000": {
+   "n": 1200,
+   "exact": 68,
+   "same_major_clade": 977,
+   "off_lineage": 77,
+   "no_call": 16
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|300": {
+   "n": 1200,
+   "exact": 15,
+   "same_major_clade": 308,
+   "off_lineage": 76,
+   "no_call": 520
+  },
+  "e0.002|simulated|Heuristic, ancient|inherit|full": {
+   "n": 400,
+   "exact": 391,
+   "same_major_clade": 400,
+   "off_lineage": 8,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 58,
+   "off_lineage": 17,
+   "no_call": 1077
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 430,
+   "off_lineage": 4,
+   "no_call": 16
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1190
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 261,
+   "off_lineage": 62,
+   "no_call": 520
+  },
+  "e0.002|simulated|Heuristic, ancient|lineage_tiers|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1044
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|1000": {
+   "n": 1200,
+   "exact": 80,
+   "same_major_clade": 1068,
+   "off_lineage": 47,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 488,
+   "off_lineage": 100,
+   "no_call": 339
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2u|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 58,
+   "off_lineage": 17,
+   "no_call": 1070
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|1000": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 850,
+   "off_lineage": 3,
+   "no_call": 1
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 3,
+   "off_lineage": 4,
+   "no_call": 1189
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 341,
+   "off_lineage": 65,
+   "no_call": 397
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:2|full": {
+   "n": 400,
+   "exact": 303,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|100": {
+   "n": 1200,
+   "exact": 3,
+   "same_major_clade": 81,
+   "off_lineage": 22,
+   "no_call": 1045
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|1000": {
+   "n": 1200,
+   "exact": 78,
+   "same_major_clade": 1054,
+   "off_lineage": 46,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 4,
+   "off_lineage": 4,
+   "no_call": 1187
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|300": {
+   "n": 1200,
+   "exact": 27,
+   "same_major_clade": 483,
+   "off_lineage": 99,
+   "no_call": 340
+  },
+  "e0.002|simulated|Heuristic, ancient|walk:3u|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|current|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|current|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 137,
+   "off_lineage": 37,
+   "no_call": 884
+  },
+  "e0.002|simulated|Heuristic|current|1000": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 324,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.002|simulated|Heuristic|current|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|simulated|Heuristic|current|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 277,
+   "off_lineage": 45,
+   "no_call": 201
+  },
+  "e0.002|simulated|Heuristic|current|full": {
+   "n": 400,
+   "exact": 303,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|descend:1|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|descend:1|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 203,
+   "off_lineage": 50,
+   "no_call": 797
+  },
+  "e0.002|simulated|Heuristic|descend:1|1000": {
+   "n": 1200,
+   "exact": 102,
+   "same_major_clade": 1166,
+   "off_lineage": 42,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|descend:1|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|simulated|Heuristic|descend:1|300": {
+   "n": 1200,
+   "exact": 41,
+   "same_major_clade": 770,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|simulated|Heuristic|descend:1|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|descend:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|descend:2|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 172,
+   "off_lineage": 44,
+   "no_call": 843
+  },
+  "e0.002|simulated|Heuristic|descend:2|1000": {
+   "n": 1200,
+   "exact": 91,
+   "same_major_clade": 1157,
+   "off_lineage": 38,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|descend:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 13,
+   "off_lineage": 7,
+   "no_call": 1168
+  },
+  "e0.002|simulated|Heuristic|descend:2|300": {
+   "n": 1200,
+   "exact": 38,
+   "same_major_clade": 697,
+   "off_lineage": 81,
+   "no_call": 90
+  },
+  "e0.002|simulated|Heuristic|descend:2|full": {
+   "n": 400,
+   "exact": 329,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|inherit|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|inherit|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 146,
+   "off_lineage": 40,
+   "no_call": 884
+  },
+  "e0.002|simulated|Heuristic|inherit|1000": {
+   "n": 1200,
+   "exact": 95,
+   "same_major_clade": 1157,
+   "off_lineage": 101,
+   "no_call": 1
+  },
+  "e0.002|simulated|Heuristic|inherit|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|simulated|Heuristic|inherit|300": {
+   "n": 1200,
+   "exact": 23,
+   "same_major_clade": 496,
+   "off_lineage": 86,
+   "no_call": 201
+  },
+  "e0.002|simulated|Heuristic|inherit|full": {
+   "n": 400,
+   "exact": 390,
+   "same_major_clade": 400,
+   "off_lineage": 9,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 138,
+   "off_lineage": 37,
+   "no_call": 884
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|1000": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 742,
+   "off_lineage": 0,
+   "no_call": 1
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1169
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 304,
+   "off_lineage": 45,
+   "no_call": 201
+  },
+  "e0.002|simulated|Heuristic|lineage_tiers|full": {
+   "n": 400,
+   "exact": 304,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:2u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|walk:2u|100": {
+   "n": 1200,
+   "exact": 6,
+   "same_major_clade": 203,
+   "off_lineage": 49,
+   "no_call": 797
+  },
+  "e0.002|simulated|Heuristic|walk:2u|1000": {
+   "n": 1200,
+   "exact": 101,
+   "same_major_clade": 1162,
+   "off_lineage": 42,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:2u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|simulated|Heuristic|walk:2u|300": {
+   "n": 1200,
+   "exact": 39,
+   "same_major_clade": 767,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|simulated|Heuristic|walk:2u|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:2|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|walk:2|100": {
+   "n": 1200,
+   "exact": 4,
+   "same_major_clade": 152,
+   "off_lineage": 38,
+   "no_call": 843
+  },
+  "e0.002|simulated|Heuristic|walk:2|1000": {
+   "n": 1200,
+   "exact": 14,
+   "same_major_clade": 1070,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:2|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 12,
+   "off_lineage": 7,
+   "no_call": 1168
+  },
+  "e0.002|simulated|Heuristic|walk:2|300": {
+   "n": 1200,
+   "exact": 13,
+   "same_major_clade": 525,
+   "off_lineage": 47,
+   "no_call": 90
+  },
+  "e0.002|simulated|Heuristic|walk:2|full": {
+   "n": 400,
+   "exact": 303,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:3u|10": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 0,
+   "off_lineage": 0,
+   "no_call": 1200
+  },
+  "e0.002|simulated|Heuristic|walk:3u|100": {
+   "n": 1200,
+   "exact": 5,
+   "same_major_clade": 200,
+   "off_lineage": 49,
+   "no_call": 799
+  },
+  "e0.002|simulated|Heuristic|walk:3u|1000": {
+   "n": 1200,
+   "exact": 97,
+   "same_major_clade": 1155,
+   "off_lineage": 40,
+   "no_call": 0
+  },
+  "e0.002|simulated|Heuristic|walk:3u|30": {
+   "n": 1200,
+   "exact": 0,
+   "same_major_clade": 15,
+   "off_lineage": 8,
+   "no_call": 1158
+  },
+  "e0.002|simulated|Heuristic|walk:3u|300": {
+   "n": 1200,
+   "exact": 37,
+   "same_major_clade": 748,
+   "off_lineage": 91,
+   "no_call": 67
+  },
+  "e0.002|simulated|Heuristic|walk:3u|full": {
+   "n": 400,
+   "exact": 399,
+   "same_major_clade": 400,
+   "off_lineage": 0,
+   "no_call": 0
+  }
+ }
+}

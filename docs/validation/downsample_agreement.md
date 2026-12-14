@@ -43,6 +43,14 @@ was not re-run. The On lineage, above the major clade column was added later by
 tree it was re-scored with and the run's seed, and classifies nothing; it left every
 earlier value unchanged.
 
+The heuristic's numbers below predate G11, which changed its calls: a long backbone
+branch with 3 or more derived calls no longer stops the call above the branches below
+it, so at 300 and 1,000 sites the heuristic now calls deeper (see the CHANGELOG). On
+simulated men down-sampled the same way from a cohort's sites, G11 took agreement within
+the major clade at 1,000 sites from 27.0% to 89.2%
+(`results/simulation/g11_prototype/README.md`). This page was not re-run for it. The
+Bayesian numbers are unaffected.
+
 The run recorded neither its tree nor its SNP database. At `21a178b` the job ran a plain
 `yallhap download`, which fetches YFull's current release and the live YBrowse SNP file.
 The tree below is the one the results were re-scored with, inferred, not recorded: every

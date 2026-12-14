@@ -6,6 +6,8 @@ After Yleaf and pathPhynder. HaplogroupClassifier inherits _HeuristicEngine.
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.call import QCScores, SNPStats
 from yallhap.damage_evidence import (
@@ -25,12 +27,22 @@ from yallhap.vcf import Variant
 # Derived calls a branch needs before it can be called on its own evidence; a
 # branch with fewer SNPs needs all of them. Placeholder until the C1 re-run sets it.
 BRANCH_SUPPORT_K = 3
-# A branch is never called on fewer derived calls than this: one stray call
-# (sequencing error, damage) would otherwise move a sample onto any 1-SNP branch
+# Derived calls a branch needs to be fully supported or to pass a count tier, and
+# sites the walk's call needs (G11): one stray call (sequencing error, damage) would
+# otherwise move a sample onto any 1-SNP branch. A called branch has this many derived
+# calls itself or in its subtree, unless no candidate has this many on a consistent path
+# (backbone 0.7 or more, the last count tier), when the fallback tiers decide
 BRANCH_MIN_DERIVED = 2
 # Share of called SNPs on the branch that must be derived (so any ancestral call
 # rejects a branch with fewer than 10 called SNPs)
 BRANCH_MIN_DERIVED_RATIO = 0.9
+# Derived calls a child's subtree needs before the call walks down into it (G11);
+# 2, so one stray call cannot move a call, chosen from the G11 prototypes
+# (results/simulation/g11_prototype/README.md)
+WALK_MIN_SUBTREE_DERIVED = 2
+
+# A candidate call: haplogroup, confidence, QC scores, counts
+_Candidate = tuple[str, float, QCScores, SNPStats]
 
 
 # The major clades: the single-letter haplogroups B to T, and the A lineages,
@@ -289,8 +301,10 @@ class _HeuristicEngine:
         2. The first non-empty tier is kept: fully supported branches, then
            looser backbone and derived-count thresholds, then confidence >= 0.5,
            then every candidate.
-        3. Of those, the call has the most ancestors with 3 or more derived
+        3. Of those, the first has the most ancestors with 3 or more derived
            calls, then the greatest depth, then the most derived calls.
+        4. From it the call walks down while exactly one child's subtree holds 2
+           or more derived calls (`_walk_down`, G11).
 
         Returns (haplogroup, confidence, qc_scores); "NA" when no candidate is left.
         """
@@ -397,9 +411,71 @@ class _HeuristicEngine:
             reverse=True,
         )
 
-        # Return the best candidate
-        best_hg, best_confidence, best_qc, _ = selected[0]
+        # Step 4 (G11): a long backbone branch fills the first tier on its own, and
+        # the tiers would stop the call there; walk down to the evidence below it
+        best_hg, best_confidence, best_qc, _ = self._walk_down(
+            selected[0], candidates, haplogroup_scores
+        )
         return best_hg, best_confidence, best_qc
+
+    def _walk_down(
+        self,
+        start: _Candidate,
+        candidates: list[_Candidate],
+        scores: dict[str, dict[str, int]],
+    ) -> _Candidate:
+        """
+        From the tiers' choice, the deepest candidate on a walk down the tree (G11).
+
+        The walk enters the one child whose subtree holds WALK_MIN_SUBTREE_DERIVED
+        or more derived calls, and stops when no child does or more than one does;
+        the call is the deepest candidate on the walk with at least
+        BRANCH_MIN_DERIVED sites, so G10's single-site floor holds.
+        A call counts toward a subtree only from a consistent candidate (backbone
+        and terminal scores as for a fully supported branch) that no branch with
+        more ancestral calls than derived separates from the start. So one stray
+        call in a sister subtree, which shares the true path's calls above the
+        split, cannot pull the call off the lineage: it is one call against the
+        true continuation's two or more. Before G11, once a long backbone branch
+        had 3 derived calls, no candidate below it with 1 or 2 could be the call,
+        so more sites gave shallower calls.
+        """
+        held: dict[str, int] = defaultdict(int)
+        for c in candidates:
+            below = self._below(start[0], c[0], scores)
+            if below is None or not _consistent(c):
+                continue
+            for node in below:
+                held[node] += c[3].derived
+        by_name = {c[0]: c for c in candidates}
+        best, node = start, start[0]
+        while True:
+            children = self.tree.get(node).children_names
+            strong = [ch for ch in children if held[ch] >= WALK_MIN_SUBTREE_DERIVED]
+            if len(strong) != 1:
+                return best
+            node = strong[0]
+            # G10's single-site floor: the walk passes through a branch with one SNP
+            # but never stops on it, as no tier calls it either
+            if node in by_name and len(self._node_to_snp_info.get(node, ())) >= BRANCH_MIN_DERIVED:
+                best = by_name[node]
+
+    def _below(self, start: str, name: str, scores: dict[str, dict[str, int]]) -> list[str] | None:
+        """
+        The branches strictly below start, down to and including name; None when
+        name is not below start or one of them has more ancestral calls than derived.
+        """
+        if name == start:
+            return None
+        path = self.tree.path_to_root(name)
+        if start not in path:
+            return None
+        below = path[: path.index(start)]
+        for node in below:
+            counts = scores.get(node)
+            if counts and counts["ancestral"] > counts["derived"]:
+                return None
+        return below
 
     def _path_contradicted(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
         """Whether some branch from the root down to a haplogroup has too many ancestral calls."""
@@ -480,3 +556,14 @@ class _HeuristicEngine:
         alternatives.sort(key=lambda x: x[1], reverse=True)
 
         return alternatives[:5]  # Return top 5 alternatives
+
+
+def _consistent(c: _Candidate) -> bool:
+    """Backbone and terminal scores high enough for a fully supported branch."""
+    backbone, terminal = c[2].qc1_backbone, c[2].qc2_terminal
+    return (
+        backbone is not None
+        and terminal is not None
+        and backbone >= 0.9
+        and terminal >= BRANCH_MIN_DERIVED_RATIO
+    )
