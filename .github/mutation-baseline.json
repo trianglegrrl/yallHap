@@ -97,12 +97,10 @@
   },
   "heuristic.py": {
     "excluded_by_function": {
-      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_below": 1,
-      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_calculate_path_score": 1,
-      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_walk_down": 2
+      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_find_best_haplogroup": 1
     },
-    "killed": 662,
-    "source_sha256": "bb2a4f0bac58daee96dcec3bef77ffa471668e0a374292b777b87a0b06f363ee",
+    "killed": 665,
+    "source_sha256": "3fbddf74c410eb595fbef59a6bcd68f9f1a19ea62ef5786f6baa82229813ebf7",
     "survivors_by_function": {
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_calculate_backbone_score": 3,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_calculate_path_score": 3,
@@ -111,7 +109,7 @@
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_site_usable": 3,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_snp_stats": 2
     },
-    "total": 725
+    "total": 728
   },
   "report.py": {
     "excluded_by_function": {},
