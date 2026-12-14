@@ -435,9 +435,14 @@ def test_the_committed_page_is_generated_from_the_committed_results() -> None:
     )
 
 
+def _bundle(tree: str, snps: str) -> dict:
+    files = {"yfull_tree.json": {"sha256": tree}, "ybrowse_snps_grch38.csv": {"sha256": snps}}
+    return {"bundle": "2026.10", "files": files}
+
+
 def test_the_page_names_a_recorded_bundle_tree_and_snp_database() -> None:
     summary = {
-        "provenance": {"BUNDLE": {"bundle": "2026.10"}},
+        "provenance": {"BUNDLE": _bundle(tree="ab", snps="cd")},
         "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
         "snp_database": {"file": "ybrowse_snps_grch38.csv", "sha256": "cd", "recorded_by": "run"},
     }
@@ -500,3 +505,33 @@ def test_the_data_block_puts_the_files_where_the_job_reads_them(tmp_path: Path) 
     )
     assert (checkout / "data" / "yfull_tree.json").read_text() == "{}"
     assert (checkout / "data" / "liftover" / "a.chain").exists()
+
+
+def test_the_page_names_the_bundle_only_when_the_files_read_are_its() -> None:
+    """A BUNDLE.json beside other YBrowse files must not make the page name the bundle."""
+    summary = {
+        "provenance": {"BUNDLE": _bundle(tree="ab", snps="old")},
+        "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
+        "snp_database": {"file": "ybrowse_snps_grch38.csv", "sha256": "cd", "recorded_by": "run"},
+    }
+    lines = da._reference_lines(summary)
+    assert "- Reference bundle 2026.10." not in lines
+    assert lines[0] == "- Reference bundle: none; the files read are not all bundle 2026.10's."
+
+
+def test_the_fetch_sentence_names_the_runs_bundle_or_none() -> None:
+    snps = {
+        "file": "ybrowse_snps_grch38.csv",
+        "sha256": "cd",
+        "downloaded": "2026-12-14T14:05:39+00:00",
+        "recorded_by": "run",
+    }
+    plain = da._reference_lines({"provenance": {}, "snp_database": snps})
+    assert any("`yallhap download --bundle` fetches whatever YBrowse serves" in x for x in plain)
+    summary = {
+        "provenance": {"BUNDLE": {**_bundle(tree="ab", snps="cd"), "bundle": "2027.01"}},
+        "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
+        "snp_database": snps,
+    }
+    named = da._reference_lines(summary)
+    assert any("`yallhap download --bundle 2027.01` fetches" in x for x in named)

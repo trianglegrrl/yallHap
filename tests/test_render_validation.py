@@ -200,7 +200,7 @@ class TestReferenceLines:
             in text
         )
         assert "can't be fetched again" in text
-        assert "`yallhap download --bundle 2026.10` fetches whatever YBrowse serves" in text
+        assert "`yallhap download --bundle` fetches whatever YBrowse serves" in text
 
     def test_an_older_summary_without_dates(self) -> None:
         text = self._lines(
@@ -216,3 +216,13 @@ class TestReferenceLines:
         assert "- Reference bundle: 2026.10 (tree sha256 `98c6d8e06425`)" in text
         assert f"`ybrowse_snps_grch37.csv`: sha256 `{self.SHA}`, download date not recorded" in text
         assert "ybrowse_snps_grch38.csv" not in text
+
+    def test_names_the_runs_bundle_in_the_fetch_sentence(self) -> None:
+        text = self._lines(
+            {
+                "bundle": "2027.01",
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "snp_db_sha256": {"ybrowse_snps_grch37.csv": self.SHA},
+            }
+        )
+        assert "`yallhap download --bundle 2027.01` fetches whatever YBrowse serves" in text

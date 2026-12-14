@@ -386,8 +386,13 @@ def _reference_lines(summary: dict) -> list[str]:
     """The tree and SNP database the results were scored with, and who recorded them."""
     lines = []
     bundle = summary["provenance"].get("BUNDLE")
-    if bundle:
-        lines.append(f"- Reference bundle {bundle['bundle']}.")
+    named = _bundle_read(summary)
+    if named:
+        lines.append(f"- Reference bundle {named}.")
+    elif bundle:
+        lines.append(
+            f"- Reference bundle: none; the files read are not all bundle {bundle['bundle']}'s."
+        )
     tree = summary.get("tree")
     if tree:
         line = f"- Tree: YFull {tree['release']}, sha256 `{tree['sha256']}`"
@@ -402,13 +407,30 @@ def _reference_lines(summary: dict) -> list[str]:
         )
         lines.append(
             "- YBrowse serves only its current SNP file, so this one can't be fetched again; "
-            "`yallhap download --bundle 2026.10` fetches whatever YBrowse serves that day."
+            f"`yallhap download --bundle{' ' + named if named else ''}` fetches whatever "
+            "YBrowse serves that day."
         )
     elif snps:
         lines.append(f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`.")
     else:
         lines.append("- SNP database: not recorded by the run.")
     return lines
+
+
+def _bundle_read(summary: dict) -> str | None:
+    """The bundle's name when the tree and SNP file the run read are both its files."""
+    bundle = summary["provenance"].get("BUNDLE") or {}
+    listed = bundle.get("files", {})
+    snps = summary.get("snp_database")
+    read: list[tuple[dict | None, str | None]] = [
+        (summary.get("tree"), "yfull_tree.json"),
+        (snps, snps["file"] if snps else None),
+    ]
+    matches = all(
+        record and name and listed.get(name, {}).get("sha256") == record["sha256"]
+        for record, name in read
+    )
+    return bundle.get("bundle") if bundle and matches else None
 
 
 def _version_line(summary: dict) -> str:
