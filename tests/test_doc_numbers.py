@@ -801,7 +801,7 @@ def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
         for arm in ("300", "1000")
     }
     changelog = (
-        f"{above['1000']} of heuristic calls stopped on the man's lineage above his major "
+        f"{above['1000']} of the heuristic's draws stopped on the man's lineage above his major "
         f"clade, against {above['300']} at 300, and "
         f"{old} reached the major clade of the man's own full-coverage call, against "
         f"{_c5_major_clade(before, 'bayesian')} for the Bayesian engine (C5's summary before "
