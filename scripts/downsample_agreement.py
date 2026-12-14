@@ -395,7 +395,16 @@ def _reference_lines(summary: dict) -> list[str]:
             line += f"; inferred when re-scored, not recorded by the run: {tree['reason']}"
         lines.append(line + ".")
     snps = summary.get("snp_database")
-    if snps:
+    if snps and snps.get("downloaded"):
+        lines.append(
+            f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`, "
+            f"fetched {str(snps['downloaded'])[:10]}."
+        )
+        lines.append(
+            "- YBrowse serves only its current SNP file, so this one can't be fetched again; "
+            "`yallhap download --bundle 2026.10` fetches whatever YBrowse serves that day."
+        )
+    elif snps:
         lines.append(f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`.")
     else:
         lines.append("- SNP database: not recorded by the run.")
@@ -571,14 +580,28 @@ def run_cmd(
         "provenance": {Path(p).stem: json.loads(Path(p).read_text()) for p in provenance},
         "men": len(samples),
         "tree": {**_tree_record(tree_obj), "recorded_by": "run"},
-        "snp_database": {
-            "file": Path(snps).name,
-            "sha256": file_sha256(Path(snps)),
-            "recorded_by": "run",
-        },
+        "snp_database": snp_record(Path(snps)),
         "results": summarize_rows(tree_obj, rows, seed),
     }
     write_results(Path(out), summary, rows)
+
+
+def snp_record(snps: Path) -> dict[str, object]:
+    """
+    The SNP file's name and sha256, and when 'yallhap download' fetched it.
+
+    The date comes from MANIFEST.json beside the file, and only when its sha256 is the
+    file's. YBrowse serves only its current file, so the sha256 and date identify it.
+    """
+    sha256 = file_sha256(snps)
+    manifest = snps.parent / "MANIFEST.json"
+    recorded = json.loads(manifest.read_text()).get(snps.name, {}) if manifest.is_file() else {}
+    return {
+        "file": snps.name,
+        "sha256": sha256,
+        "downloaded": recorded.get("downloaded") if recorded.get("sha256") == sha256 else None,
+        "recorded_by": "run",
+    }
 
 
 def _tree_record(tree: Tree) -> dict[str, object]:

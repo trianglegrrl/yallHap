@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -218,6 +219,7 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     assert summary["snp_database"] == {
         "file": "snps_grch38.csv",
         "sha256": file_sha256(Path(SNPS)),
+        "downloaded": None,
         "recorded_by": "run",
     }
     header = (out / "calls.tsv").read_text().splitlines()[0]
@@ -434,3 +436,35 @@ def test_the_page_names_a_recorded_bundle_tree_and_snp_database() -> None:
         "- Tree: YFull 14.06.0, sha256 `ab`.",
         "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`.",
     ]
+
+
+def test_the_snp_record_takes_its_download_date_from_the_manifest_beside_it(
+    tmp_path: Path,
+) -> None:
+    snps = tmp_path / "ybrowse_snps_grch38.csv"
+    shutil.copy(SNPS, snps)
+    (tmp_path / "MANIFEST.json").write_text(
+        json.dumps(
+            {snps.name: {"sha256": file_sha256(snps), "downloaded": "2026-12-14T14:05:39+00:00"}}
+        )
+    )
+    assert da.snp_record(snps)["downloaded"] == "2026-12-14T14:05:39+00:00"
+    (tmp_path / "MANIFEST.json").write_text(
+        json.dumps({snps.name: {"sha256": "0" * 64, "downloaded": "2026-12-14T14:05:39+00:00"}})
+    )
+    assert da.snp_record(snps)["downloaded"] is None
+
+
+def test_the_page_says_when_the_ybrowse_file_was_fetched_and_that_it_is_gone() -> None:
+    summary = {
+        "provenance": {},
+        "snp_database": {
+            "file": "ybrowse_snps_grch38.csv",
+            "sha256": "cd",
+            "downloaded": "2026-12-14T14:05:39+00:00",
+            "recorded_by": "run",
+        },
+    }
+    lines = da._reference_lines(summary)
+    assert "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`, fetched 2026-12-14." in lines
+    assert any("can't be fetched again" in line for line in lines)
