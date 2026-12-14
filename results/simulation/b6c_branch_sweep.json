@@ -1483,6 +1483,522 @@
      }
     }
    }
+  },
+  "ac0384b": {
+   "note": "V4: the sweep at 2.2-work with G11 (walk:2), before the 2.2.0 release.",
+   "date": "2026-12-14",
+   "cells": {
+    "full|e0.001": {
+     "heuristic": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "flat3": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.01": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.02": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.05": {
+      "exact": 84,
+      "ancestor": 36
+     },
+     "r0.10": {
+      "exact": 84,
+      "ancestor": 36
+     }
+    },
+    "f10|e0.001": {
+     "heuristic": {
+      "exact": 37,
+      "ancestor": 163
+     },
+     "flat3": {
+      "exact": 37,
+      "ancestor": 163
+     },
+     "r0.01": {
+      "exact": 37,
+      "ancestor": 163
+     },
+     "r0.02": {
+      "exact": 37,
+      "ancestor": 163
+     },
+     "r0.05": {
+      "exact": 37,
+      "ancestor": 163
+     },
+     "r0.10": {
+      "exact": 37,
+      "ancestor": 163
+     }
+    },
+    "f2|e0.001": {
+     "heuristic": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "flat3": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.01": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.02": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.05": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.10": {
+      "ancestor": 195,
+      "exact": 5
+     }
+    },
+    "full|e0.01": {
+     "heuristic": {
+      "ancestor": 39,
+      "exact": 81
+     },
+     "flat3": {
+      "no_call": 53,
+      "exact": 26,
+      "ancestor": 41
+     },
+     "r0.01": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.02": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.05": {
+      "ancestor": 38,
+      "exact": 82
+     },
+     "r0.10": {
+      "ancestor": 38,
+      "exact": 82
+     }
+    },
+    "f10|e0.01": {
+     "heuristic": {
+      "exact": 32,
+      "ancestor": 167,
+      "incompatible": 1
+     },
+     "flat3": {
+      "exact": 22,
+      "ancestor": 178
+     },
+     "r0.01": {
+      "exact": 22,
+      "ancestor": 178
+     },
+     "r0.02": {
+      "exact": 22,
+      "ancestor": 178
+     },
+     "r0.05": {
+      "exact": 22,
+      "ancestor": 178
+     },
+     "r0.10": {
+      "exact": 22,
+      "ancestor": 178
+     }
+    },
+    "f2|e0.01": {
+     "heuristic": {
+      "ancestor": 194,
+      "exact": 6
+     },
+     "flat3": {
+      "ancestor": 194,
+      "exact": 6
+     },
+     "r0.01": {
+      "ancestor": 194,
+      "exact": 6
+     },
+     "r0.02": {
+      "ancestor": 194,
+      "exact": 6
+     },
+     "r0.05": {
+      "ancestor": 194,
+      "exact": 6
+     },
+     "r0.10": {
+      "ancestor": 194,
+      "exact": 6
+     }
+    },
+    "full|e0.02": {
+     "heuristic": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "flat3": {
+      "no_call": 111,
+      "ancestor": 9
+     },
+     "r0.01": {
+      "ancestor": 51,
+      "exact": 69
+     },
+     "r0.02": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "r0.05": {
+      "ancestor": 40,
+      "exact": 80
+     },
+     "r0.10": {
+      "ancestor": 40,
+      "exact": 80
+     }
+    },
+    "f10|e0.02": {
+     "heuristic": {
+      "ancestor": 168,
+      "exact": 32
+     },
+     "flat3": {
+      "ancestor": 174,
+      "exact": 25,
+      "no_call": 1
+     },
+     "r0.01": {
+      "ancestor": 174,
+      "exact": 25,
+      "no_call": 1
+     },
+     "r0.02": {
+      "ancestor": 175,
+      "exact": 25
+     },
+     "r0.05": {
+      "ancestor": 175,
+      "exact": 25
+     },
+     "r0.10": {
+      "ancestor": 175,
+      "exact": 25
+     }
+    },
+    "f2|e0.02": {
+     "heuristic": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "flat3": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.01": {
+      "ancestor": 194,
+      "exact": 5,
+      "no_call": 1
+     },
+     "r0.02": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.05": {
+      "ancestor": 195,
+      "exact": 5
+     },
+     "r0.10": {
+      "ancestor": 195,
+      "exact": 5
+     }
+    },
+    "full|e0.05": {
+     "heuristic": {
+      "exact": 67,
+      "incompatible": 4,
+      "ancestor": 49
+     },
+     "flat3": {
+      "no_call": 120
+     },
+     "r0.01": {
+      "no_call": 119,
+      "ancestor": 1
+     },
+     "r0.02": {
+      "no_call": 80,
+      "ancestor": 39,
+      "exact": 1
+     },
+     "r0.05": {
+      "ancestor": 66,
+      "exact": 54
+     },
+     "r0.10": {
+      "ancestor": 66,
+      "exact": 54
+     }
+    },
+    "f10|e0.05": {
+     "heuristic": {
+      "ancestor": 157,
+      "exact": 33,
+      "incompatible": 9,
+      "descendant": 1
+     },
+     "flat3": {
+      "ancestor": 159,
+      "no_call": 19,
+      "exact": 17,
+      "incompatible": 4,
+      "descendant": 1
+     },
+     "r0.01": {
+      "ancestor": 160,
+      "no_call": 20,
+      "exact": 15,
+      "incompatible": 4,
+      "descendant": 1
+     },
+     "r0.02": {
+      "ancestor": 169,
+      "exact": 18,
+      "no_call": 7,
+      "incompatible": 5,
+      "descendant": 1
+     },
+     "r0.05": {
+      "ancestor": 172,
+      "exact": 22,
+      "incompatible": 5,
+      "descendant": 1
+     },
+     "r0.10": {
+      "ancestor": 173,
+      "exact": 22,
+      "incompatible": 4,
+      "descendant": 1
+     }
+    },
+    "f2|e0.05": {
+     "heuristic": {
+      "ancestor": 192,
+      "exact": 6,
+      "incompatible": 2
+     },
+     "flat3": {
+      "ancestor": 196,
+      "incompatible": 4
+     },
+     "r0.01": {
+      "ancestor": 193,
+      "no_call": 3,
+      "incompatible": 4
+     },
+     "r0.02": {
+      "ancestor": 195,
+      "no_call": 1,
+      "incompatible": 4
+     },
+     "r0.05": {
+      "ancestor": 196,
+      "incompatible": 4
+     },
+     "r0.10": {
+      "ancestor": 196,
+      "incompatible": 4
+     }
+    },
+    "full|e0.1": {
+     "heuristic": {
+      "ancestor": 66,
+      "exact": 46,
+      "incompatible": 8
+     },
+     "flat3": {
+      "no_call": 120
+     },
+     "r0.01": {
+      "no_call": 120
+     },
+     "r0.02": {
+      "no_call": 120
+     },
+     "r0.05": {
+      "no_call": 95,
+      "ancestor": 25
+     },
+     "r0.10": {
+      "ancestor": 80,
+      "exact": 33,
+      "incompatible": 7
+     }
+    },
+    "f10|e0.1": {
+     "heuristic": {
+      "ancestor": 165,
+      "incompatible": 21,
+      "exact": 14
+     },
+     "flat3": {
+      "no_call": 95,
+      "ancestor": 103,
+      "incompatible": 1,
+      "exact": 1
+     },
+     "r0.01": {
+      "no_call": 95,
+      "ancestor": 104,
+      "incompatible": 1
+     },
+     "r0.02": {
+      "no_call": 49,
+      "ancestor": 148,
+      "exact": 1,
+      "incompatible": 2
+     },
+     "r0.05": {
+      "ancestor": 186,
+      "no_call": 3,
+      "incompatible": 5,
+      "exact": 6
+     },
+     "r0.10": {
+      "ancestor": 184,
+      "incompatible": 7,
+      "exact": 9
+     }
+    },
+    "f2|e0.1": {
+     "heuristic": {
+      "ancestor": 182,
+      "exact": 8,
+      "incompatible": 10
+     },
+     "flat3": {
+      "ancestor": 191,
+      "incompatible": 7,
+      "exact": 2
+     },
+     "r0.01": {
+      "ancestor": 179,
+      "no_call": 15,
+      "incompatible": 4,
+      "exact": 2
+     },
+     "r0.02": {
+      "ancestor": 185,
+      "no_call": 8,
+      "incompatible": 5,
+      "exact": 2
+     },
+     "r0.05": {
+      "ancestor": 191,
+      "incompatible": 6,
+      "exact": 2,
+      "no_call": 1
+     },
+     "r0.10": {
+      "ancestor": 191,
+      "incompatible": 7,
+      "exact": 2
+     }
+    },
+    "udg": {
+     "heuristic": {
+      "exact": 44,
+      "ancestor": 206
+     },
+     "flat3": {
+      "ancestor": 215,
+      "exact": 35
+     },
+     "r0.01": {
+      "ancestor": 215,
+      "exact": 35
+     },
+     "r0.02": {
+      "ancestor": 215,
+      "exact": 35
+     },
+     "r0.05": {
+      "ancestor": 215,
+      "exact": 35
+     },
+     "r0.10": {
+      "ancestor": 215,
+      "exact": 35
+     }
+    },
+    "non_udg": {
+     "heuristic": {
+      "ancestor": 197,
+      "incompatible": 14,
+      "exact": 39
+     },
+     "flat3": {
+      "ancestor": 218,
+      "exact": 32
+     },
+     "r0.01": {
+      "ancestor": 218,
+      "exact": 32
+     },
+     "r0.02": {
+      "ancestor": 218,
+      "exact": 32
+     },
+     "r0.05": {
+      "ancestor": 218,
+      "exact": 32
+     },
+     "r0.10": {
+      "ancestor": 218,
+      "exact": 32
+     }
+    },
+    "sparse_2pct": {
+     "heuristic": {
+      "ancestor": 241,
+      "exact": 9
+     },
+     "flat3": {
+      "ancestor": 241,
+      "exact": 9
+     },
+     "r0.01": {
+      "ancestor": 241,
+      "exact": 9
+     },
+     "r0.02": {
+      "ancestor": 241,
+      "exact": 9
+     },
+     "r0.05": {
+      "ancestor": 241,
+      "exact": 9
+     },
+     "r0.10": {
+      "ancestor": 241,
+      "exact": 9
+     }
+    }
+   }
   }
  }
 }
