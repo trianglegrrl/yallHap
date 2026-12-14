@@ -164,6 +164,8 @@ results/*
 !results/1kg_phase3/
 !results/gnomad_v312_1kg/
 !results/gnomad_v312_hgdp/
+# Agreement with the full-coverage call (scripts/downsample_agreement.py, C5)
+!results/downsample_agreement/
 # Simulation sweeps the docs quote (tests/test_doc_numbers.py); K11's performance baseline
 !results/simulation/
 !results/perf/

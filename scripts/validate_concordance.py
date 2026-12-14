@@ -14,7 +14,8 @@ own pipeline (Lazaridis et al. 2022, YFull 12.03) from the same captures;
 1000 Genomes' by yhaplo on the same Phase 3 genotypes; gnomAD's HGDP men's
 by yhaplo on their gnomAD genotypes, lifted to GRCh37 (lift_vcf_grch37.py).
 Agreement is concordance with those tools, not accuracy against an
-independent truth (see C5).
+independent truth. Neither is scripts/downsample_agreement.py (C5): it
+measures agreement with each man's own full-coverage call.
 
 Outputs, in --out:
     calls.tsv     one row per sample: strata, label, and per configuration
