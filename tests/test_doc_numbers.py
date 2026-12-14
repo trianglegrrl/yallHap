@@ -487,7 +487,6 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
     branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
     men, full = batch["men"], batch["full_coverage_men"]
-    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
 
     def per_build(scenario: str, config: str, relation: str) -> list[int]:
         return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
@@ -502,16 +501,12 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"{_span(per_build('non_udg', 'Bayesian', 'incompatible'))} of {men} on another lineage)"
     )
     plain_full = per_build("modern_full", "Bayesian", "exact")
-    assert len(set(plain_full)) == 1
     floor = (
         f"is exact for {_three(per_build('modern_full', 'Bayesian, ancient', 'exact'))} of "
         f"{full} simulated men (GRCh37, GRCh38, T2T) against {plain_full[0]} for plain mode"
     )
     heur_full = per_build("modern_full", "Heuristic, ancient", "exact")
-    assert heur_full == per_build("modern_full", "Heuristic", "exact")
-    heur_off = per_build("non_udg", "Heuristic, ancient", "incompatible")
     heur_exact = per_build("non_udg", "Heuristic, ancient", "exact")
-    assert set(heur_off) == {0}
     plain_off = _span(per_build("non_udg", "Heuristic", "incompatible"))
     plain_exact = _span(per_build("non_udg", "Heuristic", "exact"))
     h1b = (
@@ -528,21 +523,13 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"{sum(alone['r0.05'].values())} men against {alone['heuristic']['exact']}"
     )
 
-    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
-    wrong = [
-        (k, v["incompatible_at"]["0.99"])
-        for k, v in grid["cells"].items()
-        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
-    ]
-    assert len(wrong) == 1, wrong
-    key, cell = wrong[0]
-    assert key.endswith("_gq99|Bayesian")
+    # The claims these sentences rest on are test_the_regeneration_claims_hold's; when one
+    # fails, the sentences are built from "?" so they fail too, and collection still works
+    wrong = _confident_wrong_cells(grid)
+    key, cell = wrong[0] if wrong else ("?|f0_e0_d0_gq99|?", _UNKNOWN)
     f, e, d, _ = key.split("|")[1].split("_")
-    pooled = {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
-    assert {g["incompatible"] for c, g in pooled.items() if c != "grch38|pooled_gq99|Bayesian"} == {
-        0
-    }
-    plain = pooled["grch38|pooled_gq99|Bayesian"]
+    pooled = _pooled(grid)
+    plain = pooled.get("grch38|pooled_gq99|Bayesian", _UNKNOWN)
     plain_wrong, plain_n = plain["incompatible"], plain["n"]
     share = f"{100 * float(f[1:]):g}% of sites"
     grid_cl = (
@@ -573,6 +560,34 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     }
 
 
+_UNKNOWN = {"incompatible": "?", "n": "?"}
+
+
+def _confident_wrong_cells(grid: dict) -> list[tuple[str, dict]]:
+    return [
+        (k, v["incompatible_at"]["0.99"])
+        for k, v in grid["cells"].items()
+        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
+    ]
+
+
+def _pooled(grid: dict) -> dict[str, dict]:
+    return {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
+
+
+def _seed_runs() -> dict[str, dict]:
+    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
+    return {"7": seven, **others}
+
+
+def _wrong_at_seed(run: dict) -> tuple[list[dict], list[dict]]:
+    gates = run["gates"]
+    cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
+    pools = [g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]]
+    return cells, pools
+
+
 def _sim_tier():
     spec = importlib.util.spec_from_file_location("sim_tier_rule", REPO / "scripts/sim_tier.py")
     assert spec is not None and spec.loader is not None
@@ -599,22 +614,9 @@ def _gate_rule() -> tuple[list[str], list[str]]:
     def fails_from(alpha: float, n: int = 800) -> int:
         return next(k for k in range(n + 1) if st.binomial_tail(k, n, limit) < alpha)
 
-    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
-    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
-    runs = {"7": seven, **others}
-    assert all(run["passed"] for run in runs.values())
-
-    def wrong(seed: str) -> tuple[list[dict], list[dict]]:
-        gates = runs[seed]["gates"]
-        cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
-        pools = [
-            g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]
-        ]
-        return cells, pools
-
-    (c7, p7), (c11, p11), (c13, _) = wrong("7"), wrong("11"), wrong("13")
-    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
-    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
+    runs = _seed_runs()
+    seven = runs["7"]
+    p7, p11 = (_wrong_at_seed(runs[s])[1] or [_UNKNOWN] for s in ("7", "11"))
     cells = sum(1 for g in seven["gates"] if g["name"] == "incompatible_at_0.99")
     tasks = [
         f"seed 7 and seed 11 each had one such cell of {cells} ({p7[0]['incompatible']} of "
@@ -634,6 +636,35 @@ def _gate_rule() -> tuple[list[str], list[str]]:
 )
 def test_regeneration_figures_are_the_json_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+def test_the_regeneration_claims_hold() -> None:
+    """What the regenerated sentences say beyond their figures: "21 gates, all passed", "as
+    many as the plain heuristic", "no man on another lineage", "one call", "none with
+    `--ancient` or without GQ", and the seeds behind Decision 21."""
+    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
+
+    def per_build(scenario: str, config: str, relation: str) -> list[int]:
+        return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
+
+    assert len(set(per_build("modern_full", "Bayesian", "exact"))) == 1
+    heuristic_full = per_build("modern_full", "Heuristic", "exact")
+    assert per_build("modern_full", "Heuristic, ancient", "exact") == heuristic_full
+    assert set(per_build("non_udg", "Heuristic, ancient", "incompatible")) == {0}
+
+    runs = _seed_runs()
+    grid = runs["7"]
+    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
+    wrong = _confident_wrong_cells(grid)
+    assert len(wrong) == 1 and wrong[0][0].endswith("_gq99|Bayesian"), wrong
+    others = {c: g for c, g in _pooled(grid).items() if c != "grch38|pooled_gq99|Bayesian"}
+    assert {g["incompatible"] for g in others.values()} == {0}
+
+    assert all(run["passed"] for run in runs.values())
+    (c7, p7), (c11, p11), (c13, _) = (_wrong_at_seed(runs[s]) for s in ("7", "11", "13"))
+    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
+    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
 
 
 # docs/validation/simulation.md holds simulate_calls.py's tables; the guide, the skill and
