@@ -20,7 +20,7 @@ Only transversion sites are used, so the ancient-mode damage filter keeps them a
 from __future__ import annotations
 
 import pytest
-from minitree import Call, as_variants, load_snp_db, load_tree, site_alleles
+from minitree import Call, as_variants, load_snp_db, load_tree, site_alleles, true_calls
 
 from yallhap.ancient import is_transversion
 from yallhap.classifier import HaplogroupClassifier
@@ -78,3 +78,20 @@ def test_no_backbone_count_makes_the_call_shallower_than_the_supported_subtree(
     called = _call(classifier, backbone_derived)
     message = f"{backbone_derived} derived on {BACKBONE} gave {called}, not {SUPPORTED} or below"
     assert called in tree and SUPPORTED in tree.path_to_root(called), message
+
+
+def test_the_walk_keeps_the_single_site_floor_at_full_coverage(tree):
+    """
+    G10's floor holds through the walk: it may pass through a single-site branch, but
+    never stops on one. At full coverage with no error, a man on a chain of single-site
+    branches is called above the chain, and stopped_above names where he is.
+    """
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38", min_depth=1, min_quality=0)
+    alleles = site_alleles(clf)
+    single_site = [
+        (target, called.haplogroup)
+        for target in clf._node_to_snp_info
+        for called in [clf.classify_variants(as_variants(alleles, true_calls(clf, target)), "s")]
+        if len(clf._node_to_snp_info.get(called.haplogroup, ())) == 1
+    ]
+    assert single_site == []
