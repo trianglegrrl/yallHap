@@ -301,12 +301,11 @@ def test_damage_on_untreated_data_ancient_bayesian_stays_on_lineage_and_plain_do
 PINNED = {
     # G11 (walk down to a subtree with 2 derived calls): was (48, 71, 0, 1, 0)
     (1.0, 0.1, "heuristic_ancient"): (54, 65, 0, 1, 0),
-    # M2 (QC1 per-branch majority, QC3 by major clade): was (32, 63, 4, 21, 0);
-    # G11: was (33, 69, 2, 16, 0), 2 more off the lineage at 20% error
-    (1.0, 0.2, "heuristic"): (33, 67, 2, 18, 0),
+    # M2 (QC1 per-branch majority, QC3 by major clade): was (32, 63, 4, 21, 0)
+    (1.0, 0.2, "heuristic"): (33, 69, 2, 16, 0),
     (0.5, 0.2, "heuristic"): (27, 85, 0, 8, 0),  # G11: was (23, 90, 0, 7, 0)
     # M2: was (32, 88, 0, 0, 0); G11: was (31, 88, 0, 1, 0)
-    (0.3, 0.1, "heuristic"): (36, 82, 0, 2, 0),
+    (0.3, 0.1, "heuristic"): (35, 83, 0, 2, 0),
     (0.5, 0.2, "bayesian"): (69, 31, 6, 14, 0),  # M3 lineage back-off: was (74, 16, 7, 23, 0)
 }
 

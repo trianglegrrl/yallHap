@@ -17,7 +17,7 @@ of the reference serves every rule. Two parts:
 
 The rules lived in src/ only on the prototype commits (a39d743 to 0e6861b on task-g11);
 G11 kept walk:2 and removed the switch, so run this from a git archive of 0e6861b. On
-later code it exits rather than measure one rule under eight names.
+later code only --rules current runs, which measures that code's own rule.
 
 Usage:
     python scripts/g11_measure.py downsample DATA_DIR OUT_JSON --workers 40
@@ -223,9 +223,12 @@ def main() -> None:
     parser.add_argument("--universe", type=int, default=0, help="cohort site count, 0: all")
     parser.add_argument("--g2-json", type=Path, default=Path("results/simulation/g2_sweep.json"))
     args = parser.parse_args()
-    if not hasattr(heuristic, "_g11_rule"):
-        sys.exit("this code has no $YALLHAP_G11_RULE switch: run from a git archive of 0e6861b")
     G["rules"] = tuple(args.rules.split(","))
+    if not hasattr(heuristic, "_g11_rule") and G["rules"] != ("current",):
+        sys.exit(
+            "this code has no $YALLHAP_G11_RULE switch: run from a git archive of 0e6861b,"
+            " or measure this code's own rule with --rules current"
+        )
     ctx = multiprocessing.get_context("fork")
     if args.part == "downsample":
         setup(args.data, args.men or 400, 7, args.universe)
