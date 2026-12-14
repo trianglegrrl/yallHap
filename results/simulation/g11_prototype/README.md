@@ -32,9 +32,32 @@ another lineage per 200 men; in sim_tier the plain engine on damaged non-UDG
 data goes from 16 to 23 of 750 off the lineage (`--ancient` stays at 0). Every
 sim_tier gate passes on all three builds.
 
+**As landed** (cc7efa3): walk:2, except that the walk's call is the deepest
+candidate on it with at least 2 sites, so G10's single-site floor still holds
+(walk:2 as prototyped called a single-site branch for 39 of the minitree's 313
+targets at full coverage). Measured again from a git archive of cc7efa3
+(`*_final.json`, `--rules current`):
+
+- C5's arms: the same as walk:2 to the decimal (1,000 sites: 89.2% same major
+  clade, 0.0% off-lineage; `--ancient` 70.8% and 0.2%).
+- G2's sweep: the same as walk:2 in every cell but one (`ultra_sparse_floor3`,
+  heuristic: one call more is NA).
+- B6c's sweep, `--ancient` at the default rate 0.05: at errors 0.05-0.10 it adds
+  1-4 calls on another lineage per 200 men (f10 e0.05 3→5, f2 e0.05 0→4, f10 e0.1
+  4→5, f2 e0.1 2→6); none at lower errors or in the udg and non_udg cells.
+- sim_tier: every gate passes. Off-lineage, summed over the three builds: plain
+  heuristic non_udg 16→22 of 750, udg 1→2; `--ancient` non_udg 0→0, udg 1→2.
+  Exact: udg 93→148 (`--ancient` 76→128), non_udg 64→101 (33→80), sparse_2pct
+  5→19 (5→19), full coverage 221→221.
+- The sim_tier golden file (`results/sim_tier_golden.tsv`): 619 calls change, all
+  deeper on the same lineage as before; against the simulated branch 575 stay
+  ancestors, 42 become exact and 2 leave the lineage (T2T, udg, man 6, target
+  R-PF7590, heuristic and heuristic `--ancient`: R-M269 to R-L52).
+
 Simulated men only, on popmix-fast, from git archives of the prototype commits
 (a39d743, d33ad18, 0e6861b), where `$YALLHAP_G11_RULE` chose the rule; G11
-removed the switch, so `scripts/g11_measure.py` runs only from those commits.
+removed the switch, so `scripts/g11_measure.py` compares rules only from those
+commits; on later code `--rules current` measures that code's own rule.
 
 - `downsample_cohort_*.json`: C5's arms (10-1,000 sites, 3 replicates) on 400
   simulated men, drawn from a cohort's 109,084 tree sites (the paths of 2,765
@@ -48,3 +71,4 @@ removed the switch, so `scripts/g11_measure.py` runs only from those commits.
 - `sim_tier_*.json`: `scripts/sim_tier.py` (seed 7, 250 men, 3 builds, golden
   diff against `results/sim_tier_golden.tsv` as it was before G11).
 - `b6c_*.json`: `scripts/branch_test_sweep.py` under each rule.
+- `*_final.json`: the same measurements of the rule as landed.
