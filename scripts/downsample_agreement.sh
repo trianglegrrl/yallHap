@@ -50,4 +50,4 @@ $DA run --vcf work/men.vcf.gz --tree "$TREE" --snps "$SNPS" \
   --sites-1240k work/1240k_grch38.txt --seed "$SEED" --workers "$WORKERS" \
   --provenance "$DOWNLOAD/download.json" --provenance work/lift_1240k.json \
   --provenance work/men.json --out "$OUT"
-stamp done
+stamp "done"
