@@ -98,7 +98,12 @@ jobs:
       # The coverage floor is on one cell only (the newest Python): 85 is the total today
       # (90%, with branches) less a margin that survives deleting tested
       # dead code. Decision 8 in docs/review/2026-12-11/TASKS-2.2.md
+      # This job's checkout has the full history (fetch-depth 0), so the tests that read an
+      # earlier record from it fail here rather than skip, as they do in the shallow
+      # macOS and full-matrix checkouts and the sdist
       - name: Test
+        env:
+          YALLHAP_REQUIRE_GIT_HISTORY: "1"
         run: pytest -n auto -W error --cov=src/yallhap --cov-report=xml ${{ !matrix.min-pins && '--cov-fail-under=85' || '' }}
 
       # Lines a pull request adds or changes must be tested: 80% of them, a

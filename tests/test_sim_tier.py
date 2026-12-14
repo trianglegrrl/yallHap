@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
+from conftest import read_git_object
 from minitree import MINITREE_DIR
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
@@ -645,15 +646,6 @@ def test_a_baseline_and_the_opt_out_together_are_refused(
     assert result.exit_code != 0 and "--no-grid-baseline" in result.output
 
 
-def _git_blob(blob: str) -> bytes | None:
-    """A file from this checkout's history by its blob id, or None without git."""
-    if shutil.which("git") is None:
-        return None
-    return subprocess.run(
-        ["git", "cat-file", "blob", blob], capture_output=True, check=True, cwd=SCRIPTS
-    ).stdout
-
-
 def _same_gates(recorded: list[dict], made: list[dict]) -> None:
     # floats to 1e-12: the binomial tail's last digits differ across Python and SciPy versions
     assert len(recorded) == len(made)
@@ -678,9 +670,7 @@ def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None
     if named.get("self"):
         baseline = grid["cells"]
     else:
-        text = _git_blob(named["git_blob"])
-        if text is None:
-            pytest.skip("git is not installed: the baseline is in the checkout's history")
+        text = read_git_object(named["git_blob"])
         assert hashlib.sha256(text).hexdigest() == named["sha256"]
         baseline = json.loads(text)["cells"]
     gates = sim_tier.evaluate_grid_gates(grid["cells"], baseline, builds=[grid["build"]])
@@ -707,9 +697,17 @@ def test_a_rebaselined_grid_keeps_every_gate_it_failed_against_the_previous() ->
         assert g["threshold"] == pytest.approx(g["previous_ece"] + sim_tier.ECE_TOLERANCE)
     total = len(grid["gates"])
     assert rebaselined["failed_count"] == f"{len(failed)} of {total}"
-    text = _git_blob(rebaselined["previous_git_blob"])
-    if text is None:
-        return  # without git the previous record can't be read; the checks above still hold
+
+
+def test_a_rebaselined_grid_failed_exactly_those_gates_against_the_previous_record() -> None:
+    """Recomputed from the previous record in the checkout's history: the gates the cells
+    fail against it are exactly those recorded."""
+    grid = json.loads(GRID_RECORD.read_text())
+    rebaselined = grid.get("rebaselined")
+    if rebaselined is None:
+        return
+    failed, total = rebaselined["failed_against_previous"], len(grid["gates"])
+    text = read_git_object(rebaselined["previous_git_blob"])
     assert hashlib.sha256(text).hexdigest() == rebaselined["previous_sha256"]
     previous = json.loads(text)
     assert previous["commit"] == rebaselined["previous_commit"]
