@@ -777,3 +777,38 @@ def _golden_change_sentence() -> str:
 
 def test_the_golden_changes_are_the_records() -> None:
     assert _golden_change_sentence() in _flat("CHANGELOG.md")
+
+
+def _g11_cost_sentence() -> str:
+    """G11's B6c costs: the release record's run (ac0384b) against the last before G11."""
+    runs = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())["runs"]
+    before, after = runs["659c3ad"]["cells"], runs["ac0384b"]["cells"]
+
+    def off(cells: dict, cell: str, rule: str) -> int:
+        return cells[cell][rule].get("incompatible", 0)
+
+    def pairs(rule: str, cells: list[str]) -> list[tuple[int, int]]:
+        return [(off(before, c, rule), off(after, c, rule)) for c in cells]
+
+    def more(p: list[tuple[int, int]]) -> str:
+        rises = [b - a for a, b in p]
+        return f"{min(rises)} to {max(rises)} more"
+
+    high = ["f10|e0.05", "f2|e0.05", "f10|e0.1", "f2|e0.1"]
+    ancient, plain = pairs("r0.05", high), pairs("heuristic", high)
+    (low,) = pairs("heuristic", ["f10|e0.01"])
+    (udg,) = pairs("heuristic", ["non_udg"])
+    men = sum(after["f10|e0.05"]["heuristic"].values())
+    udg_men = sum(after["non_udg"]["heuristic"].values())
+    a = [f"{x} to {y}" for x, y in ancient]
+    return (
+        f"heuristic `--ancient` puts {more(ancient)} of {men} there (10% of sites at 0.05: "
+        f"{a[0]}; 2% at 0.05: {a[1]}; 10% at 0.10: {a[2]}; 2% at 0.10: {a[3]}) and the plain "
+        f"heuristic {more(plain)} ({', '.join(f'{x} to {y}' for x, y in plain)}), and also "
+        f"{low[1] - low[0]} more at 10% of sites and error 0.01 ({low[0]} to {low[1]}) and "
+        f"{udg[1] - udg[0]} more of {udg_men} in the damaged non-UDG cell ({udg[0]} to {udg[1]})"
+    )
+
+
+def test_g11s_costs_are_the_release_records() -> None:
+    assert _g11_cost_sentence() in _flat("CHANGELOG.md")
