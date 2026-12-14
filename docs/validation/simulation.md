@@ -11,7 +11,9 @@ simulation's assumptions, not agreement with another tool.
 Made with yallHap at `ac0384b`, on the 2.2.0 development line, and
 `scripts/simulate_calls.py` (seed 7, which draws the same 80 men in each condition), with
 YFull 14.06.0 and YBrowse's GRCh38 SNP file of 2026-12-14 (sha256
-`8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`):
+`8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`). YBrowse serves only its
+current file, so this one can't be fetched again; `yallhap download --bundle 2026.10`
+fetches whatever YBrowse serves that day. The commands:
 
 ```bash
 python scripts/simulate_calls.py --tree yfull_tree.json \

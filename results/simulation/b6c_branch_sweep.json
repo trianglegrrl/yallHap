@@ -1485,7 +1485,7 @@
    }
   },
   "ac0384b": {
-   "note": "V4: the sweep at 2.2-work with G11 (walk:2), before the 2.2.0 release.",
+   "note": "V4: the sweep at 2.2-work with G11 (walk:2), before the 2.2.0 release. Data: YFull 14.06.0 (tree sha256 98c6d8e0...) and YBrowse's GRCh38 SNP file fetched 2026-12-14, sha256 8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92.",
    "date": "2026-12-14",
    "cells": {
     "full|e0.001": {

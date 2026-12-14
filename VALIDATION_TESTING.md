@@ -59,7 +59,11 @@ Summary (from the tables linked above):
 
 The tables are rendered from `results/<dataset>/summary.json`, which records the yallHap
 version, git commit, tree and SNP database hashes, arguments, exclusions and per-man calls
-(`calls.tsv`). The 2.0 runs used reference bundle 2026.10.
+(`calls.tsv`). The 2.0 runs used reference bundle 2026.10, with its YBrowse files of
+2026-10-28. The bundle lists those by checksum only, and YBrowse serves only its current
+file, so they can't be fetched again: `yallhap download --bundle 2026.10` today gets the
+same tree, ISOGG lists and chains, but whatever SNP file YBrowse serves that day, and the
+calls can differ. Each page names the YBrowse file it was scored with and its sha256.
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
@@ -162,7 +166,7 @@ versions of the record (v4 and before) are withdrawn.
 ### Option 2: Re-run from the original sources
 
 ```bash
-# Reference files, pinned
+# Tree, ISOGG lists and chains pinned; the YBrowse SNP file is today's (see above)
 yallhap download --data-dir data/ --bundle 2026.10
 
 # 1000 Genomes Phase 3 chrY (GRCh37)
