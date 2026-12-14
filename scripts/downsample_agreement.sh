@@ -7,6 +7,9 @@
 #   DOWNLOAD=~/c5/download SNP=/references/aadr/v66.p1/v66.p1_1240K.aadr.patch.PUB.snp \
 #     SEED=20261213 WORKERS=40 YALLHAP_COMMIT=<sha> setsid nohup bash scripts/downsample_agreement.sh &
 #
+# DATA=<dir> uses that data directory (yfull_tree.json, ybrowse_snps_grch38.csv) instead of
+# downloading bundle $BUNDLE (2026.10 by default).
+#
 # Writes results/downsample_agreement/ (summary.json, calls.tsv). The working
 # files in work/ hold genotypes: delete them, and the download, when it ends.
 set -euo pipefail
@@ -28,6 +31,11 @@ test -x "$PY" || python3.12 -m venv .venv
 # DATA=<dir> uses an existing data directory instead, such as a kept copy of the
 # YBrowse files another run used (YBrowse serves only its current file).
 if [ -n "${DATA:-}" ]; then
+  DATA=$(cd "$DATA" && pwd)
+  if [ ! -f "$DATA/yfull_tree.json" ]; then
+    echo "DATA=$DATA has no yfull_tree.json" >&2
+    exit 2
+  fi
   mkdir -p data  # the checkout has data/ already (data/.gitkeep): link each file into it
   ln -sfn "$DATA"/* data/
 else

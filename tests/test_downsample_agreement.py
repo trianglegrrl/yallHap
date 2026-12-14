@@ -535,3 +535,45 @@ def test_the_fetch_sentence_names_the_runs_bundle_or_none() -> None:
     }
     named = da._reference_lines(summary)
     assert any("`yallhap download --bundle 2027.01` fetches" in x for x in named)
+
+
+def _run_data_block(checkout: Path, data: str) -> subprocess.CompletedProcess:
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text().splitlines()
+    start = job.index('if [ -n "${DATA:-}" ]; then')
+    block = "\n".join(job[start : job.index("fi", start) + 1])
+    (checkout / "data").mkdir(parents=True, exist_ok=True)
+    return subprocess.run(
+        ["bash", "-c", "set -euo pipefail\n" + block],
+        cwd=checkout,
+        env={**os.environ, "DATA": data},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_a_relative_data_directory_is_linked_by_its_absolute_path(tmp_path: Path) -> None:
+    (tmp_path / "kept").mkdir()
+    (tmp_path / "kept" / "yfull_tree.json").write_text("{}")
+    checkout = tmp_path / "checkout"
+    result = _run_data_block(checkout, "../kept")
+    assert result.returncode == 0, result.stderr
+    link = checkout / "data" / "yfull_tree.json"
+    assert link.read_text() == "{}" and Path(os.readlink(link)).is_absolute()
+
+
+@pytest.mark.parametrize("files", [[], ["other.csv"]])
+def test_a_data_directory_without_a_tree_stops_the_job(tmp_path: Path, files) -> None:
+    kept = tmp_path / "kept"
+    kept.mkdir()
+    for name in files:
+        (kept / name).write_text("")
+    checkout = tmp_path / "checkout"
+    result = _run_data_block(checkout, str(kept))
+    assert result.returncode != 0
+    assert "yfull_tree.json" in result.stderr
+    assert not any((checkout / "data").iterdir())
+
+
+def test_the_usage_header_names_data() -> None:
+    head = (SCRIPT.parent / "downsample_agreement.sh").read_text().split("set -euo")[0]
+    assert "DATA=" in head
