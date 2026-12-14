@@ -354,6 +354,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   hash for `heuristic.py` is stale after G11's last comment change and was not re-taken; V4 re-takes every
   module's baseline, including the hashes already stale for `bayesian.py`, `classifier.py`, `cli_batch.py`
   and `scoring.py`.
+  Correction to V4's G2 re-run (645b361): its message puts the heuristic's shifts in every sparse cell down
+  to G11. In the ultra-sparse cells (floors 1 and 3) heuristic `--ancient`'s 1-2 more men on another lineage,
+  like the Bayesian engine's shifts of 1 man, come from YBrowse's file of 2026-12-14, not G11: against G11's
+  prototype record, run on the earlier file, those are the only heuristic rows that differ.
 
 ## 2.2 gate: tests, CI and verification
 
