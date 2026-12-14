@@ -47,6 +47,7 @@ dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "pytest-xdist>=3.0.2",
+    "pytest-timeout>=2.1.0",
     "black>=23.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",
@@ -131,6 +132,8 @@ python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "--tb=short -m 'not vm and not release'"
 filterwarnings = ["error"]
+# Seconds a test may run before it fails; the VM and release tiers get longer (conftest)
+timeout = 300
 # An xfail that passes is an error, so a fixed bug or a stale marker cannot stay hidden
 xfail_strict = true
 markers = [
