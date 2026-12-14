@@ -427,7 +427,7 @@ removed in 3.0 (Decision 22):
   T2T files lifted from it) and YFull 14.06.0. YBrowse serves only its current file, so
   neither this file nor bundle 2026.10's of 2026-10-28 can be fetched again; each record
   names the files it read. Against YBrowse's file of 2026-12-11, 9 of the simulation tier's
-  2,400 golden calls change (`results/sim_tier_golden.tsv`), all on GRCh37 and T2T: 7 stay
+  2,400 golden calls change (`results/sim_tier_golden.tsv`), all on GRCh37 and T2T: 6 stay
   above the true node at another depth; one exact call (T2T, UDG-treated, man 45,
   `--ancient --bayesian`, R-Y177023) becomes R-L151 above it; and GRCh37's non-UDG man 11
   (R-FT225319) leaves his lineage under both Bayesian configurations, R-FT163872 becoming

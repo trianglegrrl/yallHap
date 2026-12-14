@@ -730,3 +730,46 @@ def _simulation_sentences() -> dict[str, list[str]]:
 )
 def test_simulation_figures_are_the_tables_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+def _golden_change_sentence() -> str:
+    """CHANGELOG's account of the golden calls YBrowse's 2026-12-14 file moved."""
+    record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
+    changes = record["changes"]
+    with (RESULTS / "sim_tier_golden.tsv").open(newline="") as f:
+        golden = {
+            (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r
+            for r in csv.DictReader(f, delimiter="\t")
+        }
+    assert len(golden) == record["golden_calls"]
+    for c in changes:  # the record's new calls are the committed golden's
+        row = golden[(c["build"], c["scenario"], str(c["man"]), c["target"], c["config"])]
+        assert (row["called"], row["relation"]) == (c["new_call"], c["new_relation"])
+    deeper = [c for c in changes if c["old_relation"] == c["new_relation"] == "ancestor"]
+    up = [c for c in changes if (c["old_relation"], c["new_relation"]) == ("exact", "ancestor")]
+    off = [c for c in changes if c["new_relation"] == "incompatible"]
+    assert len(deeper) + len(up) + len(off) == len(changes) and len(up) == 1
+    assert (up[0]["scenario"], up[0]["config"]) == ("udg", "Bayesian, ancient")
+    assert {(c["scenario"], c["config"]) for c in off} == {
+        ("non_udg", "Bayesian"),
+        ("non_udg", "Bayesian, ancient"),
+    }
+    assert len({c["man"] for c in off}) == 1 and {c["old_call"] for c in off} == {
+        off[0]["old_call"]
+    }
+    names = {"grch37": "GRCh37", "grch38": "GRCh38", "t2t": "T2T"}
+    builds = " and ".join(names[b] for b in BUILD_ORDER if b in {c["build"] for c in changes})
+    return (
+        f"{len(changes)} of the simulation tier's {record['golden_calls']:,} golden calls change "
+        f"(`results/sim_tier_golden.tsv`), all on {builds}: "
+        f"{len(deeper)} stay above the true node at another depth; one exact call "
+        f"({names[up[0]['build']]}, UDG-treated, man {up[0]['man']}, `--ancient --bayesian`, "
+        f"{up[0]['old_call']}) becomes {up[0]['new_call']} above it; and "
+        f"{names[off[0]['build']]}'s non-UDG man {off[0]['man']} ({off[0]['target']}) leaves his "
+        f"lineage under both Bayesian configurations, {off[0]['old_call']} becoming "
+        f"{off[0]['new_call']}"
+    )
+
+
+def test_the_golden_changes_are_the_records() -> None:
+    assert _golden_change_sentence() in _flat("CHANGELOG.md")
