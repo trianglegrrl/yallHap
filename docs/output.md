@@ -57,7 +57,7 @@ The values are illustrative, and the checksums are shortened.
 | `sample` | The sample's name |
 | `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
 | `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
-| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, with no ancestral call on the branches between, which the heuristic never calls (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
+| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, with no ancestral call on the branches between, which the heuristic does not call (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -83,8 +83,12 @@ since damage makes ancestral reads at transitions.
 
 ## The single-site floor
 
-The heuristic never calls a branch defined by a single SNP: one derived call there could
-be an error, so it needs at least two derived calls on the branch it calls. About one of
+The heuristic does not call a branch defined by a single SNP: one derived call there could
+be an error. The branch it calls has two or more sites, and two or more derived calls on it
+or in its subtree. The one exception is a sample so sparse that no candidate has two derived
+calls: the heuristic then falls back to its best single-call candidate, which can be a
+one-site branch, and the evidence floor (`--min-path-derived`) decides whether that call
+stands. About one of
 every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
 the branch above it, which is on the right lineage but less deep, and `stopped_above`
 names the single-site branch it stopped short of. That branch is a descendant of the call

@@ -27,8 +27,10 @@ from yallhap.vcf import Variant
 # Derived calls a branch needs before it can be called on its own evidence; a
 # branch with fewer SNPs needs all of them. Placeholder until the C1 re-run sets it.
 BRANCH_SUPPORT_K = 3
-# A branch is never called on fewer derived calls than this: one stray call
-# (sequencing error, damage) would otherwise move a sample onto any 1-SNP branch
+# Derived calls a branch needs to be fully supported or to pass a count tier, and
+# sites the walk's call needs (G11): one stray call (sequencing error, damage) would
+# otherwise move a sample onto any 1-SNP branch. A called branch has this many derived
+# calls itself or in its subtree, unless no candidate has this many (the fallback tiers)
 BRANCH_MIN_DERIVED = 2
 # Share of called SNPs on the branch that must be derived (so any ancestral call
 # rejects a branch with fewer than 10 called SNPs)

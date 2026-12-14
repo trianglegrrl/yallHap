@@ -131,3 +131,19 @@ def test_a_consistent_candidate_needs_both_scores_at_least_0_9(backbone, termina
 
     qc = QCScores(qc1_backbone=backbone, qc2_terminal=terminal, qc3_path=1.0)
     assert _consistent(("X", 1.0, qc, SNPStats())) is consistent
+
+
+def test_only_the_fallback_for_a_very_sparse_sample_calls_a_single_site_branch(tree):
+    """
+    docs/output.md's exception to the single-site floor: when no candidate has 2 derived
+    calls, the last tiers take the best single-call candidate, which can have one site.
+    One derived call on each of CT, J1, J-Z2215 and J-Z2324 (one site) is called J-Z2324;
+    G2's floor counts 4 derived calls on its path, so the call stands.
+    """
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38", min_depth=1, min_quality=0)
+    assert len(clf._node_to_snp_info["J-Z2324"]) == 1
+    calls: dict[int, Call] = {
+        clf._node_to_snp_info[node][0][0]: 1 for node in ("CT", "J1", "J-Z2215", "J-Z2324")
+    }
+    called = clf.classify_variants(as_variants(site_alleles(clf), calls), "man")
+    assert (called.haplogroup, called.call_status) == ("J-Z2324", "ok")
