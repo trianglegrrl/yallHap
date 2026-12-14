@@ -11,8 +11,11 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import io
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -767,6 +770,46 @@ def test_the_simulation_wordings_hold_for_the_tables() -> None:
     off = {s: {c: row["incompatible"] for c, row in rows.items()} for s, rows in t.items()}
     assert off["adna_udg"]["Bayesian"] == 0 and off["adna_nonudg"]["Bayesian, ancient"] == 0
     assert all(rows["Heuristic, ancient"] == 0 for rows in off.values())
+
+
+def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:
+    return {
+        (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r
+        for r in csv.DictReader(io.StringIO(text), delimiter="\t")
+    }
+
+
+def test_the_golden_change_record_is_every_change_from_the_previous_golden() -> None:
+    """golden_ybrowse_2026-12-14.json lists each golden call that differs from the golden
+    before it, with that golden's call, and no other."""
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed: the previous golden is in the checkout's history")
+    record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
+    previous = subprocess.run(
+        ["git", "show", record["previous_golden"]],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=REPO,
+    ).stdout
+    old = _golden_rows(previous)
+    new = _golden_rows((RESULTS / "sim_tier_golden.tsv").read_text())
+    assert set(old) == set(new) and len(new) == record["golden_calls"]
+    differ = {
+        k: (old[k]["called"], old[k]["relation"], new[k]["called"], new[k]["relation"])
+        for k in new
+        if (old[k]["called"], old[k]["relation"]) != (new[k]["called"], new[k]["relation"])
+    }
+    listed = {
+        (c["build"], c["scenario"], str(c["man"]), c["target"], c["config"]): (
+            c["old_call"],
+            c["old_relation"],
+            c["new_call"],
+            c["new_relation"],
+        )
+        for c in record["changes"]
+    }
+    assert listed == differ
 
 
 def _golden_change_sentence() -> str:
