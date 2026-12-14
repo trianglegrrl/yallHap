@@ -15,6 +15,10 @@ of the reference serves every rule. Two parts:
                 heuristic configurations under every rule, with the same men and seeds
                 as scripts/simulate_calls.py.
 
+The rules lived in src/ only on the prototype commits (a39d743 to 0e6861b on task-g11);
+G11 kept walk:2 and removed the switch, so run this from a git archive of 0e6861b. On
+later code it exits rather than measure one rule under eight names.
+
 Usage:
     python scripts/g11_measure.py downsample DATA_DIR OUT_JSON --workers 40
     python scripts/g11_measure.py g2 DATA_DIR OUT_JSON --workers 40
@@ -38,6 +42,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from simulate_calls import simulate  # noqa: E402
 
+from yallhap import heuristic  # noqa: E402
 from yallhap.classifier import HaplogroupClassifier, is_major_clade  # noqa: E402
 from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, score  # noqa: E402
 from yallhap.snps import SNPDatabase  # noqa: E402
@@ -218,6 +223,8 @@ def main() -> None:
     parser.add_argument("--universe", type=int, default=0, help="cohort site count, 0: all")
     parser.add_argument("--g2-json", type=Path, default=Path("results/simulation/g2_sweep.json"))
     args = parser.parse_args()
+    if not hasattr(heuristic, "_g11_rule"):
+        sys.exit("this code has no $YALLHAP_G11_RULE switch: run from a git archive of 0e6861b")
     G["rules"] = tuple(args.rules.split(","))
     ctx = multiprocessing.get_context("fork")
     if args.part == "downsample":

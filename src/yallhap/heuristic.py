@@ -6,9 +6,7 @@ After Yleaf and pathPhynder. HaplogroupClassifier inherits _HeuristicEngine.
 
 from __future__ import annotations
 
-import os
 from collections import defaultdict
-from collections.abc import Callable
 
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
 from yallhap.call import QCScores, SNPStats
@@ -35,6 +33,13 @@ BRANCH_MIN_DERIVED = 2
 # Share of called SNPs on the branch that must be derived (so any ancestral call
 # rejects a branch with fewer than 10 called SNPs)
 BRANCH_MIN_DERIVED_RATIO = 0.9
+# Derived calls a child's subtree needs before the call walks down into it (G11);
+# 2, so one stray call cannot move a call, chosen from the G11 prototypes
+# (results/simulation/g11_prototype/README.md)
+WALK_MIN_SUBTREE_DERIVED = 2
+
+# A candidate call: haplogroup, confidence, QC scores, counts
+_Candidate = tuple[str, float, QCScores, SNPStats]
 
 
 # The major clades: the single-letter haplogroups B to T, and the A lineages,
@@ -293,8 +298,10 @@ class _HeuristicEngine:
         2. The first non-empty tier is kept: fully supported branches, then
            looser backbone and derived-count thresholds, then confidence >= 0.5,
            then every candidate.
-        3. Of those, the call has the most ancestors with 3 or more derived
+        3. Of those, the first has the most ancestors with 3 or more derived
            calls, then the greatest depth, then the most derived calls.
+        4. From it the call walks down while exactly one child's subtree holds 2
+           or more derived calls (`_walk_down`, G11).
 
         Returns (haplogroup, confidence, qc_scores); "NA" when no candidate is left.
         """
@@ -401,10 +408,66 @@ class _HeuristicEngine:
             reverse=True,
         )
 
-        # G11 prototype: the rule that may move the call below selected[0]
-        best = _g11_rule(self, selected[0], candidates, haplogroup_scores, branch_supported)
-        best_hg, best_confidence, best_qc, _ = best
+        # Step 4 (G11): a long backbone branch fills the first tier on its own, and
+        # the tiers would stop the call there; walk down to the evidence below it
+        best_hg, best_confidence, best_qc, _ = self._walk_down(
+            selected[0], candidates, haplogroup_scores
+        )
         return best_hg, best_confidence, best_qc
+
+    def _walk_down(
+        self,
+        start: _Candidate,
+        candidates: list[_Candidate],
+        scores: dict[str, dict[str, int]],
+    ) -> _Candidate:
+        """
+        From the tiers' choice, the deepest candidate on a walk down the tree (G11).
+
+        The walk enters the one child whose subtree holds WALK_MIN_SUBTREE_DERIVED
+        or more derived calls, and stops when no child does or more than one does.
+        A call counts toward a subtree only from a consistent candidate (backbone
+        and terminal scores as for a fully supported branch) that no branch with
+        more ancestral calls than derived separates from the start. So one stray
+        call in a sister subtree, which shares the true path's calls above the
+        split, cannot pull the call off the lineage: it is one call against the
+        true continuation's two or more. Before G11, once a long backbone branch
+        had 3 derived calls, no candidate below it with 1 or 2 could be the call,
+        so more sites gave shallower calls.
+        """
+        held: dict[str, int] = defaultdict(int)
+        for c in candidates:
+            below = self._below(start[0], c[0], scores)
+            if below is None or not _consistent(c):
+                continue
+            for node in below:
+                held[node] += c[3].derived
+        by_name = {c[0]: c for c in candidates}
+        best, node = start, start[0]
+        while True:
+            children = self.tree.get(node).children_names
+            strong = [ch for ch in children if held.get(ch, 0) >= WALK_MIN_SUBTREE_DERIVED]
+            if len(strong) != 1:
+                return best
+            node = strong[0]
+            best = by_name.get(node, best)
+
+    def _below(self, start: str, name: str, scores: dict[str, dict[str, int]]) -> list[str] | None:
+        """
+        The branches strictly below start, down to and including name; None when
+        name is not below start or one of them has more ancestral calls than derived.
+        """
+        if name == start:
+            return None
+        path = self.tree.path_to_root(name)
+        if start not in path:
+            return None
+        below = path[: path.index(start)]
+        for node in below:
+            counts = scores.get(node)
+            if counts and counts["ancestral"] > counts["derived"]:
+                return None
+        return below
 
     def _path_contradicted(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
         """Whether some branch from the root down to a haplogroup has too many ancestral calls."""
@@ -487,187 +550,8 @@ class _HeuristicEngine:
         return alternatives[:5]  # Return top 5 alternatives
 
 
-# --- G11 prototype: candidate rules, chosen by $YALLHAP_G11_RULE (not for release) ---
-
-_Candidate = tuple[str, float, QCScores, SNPStats]
-G11_TIERS = ((0.9, 5), (0.9, 3), (0.8, 3), (0.8, 2), (0.7, 2))
-
-
-def _g11_rule(
-    engine: _HeuristicEngine,
-    anchor: _Candidate,
-    candidates: list[_Candidate],
-    scores: dict[str, dict[str, int]],
-    supported: Callable[[_Candidate], bool],
-) -> _Candidate:
-    rule = os.environ.get("YALLHAP_G11_RULE", "current")
-    if rule == "current":
-        return anchor
-    if rule.startswith("descend:"):
-        return _g11_descend(engine, anchor, candidates, scores, int(rule.split(":")[1]))
-    if rule.startswith("walk:"):
-        spec = rule.split(":")[1]
-        return _g11_walk(engine, anchor, candidates, scores, int(spec[0]), spec.endswith("u"))
-    if rule == "lineage_tiers":
-        return _g11_lineage_tiers(engine, anchor, candidates, scores, supported)
-    if rule == "inherit":
-        return _g11_inherit(engine, anchor, candidates, scores, supported)
-    raise ValueError(f"unknown YALLHAP_G11_RULE {rule!r}")
-
-
-def _g11_below(
-    engine: _HeuristicEngine, anchor: str, name: str, scores: dict[str, dict[str, int]]
-) -> list[str] | None:
-    """The branches strictly below anchor down to name, or None when name is not below it
-    or one of them has more ancestral calls than derived."""
-    if name == anchor:
-        return None
-    path = engine.tree.path_to_root(name)
-    if anchor not in path:
-        return None
-    below = path[: path.index(anchor)]
-    for node in below:
-        counts = scores.get(node)
-        if counts and counts["ancestral"] > counts["derived"]:
-            return None
-    return below
-
-
-def _g11_consistent(c: _Candidate) -> bool:
+def _consistent(c: _Candidate) -> bool:
+    """Backbone and terminal scores high enough for a fully supported branch."""
     return (c[2].qc1_backbone or 0.0) >= 0.9 and (
         c[2].qc2_terminal or 0.0
     ) >= BRANCH_MIN_DERIVED_RATIO
-
-
-def _g11_descend(
-    engine: _HeuristicEngine,
-    anchor: _Candidate,
-    candidates: list[_Candidate],
-    scores: dict[str, dict[str, int]],
-    min_below: int,
-) -> _Candidate:
-    """Descend from the anchor to the consistent descendant with the most derived calls
-    below the anchor (at least min_below), then the deepest; when another lineage below the
-    anchor has as many, back off to the deepest candidate above both."""
-    qualifying: list[tuple[int, int, _Candidate]] = []
-    for c in candidates:
-        below = _g11_below(engine, anchor[0], c[0], scores)
-        if below is None or not _g11_consistent(c):
-            continue
-        derived = sum(scores[n]["derived"] for n in below if n in scores)
-        if derived >= min_below:
-            qualifying.append((derived, engine.tree.get(c[0]).depth, c))
-    if not qualifying:
-        return anchor
-    qualifying.sort(key=lambda q: (q[0], q[1]), reverse=True)
-    top_derived, _, top = qualifying[0]
-    meet = top[0]
-    for derived, _, c in qualifying[1:]:
-        if derived < top_derived:
-            break
-        meet = engine.tree.common_ancestor(meet, c[0])
-    if meet == top[0]:
-        return top
-    by_name = {c[0]: c for c in candidates}
-    for name in engine.tree.path_to_root(meet):
-        if name == anchor[0]:
-            break
-        if name in by_name:
-            return by_name[name]
-    return anchor
-
-
-def _g11_lineage_tiers(
-    engine: _HeuristicEngine,
-    anchor: _Candidate,
-    candidates: list[_Candidate],
-    scores: dict[str, dict[str, int]],
-    supported: Callable[[_Candidate], bool],
-) -> _Candidate:
-    """Rank the tiers again among the consistent descendants of the anchor, and repeat
-    from the one chosen, leaving out the two catch-all tiers."""
-    current = anchor
-    while True:
-        below = [c for c in candidates if _g11_below(engine, current[0], c[0], scores) is not None]
-        selected = [c for c in below if supported(c)]
-        for min_backbone, min_derived in G11_TIERS:
-            if selected:
-                break
-            selected = [
-                c
-                for c in below
-                if (c[2].qc1_backbone or 0.0) >= min_backbone and c[3].derived >= min_derived
-            ]
-        if not selected:
-            return current
-        selected.sort(key=lambda c: (engine.tree.get(c[0]).depth, c[3].derived), reverse=True)
-        current = selected[0]
-
-
-def _g11_inherit(
-    engine: _HeuristicEngine,
-    anchor: _Candidate,
-    candidates: list[_Candidate],
-    scores: dict[str, dict[str, int]],
-    supported: Callable[[_Candidate], bool],
-) -> _Candidate:
-    """A consistent descendant of a fully supported branch joins the fully supported
-    tier; the deepest wins, as in the tier sort."""
-    names = {c[0] for c in candidates if supported(c)}
-    if not names:
-        return anchor
-    joined = [
-        c
-        for c in candidates
-        if c[0] in names
-        or (_g11_consistent(c) and any(a in names for a in engine.tree.path_to_root(c[0])[1:]))
-    ]
-
-    def lineage_support(name: str) -> int:
-        return sum(
-            1
-            for a in engine.tree.path_to_root(name)[1:]
-            if a in scores and scores[a]["derived"] >= 3
-        )
-
-    joined.sort(
-        key=lambda c: (lineage_support(c[0]), engine.tree.get(c[0]).depth, c[3].derived),
-        reverse=True,
-    )
-    return joined[0]
-
-
-def _g11_walk(
-    engine: _HeuristicEngine,
-    anchor: _Candidate,
-    candidates: list[_Candidate],
-    scores: dict[str, dict[str, int]],
-    min_subtree: int,
-    unique: bool,
-) -> _Candidate:
-    """Walk down from the anchor into the one child whose subtree holds at least min_subtree
-    derived calls reachable without crossing a branch with more ancestral calls than
-    derived; stop when no child or more than one does. With unique, a child holding the
-    only reachable derived calls below the node may be entered on one. The call is the
-    deepest candidate on the walk."""
-    tree = engine.tree
-    held: dict[str, int] = defaultdict(int)
-    for c in candidates:
-        below = _g11_below(engine, anchor[0], c[0], scores)
-        if below is None or not _g11_consistent(c):
-            continue
-        for node in below:
-            held[node] += c[3].derived
-    by_name = {c[0]: c for c in candidates}
-    best, node = anchor, anchor[0]
-    while True:
-        children = [ch for ch in tree.get(node).children_names if held.get(ch, 0) > 0]
-        strong = [ch for ch in children if held[ch] >= min_subtree]
-        if len(strong) == 1:
-            node = strong[0]
-        elif unique and not strong and len(children) == 1:
-            node = children[0]
-        else:
-            return best
-        if node in by_name:
-            best = by_name[node]
