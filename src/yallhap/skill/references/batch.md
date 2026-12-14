@@ -54,7 +54,8 @@ the whole batch with exit 2 before any file runs, and no TSV is written.
 
 ## Caveats
 
-- Each worker loads its own tree and SNP database, roughly 3 GB with the full YBrowse
-  file, so set `--threads` to fit the machine's memory.
+- On Linux the workers share the tree and SNP database the main process loaded, at about
+  1 GB each on top of its 2.1 GB (full GRCh38 YBrowse file, measured on GCP). On macOS
+  and Windows each worker loads its own copy. Set `--threads` to fit the machine's memory.
 - `batch` has no `--isogg`, `--sample` or `--estimate-contamination`; use `classify` for
   those.

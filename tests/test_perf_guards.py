@@ -16,6 +16,8 @@ from minitree import as_variants, load_snp_db, load_tree, site_alleles, true_cal
 from yallhap import bayesian
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.snps import SNP
+from yallhap.tree import Node
+from yallhap.vcf import Variant
 
 N_OFF_TREE = 300
 TARGET = "R-L21"
@@ -126,19 +128,59 @@ def _index_sizes(tree):
     return clf, used
 
 
-def test_name_index_holds_extra_names_today(tree):
-    """Pinned: the name maps hold every database name today (F1 limits them to tree names)."""
-    clf, used = _index_sizes(tree)
-    assert len(clf._snp_name_to_snp) == len(load_snp_db()) + 500
-    assert len(clf._snp_name_to_snp) == len(clf._snp_name_to_pos)
-
-
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="F1: name maps only for names the tree uses"
-)
 def test_name_index_only_tree_names(tree):
+    """F1: the name map holds only names the tree uses, not the database's other names."""
     clf, used = _index_sizes(tree)
     assert set(clf._snp_name_to_snp) <= used
+    assert not any(name.startswith("EXTRA") for name in clf._snp_name_to_snp)
+
+
+def test_no_name_to_position_map(tree):
+    """F1: the name -> position map had no reader; a site's position is its SNP's."""
+    clf, _ = _index_sizes(tree)
+    assert not hasattr(clf, "_snp_name_to_pos")
+
+
+@pytest.mark.parametrize("bayesian", [False, True])
+def test_the_database_is_read_once_per_classifier(tree, bayesian, monkeypatch):
+    """F1: the Bayesian engine shares the heuristic's name map instead of building its own."""
+    db = load_snp_db()
+    passes = []
+    real_iter = type(db).__iter__
+
+    def counting(self):
+        passes.append(1)
+        return real_iter(self)
+
+    monkeypatch.setattr(type(db), "__iter__", counting)
+    _classifier(tree, db, bayesian=bayesian)
+    assert len(passes) == 1
+
+
+def test_both_engines_read_a_name_from_one_map(tree):
+    """F1: a name carried by a placed SNP and by a later unplaced one is the placed SNP's.
+
+    Before F1 the heuristic took the placed SNP and the Bayesian engine the later one,
+    which consistent_sites then dropped. No shipped database, nor the runtime T2T lift,
+    has such a name; a test database can.
+    """
+    db = load_snp_db()
+    name, placed = next((n, db.get_by_name(n)) for n in sorted(_tree_names(tree)) if n in db)
+    db._add_snp(SNP("UNPLACED", aliases=[name], ancestral="A", derived="G"))
+    clf = _classifier(tree, db, bayesian=True)
+
+    assert clf._snp_name_to_snp[name] is placed
+    node = next(n for n, info in clf._node_to_snp_info.items() if any(m == name for _, m in info))
+    assert placed in clf._bayesian_classifier._haplogroup_snps[node]
+
+
+@pytest.mark.parametrize("cls", [SNP, Variant, Node])
+def test_per_site_objects_have_slots(cls):
+    """F8: SNP, Variant and Node are made by the million; slots drop each one's __dict__."""
+    assert "__slots__" in vars(cls)
+    fields = {"SNP": {"name": "S"}, "Node": {"name": "N"}}.get(cls.__name__)
+    instance = cls(**fields) if fields else cls(chrom="Y", position=1, ref="A", alt=("G",))
+    assert not hasattr(instance, "__dict__")
 
 
 def test_no_position_index_beyond_tree_sites(tree):

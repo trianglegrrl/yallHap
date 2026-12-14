@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks a release workflow makes before it publishes (L7).
 
-    check_release.py --tag v2.1.0          the tag names the package's version
+    check_release.py --tag v2.2.0          the tag names the package's version
     check_release.py --changelog           CHANGELOG.md has a dated section for the version
     check_release.py --route               print where it publishes: pypi, or testpypi for a pre-release
 
@@ -51,7 +51,7 @@ def route(version: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--tag", help="the git tag being released, e.g. v2.1.0")
+    parser.add_argument("--tag", help="the git tag being released, e.g. v2.2.0")
     parser.add_argument("--changelog", action="store_true", help="check CHANGELOG.md")
     parser.add_argument("--route", action="store_true", help="print pypi or testpypi")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root")

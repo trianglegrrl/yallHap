@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import csv
 import json
+import multiprocessing as mp
+import os
+import weakref
 from pathlib import Path
 
 import pytest
@@ -239,6 +242,99 @@ def _batch(*args: str, output: Path) -> tuple[int, list[dict[str, str]]]:
     )
     rows = _rows(output) if output.exists() else []
     return res.exit_code, rows
+
+
+class TestBatchWorkersShareTheParentsReference:
+    """F3: with fork, workers use the classifier the parent built; with spawn they load their own."""
+
+    @staticmethod
+    def _count_loads(monkeypatch: pytest.MonkeyPatch, log: Path) -> None:
+        real = cli_batch._build_classifier
+
+        def logged(*args, **kwargs):
+            with open(log, "a") as f:
+                f.write(f"{os.getpid()}\n")
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(cli_batch, "_build_classifier", logged)
+
+    @pytest.mark.skipif("fork" not in mp.get_all_start_methods(), reason="no fork here")
+    def test_forked_workers_do_not_load_the_reference_again(
+        self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        log = tmp_path / "loads.txt"
+        self._count_loads(monkeypatch, log)
+        monkeypatch.setattr(cli_batch, "_pool_context", lambda: mp.get_context("fork"))
+        paths = [str(p) for p in three_vcfs]
+
+        code, rows = _batch(*paths, "--threads", "2", output=tmp_path / "o.tsv")
+
+        assert code == 0
+        assert log.read_text().split() == [str(os.getpid())]
+        assert rows == _batch(*paths, "--threads", "1", output=tmp_path / "o1.tsv")[1]
+
+    def test_spawned_workers_load_their_own_and_agree(
+        self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(cli_batch, "_pool_context", lambda: mp.get_context("spawn"))
+        paths = [str(p) for p in three_vcfs]
+
+        code, rows = _batch(*paths, "--threads", "2", output=tmp_path / "o.tsv")
+
+        assert code == 0
+        assert rows == _batch(*paths, "--threads", "1", output=tmp_path / "o1.tsv")[1]
+
+    def test_without_fork_the_parent_frees_its_classifier_first(
+        self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The Bayesian classifier is in a reference cycle (its site_filter is a bound
+        # method of the classifier that owns it), so only a collection frees it
+        built: list[weakref.ref] = []
+        real_build = cli_batch._build_classifier
+
+        def recorded(*args, **kwargs):
+            classifier = real_build(*args, **kwargs)
+            built.append(weakref.ref(classifier))
+            return classifier
+
+        alive_in_pool: list[bool] = []
+
+        def pool(vcf_files, _threads, shared, _initargs):
+            assert shared is None
+            alive_in_pool.append(built[0]() is not None)
+            return [RuntimeError("not run")] * len(vcf_files)
+
+        monkeypatch.setattr(cli_batch, "_build_classifier", recorded)
+        monkeypatch.setattr(cli_batch, "_forks", lambda: False)
+        monkeypatch.setattr(cli_batch, "_classify_in_pool", pool)
+        paths = [str(p) for p in three_vcfs]
+
+        _batch(*paths, "--bayesian", "--threads", "2", output=tmp_path / "o.tsv")
+
+        assert alive_in_pool == [False]
+
+    @pytest.mark.parametrize(
+        "platform, available, method",
+        [
+            ("linux", ["fork", "spawn", "forkserver"], "fork"),
+            # macOS can fork, but its system libraries may start threads a fork breaks
+            ("darwin", ["spawn", "fork", "forkserver"], None),
+            ("win32", ["spawn"], None),
+        ],
+    )
+    def test_fork_is_used_where_it_is_safe(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        platform: str,
+        available: list[str],
+        method: str | None,
+    ) -> None:
+        monkeypatch.setattr(cli_batch.sys, "platform", platform)
+        monkeypatch.setattr(cli_batch.mp, "get_all_start_methods", lambda: available)
+
+        context = cli_batch._pool_context()
+
+        assert (context and context.get_start_method()) == method
 
 
 class TestBatchOutputIsJoinable:

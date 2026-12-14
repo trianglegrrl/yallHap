@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## 2.2.0 (unreleased)
+
+2.1.0 was never released (Decision 15): its version number reached `main`, but no tag or
+package followed, so its entries are part of this release. Where an entry below compares
+with 2.1, the classifier and its output behaved as in 2.0.0: 2.1.0 changed only the docs,
+the agent skill, `yallhap install-skill`, `--help` and how the validation scores a call
+against the attainable node.
 
 ### Withdrawn
 
@@ -64,6 +70,7 @@ removed in 3.0 (Decision 22):
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
   the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
   intervals), rendered from `calls.tsv` (G5).
+- `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).
 
 ### Changed
 
@@ -76,6 +83,23 @@ removed in 3.0 (Decision 22):
 - Results pickled by 2.2 name `yallhap.call`, where `HaplogroupCall`, `SNPStats` and
   `QCScores` now live, so they don't load in 2.1 or earlier. Results pickled by earlier
   versions, which name `yallhap.classifier`, still load in 2.2.
+- The reference loads faster and in less memory, and `batch --threads` now gets faster
+  with more threads instead of slower (F1, F3). The classifier indexes only the SNP names
+  the tree uses (about 478,000 of the GRCh38 database's 3.2 million), and the two engines
+  share that index. On Linux, `batch`'s workers are started from the process that has
+  already loaded the reference, and share it. On macOS and Windows each still loads its
+  own. Calls are unchanged. Measured on a GCP `c3-highcpu-44` with the full GRCh38 YBrowse
+  file, one run at a time:
+  - `classify`: 39.2 s and 2.5 GB, now 33.4 s and 2.1 GB (heuristic); 48.1 s and 2.6 GB,
+    now 39.2 s and 2.2 GB (Bayesian).
+  - `batch` of 8 files with the heuristic, at 1, 2 and 4 threads: 68.9, 84.0 and 77.1 s,
+    now 61.9, 44.8 and 37.3 s. At 4 threads all its processes together peaked at
+    10.1 GB, now 6.4 GB.
+
+  Most of the startup is still reading the 3.2-million-row YBrowse file.
+- `SNP`, `Variant` and `Node` use slots, which saves memory on the 3.2 million SNPs a
+  database holds (F8). They no longer take new attributes or weak references, and have no
+  `__dict__`. Pickles made by earlier versions still load, at every protocol (F1).
 - `yallhap classify --estimate-contamination` reads the input once: the estimate uses the
   call's own read rather than reading the VCF again or running the BAM pileup a second
   time (about 21 s at 30x). The output is unchanged (I2).
@@ -268,6 +292,23 @@ removed in 3.0 (Decision 22):
   call on the root is `NA`, `low_evidence`, whatever the floor (A14b, G2). Heuristic
   calls from one or two derived sites are now `NA`; `classify` and `batch` say so on
   stderr.
+- The README is short; the guide, output format and Python API are in `docs/` (D8).
+- Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
+  `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
+  `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
+  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
+  sites called, it changed little and called shallower. The AADR
+  benchmark can't settle the question: it scores every configuration against nodes that can
+  depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
+  damage.
+- `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
+  deepest node the data can show, as a descendant of that node, so it hid lineage
+  departures. Such a call now stays off the lineage. The docs quote lineage departures
+  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
+  `summary_attainable.json` is re-scored at the next validation run.
+- `--help` says exit 10 is a file needed while running (such as the T2T chains), and how
+  `batch --threads`'s worker processes get the reference data (see the entry on the
+  faster load and shared workers).
 
 ### Fixed
 
@@ -351,31 +392,6 @@ removed in 3.0 (Decision 22):
   `MANIFEST.json` isn't checked: re-run `yallhap download --t2t` in its directory instead. `bundle create` refuses a chain
   that isn't the published one. If UCSC ever republishes `hg38ToHg19.over.chain.gz`,
   downloads fail with a sha256 message until the pin is updated.
-
-## 2.1.0 (2026-12-11)
-
-### Added
-
-- `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).
-
-### Changed
-
-- The README is short; the guide, output format and Python API are in `docs/` (D8).
-- Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
-  `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
-  `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
-  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
-  sites called, it changed little and called shallower. The AADR
-  benchmark can't settle the question: it scores every configuration against nodes that can
-  depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
-  damage.
-- `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
-  deepest node the data can show, as a descendant of that node, so it hid lineage
-  departures. Such a call now stays off the lineage. The docs quote lineage departures
-  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
-  `summary_attainable.json` is re-scored at the next validation run.
-- `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
-  `batch --threads` starts worker processes, each with its own copy of the reference data.
 
 ## 2.0.0 (2026-12-02)
 
