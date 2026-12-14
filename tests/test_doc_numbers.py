@@ -635,3 +635,99 @@ def _gate_rule() -> tuple[list[str], list[str]]:
 )
 def test_regeneration_figures_are_the_json_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+# docs/validation/simulation.md holds simulate_calls.py's tables; the guide, the skill and
+# the CHANGELOG quote counts from them, so each quoted sentence is built from those tables
+SIM_COLUMNS = ("exact", "ancestor", "descendant", "incompatible", "no_call")
+
+
+def _simulation_tables() -> dict[str, dict[str, dict[str, int]]]:
+    tables: dict[str, dict[str, dict[str, int]]] = {}
+    scenario = None
+    for line in _text("docs/validation/simulation.md").splitlines():
+        if line.startswith("## "):
+            scenario = line[3:].split(":")[0]
+            tables[scenario] = {}
+        elif scenario and line.startswith("| ") and line.split("|")[2].strip().isdigit():
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            tables[scenario][cells[0]] = dict(zip(SIM_COLUMNS, map(int, cells[1:]), strict=True))
+    return tables
+
+
+def _simulation_sentences() -> dict[str, list[str]]:
+    t = _simulation_tables()
+    assert set(t) == {"adna_udg", "adna_nonudg", "adna_sparse"}
+    men = {sum(row.values()) for rows in t.values() for row in rows.values()}
+    assert men == {80}
+
+    def off(scenario: str, config: str) -> int:
+        return t[scenario][config]["incompatible"]
+
+    def exact(scenario: str, config: str) -> int:
+        return t[scenario][config]["exact"]
+
+    b, ba, h, ha = "Bayesian", "Bayesian, ancient", "Heuristic", "Heuristic, ancient"
+    # The sentences below say "none" and "no man" for these
+    assert off("adna_udg", b) == 0 and off("adna_nonudg", ba) == 0
+    assert all(off(s, ha) == 0 for s in t)
+    most_exact = max(exact(s, ha) for s in t)
+    guide_rows = [
+        f"| 15% (untreated) | `--bayesian` | {exact('adna_nonudg', b)} | {off('adna_nonudg', b)} |",
+        f"| | `--ancient --bayesian` | {exact('adna_nonudg', ba)} | {off('adna_nonudg', ba)} |",
+        f"| | `--ancient` (heuristic) | {exact('adna_nonudg', ha)} | {off('adna_nonudg', ha)} |",
+        f"| 2% (UDG-treated) | `--bayesian` | {exact('adna_udg', b)} | {off('adna_udg', b)} |",
+        f"| | `--ancient --bayesian` | {exact('adna_udg', ba)} | {off('adna_udg', ba)} |",
+        f"| | `--ancient` (heuristic) | {exact('adna_udg', ha)} | {off('adna_udg', ha)} |",
+    ]
+    heuristic = (
+        "Heuristic `--ancient` put no man on another lineage in any condition; the plain "
+        f"heuristic put {off('adna_nonudg', h)} there at 15% damage"
+    )
+    return {
+        "docs/validation/simulation.md": [
+            f"calls from {off('adna_nonudg', b)} men to 0 at 15% damage, and at 2% damage put "
+            f"{off('adna_udg', ba)} man there against none. With 2% of sites called it cut them "
+            f"from {off('adna_sparse', b)} to {off('adna_sparse', ba)}, and cut exact calls from "
+            f"{exact('adna_sparse', b)} to {exact('adna_sparse', ba)}",
+            heuristic,
+        ],
+        "docs/guide.md": [
+            *guide_rows,
+            f"`--ancient` cut wrong-lineage calls from {off('adna_nonudg', b)} men to 0",
+            f"it put {off('adna_udg', ba)} man on another lineage against none",
+            f"it cut them from {off('adna_sparse', b)} men to {off('adna_sparse', ba)} with "
+            f"`--bayesian`, and exact calls fell from {exact('adna_sparse', b)} to "
+            f"{exact('adna_sparse', ba)}",
+            heuristic,
+        ],
+        "src/yallhap/skill/SKILL.md": [
+            f"put no man on another lineage, against {off('adna_nonudg', b)} for `--bayesian` "
+            f"alone; with 2% of sites called, {off('adna_sparse', ba)} against "
+            f"{off('adna_sparse', b)}",
+            f"with 2% damage `--ancient` put {off('adna_udg', ba)} of 80 men on another lineage, "
+            "against none without it",
+            f"reached the exact node for at most {most_exact} of 80",
+        ],
+        "src/yallhap/skill/references/ancient-dna.md": [
+            f"this put no man on another lineage, against {off('adna_nonudg', b)} for "
+            f"`--bayesian` alone. With only 2% of sites called it put {off('adna_sparse', ba)} "
+            f"there, against {off('adna_sparse', b)}",
+            f"`--ancient` put {off('adna_udg', ba)} of 80 men on another lineage, against none "
+            f"without it, and reached the exact node less often ({exact('adna_udg', ba)} "
+            f"against {exact('adna_udg', b)})",
+            f"reached the exact node for at most {most_exact} of 80",
+        ],
+        "CHANGELOG.md": [
+            f"wrong-lineage calls from {off('adna_nonudg', b)} of 80 men to 0 in that run; with "
+            f"2% of sites called, from {off('adna_sparse', b)} to {off('adna_sparse', ba)}; with "
+            f"2% damage it put {off('adna_udg', ba)} man there against none",
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "sentence"), [(n, s) for n, ss in _simulation_sentences().items() for s in ss]
+)
+def test_simulation_figures_are_the_tables_values(name, sentence) -> None:
+    assert sentence in _flat(name)
