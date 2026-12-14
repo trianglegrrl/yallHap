@@ -123,7 +123,7 @@ def _call(engine: str, rule: str, calls: dict) -> str:
 
 
 def _configs() -> list[tuple[str, str]]:
-    return [(e, r) for e in MODES for r in RULES] + [("Bayesian", "current")]
+    return [(e, r) for e in MODES for r in G["rules"]] + [("Bayesian", "current")]
 
 
 def downsample_job(args: tuple[float, int]) -> list[tuple]:
@@ -185,7 +185,7 @@ def g2_job(args: tuple[str, int]) -> list[tuple]:
     for engine in MODES:
         clf = G["classifiers"][engine]
         clf.min_path_derived = cell["floor"] or 3
-        for rule in RULES:
+        for rule in G["rules"]:
             out.append(
                 (cell_id, engine, rule, score(tree, target, _call(engine, rule, calls)).relation)
             )
@@ -214,9 +214,11 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--men", type=int, default=None)
+    parser.add_argument("--rules", default=",".join(RULES), help="comma-separated rules")
     parser.add_argument("--universe", type=int, default=0, help="cohort site count, 0: all")
     parser.add_argument("--g2-json", type=Path, default=Path("results/simulation/g2_sweep.json"))
     args = parser.parse_args()
+    G["rules"] = tuple(args.rules.split(","))
     ctx = multiprocessing.get_context("fork")
     if args.part == "downsample":
         setup(args.data, args.men or 400, 7, args.universe)
