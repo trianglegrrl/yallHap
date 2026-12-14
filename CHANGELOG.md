@@ -76,6 +76,20 @@ removed in 3.0 (Decision 22):
 - Results pickled by 2.2 name `yallhap.call`, where `HaplogroupCall`, `SNPStats` and
   `QCScores` now live, so they don't load in 2.1 or earlier. Results pickled by earlier
   versions, which name `yallhap.classifier`, still load in 2.2.
+- The reference loads faster and in less memory, and `batch --threads` now gets faster
+  with more threads instead of slower (F1, F3). The classifier indexes only the SNP names
+  the tree uses (about 478,000 of the GRCh38 database's 3.2 million), and the two engines
+  share that index. On Linux, `batch`'s workers are started from the process that has
+  already loaded the reference, and share it. On macOS and Windows each still loads its
+  own. Calls are unchanged. Measured on a GCP `c3-highcpu-44` with the full GRCh38 YBrowse
+  file, one run at a time:
+  - `classify`: 39.2 s and 2.5 GB, now 33.4 s and 2.1 GB (heuristic); 48.1 s and 2.6 GB,
+    now 39.2 s and 2.2 GB (Bayesian).
+  - `batch` of 8 files with the heuristic, at 1, 2 and 4 threads: 68.9, 84.0 and 77.1 s,
+    now 61.9, 44.8 and 37.3 s. At 4 threads all its processes together peaked at
+    10.1 GB, now 6.4 GB.
+
+  Most of the startup is still reading the 3.2-million-row YBrowse file.
 - `SNP`, `Variant` and `Node` use slots, which saves memory on the 3.2 million SNPs a
   database holds (F8). They no longer take new attributes or weak references, and have no
   `__dict__`. Pickles made by earlier versions still load, at every protocol (F1).
@@ -285,8 +299,9 @@ removed in 3.0 (Decision 22):
   departures. Such a call now stays off the lineage. The docs quote lineage departures
   scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
   `summary_attainable.json` is re-scored at the next validation run.
-- `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
-  `batch --threads` starts worker processes, each with its own copy of the reference data.
+- `--help` says exit 10 is a file needed while running (such as the T2T chains), and how
+  `batch --threads`'s worker processes get the reference data (see the entry on the
+  faster load and shared workers).
 
 ### Fixed
 

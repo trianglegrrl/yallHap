@@ -267,7 +267,10 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     "--threads",
     type=click.IntRange(min=1),
     default=1,
-    help="Number of worker processes, each with its own copy of the reference data [default: 1]",
+    help=(
+        "Number of worker processes. On Linux they share the reference data the main "
+        "process loaded; on macOS and Windows each loads its own [default: 1]"
+    ),
 )
 @click.option(
     "--min-path-derived",
