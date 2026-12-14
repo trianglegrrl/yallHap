@@ -382,6 +382,10 @@ def batch(
             click.echo(f"Using {actual_threads} parallel workers...", err=True)
             shared = classifier if _forks() else None
             classifier = None
+            if shared is None:
+                # The Bayesian classifier is in a reference cycle (its site_filter is
+                # a bound method of its owner), so dropping the name doesn't free it
+                gc.collect()
             outcomes = _classify_in_pool(
                 vcf_files, actual_threads, shared, (tree, snp_db, classifier_config, data_dir)
             )

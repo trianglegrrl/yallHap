@@ -56,6 +56,9 @@ removed in 3.0 (Decision 22):
 - Results pickled by 2.2 name `yallhap.call`, where `HaplogroupCall`, `SNPStats` and
   `QCScores` now live, so they don't load in 2.1 or earlier. Results pickled by earlier
   versions, which name `yallhap.classifier`, still load in 2.2.
+- `SNP`, `Variant` and `Node` use slots, which saves memory on the 3.2 million SNPs a
+  database holds (F8). They no longer take new attributes or weak references, and have no
+  `__dict__`. Pickles made by earlier versions still load, at every protocol (F1).
 - `yallhap classify --estimate-contamination` reads the input once: the estimate uses the
   call's own read rather than reading the VCF again or running the BAM pileup a second
   time (about 21 s at 30x). The output is unchanged (I2).

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from yallhap._deprecation import warn_deprecated
+from yallhap._slotted import SlottedState
 from yallhap.checksum import file_sha256
 from yallhap.errors import InputError, parsing
 from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
@@ -36,7 +37,7 @@ _YBROWSE_SEQIDS: dict[str, ReferenceGenome] = {
 
 
 @dataclass(slots=True)
-class SNP:
+class SNP(SlottedState):
     """
     A Y-chromosome SNP marker.
 

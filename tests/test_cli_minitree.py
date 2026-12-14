@@ -8,6 +8,7 @@ import csv
 import json
 import multiprocessing as mp
 import os
+import weakref
 from pathlib import Path
 
 import pytest
@@ -282,6 +283,35 @@ class TestBatchWorkersShareTheParentsReference:
 
         assert code == 0
         assert rows == _batch(*paths, "--threads", "1", output=tmp_path / "o1.tsv")[1]
+
+    def test_without_fork_the_parent_frees_its_classifier_first(
+        self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The Bayesian classifier is in a reference cycle (its site_filter is a bound
+        # method of the classifier that owns it), so only a collection frees it
+        built: list[weakref.ref] = []
+        real_build = cli_batch._build_classifier
+
+        def recorded(*args, **kwargs):
+            classifier = real_build(*args, **kwargs)
+            built.append(weakref.ref(classifier))
+            return classifier
+
+        alive_in_pool: list[bool] = []
+
+        def pool(vcf_files, _threads, shared, _initargs):
+            assert shared is None
+            alive_in_pool.append(built[0]() is not None)
+            return [RuntimeError("not run")] * len(vcf_files)
+
+        monkeypatch.setattr(cli_batch, "_build_classifier", recorded)
+        monkeypatch.setattr(cli_batch, "_forks", lambda: False)
+        monkeypatch.setattr(cli_batch, "_classify_in_pool", pool)
+        paths = [str(p) for p in three_vcfs]
+
+        _batch(*paths, "--bayesian", "--threads", "2", output=tmp_path / "o.tsv")
+
+        assert alive_in_pool == [False]
 
     @pytest.mark.parametrize(
         "platform, available, method",

@@ -14,11 +14,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from yallhap._slotted import SlottedState
 from yallhap.errors import InputError
 
 
 @dataclass(slots=True)
-class Node:
+class Node(SlottedState):
     """
     A node in the Y-chromosome phylogenetic tree.
 
