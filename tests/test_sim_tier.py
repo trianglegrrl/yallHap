@@ -379,6 +379,45 @@ def test_a_changed_golden_call_fails_the_run(tmp_path: Path) -> None:
     assert json.loads(out.read_text())["golden"]["changed"] == 1
 
 
+def test_reference_names_each_file_read_with_its_checksum_and_download(tmp_path: Path) -> None:
+    data = _data_dir(tmp_path)
+    snps = data / "ybrowse_snps_grch38.csv"
+    manifest = {
+        "ybrowse_snps_grch38.csv": {
+            "sha256": sim_tier.file_sha256(snps),
+            "downloaded": "2026-12-14T14:05:39+00:00",
+            "url": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
+        },
+        # the tree's record is stale: the summary must not vouch for its date
+        "yfull_tree.json": {"sha256": "0" * 64, "downloaded": "2026-10-28T16:13:37+00:00"},
+    }
+    (data / "MANIFEST.json").write_text(json.dumps(manifest))
+    reference = sim_tier.reference_files(data, ["grch38"])
+    assert set(reference) == {"yfull_tree.json", "ybrowse_snps_grch38.csv"}
+    assert reference["ybrowse_snps_grch38.csv"] == {
+        "sha256": sim_tier.file_sha256(snps),
+        "size": snps.stat().st_size,
+        "downloaded": "2026-12-14T14:05:39+00:00",
+        "source": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv",
+    }
+    tree = reference["yfull_tree.json"]
+    assert tree["sha256"] == sim_tier.file_sha256(data / "yfull_tree.json")
+    assert tree["downloaded"] is None and tree["source"] is None
+
+
+def test_reference_without_a_download_manifest_still_has_checksums(tmp_path: Path) -> None:
+    reference = sim_tier.reference_files(_data_dir(tmp_path), ["grch38"])
+    assert all(len(e["sha256"]) == 64 and e["downloaded"] is None for e in reference.values())
+
+
+def test_a_run_records_its_reference_files(tmp_path: Path) -> None:
+    data, out = _data_dir(tmp_path), tmp_path / "s.json"
+    args = ["--data", str(data), "--out", str(out), "--builds", "grch38", "--men", "2"]
+    CliRunner().invoke(sim_tier.main, [*args, "--workers", "1"])
+    reference = json.loads(out.read_text())["reference"]
+    assert set(reference) == {"yfull_tree.json", "ybrowse_snps_grch38.csv"}
+
+
 @pytest.mark.vm
 def test_a_small_run_on_the_real_tree_and_chain_of_grch38(tmp_path: Path) -> None:
     """20 men on the full YFull tree: every cell is filled and the summary is written."""

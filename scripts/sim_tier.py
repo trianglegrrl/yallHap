@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from simulate_calls import CONFIGS, simulate  # noqa: E402
 
+from yallhap.checksum import file_sha256  # noqa: E402
 from yallhap.classifier import HaplogroupClassifier  # noqa: E402
 from yallhap.evaluation import (  # noqa: E402
     ANCESTOR,
@@ -457,6 +458,32 @@ def run_grid(
     return {key: grid_cell_summary(sorted(t)) for key, t in sorted(triples.items())}
 
 
+def reference_files(data: Path, builds: list[str]) -> dict[str, dict[str, Any]]:
+    """
+    The tree and SNP files a run reads: sha256 and size of each, from the file itself.
+
+    The download time and source come from MANIFEST.json in `data` ('yallhap download'
+    writes it), and only when its sha256 is the file's, so a file replaced since then
+    gets None rather than another file's date. YBrowse serves only its current SNP file,
+    so the sha256 and date are what identify the one a run used.
+    """
+    manifest_path = data / "MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+    out: dict[str, dict[str, Any]] = {}
+    for name in ["yfull_tree.json", *(f"ybrowse_snps_{b}.csv" for b in builds)]:
+        path = data / name
+        sha256 = file_sha256(path)
+        recorded = manifest.get(name, {})
+        vouched = recorded.get("sha256") == sha256
+        out[name] = {
+            "sha256": sha256,
+            "size": path.stat().st_size,
+            "downloaded": recorded.get("downloaded") if vouched else None,
+            "source": recorded.get("url") if vouched else None,
+        }
+    return out
+
+
 def _commit() -> str:
     """HEAD of the checkout this script belongs to, else $YALLHAP_COMMIT, else "unknown".
 
@@ -561,6 +588,7 @@ def main(
         "full_coverage_men": None if grid else min(full_men, men),
         "seed": seed,
         "workers": workers,
+        "reference": reference_files(data, list(chosen[:1] if grid else chosen)),
     }
     if grid:
         build = chosen[0]
