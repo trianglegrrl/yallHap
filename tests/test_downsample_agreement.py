@@ -394,7 +394,7 @@ def test_the_backbone_note_is_generated_from_the_results() -> None:
     }
     note = da.backbone_note(summary)
     assert note == (
-        "At 300 to 1,000 sites the heuristic often stops on the backbone (CT, BT, F). From "
+        "At 300 to 1,000 sites the heuristic often stops on the backbone. From "
         "the branch its tiers choose, it walks down (G11) into a child only when exactly one "
         "child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in "
         "`src/yallhap/heuristic.py`), and stops where none does or more than one does. "
@@ -586,3 +586,25 @@ def test_a_data_directory_without_a_tree_stops_the_job(tmp_path: Path, files) ->
 def test_the_usage_header_names_data() -> None:
     head = (SCRIPT.parent / "downsample_agreement.sh").read_text().split("set -euo")[0]
     assert "DATA=" in head
+
+
+def test_the_backbone_note_names_the_commonest_backbone_stops_from_the_calls() -> None:
+    summary = {"results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})}}
+    rows = [
+        {"engine": "heuristic", "sites": "300", "truth": t, "call": c}
+        for t, c, n in [
+            ("R-M269", "CT", 3),
+            ("J-M172", "F", 2),
+            ("R-M269", "R", 9),  # the truth's own clade: not above it
+            ("R-M269", "R1b", 9),  # inside the clade
+            ("R-M269", "NA", 9),
+            ("G-M201", "BT", 1),
+            ("G-M201", "K", 1),
+        ]
+        for _ in range(n)
+    ] + [{"engine": "bayesian", "sites": "300", "truth": "R-M269", "call": "DE"}] * 9
+    note = da.backbone_note(summary, rows)
+    assert note.startswith(
+        "At 300 sites the heuristic often stops on the backbone, most often at CT"
+    )
+    assert "most often at CT (3 draws), F (2) and BT (1)." in note

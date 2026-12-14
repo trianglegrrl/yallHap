@@ -34,6 +34,7 @@ import json
 import multiprocessing
 import os
 import platform
+import re
 import subprocess
 import sys
 import time
@@ -297,9 +298,11 @@ def _with_interval(per_man: np.ndarray, seed: int) -> dict[str, float | None]:
     return {"value": float(per_man.mean()), "low": float(low), "high": float(high)}
 
 
-def table(summary: dict) -> str:
-    """The Markdown of summary.json, as the docs show it: the data, then the results table."""
-    note = backbone_note(summary)
+def table(summary: dict, calls: list[dict[str, str]] | None = None) -> str:
+    """The Markdown of summary.json, as the docs show it: the data, then the results table.
+
+    `calls` (calls.tsv's rows) names where the heuristic stops on the backbone."""
+    note = backbone_note(summary, calls)
     return _data_lines(summary) + "\n" + _results_table(summary) + (f"\n{note}\n" if note else "")
 
 
@@ -317,8 +320,36 @@ def _span(arms: list[str], of: list[str]) -> str:
     return ", ".join(_sites(a) for a in arms[:-1]) + f" and {_sites(arms[-1])} sites"
 
 
-def backbone_note(summary: dict) -> str:
-    """Where each engine stops above the major clade, from the results."""
+# A call named by capital letters alone (CT, BT, F, K, NO) is a major clade or a backbone
+# node, not a node inside a clade (R1b, I1) or one named by its SNP (R-M269)
+# calls.tsv's cell for no call
+NO_CALL_CELL = "NA"
+_BACKBONE_NAME = re.compile(r"[A-Z]+")
+
+
+def backbone_stops(calls: list[dict[str, str]], arms: list[str], top: int = 3) -> str:
+    """The commonest heuristic calls at `arms` that sit above the man's own major clade
+    by their name alone: capital letters only, and not the truth's clade letter."""
+    counts: dict[str, int] = {}
+    for row in calls:
+        call, clade = row["call"], row["truth"].split("-")[0]
+        stopped = call not in (clade, NO_CALL_CELL) and _BACKBONE_NAME.fullmatch(call)
+        if row["engine"] == "heuristic" and row["sites"] in arms and stopped:
+            counts[call] = counts.get(call, 0) + 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    if not ranked:
+        return ""
+    named = [
+        f"{name} ({n:,} draws)" if i == 0 else f"{name} ({n:,})"
+        for i, (name, n) in enumerate(ranked)
+    ]
+    listed = named[0] if len(named) == 1 else ", ".join(named[:-1]) + f" and {named[-1]}"
+    return f", most often at {listed}"
+
+
+def backbone_note(summary: dict, calls: list[dict[str, str]] | None = None) -> str:
+    """Where each engine stops above the major clade, from the results (and, given the
+    calls, the heuristic's commonest backbone stops)."""
 
     def above(engine: str) -> dict[str, float]:
         by_arm = summary["results"][engine]
@@ -335,7 +366,8 @@ def backbone_note(summary: dict) -> str:
     note = ""
     if often:
         note = (
-            f"At {_span(often, h_arms)} the heuristic often stops on the backbone (CT, BT, F). "
+            f"At {_span(often, h_arms)} the heuristic often stops on the backbone"
+            f"{backbone_stops(calls, often) if calls else ''}. "
             "From the branch its tiers choose, it walks down (G11) into a child only when "
             f"exactly one child's subtree holds {WALK_MIN_SUBTREE_DERIVED} or more derived "
             "calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops "
@@ -723,7 +755,12 @@ def write_results(out: Path, summary: dict, rows: list[dict[str, object]]) -> No
 @click.option("--doc", type=click.Path(exists=True), help="rewrite the table between markers")
 @click.option("--check", is_flag=True, help="fail if --doc's table differs")
 def table_cmd(summary: str, doc: str | None, check: bool) -> None:
-    generated = table(json.loads(Path(summary).read_text()))
+    calls_path = Path(summary).with_name("calls.tsv")
+    calls = None
+    if calls_path.is_file():
+        with calls_path.open(newline="") as f:
+            calls = list(csv.DictReader(f, delimiter="\t"))
+    generated = table(json.loads(Path(summary).read_text()), calls)
     if not doc:
         click.echo(generated, nl=False)
         return
