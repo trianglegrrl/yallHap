@@ -225,13 +225,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    and is exact for 23-31 (plain 30-37). The K6b calls carry no read counts, so these measure the sample rule only;
    the read rule is still measured only in the read-level simulation. On the calibration grid
    (`results/sim_tier_grid.json`) one call is confident and wrong: plain `--bayesian`, GQ 99, 10% of sites, error
-   0.005, 15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 848 over every plain GQ 99 cell). Under
+   0.005, 15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 849 over every plain GQ 99 cell). Under
    the per-cell gate it failed, since the gate allows 1% of a cell's confident calls and with 19 a single call
    exceeds it; see Decision 21. H1b does not touch the Bayesian engine, and the --seed fix redrew every man's noise
    since M4's 0 of 216.
 21. **The calibration grid's gate** (K6b, M4). At 25 men a grid cell has about 19 calls at posterior >= 0.99, so
    the per-cell gate (at most 1% of them on another lineage) failed on a single call: seed 7 and seed 11 each had
-   one such cell of 216 (1 of 848 and 1 of 906 calls over their configuration), seed 13 none.
+   one such cell of 216 (1 of 849 and 1 of 906 calls over their configuration), seed 13 none.
    **Decided 2026-12-13: pool each Bayesian configuration (plain or `--ancient`, with or without GQ) over its cells
    and fail it when a one-sided binomial test rejects "at most 1% on another lineage" at P < 0.05
    (`POOLED_P_VALUE`); a cell fails only with at least 2 such calls (`MIN_INCOMPATIBLE_AT_99_IN_A_CELL`) and more

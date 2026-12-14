@@ -592,3 +592,29 @@ def test_every_grid_gate_record_can_be_printed() -> None:
     ):
         for g in gates:
             assert {"name", "measured", "threshold", "passed"} <= g.keys(), g
+
+
+def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None:
+    """results/sim_tier_grid.json is the baseline for the next --grid run (Decision 26).
+
+    A re-baselined record is its own baseline: its gates must be what evaluate_grid_gates
+    makes of its cells against themselves, so none can be set by hand, and the gates that
+    failed against the previous baseline are kept in "rebaselined" with their figures.
+    """
+    grid = json.loads((SCRIPTS.parent / "results" / "sim_tier_grid.json").read_text())
+    rebaselined = grid.get("rebaselined")
+    if rebaselined is None:
+        pytest.skip("not a re-baselined record")
+    gates = sim_tier.evaluate_grid_gates(grid["cells"], grid["cells"], builds=[grid["build"]])
+    assert grid["gates"] == gates
+    assert grid["passed"] is all(g["passed"] for g in gates)
+    failed = rebaselined["failed_against_previous"]
+    assert failed and all(g["name"] == "ece_not_regressed" and not g["passed"] for g in failed)
+    for g in failed:
+        assert (
+            g["cell"].endswith("|Bayesian")
+            and g["measured"] == grid["cells"][g["cell"]]["ece_on_lineage"]
+        )
+    assert {"reason", "previous_commit", "reference", "reproduced_on_previous_files"} <= set(
+        rebaselined
+    )

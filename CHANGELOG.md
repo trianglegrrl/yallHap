@@ -182,7 +182,7 @@ removed in 3.0 (Decision 22):
   In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
   confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
   damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
-  GQ 99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. The
+  GQ 99 cell that is 1 of 849 such calls, and none with `--ancient` or without GQ. The
   grid's gate is now pooled: each Bayesian configuration (plain or `--ancient`, with or
   without GQ) fails when a one-sided binomial test rejects "at most 1% of its calls at
   posterior >= 0.99 on another lineage" at P < 0.05, and a cell fails only with at least 2
