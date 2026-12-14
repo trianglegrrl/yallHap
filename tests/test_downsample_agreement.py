@@ -308,6 +308,10 @@ def test_rescore_marks_a_tree_it_inferred(men_vcf, tmp_path: Path) -> None:
     assert f"inferred when re-scored, not recorded by the run: {tree['reason']}." in text
     assert "- SNP database: not recorded by the run." in text
 
+    # Re-scoring again keeps the inferred tree, and its reason, as it was
+    assert _rescore(out).exit_code == 0
+    assert json.loads((out / "summary.json").read_text())["tree"] == tree
+
 
 def test_rescore_refuses_a_tree_under_which_an_earlier_value_changes(
     men_vcf, tmp_path: Path
@@ -323,14 +327,64 @@ def test_rescore_refuses_a_tree_under_which_an_earlier_value_changes(
     assert "1 earlier value changes" in result.output
 
 
-def test_the_backbone_note_is_generated_from_the_results() -> None:
-    def results(above: dict[str, float]) -> dict:
-        return {arm: {"above_major_clade": {"value": v}} for arm, v in above.items()}
+@pytest.mark.parametrize(
+    "entry", ["men", "trials", "too_few_sites", "truth_no_call", "median_sites"]
+)
+def test_rescore_refuses_a_tree_under_which_an_arms_count_changes(
+    men_vcf, tmp_path: Path, entry: str
+) -> None:
+    out = _run_summary(men_vcf, tmp_path)
+    summary = _as_a_run_that_recorded_neither(out)
+    arm = summary["results"]["bayesian"][da.ARM_1240K if entry == "median_sites" else "10"]
+    arm[entry] = (arm[entry] or 0) + 1
+    (out / "summary.json").write_text(json.dumps(summary))
 
+    result = _rescore(out)
+
+    assert result.exit_code != 0
+    assert "1 earlier value changes" in result.output
+
+
+def _above(above: dict[str, float]) -> dict:
+    return {arm: {"above_major_clade": {"value": v}} for arm, v in above.items()}
+
+
+def test_the_backbone_note_lists_arms_that_are_not_contiguous() -> None:
     summary = {
         "results": {
-            "heuristic": results({"10": 0.0, "100": 0.077, "300": 0.453, "1000": 0.634}),
-            "bayesian": results({"10": 0.112, "100": 0.482, "300": 0.29, "1000": 0.023}),
+            "heuristic": _above({"10": 0.2, "30": 0.0, "100": 0.3, "300": 0.0, "1000": 0.5}),
+            "bayesian": _above({"10": 0.2, "30": 0.05, "100": 0.3, "300": 0.0, "1000": 0.0}),
+        }
+    }
+    note = da.backbone_note(summary)
+    assert note.startswith("At 10, 100 and 1,000 sites the heuristic often stops")
+    assert "stops above the major clade at 10 and 100 sites (up to 30.0% at 100)" in note
+
+
+def test_the_backbone_note_drops_the_heuristic_sentence_when_it_rarely_stops() -> None:
+    summary = {
+        "results": {
+            "heuristic": _above({"10": 0.0, "100": 0.05, "1000": 0.0}),
+            "bayesian": _above({"10": 0.2, "100": 0.3, "1000": 0.01}),
+        }
+    }
+    assert da.backbone_note(summary) == (
+        "The Bayesian engine stops above the major clade at 10 to 100 sites (up to 30.0% at "
+        "100), for lack of evidence, but by 1,000 sites only 1.0% of its calls do."
+    )
+
+
+def test_the_backbone_note_is_empty_when_neither_engine_often_stops() -> None:
+    quiet = _above({"10": 0.0, "100": 0.05, "1000": 0.0})
+    summary = {"results": {"heuristic": quiet, "bayesian": quiet}}
+    assert da.backbone_note(summary) == ""
+
+
+def test_the_backbone_note_is_generated_from_the_results() -> None:
+    summary = {
+        "results": {
+            "heuristic": _above({"10": 0.0, "100": 0.077, "300": 0.453, "1000": 0.634}),
+            "bayesian": _above({"10": 0.112, "100": 0.482, "300": 0.29, "1000": 0.023}),
         }
     }
     note = da.backbone_note(summary)
