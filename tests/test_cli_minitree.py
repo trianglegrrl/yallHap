@@ -8,6 +8,8 @@ import csv
 import json
 import multiprocessing as mp
 import os
+import subprocess
+import sys
 import weakref
 from pathlib import Path
 
@@ -244,34 +246,57 @@ def _batch(*args: str, output: Path) -> tuple[int, list[dict[str, str]]]:
     return res.exit_code, rows
 
 
+SUBPROCESS_TIMEOUT_S = 120
+# Runs `batch --threads 2` with forked workers, logging the pid of each classifier load
+FORKED_BATCH = """
+import json, multiprocessing as mp, os
+from click.testing import CliRunner
+from yallhap import cli, cli_batch
+
+real = cli_batch._build_classifier
+
+def logged(*args, **kwargs):
+    with open({log!r}, "a") as f:
+        f.write(f"{{os.getpid()}}\\n")
+    return real(*args, **kwargs)
+
+cli_batch._build_classifier = logged
+cli_batch._pool_context = lambda: mp.get_context("fork")
+res = CliRunner().invoke(cli.main, {argv!r} + ["--threads", "2"])
+print(json.dumps({{"exit_code": res.exit_code, "output": res.output, "pid": os.getpid()}}))
+"""
+
+
 class TestBatchWorkersShareTheParentsReference:
     """F3: with fork, workers use the classifier the parent built; with spawn they load their own."""
 
-    @staticmethod
-    def _count_loads(monkeypatch: pytest.MonkeyPatch, log: Path) -> None:
-        real = cli_batch._build_classifier
-
-        def logged(*args, **kwargs):
-            with open(log, "a") as f:
-                f.write(f"{os.getpid()}\n")
-            return real(*args, **kwargs)
-
-        monkeypatch.setattr(cli_batch, "_build_classifier", logged)
-
     @pytest.mark.skipif("fork" not in mp.get_all_start_methods(), reason="no fork here")
     def test_forked_workers_do_not_load_the_reference_again(
-        self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self, three_vcfs: list[Path], tmp_path: Path
     ) -> None:
-        log = tmp_path / "loads.txt"
-        self._count_loads(monkeypatch, log)
-        monkeypatch.setattr(cli_batch, "_pool_context", lambda: mp.get_context("fork"))
+        # Forked in a fresh interpreter: this one is multi-threaded under xdist, and a fork
+        # here warns (an error under -W error) after the child exists, which leaves the child
+        # waiting on its queue forever and the run's stdout open
+        log, out = tmp_path / "loads.txt", tmp_path / "o.tsv"
+        argv = ["batch", *map(str, three_vcfs), "-t", TREE, "-s", DB38, "-o", str(out)]
+        script = FORKED_BATCH.format(log=str(log), argv=argv + ["--min-depth", "1"])
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+
+        res = subprocess.run(
+            [sys.executable, "-W", "error", "-c", script],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=SUBPROCESS_TIMEOUT_S,
+            check=False,
+        )
+
+        assert res.returncode == 0, res.stderr
+        parent = json.loads(res.stdout.splitlines()[-1])
+        assert parent["exit_code"] == 0, parent["output"]
+        assert log.read_text().split() == [str(parent["pid"])]
         paths = [str(p) for p in three_vcfs]
-
-        code, rows = _batch(*paths, "--threads", "2", output=tmp_path / "o.tsv")
-
-        assert code == 0
-        assert log.read_text().split() == [str(os.getpid())]
-        assert rows == _batch(*paths, "--threads", "1", output=tmp_path / "o1.tsv")[1]
+        assert _rows(out) == _batch(*paths, "--threads", "1", output=tmp_path / "o1.tsv")[1]
 
     def test_spawned_workers_load_their_own_and_agree(
         self, three_vcfs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
