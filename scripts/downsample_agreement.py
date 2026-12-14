@@ -298,21 +298,22 @@ def _with_interval(per_man: np.ndarray, seed: int) -> dict[str, float | None]:
 
 def table(summary: dict) -> str:
     """The Markdown of summary.json, as the docs show it: the data, then the results table."""
-    return (
-        _data_lines(summary) + "\n" + _results_table(summary) + "\n" + backbone_note(summary) + "\n"
-    )
+    note = backbone_note(summary)
+    return _data_lines(summary) + "\n" + _results_table(summary) + (f"\n{note}\n" if note else "")
 
 
 def _sites(arm: str) -> str:
     return f"{int(arm):,}"
 
 
-def _span(arms: list[str]) -> str:
-    return (
-        f"{_sites(arms[0])} sites"
-        if len(arms) == 1
-        else (f"{_sites(arms[0])} to {_sites(arms[-1])} sites")
-    )
+def _span(arms: list[str], of: list[str]) -> str:
+    """`arms` (in `of`'s order) as a range when they are contiguous in `of`, else a list."""
+    if len(arms) == 1:
+        return f"{_sites(arms[0])} sites"
+    first = of.index(arms[0])
+    if of[first : first + len(arms)] == arms:
+        return f"{_sites(arms[0])} to {_sites(arms[-1])} sites"
+    return ", ".join(_sites(a) for a in arms[:-1]) + f" and {_sites(arms[-1])} sites"
 
 
 def backbone_note(summary: dict) -> str:
@@ -327,24 +328,28 @@ def backbone_note(summary: dict) -> str:
         }
 
     heuristic, bayesian = above("heuristic"), above("bayesian")
-    often = [arm for arm, v in heuristic.items() if v >= STOPS_OFTEN]
-    note = (
-        f"At {_span(often)} the heuristic often stops on the backbone (CT, BT, F). Once a long "
-        "backbone branch has 3 or more derived calls, the heuristic's first tier, fully "
-        "supported branches (`branch_supported` in `src/yallhap/heuristic.py`), takes it, "
-        "and shuts out deeper branches that have only 1 or 2. The Bayesian engine has no "
-        "such tier"
-    )
-    stops = [arm for arm, v in bayesian.items() if v >= STOPS_OFTEN]
+    h_arms, b_arms = sorted(heuristic, key=int), sorted(bayesian, key=int)
+    often = [arm for arm in h_arms if heuristic[arm] >= STOPS_OFTEN]
+    stops = [arm for arm in b_arms if bayesian[arm] >= STOPS_OFTEN]
+    note = ""
+    if often:
+        note = (
+            f"At {_span(often, h_arms)} the heuristic often stops on the backbone (CT, BT, F). "
+            "Once a long backbone branch has 3 or more derived calls, the heuristic's first "
+            "tier, fully supported branches (`branch_supported` in "
+            "`src/yallhap/heuristic.py`), takes it, and shuts out deeper branches that have "
+            "only 1 or 2. The Bayesian engine has no such tier"
+        )
     if not stops:
-        return note + "."
+        return note + "." if note else ""
     peak = max(stops, key=lambda arm: bayesian[arm])
-    last = max(bayesian, key=int)
-    return note + (
-        f"; it too stops above the major clade at {_span(stops)} (up to "
+    last = b_arms[-1]
+    where = (
+        f"stops above the major clade at {_span(stops, b_arms)} (up to "
         f"{100 * bayesian[peak]:.1f}% at {_sites(peak)}), for lack of evidence, but by "
         f"{_sites(last)} sites only {100 * bayesian[last]:.1f}% of its calls do."
     )
+    return f"{note}; it too {where}" if note else f"The Bayesian engine {where}"
 
 
 def _data_lines(summary: dict) -> str:
@@ -626,7 +631,7 @@ def rescore_cmd(calls: str, tree: str, summary: str) -> None:
         raise click.ClickException(
             f"{changed} earlier value{'s change' if changed > 1 else ' changes'} under {tree}"
         )
-    if not recorded or recorded.get("recorded_by") == "rescore":
+    if not recorded:  # one inferred before keeps its reason: it counts the values then
         record["tree"] = {
             **_tree_record(tree_obj),
             "recorded_by": "rescore",
@@ -640,16 +645,19 @@ def rescore_cmd(calls: str, tree: str, summary: str) -> None:
 
 
 def _compare(before: dict, after: dict) -> tuple[int, int]:
-    """How many of `before`'s measure values (value, low, high) differ in `after`, of all."""
+    """How many of `before`'s values differ in `after`, counts included, and how many
+    measure values (value, low, high) it holds."""
     changed = total = 0
     for engine, by_arm in before.items():
         for arm, measures in by_arm.items():
             for name, m in measures.items():
-                if not isinstance(m, dict):
+                new = after[engine][arm][name]
+                if not isinstance(m, dict):  # the arm's counts: men, trials, median_sites...
+                    changed += m != new
                     continue
                 for bound in ("value", "low", "high"):
                     total += 1
-                    changed += m[bound] != after[engine][arm][name][bound]
+                    changed += m[bound] != new[bound]
     return changed, total
 
 
