@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""
+Agreement of a down-sampled call with the same man's full-coverage call (task C5).
+
+Each man's truth here is yallHap's own call on all his chrY sites, made by the
+same engine at the release defaults. His sites are then down-sampled to a few
+(10 to 1,000, at random, in replicates) or to those of the 1240K capture, and
+the call on them is scored against that truth. This measures how far a call
+holds up as sites are lost: agreement with the man's own full-coverage call,
+not accuracy against an independent truth. A call that is wrong at full
+coverage is the truth here.
+
+Subcommands, in the order the job runs them:
+    tree-sites    the GRCh38 tree positions, as a bcftools regions file
+    lift-1240k    the 1240K sites lifted from GRCh37 to GRCh38, and how many
+                  land on tree sites
+    select-men    the samples with a call at enough chrY sites to be men
+    run           down-sample, classify and score; writes summary.json and
+                  calls.tsv
+    table         the Markdown table generated from summary.json
+
+Example (the full job is scripts/downsample_agreement.sh):
+    python scripts/downsample_agreement.py run --vcf work/men.vcf.gz \\
+        --tree data/yfull_tree.json --snps data/ybrowse_snps_grch38.csv \\
+        --sites-1240k work/1240k_grch38.txt --seed 20261213 --workers 40 \\
+        --out results/downsample_agreement
+"""
+
+from __future__ import annotations
+
+import csv
+import gc
+import json
+import multiprocessing
+import os
+import platform
+import subprocess
+import sys
+import time
+import zlib
+from collections.abc import Iterable, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+import click
+import numpy as np
+
+from yallhap import __version__
+from yallhap.classifier import HaplogroupClassifier, is_major_clade
+from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, ON_LINEAGE, score
+from yallhap.snps import SNPDatabase
+from yallhap.tree import Tree
+from yallhap.vcf import Variant, VCFReader
+
+# Engines, at the release defaults (yallhap.config.DEFAULTS)
+ENGINES: dict[str, dict[str, object]] = {"heuristic": {}, "bayesian": {"bayesian": True}}
+SITE_COUNTS = (10, 30, 100, 300, 1000)
+REPLICATES = 3
+ARM_1240K = "1240K"
+BOOTSTRAP = 2000
+METRICS = ("exact", "same_major_clade", "on_lineage", "off_lineage", "no_call")
+TABLE_START = "<!-- downsample-agreement:start -->"
+TABLE_END = "<!-- downsample-agreement:end -->"
+
+_WORKER: dict[str, object] = {}
+
+
+def _classifiers(tree: Tree, db: SNPDatabase) -> dict[str, HaplogroupClassifier]:
+    return {
+        name: HaplogroupClassifier(tree, db, reference="grch38", **opts)  # type: ignore[arg-type]
+        for name, opts in ENGINES.items()
+    }
+
+
+def tree_positions(tree: Tree, db: SNPDatabase) -> list[int]:
+    """The GRCh38 positions of the tree's SNPs, as the classifier reads them."""
+    clf = HaplogroupClassifier(tree, db, reference="grch38")
+    return sorted(clf._sites_at_pos)
+
+
+def lift_1240k(snp_file: Path, chain: Path, tree_sites: set[int]) -> tuple[list[int], dict]:
+    """The 1240K chrY sites (an EIGENSTRAT .snp, GRCh37) lifted to GRCh38, and counts."""
+    from pyliftover import LiftOver
+
+    lo = LiftOver(str(chain))
+    counts = {"chrY_sites": 0, "lifted": 0, "unmapped": 0, "multiple": 0, "other_contig": 0}
+    lifted: set[int] = set()
+    with open(snp_file) as fh:
+        for line in fh:
+            fields = line.split()
+            if len(fields) < 4 or fields[1] not in ("24", "Y", "chrY"):
+                continue
+            counts["chrY_sites"] += 1
+            hits = lo.convert_coordinate("chrY", int(fields[3]) - 1)
+            if not hits:
+                counts["unmapped"] += 1
+            elif len(hits) > 1:
+                counts["multiple"] += 1
+            elif hits[0][0] != "chrY":
+                counts["other_contig"] += 1
+            else:
+                counts["lifted"] += 1
+                lifted.add(hits[0][1] + 1)
+    counts["distinct_lifted_positions"] = len(lifted)
+    counts["on_tree_sites"] = len(lifted & tree_sites)
+    return sorted(lifted), counts
+
+
+def called_fractions(vcf: Path) -> tuple[dict[str, float], int]:
+    """Each sample's share of the VCF's records with a non-missing genotype."""
+    with VCFReader(vcf) as reader:
+        samples = list(reader.samples)
+    called = dict.fromkeys(samples, 0)
+    records = 0
+    import pysam
+
+    with pysam.VariantFile(str(vcf)) as vf:
+        for record in vf:
+            records += 1
+            for name in samples:
+                gt = record.samples[name].get("GT")
+                if gt and gt[0] is not None:
+                    called[name] += 1
+    return {s: called[s] / records if records else 0.0 for s in samples}, records
+
+
+def major_clade(tree: Tree, node: str) -> str | None:
+    """The nearest major clade on the node's path to the root, or None above them all."""
+    return next((n for n in tree.path_to_root(node) if is_major_clade(n)), None)
+
+
+def judge(tree: Tree, truth: str, call: str) -> dict[str, bool]:
+    """Each metric for one down-sampled call against its full-coverage truth."""
+    relation = score(tree, truth, call).relation
+    clade = major_clade(tree, call) if relation != NO_CALL else None
+    return {
+        "exact": relation == EXACT,
+        "same_major_clade": clade is not None and clade == major_clade(tree, truth),
+        "on_lineage": relation in ON_LINEAGE,
+        "off_lineage": relation == INCOMPATIBLE,
+        "no_call": relation == NO_CALL,
+    }
+
+
+def _rng(seed: int, sample: str, count: int, replicate: int) -> np.random.Generator:
+    """One stream per man, site count and replicate, so a run can be redone in any order."""
+    return np.random.default_rng([seed, zlib.crc32(sample.encode()), count, replicate])
+
+
+def arms(
+    variants: dict[int, Variant],
+    sample: str,
+    seed: int,
+    sites_1240k: set[int],
+    counts: Sequence[int] = SITE_COUNTS,
+    replicates: int = REPLICATES,
+) -> Iterable[tuple[str, int, dict[int, Variant] | None]]:
+    """(arm, replicate, the down-sampled variants); None when the man has too few sites."""
+    called = sorted(p for p, v in variants.items() if v.genotype is not None)
+    for count in counts:
+        for replicate in range(1, replicates + 1):
+            if len(called) <= count:
+                yield str(count), replicate, None
+                continue
+            chosen = _rng(seed, sample, count, replicate).choice(called, count, replace=False)
+            yield str(count), replicate, {int(p): variants[int(p)] for p in chosen}
+    # The 1240K sites are one fixed set, so it has one replicate
+    yield ARM_1240K, 1, {p: variants[p] for p in called if p in sites_1240k}
+
+
+def classify_men(
+    classifiers: dict[str, HaplogroupClassifier],
+    vcf: Path,
+    samples: list[str],
+    seed: int,
+    sites_1240k: set[int],
+    counts: Sequence[int] = SITE_COUNTS,
+    replicates: int = REPLICATES,
+) -> list[dict[str, object]]:
+    """One row per man, engine, arm and replicate: the truth, the call and the site count."""
+    # Both engines use the same filters, so one read serves both
+    reader = classifiers["heuristic"]
+    by_sample = reader.read_batch(vcf, samples)
+    rows: list[dict[str, object]] = []
+    for sample in samples:
+        variants = by_sample[sample]
+        for engine, clf in classifiers.items():
+            truth = clf.classify_variants(variants, sample).haplogroup
+            n_full = sum(v.genotype is not None for v in variants.values())
+            rows.append(_row(sample, engine, "full", 1, n_full, truth, truth))
+            for arm, replicate, subset in arms(
+                variants, sample, seed, sites_1240k, counts, replicates
+            ):
+                if subset is None:
+                    rows.append(_row(sample, engine, arm, replicate, None, truth, None))
+                    continue
+                call = clf.classify_variants(subset, sample).haplogroup
+                rows.append(_row(sample, engine, arm, replicate, len(subset), truth, call))
+    return rows
+
+
+def _row(
+    sample: str,
+    engine: str,
+    arm: str,
+    replicate: int,
+    sites: int | None,
+    truth: str,
+    call: str | None,
+) -> dict[str, object]:
+    return {
+        "sample": sample,
+        "engine": engine,
+        "arm": arm,
+        "replicate": replicate,
+        "sites": sites,
+        "truth": truth,
+        "call": call,
+    }
+
+
+def _init_worker(tree: str, snps: str) -> None:
+    _WORKER["classifiers"] = _classifiers(Tree.from_json(tree), SNPDatabase.load(snps))
+
+
+def _work(args: tuple[str, list[str], int, list[int]]) -> list[dict[str, object]]:
+    vcf, samples, seed, sites = args
+    classifiers = _WORKER["classifiers"]
+    return classify_men(classifiers, Path(vcf), samples, seed, set(sites))  # type: ignore[arg-type]
+
+
+def summarize_rows(tree: Tree, rows: list[dict[str, object]], seed: int) -> dict:
+    """Per engine and arm: men, trials, and each metric with a 95% interval."""
+    out: dict[str, dict[str, dict]] = {}
+    for engine in ENGINES:
+        out[engine] = {}
+        for arm in [*map(str, SITE_COUNTS), ARM_1240K]:
+            out[engine][arm] = _summarize_arm(tree, rows, engine, arm, seed)
+    return out
+
+
+def _summarize_arm(tree: Tree, rows: list[dict], engine: str, arm: str, seed: int) -> dict:
+    mine = [r for r in rows if r["engine"] == engine and r["arm"] == arm]
+    scored = [r for r in mine if r["truth"] != "NA" and r["call"] is not None]
+    by_man: dict[str, list[dict[str, bool]]] = {}
+    for r in scored:
+        by_man.setdefault(str(r["sample"]), []).append(judge(tree, r["truth"], r["call"]))
+    men = sorted(by_man)
+    result: dict[str, object] = {
+        "men": len(men),
+        "trials": len(scored),
+        "truth_no_call": len({r["sample"] for r in mine if r["truth"] == "NA"}),
+        "too_few_sites": len({r["sample"] for r in mine if r["call"] is None}),
+        "median_sites": float(np.median([r["sites"] for r in scored])) if scored else None,
+    }
+    for metric in METRICS:
+        per_man = np.array([np.mean([j[metric] for j in by_man[m]]) for m in men])
+        result[metric] = _with_interval(per_man, seed)
+    return result
+
+
+def _with_interval(per_man: np.ndarray, seed: int) -> dict[str, float | None]:
+    """The mean over men, and a 95% percentile bootstrap interval resampling men."""
+    if per_man.size == 0:
+        return {"value": None, "low": None, "high": None}
+    rng = np.random.default_rng(seed)
+    means = rng.choice(per_man, (BOOTSTRAP, per_man.size), replace=True).mean(axis=1)
+    low, high = np.percentile(means, [2.5, 97.5])
+    return {"value": float(per_man.mean()), "low": float(low), "high": float(high)}
+
+
+def table(summary: dict) -> str:
+    """The Markdown table of summary.json's results, as the docs show it."""
+    head = (
+        "| Engine | Sites | Men | Exact | Same major clade | Off-lineage | No call |\n"
+        "|---|---|---|---|---|---|---|\n"
+    )
+    lines = []
+    for engine, by_arm in summary["results"].items():
+        for arm, r in by_arm.items():
+            cells = [_pct(r[m]) for m in ("exact", "same_major_clade", "off_lineage", "no_call")]
+            sites = arm if arm != ARM_1240K else f"1240K (median {r['median_sites']:.0f})"
+            lines.append(f"| {engine} | {sites} | {r['men']:,} | " + " | ".join(cells) + " |")
+    return head + "\n".join(lines) + "\n"
+
+
+def _pct(m: dict) -> str:
+    if m["value"] is None:
+        return "-"
+    return f"{100 * m['value']:.1f}% ({100 * m['low']:.1f}-{100 * m['high']:.1f})"
+
+
+def _git() -> dict[str, object]:
+    def run(*cmd: str) -> str:
+        return subprocess.run(cmd, capture_output=True, text=True, check=False).stdout.strip()
+
+    # A run from a git archive has no .git: the job passes the commit in YALLHAP_COMMIT
+    archived = os.environ.get("YALLHAP_COMMIT")
+    if archived:
+        return {"commit": archived, "dirty": False, "from_archive": True}
+    return {
+        "commit": run("git", "rev-parse", "HEAD") or None,
+        "dirty": bool(run("git", "status", "--porcelain", "--untracked-files=no")),
+    }
+
+
+@click.group()
+def cli() -> None:
+    """Agreement of down-sampled calls with each man's own full-coverage call (C5)."""
+
+
+@cli.command("tree-sites")
+@click.option("--tree", type=click.Path(exists=True), required=True)
+@click.option("--snps", type=click.Path(exists=True), required=True)
+@click.option("--out", type=click.Path(), required=True, help="CHROM<TAB>POS per site")
+@click.option("--contig", default="chrY", show_default=True)
+def tree_sites_cmd(tree: str, snps: str, out: str, contig: str) -> None:
+    positions = tree_positions(Tree.from_json(tree), SNPDatabase.load(snps))
+    Path(out).write_text("".join(f"{contig}\t{p}\n" for p in positions))
+    click.echo(f"{len(positions):,} tree sites", err=True)
+
+
+@cli.command("lift-1240k")
+@click.option("--snp", "snp_file", type=click.Path(exists=True), required=True)
+@click.option("--chain", type=click.Path(exists=True), required=True, help="hg19 to hg38")
+@click.option("--sites", type=click.Path(exists=True), required=True, help="from tree-sites")
+@click.option("--out", type=click.Path(), required=True)
+@click.option("--summary", type=click.Path(), required=True)
+def lift_1240k_cmd(snp_file: str, chain: str, sites: str, out: str, summary: str) -> None:
+    tree_sites = {int(line.split("\t")[1]) for line in Path(sites).read_text().splitlines()}
+    lifted, counts = lift_1240k(Path(snp_file), Path(chain), tree_sites)
+    Path(out).write_text("".join(f"{p}\n" for p in lifted))
+    Path(summary).write_text(json.dumps(counts, indent=2) + "\n")
+    click.echo(json.dumps(counts), err=True)
+
+
+@cli.command("select-men")
+@click.option("--vcf", type=click.Path(exists=True), required=True)
+@click.option("--threshold", type=float, default=0.5, show_default=True)
+@click.option("--out", type=click.Path(), required=True, help="one sample per line")
+@click.option("--summary", type=click.Path(), required=True)
+def select_men_cmd(vcf: str, threshold: float, out: str, summary: str) -> None:
+    fractions, records = called_fractions(Path(vcf))
+    men = [s for s, f in fractions.items() if f >= threshold]
+    edges = [i / 10 for i in range(11)]
+    histogram, _ = np.histogram(list(fractions.values()), bins=edges)
+    Path(out).write_text("".join(f"{s}\n" for s in men))
+    record = {
+        "records": records,
+        "samples": len(fractions),
+        "threshold": threshold,
+        "men": len(men),
+        "not_men": len(fractions) - len(men),
+        "called_fraction_histogram": {
+            f"{lo:.1f}-{hi:.1f}": int(n)
+            for lo, hi, n in zip(edges[:-1], edges[1:], histogram, strict=True)
+        },
+    }
+    Path(summary).write_text(json.dumps(record, indent=2) + "\n")
+    click.echo(json.dumps(record), err=True)
+
+
+@cli.command("run")
+@click.option("--vcf", type=click.Path(exists=True), required=True, help="men at tree sites")
+@click.option("--tree", type=click.Path(exists=True), required=True)
+@click.option("--snps", type=click.Path(exists=True), required=True)
+@click.option("--sites-1240k", type=click.Path(exists=True), required=True)
+@click.option("--seed", type=int, required=True)
+@click.option("--workers", type=int, default=1, show_default=True)
+@click.option("--chunk", type=int, default=10, show_default=True)
+@click.option("--provenance", type=click.Path(exists=True), multiple=True,
+              help="JSON files (downloads, 1240K lift, men) recorded in summary.json")  # fmt: skip
+@click.option("--out", type=click.Path(), required=True)
+def run_cmd(
+    vcf: str,
+    tree: str,
+    snps: str,
+    sites_1240k: str,
+    seed: int,
+    workers: int,
+    chunk: int,
+    provenance: tuple[str, ...],
+    out: str,
+) -> None:
+    started = time.time()
+    with VCFReader(vcf) as reader:
+        samples = list(reader.samples)
+    sites = sorted(int(line) for line in Path(sites_1240k).read_text().split())
+    chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
+    jobs = [(vcf, c, seed, sites) for c in chunks]
+    rows: list[dict[str, object]] = []
+    # Load once here: forked workers share the reference data rather than each load it
+    _init_worker(tree, snps)
+    if workers == 1:
+        for job in jobs:
+            rows += _work(job)
+    else:
+        gc.freeze()  # keep the shared pages from being copied by the collector
+        context = multiprocessing.get_context("fork")
+        with ProcessPoolExecutor(workers, context) as pool:
+            for done, part in enumerate(pool.map(_work, jobs), 1):
+                rows += part
+                click.echo(f"{done}/{len(jobs)} chunks", err=True)
+    tree_obj = Tree.from_json(tree)
+    summary = {
+        "measure": (
+            "agreement of a down-sampled call with the same man's full-coverage call, "
+            "by the same engine; not accuracy against an independent truth"
+        ),
+        "yallhap_version": __version__,
+        **_git(),
+        "python": platform.python_version(),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "runtime_seconds": round(time.time() - started),
+        "args": sys.argv[1:],
+        "seed": seed,
+        "site_counts": list(SITE_COUNTS),
+        "replicates": REPLICATES,
+        "engines": ENGINES,
+        "interval": f"95% percentile bootstrap over men, {BOOTSTRAP} resamples, seed {seed}",
+        "provenance": {Path(p).stem: json.loads(Path(p).read_text()) for p in provenance},
+        "men": len(samples),
+        "results": summarize_rows(tree_obj, rows, seed),
+    }
+    write_results(Path(out), summary, rows)
+
+
+def write_results(out: Path, summary: dict, rows: list[dict[str, object]]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    with open(out / "calls.tsv", "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]), delimiter="\t")
+        writer.writeheader()
+        writer.writerows({k: ("" if v is None else v) for k, v in r.items()} for r in rows)
+
+
+@cli.command("table")
+@click.option("--summary", type=click.Path(exists=True), required=True)
+@click.option("--doc", type=click.Path(exists=True), help="rewrite the table between markers")
+@click.option("--check", is_flag=True, help="fail if --doc's table differs")
+def table_cmd(summary: str, doc: str | None, check: bool) -> None:
+    generated = table(json.loads(Path(summary).read_text()))
+    if not doc:
+        click.echo(generated, nl=False)
+        return
+    text = Path(doc).read_text()
+    start, end = text.index(TABLE_START) + len(TABLE_START), text.index(TABLE_END)
+    new = text[:start] + "\n" + generated + text[end:]
+    if check:
+        if new != text:
+            raise click.ClickException(f"{doc}'s table is out of date; run without --check")
+        return
+    Path(doc).write_text(new)
+
+
+if __name__ == "__main__":
+    cli()
