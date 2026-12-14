@@ -206,7 +206,7 @@ Lifted rows carry `source` = `liftover:hg38ToHg19`. Loading a GRCh37 file withou
 
 ### Reference bundles
 
-The upstream files change (YBrowse daily, YFull monthly), so a result is reproducible only from the exact files that made it. A reference bundle pins them: a manifest listing each file with its sha256, size and source.
+The upstream files change (YBrowse daily, YFull monthly), so a result is reproducible only from the exact files that made it. A reference bundle is a manifest listing each file with its sha256, size and source: it pins the tree, ISOGG lists and chains, and lists YBrowse's SNP files by checksum only, so those are whatever YBrowse serves that day.
 
 ```bash
 # Snapshot a data directory (after 'yallhap download')

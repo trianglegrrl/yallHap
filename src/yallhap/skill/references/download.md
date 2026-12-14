@@ -1,7 +1,9 @@
 # yallhap download and yallhap bundle create
 
 `download` fetches the reference data `classify` and `batch` need. `bundle create` writes
-a checksummed manifest so others can fetch the same files.
+a checksummed manifest that pins the tree, ISOGG lists and chains, and lists YBrowse's SNP
+files by checksum only: others get the same tree, lists and chains, and whatever SNP file
+YBrowse serves that day.
 
 ## Synopsis
 
