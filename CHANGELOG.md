@@ -420,6 +420,19 @@ removed in 3.0 (Decision 22):
   that isn't the published one. If UCSC ever republishes `hg38ToHg19.over.chain.gz`,
   downloads fail with a sha256 message until the pin is updated.
 
+### Validation
+
+- The 2.2.0 figures come from YBrowse's SNP file of 2026-12-14 (GRCh38, sha256
+  `8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`, with the GRCh37 and
+  T2T files lifted from it) and YFull 14.06.0. YBrowse serves only its current file, so
+  neither this file nor bundle 2026.10's of 2026-10-28 can be fetched again; each record
+  names the files it read. Against YBrowse's file of 2026-12-11, 9 of the simulation tier's
+  2,400 golden calls change (`results/sim_tier_golden.tsv`), all on GRCh37 and T2T: 7 stay
+  above the true node at another depth; one exact call (T2T, UDG-treated, man 45,
+  `--ancient --bayesian`, R-Y177023) becomes R-L151 above it; and GRCh37's non-UDG man 11
+  (R-FT225319) leaves his lineage under both Bayesian configurations, R-FT163872 becoming
+  R-Y258183. The same code on the 2026-12-11 file reproduces every golden call.
+
 ## 2.0.0 (2026-12-02)
 
 2.0.0 follows an external-style review of 1.0.1 by five reviewers (reports in
