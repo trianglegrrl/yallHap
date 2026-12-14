@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## 2.2.0 (unreleased)
+
+2.1.0 was never released (Decision 15): its version number reached `main`, but no tag or
+package followed, so its entries are part of this release. Where an entry below compares
+with 2.1, the classifier behaved as in 2.0.0: 2.1.0 changed only the docs, the agent
+skill, `yallhap install-skill` and `--help`.
 
 ### Withdrawn
 
@@ -58,6 +63,7 @@ removed in 3.0 (Decision 22):
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
   the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
   intervals), rendered from `calls.tsv` (G5).
+- `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).
 
 ### Changed
 
@@ -265,6 +271,22 @@ removed in 3.0 (Decision 22):
   call on the root is `NA`, `low_evidence`, whatever the floor (A14b, G2). Heuristic
   calls from one or two derived sites are now `NA`; `classify` and `batch` say so on
   stderr.
+- The README is short; the guide, output format and Python API are in `docs/` (D8).
+- Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
+  `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
+  `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
+  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
+  sites called, it changed little and called shallower. The AADR
+  benchmark can't settle the question: it scores every configuration against nodes that can
+  depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
+  damage.
+- `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
+  deepest node the data can show, as a descendant of that node, so it hid lineage
+  departures. Such a call now stays off the lineage. The docs quote lineage departures
+  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
+  `summary_attainable.json` is re-scored at the next validation run.
+- `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
+  `batch --threads` starts worker processes, each with its own copy of the reference data.
 
 ### Fixed
 
@@ -348,31 +370,6 @@ removed in 3.0 (Decision 22):
   `MANIFEST.json` isn't checked: re-run `yallhap download --t2t` in its directory instead. `bundle create` refuses a chain
   that isn't the published one. If UCSC ever republishes `hg38ToHg19.over.chain.gz`,
   downloads fail with a sha256 message until the pin is updated.
-
-## 2.1.0 (2026-12-11)
-
-### Added
-
-- `yallhap install-skill` installs an agent skill for Claude Code and other agents (N1, N2).
-
-### Changed
-
-- The README is short; the guide, output format and Python API are in `docs/` (D8).
-- Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
-  `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
-  `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
-  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
-  sites called, it changed little and called shallower. The AADR
-  benchmark can't settle the question: it scores every configuration against nodes that can
-  depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
-  damage.
-- `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
-  deepest node the data can show, as a descendant of that node, so it hid lineage
-  departures. Such a call now stays off the lineage. The docs quote lineage departures
-  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
-  `summary_attainable.json` is re-scored at the next validation run.
-- `--help` says exit 10 is a file needed while running (such as the T2T chains), and that
-  `batch --threads` starts worker processes, each with its own copy of the reference data.
 
 ## 2.0.0 (2026-12-02)
 
