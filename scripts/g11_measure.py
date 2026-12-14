@@ -2,11 +2,13 @@
 """
 G11 prototype measurements: the heuristic's candidate rules on simulated men (not for release).
 
-Each rule is chosen per call by $YALLHAP_G11_RULE (src/yallhap/heuristic.py), so one load
-of the reference serves every rule. Two parts:
+On the prototype commits (a39d743 to 0e6861b on task-g11) src/yallhap/heuristic.py chose
+the rule per call by $YALLHAP_G11_RULE, so one load of the reference served every rule;
+G11 kept walk:2 and removed the switch. Two parts:
 
     downsample  C5's arms on simulated men: each man simulated at full coverage
-                (scripts/simulate_calls.py's model, every tree site called), then
+                (scripts/simulate_calls.py's model; every tree site called, or with
+                --universe the sites on a simulated cohort's paths), then
                 down-sampled to 10-1,000 of his called sites, 3 replicates, as
                 scripts/downsample_agreement.py does with gnomAD men. Scored against
                 the simulated branch, and against the man's own full-coverage call by
@@ -15,9 +17,8 @@ of the reference serves every rule. Two parts:
                 heuristic configurations under every rule, with the same men and seeds
                 as scripts/simulate_calls.py.
 
-The rules lived in src/ only on the prototype commits (a39d743 to 0e6861b on task-g11);
-G11 kept walk:2 and removed the switch, so run this from a git archive of 0e6861b. On
-later code only --rules current runs, which measures that code's own rule.
+To compare rules, run this from a git archive of 0e6861b. On later code only
+--rules current runs, which measures that code's own rule.
 
 Usage:
     python scripts/g11_measure.py downsample DATA_DIR OUT_JSON --workers 40
