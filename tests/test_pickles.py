@@ -10,6 +10,7 @@ a slotted object, as the slots commit wrote it. Protocols 0 and 1 need __getstat
 from __future__ import annotations
 
 import base64
+import copy
 import pickle
 from dataclasses import fields
 
@@ -200,3 +201,41 @@ def test_the_default_state_of_a_slotted_object_loads(kind: str) -> None:
     restored.__setstate__((None, _state(obj)))
 
     assert _state(restored) == _state(obj)
+
+
+class PlainSNP(SNP):
+    """A subclass without slots: it has a __dict__ for attributes of its own."""
+
+
+@pytest.mark.parametrize(
+    "dump",
+    [
+        lambda obj: pickle.loads(pickle.dumps(obj, protocol=0)),
+        lambda obj: pickle.loads(pickle.dumps(obj, protocol=2)),
+        lambda obj: pickle.loads(pickle.dumps(obj, protocol=5)),
+        copy.copy,
+        copy.deepcopy,
+    ],
+    ids=["pickle-0", "pickle-2", "pickle-5", "copy", "deepcopy"],
+)
+def test_a_subclass_keeps_its_own_attributes(dump) -> None:
+    obj = PlainSNP(name="L21", position_grch38=2655229, ancestral="C", derived="T")
+    obj.note = "an extra attribute"
+
+    restored = dump(obj)
+
+    assert type(restored) is PlainSNP
+    assert restored.note == "an extra attribute"
+    assert _state(restored) == _state(obj)
+
+
+def test_a_state_missing_a_field_takes_its_default() -> None:
+    # As from a version without the field: haplogroup and aliases are left out
+    state = _state(OBJECTS["SNP"])
+    del state["haplogroup"], state["aliases"]
+    restored = object.__new__(SNP)
+
+    restored.__setstate__(state)
+
+    assert (restored.haplogroup, restored.aliases) == ("", [])
+    assert restored.name == "L21"
