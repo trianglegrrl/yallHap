@@ -43,6 +43,14 @@ def men_vcf(clf, tmp_path_factory: pytest.TempPathFactory) -> Path:
     return write_vcf(out, site_alleles(clf), {t: true_calls(clf, t) for t in TARGETS})
 
 
+def test_an_unreleased_version_is_named_by_its_development_line() -> None:
+    line = da._version_line({"yallhap_version": "2.1.0", "commit": "21a178b8e1bf4914"})
+    assert "2.2.0 development line" in line and "Decision 15" in line
+    assert da._version_line({"yallhap_version": "2.2.0", "commit": "abc"}).startswith(
+        "yallHap 2.2.0 at `abc`"
+    )
+
+
 def test_the_measure_is_named_agreement_not_accuracy() -> None:
     doc = da.__doc__
     assert "agreement with the man's own full-coverage call" in doc
@@ -97,6 +105,20 @@ def test_lift_1240k_counts_what_lifts_and_lands_on_tree_sites(tmp_path: Path) ->
     assert (counts["lifted"], counts["unmapped"], counts["on_tree_sites"]) == (2, 1, 1)
 
 
+def test_lift_1240k_at_the_edges_of_a_chain_block(tmp_path: Path) -> None:
+    """The block covers 1-based 1,001 to 2,000,000: both ends lift, one past either doesn't."""
+    snp = tmp_path / "edges.snp"
+    snp.write_text(
+        "first 24 0.0 1001 A G\n"
+        "last 24 0.0 2000000 A G\n"
+        "before 24 0.0 1000 A G\n"
+        "after 24 0.0 2000001 A G\n"
+    )
+    lifted, counts = da.lift_1240k(snp, _chain(tmp_path / "c.chain", 100), set())
+    assert lifted == [1101, 2000100]
+    assert (counts["lifted"], counts["unmapped"]) == (2, 2)
+
+
 class TestArms:
     def _variants(self, clf):
         from yallhap.vcf import Variant
@@ -132,8 +154,17 @@ def test_judge_scores_each_relation() -> None:
     tree = load_tree()
     assert da.judge(tree, "R-L21", "R-L21") == {
         "exact": True, "same_major_clade": True, "on_lineage": True,
-        "off_lineage": False, "no_call": False,
+        "above_major_clade": False, "off_lineage": False,
+        "off_lineage_in_major_clade": False, "no_call": False,
     }  # fmt: skip
+    above = da.judge(tree, "R-L21", "P")
+    assert (above["on_lineage"], above["same_major_clade"], above["above_major_clade"]) == (
+        True,
+        False,
+        True,
+    )
+    sister = da.judge(tree, "R-L21", "R-U106")
+    assert (sister["off_lineage"], sister["off_lineage_in_major_clade"]) == (True, True)
     ancestor = da.judge(tree, "R-L21", "R")
     assert (ancestor["exact"], ancestor["same_major_clade"], ancestor["on_lineage"]) == (
         False,
@@ -142,6 +173,7 @@ def test_judge_scores_each_relation() -> None:
     )
     off = da.judge(tree, "R-L21", "E-M2")
     assert (off["off_lineage"], off["same_major_clade"]) == (True, False)
+    assert not off["off_lineage_in_major_clade"]
     assert da.judge(tree, "R-L21", "NA")["no_call"]
 
 
@@ -185,7 +217,28 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     assert CliRunner().invoke(da.cli, [*table, "--check"]).exit_code != 0
     assert CliRunner().invoke(da.cli, table).exit_code == 0
     assert CliRunner().invoke(da.cli, [*table, "--check"]).exit_code == 0
-    assert "| heuristic | 10 | 3 |" in doc.read_text()
+    text = doc.read_text()
+    assert "| heuristic | 10 | 3 |" in text
+    assert "| Exact | Same major clade | On lineage, above the major clade | Off-lineage |" in text
+    assert "count under both Same major clade and Off-lineage" in text
+
+    # Each row's columns, with the overlap counted once, add up to every draw
+    for by_arm in summary["results"].values():
+        for r in by_arm.values():
+            parts = ["same_major_clade", "above_major_clade", "off_lineage", "no_call"]
+            total = sum(r[m]["value"] for m in parts) - r["off_lineage_in_major_clade"]["value"]
+            assert total == pytest.approx(1.0)
+
+    # Rescoring calls.tsv gives the same results and records the tree
+    rescored = CliRunner().invoke(
+        da.cli,
+        ["rescore", "--calls", str(out / "calls.tsv"), "--tree", TREE]
+        + ["--summary", str(out / "summary.json")],
+    )
+    assert rescored.exit_code == 0, rescored.output
+    again = json.loads((out / "summary.json").read_text())
+    assert again["results"] == summary["results"]
+    assert again["tree"]["sha256"] == summary["tree"]["sha256"] == load_tree().sha256
 
 
 def site_alleles_positions() -> set[int]:

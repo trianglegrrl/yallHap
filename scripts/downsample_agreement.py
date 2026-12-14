@@ -59,7 +59,26 @@ SITE_COUNTS = (10, 30, 100, 300, 1000)
 REPLICATES = 3
 ARM_1240K = "1240K"
 BOOTSTRAP = 2000
-METRICS = ("exact", "same_major_clade", "on_lineage", "off_lineage", "no_call")
+METRICS = (
+    "exact",
+    "same_major_clade",
+    "on_lineage",
+    "above_major_clade",
+    "off_lineage",
+    "off_lineage_in_major_clade",
+    "no_call",
+)
+# The table's columns. Same major clade and Off-lineage share the off-lineage calls inside
+# the major clade, so a row sums to 100% once those are counted once.
+COLUMNS = {
+    "exact": "Exact",
+    "same_major_clade": "Same major clade",
+    "above_major_clade": "On lineage, above the major clade",
+    "off_lineage": "Off-lineage",
+    "no_call": "No call",
+}
+# A version the package said before its release was renamed (Decision 15)
+UNRELEASED = {"2.1.0": "2.2.0"}
 TABLE_START = "<!-- downsample-agreement:start -->"
 TABLE_END = "<!-- downsample-agreement:end -->"
 
@@ -134,11 +153,14 @@ def judge(tree: Tree, truth: str, call: str) -> dict[str, bool]:
     """Each metric for one down-sampled call against its full-coverage truth."""
     relation = score(tree, truth, call).relation
     clade = major_clade(tree, call) if relation != NO_CALL else None
+    same = clade is not None and clade == major_clade(tree, truth)
     return {
         "exact": relation == EXACT,
-        "same_major_clade": clade is not None and clade == major_clade(tree, truth),
+        "same_major_clade": same,
         "on_lineage": relation in ON_LINEAGE,
+        "above_major_clade": relation in ON_LINEAGE and not same,
         "off_lineage": relation == INCOMPATIBLE,
+        "off_lineage_in_major_clade": relation == INCOMPATIBLE and same,
         "no_call": relation == NO_CALL,
     }
 
@@ -277,8 +299,7 @@ def table(summary: dict) -> str:
 
 def _data_lines(summary: dict) -> str:
     lines = [
-        f"- yallHap {summary['yallhap_version']} at `{str(summary['commit'])[:12]}`, "
-        f"seed {summary['seed']}; intervals: {summary['interval']}.",
+        f"- {_version_line(summary)}, seed {summary['seed']}; intervals: {summary['interval']}.",
         f"- {summary['men']:,} men, {summary['replicates']} replicates per site count; the "
         "1240K sites are one fixed set, so they have one.",
     ]
@@ -305,18 +326,36 @@ def _data_lines(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _version_line(summary: dict) -> str:
+    version, commit = summary["yallhap_version"], str(summary["commit"])[:12]
+    line = UNRELEASED.get(version)
+    if line:
+        return (
+            f"yallHap at `{commit}`, on the {line} development line (the package still read "
+            f"{version}, which was never released: Decision 15)"
+        )
+    return f"yallHap {version} at `{commit}`"
+
+
 def _results_table(summary: dict) -> str:
     head = (
-        "| Engine | Sites | Men | Exact | Same major clade | Off-lineage | No call |\n"
-        "|---|---|---|---|---|---|---|\n"
+        "| Engine | Sites | Men | " + " | ".join(COLUMNS.values()) + " |\n"
+        "|---|---|---|" + "---|" * len(COLUMNS) + "\n"
     )
     lines = []
+    overlap = 0.0
     for engine, by_arm in summary["results"].items():
         for arm, r in by_arm.items():
-            cells = [_pct(r[m]) for m in ("exact", "same_major_clade", "off_lineage", "no_call")]
+            cells = [_pct(r[m]) for m in COLUMNS]
             sites = arm if arm != ARM_1240K else f"1240K (median {r['median_sites']:.0f})"
             lines.append(f"| {engine} | {sites} | {r['men']:,} | " + " | ".join(cells) + " |")
-    return head + "\n".join(lines) + "\n"
+            overlap = max(overlap, r["off_lineage_in_major_clade"]["value"] or 0.0)
+    note = (
+        "\nOff-lineage calls inside the major clade count under both Same major clade and "
+        f"Off-lineage: at most {100 * overlap:.1f}% of a row's draws. Counted once, each "
+        "row sums to 100%.\n"
+    )
+    return head + "\n".join(lines) + "\n" + note
 
 
 def _pct(m: dict) -> str:
@@ -455,9 +494,56 @@ def run_cmd(
         "interval": f"95% percentile bootstrap over men, {BOOTSTRAP} resamples, seed {seed}",
         "provenance": {Path(p).stem: json.loads(Path(p).read_text()) for p in provenance},
         "men": len(samples),
+        "tree": _tree_record(tree_obj),
         "results": summarize_rows(tree_obj, rows, seed),
     }
     write_results(Path(out), summary, rows)
+
+
+def _tree_record(tree: Tree) -> dict[str, object]:
+    return {"release": tree.release, "sha256": tree.sha256}
+
+
+def read_calls(path: Path) -> list[dict[str, object]]:
+    """calls.tsv's rows, typed as run wrote them."""
+    with open(path, newline="") as fh:
+        return [
+            {
+                **row,
+                "replicate": int(row["replicate"]),
+                "sites": int(row["sites"]) if row["sites"] else None,
+                "call": row["call"] or None,
+            }
+            for row in csv.DictReader(fh, delimiter="\t")
+        ]
+
+
+@cli.command("rescore")
+@click.option("--calls", type=click.Path(exists=True), required=True)
+@click.option("--tree", type=click.Path(exists=True), required=True, help="the run's tree")
+@click.option("--summary", type=click.Path(exists=True), required=True, help="rewritten")
+def rescore_cmd(calls: str, tree: str, summary: str) -> None:
+    """Score calls.tsv again, with the run's seed, and rewrite summary.json's results.
+
+    For new measures of the same calls: nothing is classified again.
+    """
+    tree_obj = Tree.from_json(tree)
+    record = json.loads(Path(summary).read_text())
+    recorded = record.get("tree")
+    if recorded and recorded["sha256"] != tree_obj.sha256:
+        raise click.ClickException(f"{tree} is not the run's tree ({recorded['release']})")
+    rows = read_calls(Path(calls))
+    unknown = {
+        c
+        for r in rows
+        for c in (r["truth"], r["call"])
+        if c and c != "NA" and str(c) not in tree_obj
+    }
+    if unknown:
+        raise click.ClickException(f"{len(unknown)} calls are not nodes of {tree}")
+    record["tree"] = _tree_record(tree_obj)
+    record["results"] = summarize_rows(tree_obj, rows, int(record["seed"]))
+    Path(summary).write_text(json.dumps(record, indent=2) + "\n")
 
 
 def write_results(out: Path, summary: dict, rows: list[dict[str, object]]) -> None:
