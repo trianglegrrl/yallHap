@@ -1,0 +1,868 @@
+{
+ "men": 200,
+ "recorded": {
+  "sparse_error0.002_damage0.05_gq99": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 187,
+    "descendant": 0,
+    "incompatible": 6,
+    "no_call": 6
+   },
+   "Heuristic, ancient": {
+    "exact": 3,
+    "ancestor": 164,
+    "descendant": 0,
+    "incompatible": 17,
+    "no_call": 16
+   }
+  },
+  "sparse_error0.002_damage0.05_nogq": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 187,
+    "descendant": 0,
+    "incompatible": 6,
+    "no_call": 6
+   },
+   "Heuristic, ancient": {
+    "exact": 3,
+    "ancestor": 164,
+    "descendant": 0,
+    "incompatible": 17,
+    "no_call": 16
+   }
+  },
+  "sparse_error0.01_damage0.05_gq99": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 190,
+    "descendant": 0,
+    "incompatible": 6,
+    "no_call": 4
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 140,
+    "descendant": 0,
+    "incompatible": 32,
+    "no_call": 28
+   }
+  },
+  "sparse_error0.01_damage0.05_nogq": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 190,
+    "descendant": 0,
+    "incompatible": 6,
+    "no_call": 4
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 140,
+    "descendant": 0,
+    "incompatible": 32,
+    "no_call": 28
+   }
+  },
+  "ultra_sparse_floor1": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 27,
+    "descendant": 0,
+    "incompatible": 173,
+    "no_call": 0
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 36,
+    "descendant": 0,
+    "incompatible": 158,
+    "no_call": 6
+   }
+  },
+  "ultra_sparse_floor3": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 12,
+    "descendant": 0,
+    "incompatible": 65,
+    "no_call": 123
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 7,
+    "descendant": 0,
+    "incompatible": 28,
+    "no_call": 165
+   }
+  },
+  "sparse_error0.002_damage0.15_gq99": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 175,
+    "descendant": 0,
+    "incompatible": 15,
+    "no_call": 9
+   },
+   "Heuristic, ancient": {
+    "exact": 4,
+    "ancestor": 153,
+    "descendant": 0,
+    "incompatible": 19,
+    "no_call": 24
+   }
+  },
+  "sparse_error0.002_damage0.15_nogq": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 175,
+    "descendant": 0,
+    "incompatible": 15,
+    "no_call": 9
+   },
+   "Heuristic, ancient": {
+    "exact": 4,
+    "ancestor": 153,
+    "descendant": 0,
+    "incompatible": 19,
+    "no_call": 24
+   }
+  },
+  "sparse_error0.002_damage0.1_gq99": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 181,
+    "descendant": 0,
+    "incompatible": 11,
+    "no_call": 7
+   },
+   "Heuristic, ancient": {
+    "exact": 4,
+    "ancestor": 157,
+    "descendant": 0,
+    "incompatible": 19,
+    "no_call": 20
+   }
+  },
+  "sparse_error0.002_damage0.1_nogq": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 181,
+    "descendant": 0,
+    "incompatible": 11,
+    "no_call": 7
+   },
+   "Heuristic, ancient": {
+    "exact": 4,
+    "ancestor": 157,
+    "descendant": 0,
+    "incompatible": 19,
+    "no_call": 20
+   }
+  },
+  "sparse_error0.002_damage0_gq99": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 190,
+    "descendant": 0,
+    "incompatible": 3,
+    "no_call": 6
+   },
+   "Heuristic, ancient": {
+    "exact": 2,
+    "ancestor": 166,
+    "descendant": 0,
+    "incompatible": 16,
+    "no_call": 16
+   }
+  },
+  "sparse_error0.002_damage0_nogq": {
+   "Heuristic": {
+    "exact": 1,
+    "ancestor": 190,
+    "descendant": 0,
+    "incompatible": 3,
+    "no_call": 6
+   },
+   "Heuristic, ancient": {
+    "exact": 2,
+    "ancestor": 166,
+    "descendant": 0,
+    "incompatible": 16,
+    "no_call": 16
+   }
+  },
+  "sparse_error0.01_damage0.15_gq99": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 171,
+    "descendant": 0,
+    "incompatible": 21,
+    "no_call": 8
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 134,
+    "descendant": 0,
+    "incompatible": 36,
+    "no_call": 30
+   }
+  },
+  "sparse_error0.01_damage0.15_nogq": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 171,
+    "descendant": 0,
+    "incompatible": 21,
+    "no_call": 8
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 134,
+    "descendant": 0,
+    "incompatible": 36,
+    "no_call": 30
+   }
+  },
+  "sparse_error0.01_damage0.1_gq99": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 184,
+    "descendant": 0,
+    "incompatible": 9,
+    "no_call": 7
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 138,
+    "descendant": 0,
+    "incompatible": 33,
+    "no_call": 29
+   }
+  },
+  "sparse_error0.01_damage0.1_nogq": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 184,
+    "descendant": 0,
+    "incompatible": 9,
+    "no_call": 7
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 138,
+    "descendant": 0,
+    "incompatible": 33,
+    "no_call": 29
+   }
+  },
+  "sparse_error0.01_damage0_gq99": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 193,
+    "descendant": 0,
+    "incompatible": 2,
+    "no_call": 5
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 144,
+    "descendant": 0,
+    "incompatible": 31,
+    "no_call": 25
+   }
+  },
+  "sparse_error0.01_damage0_nogq": {
+   "Heuristic": {
+    "exact": 0,
+    "ancestor": 193,
+    "descendant": 0,
+    "incompatible": 2,
+    "no_call": 5
+   },
+   "Heuristic, ancient": {
+    "exact": 0,
+    "ancestor": 144,
+    "descendant": 0,
+    "incompatible": 31,
+    "no_call": 25
+   }
+  }
+ },
+ "counts": {
+  "sparse_error0.002_damage0.05_gq99|Heuristic, ancient|current": {
+   "ancestor": 164,
+   "incompatible": 17,
+   "no_call": 16,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 173,
+   "incompatible": 19,
+   "no_call": 5,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 172,
+   "incompatible": 18,
+   "no_call": 7,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_gq99|Heuristic|current": {
+   "ancestor": 187,
+   "incompatible": 6,
+   "no_call": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.05_gq99|Heuristic|walk:2": {
+   "ancestor": 193,
+   "incompatible": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.05_gq99|Heuristic|walk:3": {
+   "ancestor": 193,
+   "incompatible": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic, ancient|current": {
+   "ancestor": 164,
+   "no_call": 16,
+   "incompatible": 17,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 173,
+   "incompatible": 19,
+   "no_call": 5,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 172,
+   "incompatible": 18,
+   "no_call": 7,
+   "exact": 3
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic|current": {
+   "ancestor": 187,
+   "incompatible": 6,
+   "no_call": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic|walk:2": {
+   "ancestor": 193,
+   "incompatible": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.05_nogq|Heuristic|walk:3": {
+   "ancestor": 193,
+   "incompatible": 6,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic, ancient|current": {
+   "ancestor": 153,
+   "no_call": 24,
+   "incompatible": 19,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 168,
+   "no_call": 8,
+   "incompatible": 20,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 166,
+   "no_call": 11,
+   "incompatible": 19,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic|current": {
+   "ancestor": 175,
+   "incompatible": 15,
+   "no_call": 9,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic|walk:2": {
+   "ancestor": 180,
+   "incompatible": 17,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0.15_gq99|Heuristic|walk:3": {
+   "ancestor": 178,
+   "incompatible": 18,
+   "exact": 1,
+   "no_call": 3
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic, ancient|current": {
+   "ancestor": 153,
+   "incompatible": 19,
+   "no_call": 24,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 168,
+   "incompatible": 20,
+   "no_call": 8,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 166,
+   "incompatible": 19,
+   "no_call": 11,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic|current": {
+   "ancestor": 175,
+   "incompatible": 15,
+   "no_call": 9,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic|walk:2": {
+   "ancestor": 180,
+   "incompatible": 17,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0.15_nogq|Heuristic|walk:3": {
+   "ancestor": 178,
+   "incompatible": 18,
+   "exact": 1,
+   "no_call": 3
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic, ancient|current": {
+   "ancestor": 157,
+   "no_call": 20,
+   "incompatible": 19,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 168,
+   "incompatible": 20,
+   "no_call": 8,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 166,
+   "incompatible": 19,
+   "no_call": 11,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic|current": {
+   "ancestor": 181,
+   "incompatible": 11,
+   "no_call": 7,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic|walk:2": {
+   "ancestor": 185,
+   "incompatible": 12,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0.1_gq99|Heuristic|walk:3": {
+   "ancestor": 186,
+   "incompatible": 11,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic, ancient|current": {
+   "ancestor": 157,
+   "no_call": 20,
+   "incompatible": 19,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 168,
+   "no_call": 8,
+   "incompatible": 20,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 166,
+   "no_call": 11,
+   "incompatible": 19,
+   "exact": 4
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic|current": {
+   "ancestor": 181,
+   "incompatible": 11,
+   "no_call": 7,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic|walk:2": {
+   "ancestor": 185,
+   "incompatible": 12,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0.1_nogq|Heuristic|walk:3": {
+   "ancestor": 186,
+   "incompatible": 11,
+   "exact": 1,
+   "no_call": 2
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic, ancient|current": {
+   "ancestor": 166,
+   "no_call": 16,
+   "incompatible": 16,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 175,
+   "incompatible": 18,
+   "no_call": 5,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 175,
+   "incompatible": 17,
+   "no_call": 6,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic|current": {
+   "ancestor": 190,
+   "no_call": 6,
+   "incompatible": 3,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic|walk:2": {
+   "ancestor": 195,
+   "incompatible": 3,
+   "exact": 1,
+   "no_call": 1
+  },
+  "sparse_error0.002_damage0_gq99|Heuristic|walk:3": {
+   "ancestor": 195,
+   "incompatible": 3,
+   "exact": 1,
+   "no_call": 1
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic, ancient|current": {
+   "ancestor": 166,
+   "no_call": 16,
+   "incompatible": 16,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 175,
+   "incompatible": 18,
+   "no_call": 5,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 175,
+   "incompatible": 17,
+   "no_call": 6,
+   "exact": 2
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic|current": {
+   "ancestor": 190,
+   "no_call": 6,
+   "incompatible": 3,
+   "exact": 1
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic|walk:2": {
+   "ancestor": 195,
+   "incompatible": 3,
+   "exact": 1,
+   "no_call": 1
+  },
+  "sparse_error0.002_damage0_nogq|Heuristic|walk:3": {
+   "ancestor": 195,
+   "incompatible": 3,
+   "exact": 1,
+   "no_call": 1
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic, ancient|current": {
+   "incompatible": 32,
+   "ancestor": 140,
+   "no_call": 28
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic, ancient|walk:2": {
+   "incompatible": 34,
+   "ancestor": 154,
+   "no_call": 12
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic, ancient|walk:3": {
+   "incompatible": 35,
+   "ancestor": 152,
+   "no_call": 13
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic|current": {
+   "incompatible": 6,
+   "ancestor": 190,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic|walk:2": {
+   "incompatible": 6,
+   "ancestor": 194
+  },
+  "sparse_error0.01_damage0.05_gq99|Heuristic|walk:3": {
+   "incompatible": 6,
+   "ancestor": 194
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic, ancient|current": {
+   "ancestor": 140,
+   "no_call": 28,
+   "incompatible": 32
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 154,
+   "no_call": 12,
+   "incompatible": 34
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 152,
+   "no_call": 13,
+   "incompatible": 35
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic|current": {
+   "ancestor": 190,
+   "incompatible": 6,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic|walk:2": {
+   "ancestor": 194,
+   "incompatible": 6
+  },
+  "sparse_error0.01_damage0.05_nogq|Heuristic|walk:3": {
+   "ancestor": 194,
+   "incompatible": 6
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic, ancient|current": {
+   "no_call": 30,
+   "incompatible": 36,
+   "ancestor": 134
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic, ancient|walk:2": {
+   "no_call": 13,
+   "incompatible": 37,
+   "ancestor": 150
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic, ancient|walk:3": {
+   "no_call": 14,
+   "incompatible": 39,
+   "ancestor": 147
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic|current": {
+   "ancestor": 171,
+   "incompatible": 21,
+   "no_call": 8
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic|walk:2": {
+   "ancestor": 175,
+   "incompatible": 21,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.15_gq99|Heuristic|walk:3": {
+   "ancestor": 171,
+   "incompatible": 25,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic, ancient|current": {
+   "no_call": 30,
+   "ancestor": 134,
+   "incompatible": 36
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic, ancient|walk:2": {
+   "no_call": 13,
+   "ancestor": 150,
+   "incompatible": 37
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic, ancient|walk:3": {
+   "no_call": 14,
+   "ancestor": 147,
+   "incompatible": 39
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic|current": {
+   "ancestor": 171,
+   "incompatible": 21,
+   "no_call": 8
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic|walk:2": {
+   "ancestor": 175,
+   "incompatible": 21,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.15_nogq|Heuristic|walk:3": {
+   "ancestor": 171,
+   "incompatible": 25,
+   "no_call": 4
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic, ancient|current": {
+   "ancestor": 138,
+   "no_call": 29,
+   "incompatible": 33
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 153,
+   "no_call": 12,
+   "incompatible": 35
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 151,
+   "no_call": 13,
+   "incompatible": 36
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic|current": {
+   "ancestor": 184,
+   "incompatible": 9,
+   "no_call": 7
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic|walk:2": {
+   "ancestor": 187,
+   "incompatible": 10,
+   "no_call": 3
+  },
+  "sparse_error0.01_damage0.1_gq99|Heuristic|walk:3": {
+   "ancestor": 186,
+   "incompatible": 11,
+   "no_call": 3
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic, ancient|current": {
+   "incompatible": 33,
+   "no_call": 29,
+   "ancestor": 138
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic, ancient|walk:2": {
+   "incompatible": 35,
+   "no_call": 12,
+   "ancestor": 153
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic, ancient|walk:3": {
+   "incompatible": 36,
+   "no_call": 13,
+   "ancestor": 151
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic|current": {
+   "incompatible": 9,
+   "ancestor": 184,
+   "no_call": 7
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic|walk:2": {
+   "incompatible": 10,
+   "ancestor": 187,
+   "no_call": 3
+  },
+  "sparse_error0.01_damage0.1_nogq|Heuristic|walk:3": {
+   "incompatible": 11,
+   "ancestor": 186,
+   "no_call": 3
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic, ancient|current": {
+   "ancestor": 144,
+   "incompatible": 31,
+   "no_call": 25
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic, ancient|walk:2": {
+   "ancestor": 158,
+   "incompatible": 32,
+   "no_call": 10
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic, ancient|walk:3": {
+   "ancestor": 155,
+   "incompatible": 34,
+   "no_call": 11
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic|current": {
+   "ancestor": 193,
+   "incompatible": 2,
+   "no_call": 5
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic|walk:2": {
+   "ancestor": 197,
+   "incompatible": 3
+  },
+  "sparse_error0.01_damage0_gq99|Heuristic|walk:3": {
+   "ancestor": 198,
+   "incompatible": 2
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic, ancient|current": {
+   "ancestor": 144,
+   "incompatible": 31,
+   "no_call": 25
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic, ancient|walk:2": {
+   "ancestor": 158,
+   "incompatible": 32,
+   "no_call": 10
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic, ancient|walk:3": {
+   "ancestor": 155,
+   "incompatible": 34,
+   "no_call": 11
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic|current": {
+   "ancestor": 193,
+   "incompatible": 2,
+   "no_call": 5
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic|walk:2": {
+   "ancestor": 197,
+   "incompatible": 3
+  },
+  "sparse_error0.01_damage0_nogq|Heuristic|walk:3": {
+   "ancestor": 198,
+   "incompatible": 2
+  },
+  "ultra_sparse_floor1|Heuristic, ancient|current": {
+   "incompatible": 158,
+   "ancestor": 36,
+   "no_call": 6
+  },
+  "ultra_sparse_floor1|Heuristic, ancient|walk:2": {
+   "incompatible": 158,
+   "ancestor": 36,
+   "no_call": 6
+  },
+  "ultra_sparse_floor1|Heuristic, ancient|walk:3": {
+   "incompatible": 158,
+   "ancestor": 36,
+   "no_call": 6
+  },
+  "ultra_sparse_floor1|Heuristic|current": {
+   "incompatible": 173,
+   "ancestor": 27
+  },
+  "ultra_sparse_floor1|Heuristic|walk:2": {
+   "incompatible": 173,
+   "ancestor": 27
+  },
+  "ultra_sparse_floor1|Heuristic|walk:3": {
+   "incompatible": 173,
+   "ancestor": 27
+  },
+  "ultra_sparse_floor3|Heuristic, ancient|current": {
+   "incompatible": 28,
+   "no_call": 165,
+   "ancestor": 7
+  },
+  "ultra_sparse_floor3|Heuristic, ancient|walk:2": {
+   "incompatible": 28,
+   "no_call": 163,
+   "ancestor": 9
+  },
+  "ultra_sparse_floor3|Heuristic, ancient|walk:3": {
+   "incompatible": 28,
+   "no_call": 164,
+   "ancestor": 8
+  },
+  "ultra_sparse_floor3|Heuristic|current": {
+   "incompatible": 65,
+   "no_call": 123,
+   "ancestor": 12
+  },
+  "ultra_sparse_floor3|Heuristic|walk:2": {
+   "incompatible": 65,
+   "no_call": 115,
+   "ancestor": 20
+  },
+  "ultra_sparse_floor3|Heuristic|walk:3": {
+   "incompatible": 65,
+   "no_call": 115,
+   "ancestor": 20
+  }
+ }
+}
