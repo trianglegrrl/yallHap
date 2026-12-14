@@ -407,7 +407,7 @@ def _reference_lines(summary: dict) -> list[str]:
         )
         lines.append(
             "- YBrowse serves only its current SNP file, so this one can't be fetched again; "
-            f"`yallhap download --bundle{' ' + named if named else ''}` fetches whatever "
+            f"`yallhap download{' --bundle ' + named if named else ''}` fetches whatever "
             "YBrowse serves that day."
         )
     elif snps:

@@ -92,7 +92,7 @@ def reference_lines(ref: dict) -> list[str]:
         lines.append(
             f"- YBrowse serves only its current SNP file, so {'these' if len(snps) > 1 else 'this one'} "
             "can't be fetched again; "
-            f"`yallhap download --bundle{' ' + ref['bundle'] if ref.get('bundle') else ''}` "
+            f"`yallhap download{' --bundle ' + ref['bundle'] if ref.get('bundle') else ''}` "
             "fetches whatever YBrowse serves that day"
         )
     return lines

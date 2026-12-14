@@ -200,7 +200,7 @@ class TestReferenceLines:
             in text
         )
         assert "can't be fetched again" in text
-        assert "`yallhap download --bundle` fetches whatever YBrowse serves" in text
+        assert "`yallhap download` fetches whatever YBrowse serves" in text
 
     def test_an_older_summary_without_dates(self) -> None:
         text = self._lines(

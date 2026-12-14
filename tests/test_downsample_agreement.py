@@ -527,7 +527,7 @@ def test_the_fetch_sentence_names_the_runs_bundle_or_none() -> None:
         "recorded_by": "run",
     }
     plain = da._reference_lines({"provenance": {}, "snp_database": snps})
-    assert any("`yallhap download --bundle` fetches whatever YBrowse serves" in x for x in plain)
+    assert any("`yallhap download` fetches whatever YBrowse serves" in x for x in plain)
     summary = {
         "provenance": {"BUNDLE": {**_bundle(tree="ab", snps="cd"), "bundle": "2027.01"}},
         "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
