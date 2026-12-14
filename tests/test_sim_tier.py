@@ -688,3 +688,36 @@ def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None
     ece = [g for g in gates if g["name"] == "ece_not_regressed"]
     assert len(ece) == sum(1 for k in grid["cells"] if "|Bayesian" in k) == 216
     assert grid["passed"] is all(g["passed"] for g in gates)
+
+
+def test_a_rebaselined_grid_keeps_every_gate_it_failed_against_the_previous() -> None:
+    grid = json.loads(GRID_RECORD.read_text())
+    rebaselined = grid.get("rebaselined")
+    assert rebaselined is not None or not grid["grid_baseline"].get("self")
+    if rebaselined is None:
+        return
+    assert {"reason", "previous_commit", "reference", "reproduced_on_previous_files"} <= set(
+        rebaselined
+    )
+    failed = rebaselined["failed_against_previous"]
+    for g in failed:
+        assert g["name"] == "ece_not_regressed" and not g["passed"]
+        assert g["cell"].endswith("|Bayesian")
+        assert g["measured"] == grid["cells"][g["cell"]]["ece_on_lineage"]
+        assert g["threshold"] == pytest.approx(g["previous_ece"] + sim_tier.ECE_TOLERANCE)
+    total = len(grid["gates"])
+    assert rebaselined["failed_count"] == f"{len(failed)} of {total}"
+    text = _git_blob(rebaselined["previous_git_blob"])
+    if text is None:
+        return  # without git the previous record can't be read; the checks above still hold
+    assert hashlib.sha256(text).hexdigest() == rebaselined["previous_sha256"]
+    previous = json.loads(text)
+    assert previous["commit"] == rebaselined["previous_commit"]
+    again = sim_tier.evaluate_grid_gates(grid["cells"], previous["cells"], builds=[grid["build"]])
+    assert len(again) == total
+    expected = [
+        {**g, "previous_ece": previous["cells"][g["cell"]]["ece_on_lineage"]}
+        for g in again
+        if not g["passed"]
+    ]
+    _same_gates(failed, expected)

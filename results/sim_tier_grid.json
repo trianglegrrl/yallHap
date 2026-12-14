@@ -45423,6 +45423,7 @@
     "measured": 0.07049174516998848,
     "name": "ece_not_regressed",
     "passed": false,
+    "previous_ece": 0.045551540757674154,
     "threshold": 0.055551540757674156
    },
    {
@@ -45430,6 +45431,7 @@
     "measured": 0.06124861446784049,
     "name": "ece_not_regressed",
     "passed": false,
+    "previous_ece": 0.0494252029324547,
     "threshold": 0.0594252029324547
    },
    {
@@ -45437,6 +45439,7 @@
     "measured": 0.152636086745235,
     "name": "ece_not_regressed",
     "passed": false,
+    "previous_ece": 0.11521309138250495,
     "threshold": 0.12521309138250494
    },
    {
@@ -45444,10 +45447,14 @@
     "measured": 0.06755458467965977,
     "name": "ece_not_regressed",
     "passed": false,
+    "previous_ece": 0.05534029666497034,
     "threshold": 0.06534029666497033
    }
   ],
+  "failed_count": "4 of 436",
   "previous_commit": "659c3ad (git archive)",
+  "previous_git_blob": "0558ee759c8eddb43d2988f80d25f05fcbc1287f",
+  "previous_sha256": "c7d5b2f6e2b1c36412327d6c594ff1e6c562068e02c358cf1aa9e22bda8599bd",
   "reason": "Decision 26 (2026-12-14): the grid is re-baselined on YBrowse's SNP file of 2026-12-14, which every 2.2.0 figure comes from. Against the previous baseline (659c3ad, YBrowse's file of 2026-12-11) this run failed only these ECE gates; the rise is the SNP file's, not the code's.",
   "reference": {
    "ybrowse_snps_grch38.csv": {
