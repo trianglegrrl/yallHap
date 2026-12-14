@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -409,7 +411,6 @@ def test_the_job_can_use_an_existing_data_directory_instead() -> None:
     """V4: the private copy of YBrowse's 2026-12-14 files, which no bundle download can give."""
     job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
     assert 'if [ -n "${DATA:-}" ]; then' in job
-    assert 'ln -sfn "$DATA" data' in job
     # BUNDLE.json is provenance only when the data directory has one
     assert 'bundle=data/BUNDLE.json; [ -f "$bundle" ] || bundle=' in job
 
@@ -477,3 +478,25 @@ def test_the_page_says_when_the_ybrowse_file_was_fetched_and_that_it_is_gone() -
     lines = da._reference_lines(summary)
     assert "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`, fetched 2026-12-14." in lines
     assert any("can't be fetched again" in line for line in lines)
+
+
+def test_the_data_block_puts_the_files_where_the_job_reads_them(tmp_path: Path) -> None:
+    """The checkout already has data/ (data/.gitkeep): the files must land in it, not below."""
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text().splitlines()
+    start = job.index('if [ -n "${DATA:-}" ]; then')
+    block = "\n".join(job[start : job.index("fi", start) + 1])
+    kept = tmp_path / "kept"
+    (kept / "liftover").mkdir(parents=True)
+    (kept / "yfull_tree.json").write_text("{}")
+    (kept / "liftover" / "a.chain").write_text("")
+    checkout = tmp_path / "checkout"
+    (checkout / "data").mkdir(parents=True)
+    (checkout / "data" / ".gitkeep").write_text("")
+    subprocess.run(
+        ["bash", "-c", "set -euo pipefail\n" + block],
+        cwd=checkout,
+        env={**os.environ, "DATA": str(kept)},
+        check=True,
+    )
+    assert (checkout / "data" / "yfull_tree.json").read_text() == "{}"
+    assert (checkout / "data" / "liftover" / "a.chain").exists()

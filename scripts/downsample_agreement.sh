@@ -28,7 +28,8 @@ test -x "$PY" || python3.12 -m venv .venv
 # DATA=<dir> uses an existing data directory instead, such as a kept copy of the
 # YBrowse files another run used (YBrowse serves only its current file).
 if [ -n "${DATA:-}" ]; then
-  ln -sfn "$DATA" data
+  mkdir -p data  # the checkout has data/ already (data/.gitkeep): link each file into it
+  ln -sfn "$DATA"/* data/
 else
   BUNDLE=${BUNDLE:-2026.10}
   .venv/bin/yallhap download --bundle "$BUNDLE" --data-dir data
