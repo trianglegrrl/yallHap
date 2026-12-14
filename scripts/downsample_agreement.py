@@ -271,7 +271,41 @@ def _with_interval(per_man: np.ndarray, seed: int) -> dict[str, float | None]:
 
 
 def table(summary: dict) -> str:
-    """The Markdown table of summary.json's results, as the docs show it."""
+    """The Markdown of summary.json, as the docs show it: the data, then the results table."""
+    return _data_lines(summary) + "\n" + _results_table(summary)
+
+
+def _data_lines(summary: dict) -> str:
+    lines = [
+        f"- yallHap {summary['yallhap_version']} at `{str(summary['commit'])[:12]}`, "
+        f"seed {summary['seed']}; intervals: {summary['interval']}.",
+        f"- {summary['men']:,} men, {summary['replicates']} replicates per site count; the "
+        "1240K sites are one fixed set, so they have one.",
+    ]
+    men = summary["provenance"].get("men")
+    if men:
+        lines.append(
+            f"- Men: the {men['men']:,} of {men['samples']:,} samples with a call at "
+            f"{men['threshold']:.0%} or more of the {men['records']:,} chrY records at tree "
+            f"sites ({men['not_men']:,} below)."
+        )
+    lift = summary["provenance"].get("lift_1240k")
+    if lift:
+        lines.append(
+            f"- 1240K: {lift['lifted']:,} of {lift['chrY_sites']:,} chrY sites lift to GRCh38 "
+            f"({lift['unmapped']:,} unmapped, {lift['multiple']:,} to several places); "
+            f"{lift['on_tree_sites']:,} are tree sites."
+        )
+    download = summary["provenance"].get("download")
+    if download:
+        lines.append(
+            f"- gnomAD chrY VCF sha256 `{download['vcf_sha256']}`; hg19 to hg38 chain "
+            f"`{download['chain_url']}`, sha256 `{download['chain_sha256']}`."
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _results_table(summary: dict) -> str:
     head = (
         "| Engine | Sites | Men | Exact | Same major clade | Off-lineage | No call |\n"
         "|---|---|---|---|---|---|---|\n"

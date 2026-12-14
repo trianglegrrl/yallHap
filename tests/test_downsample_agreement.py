@@ -191,3 +191,18 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
 def site_alleles_positions() -> set[int]:
     clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
     return set(site_alleles(clf))
+
+
+def test_the_committed_page_is_generated_from_the_committed_results() -> None:
+    repo = SCRIPT.parent.parent
+    summary = repo / "results" / "downsample_agreement" / "summary.json"
+    if not summary.exists():
+        pytest.skip("no results/ (running from the sdist)")
+    doc = repo / "docs" / "validation" / "downsample_agreement.md"
+    result = CliRunner().invoke(
+        da.cli, ["table", "--summary", str(summary), "--doc", str(doc), "--check"]
+    )
+    assert result.exit_code == 0, result.output
+    assert json.loads(summary.read_text())["measure"].endswith(
+        "not accuracy against an independent truth"
+    )

@@ -55,6 +55,12 @@ removed in 3.0 (Decision 22):
 
 ### Added
 
+- `docs/validation/downsample_agreement.md`: agreement of down-sampled calls with each
+  man's own full-coverage call, on the 2,220 gnomAD v3.1.2 HGDP and 1000 Genomes men,
+  down-sampled to 10 to 1,000 sites and to the 1240K sites, for both engines (C5). It
+  measures what losing sites costs, not accuracy against an independent truth.
+  `scripts/downsample_agreement.py` makes it; the table is generated from
+  `results/downsample_agreement/summary.json`.
 - Each `docs/validation/<dataset>.md` has a table of agreement with the published labels by
   the Bayesian engine's reported posterior (exact and other-lineage shares with Wilson
   intervals), rendered from `calls.tsv` (G5).
