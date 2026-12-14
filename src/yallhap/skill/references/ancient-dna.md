@@ -15,15 +15,15 @@ samples have one to three reads per site. Values you give explicitly stay.
 ## Which to use
 
 - **Libraries untreated, partly treated or unknown, AADR included:** `--ancient
-  --bayesian`. In one 80-man simulation on the real tree with 15% damage, this put 6 men
-  on another lineage, against 16 for `--bayesian` alone. With only 2% of sites called it
-  helped little (4 against 5)
+  --bayesian`. In one 80-man simulation on the real tree with 15% damage, this put no man
+  on another lineage, against 4 for `--bayesian` alone. With only 2% of sites called it
+  put 1 there, against 4
   ([simulation](https://github.com/trianglegrrl/yallHap/blob/main/docs/validation/simulation.md)).
 - **UDG-treated libraries, or calls known to be free of damage:** `--bayesian --min-depth
-  1`. With 2% damage, `--ancient` changed no lineage (2 of 80 either way) and reached the
-  exact node less often (19 against 34).
+  1`. With 2% damage, `--ancient` put 1 of 80 men on another lineage, against none
+  without it, and reached the exact node less often (22 against 32).
 - **Fewest wrong lineages, at the cost of depth:** `--ancient` with the heuristic. It put no
-  simulated man on another lineage, and reached the exact node for at most 6 of 80.
+  simulated man on another lineage, and reached the exact node for at most 12 of 80.
 
 ```bash
 yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --bayesian -o result.json
