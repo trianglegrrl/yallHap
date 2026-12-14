@@ -428,7 +428,7 @@ class _HeuristicEngine:
 
         The walk enters the one child whose subtree holds WALK_MIN_SUBTREE_DERIVED
         or more derived calls, and stops when no child does or more than one does;
-        the call is the deepest candidate on the walk with at least
+        the call is the deepest consistent candidate on the walk with at least
         BRANCH_MIN_DERIVED sites, so G10's single-site floor holds.
         A call counts toward a subtree only from a consistent candidate (backbone
         and terminal scores as for a fully supported branch) that no branch with
@@ -454,10 +454,15 @@ class _HeuristicEngine:
             if len(strong) != 1:
                 return best
             node = strong[0]
-            # G10's single-site floor: the walk passes through a branch with one SNP
-            # but never stops on it, as no tier calls it either
-            if node in by_name and len(self._node_to_snp_info.get(node, ())) >= BRANCH_MIN_DERIVED:
-                best = by_name[node]
+            # The walk passes through a branch with one SNP (G10's single-site floor)
+            # or one whose own calls are not consistent, but never stops on it
+            candidate = by_name.get(node)
+            if (
+                candidate is not None
+                and _consistent(candidate)
+                and len(self._node_to_snp_info.get(node, ())) >= BRANCH_MIN_DERIVED
+            ):
+                best = candidate
 
     def _below(self, start: str, name: str, scores: dict[str, dict[str, int]]) -> list[str] | None:
         """
