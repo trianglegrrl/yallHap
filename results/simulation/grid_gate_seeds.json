@@ -1,12 +1,13 @@
 {
  "build": "grch38",
- "commit": "engine 058d234; gate code 17f7945 (git archive)",
- "date": "2026-12-13",
- "description": "Calibration-grid gate results at other seeds, behind Decision 21 in docs/review/2026-12-11/TASKS-2.2.md. Each seed's gates as scripts/sim_tier.py --grid wrote them (per-cell incompatible_at_0.99 and the four pooled_incompatible_at_0.99), with each per-cell record's incompatible and min_incompatible added from that run's cells. The cells themselves are not committed; seed 7's full grid is results/sim_tier_grid.json.",
+ "commit": "ff819ff (git archive)",
+ "date": "2026-12-14",
+ "description": "Calibration-grid gate results at other seeds, behind Decision 21 in docs/review/2026-12-11/TASKS-2.2.md. Each seed's gates as scripts/sim_tier.py --grid wrote them (per-cell incompatible_at_0.99 and the four pooled_incompatible_at_0.99), re-run on the private copy of YBrowse's 2026-12-14 files and YFull 14.06.0 (each run's reference block names them). There is no ECE gate at another seed: ECE is gated against a baseline at the same seed (results/sim_tier_grid.json, seed 7), so these runs used --no-grid-baseline and their grid_baseline is null. The cells themselves are not committed; seed 7's full grid is results/sim_tier_grid.json.",
  "men": 25,
  "run_on": "popmix-fast, run from a git archive",
  "seeds": {
   "11": {
+   "commit": "ff819ff",
    "gates": [
     {
      "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian",
@@ -497,7 +498,7 @@
     {
      "cell": "grch38|f0.005_e0.005_d0.15_gqNone|Bayesian",
      "incompatible": 1,
-     "measured": 0.05263157894736842,
+     "measured": 0.05555555555555555,
      "min_incompatible": 2,
      "name": "incompatible_at_0.99",
      "passed": true,
@@ -1956,7 +1957,7 @@
      "cell": "grch38|pooled_gq99|Bayesian",
      "incompatible": 0,
      "measured": 0.0,
-     "n": 861,
+     "n": 860,
      "name": "pooled_incompatible_at_0.99",
      "p_value": 1.0,
      "passed": true,
@@ -1966,7 +1967,7 @@
      "cell": "grch38|pooled_gq99|Bayesian, ancient",
      "incompatible": 0,
      "measured": 0.0,
-     "n": 686,
+     "n": 683,
      "name": "pooled_incompatible_at_0.99",
      "p_value": 1.0,
      "passed": true,
@@ -1975,10 +1976,10 @@
     {
      "cell": "grch38|pooled_gqNone|Bayesian",
      "incompatible": 1,
-     "measured": 0.0011037527593818985,
-     "n": 906,
+     "measured": 0.0011025358324145535,
+     "n": 907,
      "name": "pooled_incompatible_at_0.99",
-     "p_value": 0.9998889582480075,
+     "p_value": 0.9998900686649834,
      "passed": true,
      "threshold": 0.01
     },
@@ -1986,16 +1987,33 @@
      "cell": "grch38|pooled_gqNone|Bayesian, ancient",
      "incompatible": 0,
      "measured": 0.0,
-     "n": 709,
+     "n": 710,
      "name": "pooled_incompatible_at_0.99",
      "p_value": 1.0,
      "passed": true,
      "threshold": 0.01
     }
    ],
-   "passed": true
+   "grid_baseline": null,
+   "passed": true,
+   "reference": {
+    "ybrowse_snps_grch38.csv": {
+     "downloaded": "2026-12-14T14:05:39+00:00",
+     "sha256": "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92",
+     "size": 457130984,
+     "source": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv"
+    },
+    "yfull_tree.json": {
+     "downloaded": "2026-10-28T16:13:37+00:00",
+     "sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d",
+     "size": 15408762,
+     "source": "https://raw.githubusercontent.com/YFullTeam/YTree/master/ytree/tree_14.06.0.zip"
+    }
+   },
+   "wall_seconds": 497.3
   },
   "13": {
+   "commit": "ff819ff",
    "gates": [
     {
      "cell": "grch38|f0.001_e0.001_d0.02_gq99|Bayesian",
@@ -3982,8 +4000,24 @@
      "threshold": 0.01
     }
    ],
-   "passed": true
+   "grid_baseline": null,
+   "passed": true,
+   "reference": {
+    "ybrowse_snps_grch38.csv": {
+     "downloaded": "2026-12-14T14:05:39+00:00",
+     "sha256": "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92",
+     "size": 457130984,
+     "source": "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv"
+    },
+    "yfull_tree.json": {
+     "downloaded": "2026-10-28T16:13:37+00:00",
+     "sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d",
+     "size": 15408762,
+     "source": "https://raw.githubusercontent.com/YFullTeam/YTree/master/ytree/tree_14.06.0.zip"
+    }
+   },
+   "wall_seconds": 498.5
   }
  },
- "tool": "scripts/sim_tier.py --grid --men 25 --builds grch38 --workers 12 --seed SEED"
+ "tool": "scripts/sim_tier.py --data <private copy of YBrowse's 2026-12-14 files> --grid --men 25 --builds grch38 --workers 40 --seed SEED --no-grid-baseline"
 }

@@ -922,3 +922,15 @@ def _g11_cost_sentence() -> str:
 
 def test_g11s_costs_are_the_release_records() -> None:
     assert _g11_cost_sentence() in _flat("CHANGELOG.md")
+
+
+def test_the_seed_runs_have_no_ece_gate() -> None:
+    """Seeds 11 and 13 ran with --no-grid-baseline: ECE at another seed has no baseline."""
+    record = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())
+    assert "--no-grid-baseline" in record["tool"]
+    assert "no ECE gate" in record["description"]
+    for seed, run in record["seeds"].items():
+        assert run["grid_baseline"] is None, seed
+        assert not [g for g in run["gates"] if g["name"] == "ece_not_regressed"], seed
+        names = {g["name"] for g in run["gates"]}
+        assert names == {"incompatible_at_0.99", "pooled_incompatible_at_0.99"}, seed
