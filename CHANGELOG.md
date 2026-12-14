@@ -194,8 +194,8 @@ removed in 3.0 (Decision 22):
   out the branches below it. Once such a branch had 3 derived calls it was "fully
   supported" alone, and no candidate below it with 1 or 2 derived calls could be the
   call, so more sites could give a shallower call. On gnomAD men down-sampled to 1,000
-  sites, 62% of heuristic calls stopped on the backbone, against 43% at 300 (C5's
-  review), and 36.5% reached the major clade of the man's own full-coverage call,
+  sites, 63.4% of heuristic calls stopped on the man's lineage above his major clade,
+  against 45.3% at 300, and 36.5% reached the major clade of the man's own full-coverage call,
   against 97.7% for the Bayesian engine (C5's summary before this change, git blob
   `987a961c0334`). Re-run on the same men after it, 90.4% reach it
   (`docs/validation/downsample_agreement.md`). From the tiers' choice the call now walks down into the one child

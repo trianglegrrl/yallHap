@@ -796,7 +796,13 @@ def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
         f"`{C5_BEFORE_G11}`."
     )
     assert page in _flat("docs/validation/downsample_agreement.md")
+    above = {
+        arm: f"{100 * before['results']['heuristic'][arm]['above_major_clade']['value']:.1f}%"
+        for arm in ("300", "1000")
+    }
     changelog = (
+        f"{above['1000']} of heuristic calls stopped on the man's lineage above his major "
+        f"clade, against {above['300']} at 300, and "
         f"{old} reached the major clade of the man's own full-coverage call, against "
         f"{_c5_major_clade(before, 'bayesian')} for the Bayesian engine (C5's summary before "
         f"this change, git blob `{C5_BEFORE_G11[:12]}`). Re-run on the same men after it, "
