@@ -170,3 +170,49 @@ class TestRenderComparisons:
     def test_dash_when_the_interval_is_none(self) -> None:
         text = _load().render(_summary(_comparison(difference_low=None, difference_high=None)))
         assert "| +2.0 pp | – | 0.001 |" in text
+
+
+class TestReferenceLines:
+    """The header names the YBrowse file a run read and says it can't be fetched again (V4)."""
+
+    SHA = "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92"
+
+    def _lines(self, reference: dict) -> str:
+        return "\n".join(_load().reference_lines(reference))
+
+    def test_a_file_with_its_download_date(self) -> None:
+        text = self._lines(
+            {
+                "bundle": None,
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "files": {
+                    "yfull_tree.json": {"sha256": "98c6d8e0642533c0" + "0" * 48},
+                    "ybrowse_snps_grch38.csv": {
+                        "sha256": self.SHA,
+                        "downloaded": "2026-12-14T14:05:39+00:00",
+                    },
+                },
+            }
+        )
+        assert "- Reference bundle: none (tree sha256 `98c6d8e06425`)" in text
+        assert (
+            f"- YBrowse SNP file `ybrowse_snps_grch38.csv`: sha256 `{self.SHA}`, fetched 2026-12-14"
+            in text
+        )
+        assert "can't be fetched again" in text
+        assert "`yallhap download --bundle 2026.10` fetches whatever YBrowse serves" in text
+
+    def test_an_older_summary_without_dates(self) -> None:
+        text = self._lines(
+            {
+                "bundle": "2026.10",
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "snp_db_sha256": {
+                    "ybrowse_snps_grch37.csv": self.SHA,
+                    "ybrowse_snps_grch38.csv": None,
+                },
+            }
+        )
+        assert "- Reference bundle: 2026.10 (tree sha256 `98c6d8e06425`)" in text
+        assert f"`ybrowse_snps_grch37.csv`: sha256 `{self.SHA}`, download date not recorded" in text
+        assert "ybrowse_snps_grch38.csv" not in text

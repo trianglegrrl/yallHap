@@ -57,6 +57,7 @@ import numpy as np
 
 import yallhap
 from yallhap import __version__
+from yallhap.checksum import file_sha256
 from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
 from yallhap.config import DEFAULTS
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
@@ -361,14 +362,44 @@ def main(
 
 
 def _reference(bundle: Path) -> dict[str, object]:
-    manifest_path = bundle / "BUNDLE.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    files = manifest.get("files", {})
+    """
+    The tree and SNP files in `bundle`, checksummed from the files themselves.
+
+    YBrowse serves only its current SNP file, so `download --bundle` can fetch a file other
+    than the one the bundle names: the bundle is named only when every file here is the
+    bundle's. The download time and source of each file come from MANIFEST.json, and only
+    when its sha256 is the file's.
+    """
+    claimed = _read_json(bundle / "BUNDLE.json")
+    downloaded = _read_json(bundle / "MANIFEST.json")
+    files: dict[str, dict[str, object]] = {}
+    for name in ("yfull_tree.json", *SNP_FILES.values()):
+        path = bundle / name
+        if not path.is_file():
+            continue
+        sha256 = file_sha256(path)
+        recorded = downloaded.get(name, {})
+        vouched = recorded.get("sha256") == sha256
+        files[name] = {
+            "sha256": sha256,
+            "size": path.stat().st_size,
+            "downloaded": recorded.get("downloaded") if vouched else None,
+            "source": recorded.get("url") if vouched else None,
+        }
+    listed = claimed.get("files", {})
+    matches = bool(files) and all(
+        listed.get(name, {}).get("sha256") == entry["sha256"] for name, entry in files.items()
+    )
     return {
-        "bundle": manifest.get("bundle"),
+        "bundle": claimed.get("bundle") if matches else None,
         "tree_sha256": files.get("yfull_tree.json", {}).get("sha256"),
         "snp_db_sha256": {name: files.get(name, {}).get("sha256") for name in SNP_FILES.values()},
+        "files": files,
     }
+
+
+def _read_json(path: Path) -> dict:
+    return cast(dict, json.loads(path.read_text())) if path.is_file() else {}
 
 
 def _by_bin(

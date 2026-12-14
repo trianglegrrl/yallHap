@@ -2,6 +2,9 @@
 
 - Labels: hgdp_yhaplo.tsv: yhaplo 2.1.14.dev5 on these genotypes, lifted to GRCh37 and restricted to the 1000 Genomes Phase 3 chrY sites
 - Reference bundle: 2026.10 (tree sha256 `98c6d8e06425`)
+- YBrowse SNP file `ybrowse_snps_grch37.csv`: sha256 `f66fad77c57795923b086a724e66674ead787302da70c48661ea4ca77ac5dd34`, download date not recorded
+- YBrowse SNP file `ybrowse_snps_grch38.csv`: sha256 `38585b7d2c323cba4e1f3b7eec5e351c917c038a4f97b424e69e022f5a400df1`, download date not recorded
+- YBrowse serves only its current SNP file, so these can't be fetched again; `yallhap download --bundle 2026.10` fetches whatever YBrowse serves that day
 - yallHap 1.0.1, commit `c16de5cb7617`, run 2026-10-30T12:08:47+00:00 in 545 s
 - Men scored: 545; excluded: not in vcf 0, no label 0, manual override 0, label unmapped 9
 - Metric: yallhap.evaluation: tree relation of the call to the label's node. 95% Wilson intervals in brackets.

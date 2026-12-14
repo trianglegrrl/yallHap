@@ -342,3 +342,59 @@ class TestCliDefaultsMatchTheClassifier:
         signature = inspect.signature(HaplogroupClassifier.__init__)
 
         assert cli_default == signature.parameters[argument].default
+
+
+class TestReference:
+    """summary.json names the files a run read, not only what BUNDLE.json claims (V4)."""
+
+    def _data(self, tmp_path: Path) -> Path:
+        data = tmp_path / "data"
+        data.mkdir()
+        shutil.copy(MINITREE_DIR / "tree.json", data / "yfull_tree.json")
+        shutil.copy(MINITREE_DIR / "snps_grch37.csv", data / "ybrowse_snps_grch37.csv")
+        return data
+
+    def test_checksums_come_from_the_files_with_the_download_beside_them(
+        self, tmp_path: Path
+    ) -> None:
+        mod, data = _load(), self._data(tmp_path)
+        snps = data / "ybrowse_snps_grch37.csv"
+        (data / "MANIFEST.json").write_text(
+            json.dumps(
+                {
+                    "ybrowse_snps_grch37.csv": {
+                        "sha256": mod.file_sha256(snps),
+                        "downloaded": "2026-12-14T14:05:39+00:00",
+                        "url": "liftover:hg38ToHg19",
+                    }
+                }
+            )
+        )
+        ref = mod._reference(data)
+        assert ref["bundle"] is None
+        assert ref["tree_sha256"] == mod.file_sha256(data / "yfull_tree.json")
+        assert ref["snp_db_sha256"] == {
+            "ybrowse_snps_grch37.csv": mod.file_sha256(snps),
+            "ybrowse_snps_grch38.csv": None,
+        }
+        assert ref["files"]["ybrowse_snps_grch37.csv"] == {
+            "sha256": mod.file_sha256(snps),
+            "size": snps.stat().st_size,
+            "downloaded": "2026-12-14T14:05:39+00:00",
+            "source": "liftover:hg38ToHg19",
+        }
+        assert ref["files"]["yfull_tree.json"]["downloaded"] is None
+
+    def test_names_the_bundle_only_when_every_file_read_is_the_bundles(
+        self, tmp_path: Path
+    ) -> None:
+        mod, data = _load(), self._data(tmp_path)
+        files = {
+            name: {"sha256": mod.file_sha256(data / name)}
+            for name in ("yfull_tree.json", "ybrowse_snps_grch37.csv")
+        }
+        (data / "BUNDLE.json").write_text(json.dumps({"bundle": "2026.10", "files": files}))
+        assert mod._reference(data)["bundle"] == "2026.10"
+        files["ybrowse_snps_grch37.csv"]["sha256"] = "0" * 64
+        (data / "BUNDLE.json").write_text(json.dumps({"bundle": "2026.10", "files": files}))
+        assert mod._reference(data)["bundle"] is None
