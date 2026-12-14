@@ -7,6 +7,7 @@ After Yleaf and pathPhynder. HaplogroupClassifier inherits _HeuristicEngine.
 from __future__ import annotations
 
 import os
+from collections import defaultdict
 from collections.abc import Callable
 
 from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
@@ -504,6 +505,9 @@ def _g11_rule(
         return anchor
     if rule.startswith("descend:"):
         return _g11_descend(engine, anchor, candidates, scores, int(rule.split(":")[1]))
+    if rule.startswith("walk:"):
+        spec = rule.split(":")[1]
+        return _g11_walk(engine, anchor, candidates, scores, int(spec[0]), spec.endswith("u"))
     if rule == "lineage_tiers":
         return _g11_lineage_tiers(engine, anchor, candidates, scores, supported)
     if rule == "inherit":
@@ -631,3 +635,39 @@ def _g11_inherit(
         reverse=True,
     )
     return joined[0]
+
+
+def _g11_walk(
+    engine: _HeuristicEngine,
+    anchor: _Candidate,
+    candidates: list[_Candidate],
+    scores: dict[str, dict[str, int]],
+    min_subtree: int,
+    unique: bool,
+) -> _Candidate:
+    """Walk down from the anchor into the one child whose subtree holds at least min_subtree
+    derived calls reachable without crossing a branch with more ancestral calls than
+    derived; stop when no child or more than one does. With unique, a child holding the
+    only reachable derived calls below the node may be entered on one. The call is the
+    deepest candidate on the walk."""
+    tree = engine.tree
+    held: dict[str, int] = defaultdict(int)
+    for c in candidates:
+        below = _g11_below(engine, anchor[0], c[0], scores)
+        if below is None or not _g11_consistent(c):
+            continue
+        for node in below:
+            held[node] += c[3].derived
+    by_name = {c[0]: c for c in candidates}
+    best, node = anchor, anchor[0]
+    while True:
+        children = [ch for ch in tree.get(node).children_names if held.get(ch, 0) > 0]
+        strong = [ch for ch in children if held[ch] >= min_subtree]
+        if len(strong) == 1:
+            node = strong[0]
+        elif unique and not strong and len(children) == 1:
+            node = children[0]
+        else:
+            return best
+        if node in by_name:
+            best = by_name[node]

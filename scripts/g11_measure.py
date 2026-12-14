@@ -43,16 +43,25 @@ from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, score  # noqa: E402
 from yallhap.snps import SNPDatabase  # noqa: E402
 from yallhap.tree import Tree  # noqa: E402
 
-RULES = ("current", "descend:1", "descend:2", "lineage_tiers", "inherit")
+RULES = (
+    "current",
+    "descend:1",
+    "descend:2",
+    "lineage_tiers",
+    "inherit",
+    "walk:2",
+    "walk:2u",
+    "walk:3u",
+)
 MODES = {"Heuristic": {}, "Heuristic, ancient": {"ancient_mode": True}}
 SITE_COUNTS = (10, 30, 100, 300, 1000)
 REPLICATES = 3
-ERRORS = (0.002, 0.01)
+ERRORS = (0.0005, 0.002)
 METRICS = ("exact", "same_major_clade", "off_lineage", "no_call")
 G: dict[str, Any] = {}
 
 
-def setup(data: Path, men: int, seed: int) -> None:
+def setup(data: Path, men: int, seed: int, universe: int = 0) -> None:
     tree = Tree.from_json(data / "yfull_tree.json")
     db = SNPDatabase.from_ybrowse_gff_csv(data / "ybrowse_snps_grch38.csv")
     kw: dict[str, Any] = {"reference": "grch38", "min_depth": 1, "min_quality": 0}
@@ -60,13 +69,34 @@ def setup(data: Path, men: int, seed: int) -> None:
     classifiers["Bayesian"] = HaplogroupClassifier(tree, db, bayesian=True, **kw)
     first = classifiers["Heuristic"]
     candidates = sorted(n for n in first._node_to_snp_info if tree.get(n).depth >= 4)
-    G.update(
-        tree=tree,
-        classifiers=classifiers,
-        sites=first._sites_at_pos,
-        targets=random.Random(seed).sample(candidates, men),
-        seed=seed,
-    )
+    targets = random.Random(seed).sample(candidates, men)
+    sites = first._sites_at_pos
+    if universe:
+        sites, cohort = _cohort_sites(classifiers["Heuristic"], targets, candidates, universe, seed)
+        G["cohort"] = cohort
+    G.update(tree=tree, classifiers=classifiers, sites=sites, targets=targets, seed=seed)
+
+
+def _cohort_sites(
+    clf: HaplogroupClassifier, men: list[str], candidates: list[str], size: int, seed: int
+) -> tuple[dict, int]:
+    """The tree sites a variant-site VCF of a cohort would hold: those on the path of some
+    man in it. The men measured come first, then others at random until there are `size`."""
+    by_node: dict[str, set[int]] = defaultdict(set)
+    for node, info in clf._node_to_snp_info.items():
+        by_node[node].update(pos for pos, _ in info)
+    others = [
+        c for c in random.Random(seed + 1).sample(candidates, len(candidates)) if c not in men
+    ]
+    kept: set[int] = set()
+    cohort = 0
+    for target in [*men, *others]:
+        if len(kept) >= size and cohort >= len(men):
+            break
+        for node in clf.tree.path_to_root(target):
+            kept |= by_node.get(node, set())
+        cohort += 1
+    return {p: e for p, e in clf._sites_at_pos.items() if p in kept}, cohort
 
 
 def major_clade(tree: Tree, node: str) -> str | None:
@@ -184,15 +214,22 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--men", type=int, default=None)
+    parser.add_argument("--universe", type=int, default=0, help="cohort site count, 0: all")
     parser.add_argument("--g2-json", type=Path, default=Path("results/simulation/g2_sweep.json"))
     args = parser.parse_args()
     ctx = multiprocessing.get_context("fork")
     if args.part == "downsample":
-        setup(args.data, args.men or 400, 7)
+        setup(args.data, args.men or 400, 7, args.universe)
         jobs = [(e, i) for e in ERRORS for i in range(len(G["targets"]))]
         with ctx.Pool(args.workers) as pool:
             rows = [r for part in pool.imap_unordered(downsample_job, jobs) for r in part]
-        result = {"men": len(G["targets"]), "errors": ERRORS, "cells": summarize_downsample(rows)}
+        result = {
+            "men": len(G["targets"]),
+            "errors": ERRORS,
+            "sites": len(G["sites"]),
+            "cohort": G.get("cohort"),
+            "cells": summarize_downsample(rows),
+        }
     else:
         G["cells"] = _g2_cells(args.g2_json)
         setup(args.data, args.men or 200, 7)
