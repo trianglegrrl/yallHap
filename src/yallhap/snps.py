@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from yallhap._deprecation import warn_deprecated
+from yallhap._slotted import SlottedState
 from yallhap.checksum import file_sha256
 from yallhap.errors import InputError, parsing
 from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
@@ -35,8 +36,8 @@ _YBROWSE_SEQIDS: dict[str, ReferenceGenome] = {
 }
 
 
-@dataclass
-class SNP:
+@dataclass(slots=True)
+class SNP(SlottedState):
     """
     A Y-chromosome SNP marker.
 
@@ -580,6 +581,29 @@ class SNPDatabase:
         stats["total_with_t2t"] = sum(1 for s in self._snps.values() if s.position_t2t)
 
         return stats
+
+
+def snps_by_name(
+    snp_db: SNPDatabase, names: set[str], reference: ReferenceGenome
+) -> dict[str, SNP]:
+    """
+    The SNP each of `names` stands for on `reference`, by primary name or alias.
+
+    Only SNPs with a position on `reference` count. Where several carry a name, the
+    last in the database's order wins. Names nobody carries are left out. Both engines
+    read the map one classifier builds, so the database is read once, and only for
+    the names the tree lists.
+    """
+    by_name: dict[str, SNP] = {}
+    for snp in snp_db:
+        if snp.get_position(reference) is None:
+            continue
+        if snp.name in names:
+            by_name[snp.name] = snp
+        for alias in snp.aliases:
+            if alias in names:
+                by_name[alias] = snp
+    return by_name
 
 
 def consistent_sites(

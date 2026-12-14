@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import gc
+import multiprocessing as mp
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing.context import BaseContext
 from pathlib import Path
 from typing import Any
 
@@ -81,6 +84,67 @@ def _build_classifier(
     if classifier_config.get("reference") == "t2t":
         snp_db = _prepare_t2t_database(snp_db, data_dir)
     return HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
+
+
+def _pool_context() -> BaseContext | None:
+    """
+    How batch starts its workers: fork where that is safe, else the platform's default.
+
+    A forked worker uses the classifier the parent built, sharing its pages
+    copy-on-write, instead of loading the reference again. macOS can fork, but its
+    system libraries may start threads that a fork breaks (why Python made spawn its
+    default there); Windows can't fork. With None, each worker loads its own.
+    """
+    if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
+        return mp.get_context("fork")
+    return None
+
+
+def _classify_in_pool(
+    vcf_files: tuple[Path, ...],
+    threads: int,
+    shared: HaplogroupClassifier | None,
+    initargs: tuple[Path, Path, dict[str, Any], Path],
+) -> list[HaplogroupCall | Exception]:
+    """
+    Each file's call, or the error it raised, from `threads` worker processes.
+
+    With `shared` (only where _forks()), the workers are forked and use it; without,
+    each loads its own classifier from `initargs` (_init_worker).
+    """
+    global _worker_classifier
+    context = _pool_context()
+    if shared is not None:
+        # The fork copies this; freezing the GC keeps the workers' collections from
+        # writing to (and so copying) the classifier's pages
+        _worker_classifier = shared
+        gc.freeze()
+        pool = ProcessPoolExecutor(max_workers=threads, mp_context=context)
+    else:
+        pool = ProcessPoolExecutor(
+            max_workers=threads, mp_context=context, initializer=_init_worker, initargs=initargs
+        )
+    outcomes: list[HaplogroupCall | Exception] = []
+    try:
+        with pool as executor:
+            futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
+            for vcf, future in zip(vcf_files, futures, strict=True):
+                try:
+                    outcomes.append(future.result())
+                except Exception as e:  # one bad file must not lose the others
+                    outcomes.append(e)
+                _echo_outcome(vcf, outcomes[-1])
+    finally:
+        if shared is not None:
+            gc.unfreeze()
+            _worker_classifier = None
+    return outcomes
+
+
+def _forks() -> bool:
+    """Whether batch's workers are forked, and so can share the parent's classifier."""
+    context = _pool_context()
+    return context is not None and context.get_start_method() == "fork"
 
 
 def _classify_file(vcf_path: Path) -> HaplogroupCall:
@@ -313,24 +377,18 @@ def batch(
                     outcomes.append(e)
                 _echo_outcome(vcf, outcomes[-1])
         else:
-            # Parallel processing; each worker loads the database and, for T2T, lifts it.
-            # Free the parent's copy first: forked workers would otherwise inherit it
-            classifier = None
+            # Forked workers share the parent's classifier. Spawned ones load the
+            # database (and, for T2T, lift it) themselves, so the parent's copy goes
             click.echo(f"Using {actual_threads} parallel workers...", err=True)
-
-            with ProcessPoolExecutor(
-                max_workers=actual_threads,
-                initializer=_init_worker,
-                initargs=(tree, snp_db, classifier_config, data_dir),
-            ) as executor:
-                futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
-                outcomes = []
-                for vcf, future in zip(vcf_files, futures, strict=True):
-                    try:
-                        outcomes.append(future.result())
-                    except Exception as e:  # one bad file must not lose the others
-                        outcomes.append(e)
-                    _echo_outcome(vcf, outcomes[-1])
+            shared = classifier if _forks() else None
+            classifier = None
+            if shared is None:
+                # The Bayesian classifier is in a reference cycle (its site_filter is
+                # a bound method of its owner), so dropping the name doesn't free it
+                gc.collect()
+            outcomes = _classify_in_pool(
+                vcf_files, actual_threads, shared, (tree, snp_db, classifier_config, data_dir)
+            )
 
         _write_batch_tsv(output, vcf_files, outcomes)
         click.echo(f"Results written to {output}", err=True)

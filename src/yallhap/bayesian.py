@@ -11,13 +11,13 @@ Provides true probabilistic classification with:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
 from yallhap.errors import InputError
 from yallhap.scoring import DAMAGE_TRANSITIONS, score_variant_with_ad
-from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites
+from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites, snps_by_name
 from yallhap.tree import Tree
 from yallhap.vcf import Variant
 
@@ -306,6 +306,7 @@ class BayesianClassifier:
         use_haplogroup_prior: bool = False,
         prior_type: PriorType = "uniform",
         site_filter: SiteFilter | None = None,
+        snp_names: Mapping[str, SNP] | None = None,
     ):
         """
         Initialize Bayesian classifier.
@@ -319,6 +320,9 @@ class BayesianClassifier:
             use_haplogroup_prior: Whether to use population-based priors (deprecated)
             prior_type: Type of prior to use ("uniform" or "coalescent")
             site_filter: Optional predicate deciding which observed sites count
+            snp_names: The tree's names -> SNPs (yallhap.snps.snps_by_name) on
+                `reference`, built already; HaplogroupClassifier passes its own so
+                the database is read once. Built here when not given.
         """
         if not 0.0 < error_rate < 0.5:
             raise InputError(f"error_rate must be between 0 and 0.5, got {error_rate}")
@@ -342,13 +346,9 @@ class BayesianClassifier:
         # 2. Fall back to SNP database haplogroup field for test fixtures
         self._haplogroup_snps: dict[str, list[SNP]] = {}
 
-        # Build SNP name to SNP lookup from database
-        snp_name_to_snp: dict[str, SNP] = {}
-        for snp in snp_db:
-            snp_name_to_snp[snp.name] = snp
-            # Handle comma-separated aliases
-            for alias in snp.aliases:
-                snp_name_to_snp[alias] = snp
+        snp_name_to_snp = (
+            snps_by_name(snp_db, tree.snp_names(), reference) if snp_names is None else snp_names
+        )
 
         # Map each tree node's SNPs to SNP objects, one per site; sites whose
         # synonyms disagree on polarity are left out (see consistent_sites)

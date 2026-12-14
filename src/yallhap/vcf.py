@@ -14,6 +14,7 @@ from types import TracebackType
 
 import pysam
 
+from yallhap._slotted import SlottedState
 from yallhap.bgzf import require_complete
 from yallhap.errors import InputError, parsing
 
@@ -21,8 +22,8 @@ from yallhap.errors import InputError, parsing
 Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
 
 
-@dataclass
-class Variant:
+@dataclass(slots=True)
+class Variant(SlottedState):
     """
     A variant call from a VCF file.
 
