@@ -147,3 +147,23 @@ def test_only_the_fallback_for_a_very_sparse_sample_calls_a_single_site_branch(t
     }
     called = clf.classify_variants(as_variants(site_alleles(clf), calls), "man")
     assert (called.haplogroup, called.call_status) == ("J-Z2324", "ok")
+
+
+def test_the_walk_does_not_stop_on_a_branch_its_own_calls_contradict(tree):
+    """
+    J-Y9274 (2 sites) has one derived and one ancestral call, so it is not consistent; its
+    subtree holds 2 consistent derived calls (J-Y8975 and J-FGC11722), so the walk from CT
+    passes through it. The call must not be J-Y9274: with no consistent candidate with 2
+    sites on the walk below CT, it stays CT.
+    """
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38", min_depth=1, min_quality=0)
+    info = clf._node_to_snp_info
+    assert len(info["J-Y9274"]) == 2 and len(info["J-Y8975"]) == 1
+    assert len(info["J-FGC11722"]) == 2
+    calls: dict[int, Call] = {pos: 1 for pos, _ in info[BACKBONE][:3]}
+    calls[info["J-Y9274"][0][0]] = 1
+    calls[info["J-Y9274"][1][0]] = 0
+    calls[info["J-Y8975"][0][0]] = 1
+    calls[info["J-FGC11722"][0][0]] = 1
+    called = clf.classify_variants(as_variants(site_alleles(clf), calls), "man")
+    assert called.haplogroup == BACKBONE
