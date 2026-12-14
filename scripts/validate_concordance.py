@@ -369,6 +369,11 @@ def _reference(bundle: Path) -> dict[str, object]:
     than the one the bundle names: the bundle is named only when every file here is the
     bundle's. The download time and source of each file come from MANIFEST.json, and only
     when its sha256 is the file's.
+
+    "downloaded" and "source" are the file's upstream record in MANIFEST.json: when and
+    from where it was first fetched from upstream (or lifted, for "liftover:..."). For a
+    file taken from a bundle's mirror that is the bundle's record, not this machine's
+    fetch; for a YBrowse file, which no bundle mirrors, it is this download's.
     """
     claimed = _read_json(bundle / "BUNDLE.json")
     downloaded = _read_json(bundle / "MANIFEST.json")

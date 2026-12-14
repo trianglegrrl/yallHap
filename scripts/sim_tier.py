@@ -466,6 +466,11 @@ def reference_files(data: Path, builds: list[str]) -> dict[str, dict[str, Any]]:
     writes it), and only when its sha256 is the file's, so a file replaced since then
     gets None rather than another file's date. YBrowse serves only its current SNP file,
     so the sha256 and date are what identify the one a run used.
+
+    "downloaded" and "source" are the file's upstream record in MANIFEST.json: when and
+    from where it was first fetched from upstream (or lifted, for "liftover:..."). For a
+    file taken from a bundle's mirror that is the bundle's record, not this machine's
+    fetch; for a YBrowse file, which no bundle mirrors, it is this download's.
     """
     manifest_path = data / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}

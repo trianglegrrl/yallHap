@@ -614,6 +614,8 @@ def snp_record(snps: Path) -> dict[str, object]:
 
     The date comes from MANIFEST.json beside the file, and only when its sha256 is the
     file's. YBrowse serves only its current file, so the sha256 and date identify it.
+    The date is the file's upstream record: for a YBrowse file, which no bundle
+    mirrors, when this machine's 'yallhap download' fetched it.
     """
     sha256 = file_sha256(snps)
     manifest = snps.parent / "MANIFEST.json"
