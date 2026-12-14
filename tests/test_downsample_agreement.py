@@ -15,6 +15,7 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_ca
 
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.heuristic import WALK_MIN_SUBTREE_DERIVED
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "downsample_agreement.py"
 spec = importlib.util.spec_from_file_location("downsample_agreement", SCRIPT)
@@ -392,12 +393,20 @@ def test_the_backbone_note_is_generated_from_the_results() -> None:
         }
     }
     note = da.backbone_note(summary)
-    assert note.startswith("At 300 to 1,000 sites the heuristic often stops on the backbone")
-    assert note.endswith(
-        "The Bayesian engine has no such tier; it too stops above the major clade at 10 to "
-        "300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% "
-        "of its calls do."
+    assert note == (
+        "At 300 to 1,000 sites the heuristic often stops on the backbone (CT, BT, F). From "
+        "the branch its tiers choose, it walks down (G11) into a child only when exactly one "
+        "child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in "
+        "`src/yallhap/heuristic.py`), and stops where none does or more than one does. "
+        "The Bayesian engine also stops above the major clade at 10 to 300 sites (up to "
+        "48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do."
     )
+
+
+def test_the_backbone_note_states_the_walks_threshold_from_the_heuristic() -> None:
+    summary = {"results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})}}
+    assert f"holds {WALK_MIN_SUBTREE_DERIVED} or more derived calls" in da.backbone_note(summary)
+    assert "shuts out" not in da.backbone_note(summary)  # what G11 removed
 
 
 def test_the_job_pins_its_reference_bundle() -> None:

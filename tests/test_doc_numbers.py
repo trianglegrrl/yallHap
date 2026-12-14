@@ -772,6 +772,39 @@ def test_the_simulation_wordings_hold_for_the_tables() -> None:
     assert all(rows["Heuristic, ancient"] == 0 for rows in off.values())
 
 
+# C5's summary before G11 (results/downsample_agreement/summary.json at 5b62c71)
+C5_BEFORE_G11 = "987a961c03347ed2ead61abcc288e4adb5204096"
+
+
+def _c5_major_clade(summary: dict, engine: str) -> str:
+    return f"{100 * summary['results'][engine]['1000']['same_major_clade']['value']:.1f}%"
+
+
+def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
+    """The C5 page and G11's CHANGELOG entry compare the run before G11 (from its blob in
+    the history) with the committed run after it."""
+    before_raw = read_git_object(C5_BEFORE_G11)
+    before = json.loads(before_raw)
+    after = json.loads((RESULTS / "downsample_agreement" / "summary.json").read_text())
+    assert before["commit"].startswith("21a178b") and before["men"] == after["men"]
+    assert before["results"]["bayesian"] == after["results"]["bayesian"]
+    old, new = _c5_major_clade(before, "heuristic"), _c5_major_clade(after, "heuristic")
+    page = (
+        f"On the same {after['men']:,} men its heuristic reached the major clade of the man's "
+        f"own full-coverage call at 1,000 sites in {old} of draws, against this run's {new}. "
+        f"Its Bayesian numbers are this run's, to the last digit. Its summary is git blob "
+        f"`{C5_BEFORE_G11}`."
+    )
+    assert page in _flat("docs/validation/downsample_agreement.md")
+    changelog = (
+        f"{old} reached the major clade of the man's own full-coverage call, against "
+        f"{_c5_major_clade(before, 'bayesian')} for the Bayesian engine (C5's summary before "
+        f"this change, git blob `{C5_BEFORE_G11[:12]}`). Re-run on the same men after it, "
+        f"{new} reach it"
+    )
+    assert changelog in _flat("CHANGELOG.md")
+
+
 def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:
     return {
         (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r

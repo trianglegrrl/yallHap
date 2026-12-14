@@ -196,8 +196,9 @@ removed in 3.0 (Decision 22):
   call, so more sites could give a shallower call. On gnomAD men down-sampled to 1,000
   sites, 62% of heuristic calls stopped on the backbone, against 43% at 300 (C5's
   review), and 36.5% reached the major clade of the man's own full-coverage call,
-  against 97.7% for the Bayesian engine (`docs/validation/downsample_agreement.md`, run
-  before this change). From the tiers' choice the call now walks down into the one child
+  against 97.7% for the Bayesian engine (C5's summary before this change, git blob
+  `987a961c0334`). Re-run on the same men after it, 90.4% reach it
+  (`docs/validation/downsample_agreement.md`). From the tiers' choice the call now walks down into the one child
   whose subtree holds 2 or more derived calls, through branches that have no more
   ancestral calls than derived, and stops when no child or more than one does. It never stops on a single-site branch, so `stopped_above` means what it did, and
   G2's floor applies to the call it ends on. On simulated men down-sampled from a cohort's

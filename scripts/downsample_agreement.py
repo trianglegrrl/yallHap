@@ -50,6 +50,7 @@ from yallhap import __version__
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier, is_major_clade
 from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, ON_LINEAGE, score
+from yallhap.heuristic import WALK_MIN_SUBTREE_DERIVED
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 from yallhap.vcf import Variant, VCFReader
@@ -335,13 +336,13 @@ def backbone_note(summary: dict) -> str:
     if often:
         note = (
             f"At {_span(often, h_arms)} the heuristic often stops on the backbone (CT, BT, F). "
-            "Once a long backbone branch has 3 or more derived calls, the heuristic's first "
-            "tier, fully supported branches (`branch_supported` in "
-            "`src/yallhap/heuristic.py`), takes it, and shuts out deeper branches that have "
-            "only 1 or 2. The Bayesian engine has no such tier"
+            "From the branch its tiers choose, it walks down (G11) into a child only when "
+            f"exactly one child's subtree holds {WALK_MIN_SUBTREE_DERIVED} or more derived "
+            "calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops "
+            "where none does or more than one does."
         )
     if not stops:
-        return note + "." if note else ""
+        return note
     peak = max(stops, key=lambda arm: bayesian[arm])
     last = b_arms[-1]
     where = (
@@ -349,7 +350,7 @@ def backbone_note(summary: dict) -> str:
         f"{100 * bayesian[peak]:.1f}% at {_sites(peak)}), for lack of evidence, but by "
         f"{_sites(last)} sites only {100 * bayesian[last]:.1f}% of its calls do."
     )
-    return f"{note}; it too {where}" if note else f"The Bayesian engine {where}"
+    return f"{note} The Bayesian engine also {where}" if note else f"The Bayesian engine {where}"
 
 
 def _data_lines(summary: dict) -> str:
