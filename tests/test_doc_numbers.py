@@ -656,9 +656,6 @@ def _simulation_tables() -> dict[str, dict[str, dict[str, int]]]:
 
 def _simulation_sentences() -> dict[str, list[str]]:
     t = _simulation_tables()
-    assert set(t) == {"adna_udg", "adna_nonudg", "adna_sparse"}
-    men = {sum(row.values()) for rows in t.values() for row in rows.values()}
-    assert men == {80}
 
     def off(scenario: str, config: str) -> int:
         return t[scenario][config]["incompatible"]
@@ -667,9 +664,6 @@ def _simulation_sentences() -> dict[str, list[str]]:
         return t[scenario][config]["exact"]
 
     b, ba, h, ha = "Bayesian", "Bayesian, ancient", "Heuristic", "Heuristic, ancient"
-    # The sentences below say "none" and "no man" for these
-    assert off("adna_udg", b) == 0 and off("adna_nonudg", ba) == 0
-    assert all(off(s, ha) == 0 for s in t)
     most_exact = max(exact(s, ha) for s in t)
     guide_rows = [
         f"| 15% (untreated) | `--bayesian` | {exact('adna_nonudg', b)} | {off('adna_nonudg', b)} |",
@@ -730,6 +724,16 @@ def _simulation_sentences() -> dict[str, list[str]]:
 )
 def test_simulation_figures_are_the_tables_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+def test_the_simulation_wordings_hold_for_the_tables() -> None:
+    """The quoted sentences say "80 men", "none" and "no man" where the tables do."""
+    t = _simulation_tables()
+    assert set(t) == {"adna_udg", "adna_nonudg", "adna_sparse"}
+    assert {sum(row.values()) for rows in t.values() for row in rows.values()} == {80}
+    off = {s: {c: row["incompatible"] for c, row in rows.items()} for s, rows in t.items()}
+    assert off["adna_udg"]["Bayesian"] == 0 and off["adna_nonudg"]["Bayesian, ancient"] == 0
+    assert all(rows["Heuristic, ancient"] == 0 for rows in off.values())
 
 
 def _golden_change_sentence() -> str:
