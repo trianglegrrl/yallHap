@@ -606,7 +606,15 @@ def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None
     if rebaselined is None:
         pytest.skip("not a re-baselined record")
     gates = sim_tier.evaluate_grid_gates(grid["cells"], grid["cells"], builds=[grid["build"]])
-    assert grid["gates"] == gates
+    # floats to 1e-12: the binomial tail's last digits differ across Python and SciPy versions
+    assert len(grid["gates"]) == len(gates)
+    for recorded, made in zip(grid["gates"], gates, strict=True):
+        assert set(recorded) == set(made)
+        for key, value in made.items():
+            if isinstance(value, float):
+                assert recorded[key] == pytest.approx(value, rel=1e-12, abs=1e-15), key
+            else:
+                assert recorded[key] == value, key
     assert grid["passed"] is all(g["passed"] for g in gates)
     failed = rebaselined["failed_against_previous"]
     assert failed and all(g["name"] == "ece_not_regressed" and not g["passed"] for g in failed)
