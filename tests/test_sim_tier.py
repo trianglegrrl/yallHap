@@ -9,9 +9,11 @@ golden diff, exit code).
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -594,35 +596,95 @@ def test_every_grid_gate_record_can_be_printed() -> None:
             assert {"name", "measured", "threshold", "passed"} <= g.keys(), g
 
 
-def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None:
-    """results/sim_tier_grid.json is the baseline for the next --grid run (Decision 26).
+GRID_RECORD = SCRIPTS.parent / "results" / "sim_tier_grid.json"
 
-    A re-baselined record is its own baseline: its gates must be what evaluate_grid_gates
-    makes of its cells against themselves, so none can be set by hand, and the gates that
-    failed against the previous baseline are kept in "rebaselined" with their figures.
-    """
-    grid = json.loads((SCRIPTS.parent / "results" / "sim_tier_grid.json").read_text())
-    rebaselined = grid.get("rebaselined")
-    if rebaselined is None:
-        pytest.skip("not a re-baselined record")
-    gates = sim_tier.evaluate_grid_gates(grid["cells"], grid["cells"], builds=[grid["build"]])
-    # floats to 1e-12: the binomial tail's last digits differ across Python and SciPy versions
-    assert len(grid["gates"]) == len(gates)
-    for recorded, made in zip(grid["gates"], gates, strict=True):
-        assert set(recorded) == set(made)
-        for key, value in made.items():
-            if isinstance(value, float):
-                assert recorded[key] == pytest.approx(value, rel=1e-12, abs=1e-15), key
-            else:
-                assert recorded[key] == value, key
-    assert grid["passed"] is all(g["passed"] for g in gates)
-    failed = rebaselined["failed_against_previous"]
-    assert failed and all(g["name"] == "ece_not_regressed" and not g["passed"] for g in failed)
-    for g in failed:
-        assert (
-            g["cell"].endswith("|Bayesian")
-            and g["measured"] == grid["cells"][g["cell"]]["ece_on_lineage"]
-        )
-    assert {"reason", "previous_commit", "reference", "reproduced_on_previous_files"} <= set(
-        rebaselined
+
+def _grid_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str):
+    """A --grid run whose cells are the committed record's, without simulating anyone."""
+    cells = json.loads(GRID_RECORD.read_text())["cells"]
+    monkeypatch.setattr(sim_tier, "run_grid", lambda *_args, **_kwargs: copy.deepcopy(cells))
+    out = tmp_path / "grid.json"
+    args = ["--data", str(_data_dir(tmp_path)), "--out", str(out), "--grid", "--builds", "grch38"]
+    result = CliRunner().invoke(sim_tier.main, [*args, *extra])
+    return result, (json.loads(out.read_text()) if out.exists() else None)
+
+
+def test_a_grid_run_gates_ece_against_the_committed_record_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, summary = _grid_run(tmp_path, monkeypatch)
+    assert result.exit_code == 0, result.output
+    ece = [g for g in summary["gates"] if g["name"] == "ece_not_regressed"]
+    assert len(ece) == sum(1 for k in summary["cells"] if "|Bayesian" in k) == 216
+    baseline = summary["grid_baseline"]
+    assert baseline["file"] == "results/sim_tier_grid.json"
+    assert baseline["sha256"] == sim_tier.file_sha256(GRID_RECORD)
+    assert baseline["commit"] == json.loads(GRID_RECORD.read_text())["commit"]
+    blob = subprocess.run(
+        ["git", "hash-object", str(GRID_RECORD)], capture_output=True, text=True
+    ).stdout.strip()
+    if blob:
+        assert baseline["git_blob"] == blob
+
+
+def test_a_grid_run_without_a_baseline_must_say_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, summary = _grid_run(tmp_path, monkeypatch, "--no-grid-baseline")
+    assert result.exit_code == 0, result.output
+    assert summary["grid_baseline"] is None
+    assert not [g for g in summary["gates"] if g["name"] == "ece_not_regressed"]
+
+
+def test_a_baseline_and_the_opt_out_together_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, _ = _grid_run(
+        tmp_path, monkeypatch, "--grid-baseline", str(GRID_RECORD), "--no-grid-baseline"
     )
+    assert result.exit_code != 0 and "--no-grid-baseline" in result.output
+
+
+def _git_blob(blob: str) -> bytes | None:
+    """A file from this checkout's history by its blob id, or None without git."""
+    if shutil.which("git") is None:
+        return None
+    return subprocess.run(
+        ["git", "cat-file", "blob", blob], capture_output=True, check=True, cwd=SCRIPTS
+    ).stdout
+
+
+def _same_gates(recorded: list[dict], made: list[dict]) -> None:
+    # floats to 1e-12: the binomial tail's last digits differ across Python and SciPy versions
+    assert len(recorded) == len(made)
+    for r, m in zip(recorded, made, strict=True):
+        assert set(r) == set(m)
+        for key, value in m.items():
+            if isinstance(value, float):
+                assert r[key] == pytest.approx(value, rel=1e-12, abs=1e-15), key
+            else:
+                assert r[key] == value, key
+
+
+def test_the_committed_grid_gates_are_the_scripts_against_its_baseline() -> None:
+    """results/sim_tier_grid.json's gates are evaluate_grid_gates of its cells against the
+    baseline it names, ECE gates included (Decision 26).
+
+    This catches a gate edited alone. Cells and gates edited together stay consistent
+    here; only a re-run catches that.
+    """
+    grid = json.loads(GRID_RECORD.read_text())
+    named = grid["grid_baseline"]
+    if named.get("self"):
+        baseline = grid["cells"]
+    else:
+        text = _git_blob(named["git_blob"])
+        if text is None:
+            pytest.skip("git is not installed: the baseline is in the checkout's history")
+        assert hashlib.sha256(text).hexdigest() == named["sha256"]
+        baseline = json.loads(text)["cells"]
+    gates = sim_tier.evaluate_grid_gates(grid["cells"], baseline, builds=[grid["build"]])
+    _same_gates(grid["gates"], gates)
+    ece = [g for g in gates if g["name"] == "ece_not_regressed"]
+    assert len(ece) == sum(1 for k in grid["cells"] if "|Bayesian" in k) == 216
+    assert grid["passed"] is all(g["passed"] for g in gates)

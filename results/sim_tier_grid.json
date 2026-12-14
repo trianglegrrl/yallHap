@@ -45406,6 +45406,12 @@
    "threshold": 0.01
   }
  ],
+ "grid_baseline": {
+  "commit": "7fc1498",
+  "file": "results/sim_tier_grid.json",
+  "note": "A re-baselined record is its own baseline (Decision 26): its gates are its cells against themselves.",
+  "self": true
+ },
  "men": 25,
  "mode": "grid",
  "passed": true,
