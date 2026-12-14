@@ -113,8 +113,11 @@ yallhap batch samples/*.vcf.gz \
     --output results.tsv
 ```
 
-Each worker loads its own copy of the tree and SNP database, roughly 3 GB with the full
-YBrowse file, so choose `--threads` to fit the machine's memory.
+On Linux the workers are started from yallHap's own process after it has loaded the tree
+and SNP database, and they share that copy. On a GCP `c3-highcpu-44` with the full GRCh38
+YBrowse file, one process peaked at 2.1 GB, and each worker added about 1 GB: 4 workers
+used 6.4 GB in all. On macOS and Windows each worker loads its own copy, as a single
+`classify` does. Either way, choose `--threads` to fit the machine's memory.
 
 ### TSV output
 

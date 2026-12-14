@@ -62,8 +62,9 @@ Options:
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
                                   [x>=0]
   -o, --output PATH               Output TSV file  [required]
-  --threads INTEGER RANGE         Number of worker processes, each with its own copy of the
-                                  reference data [default: 1]  [x>=1]
+  --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
+                                  the main process loaded; on macOS and Windows each loads its own
+                                  [default: 1]  [x>=1]
   --min-path-derived INTEGER RANGE
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
