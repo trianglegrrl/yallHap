@@ -770,6 +770,29 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   subtree whose own labels confirm each other under an exact parent. `scripts/isogg_nesting_report.py` counts
   both (runs and inherited).
 
+- **C5 extraction speed** (V4, 2026-12-14): `scripts/downsample_agreement.sh` extracts the tree sites with
+  `bcftools view -R work/tree_sites.tsv`, which index-jumps once per site; with 409,951 sites it had read 161 GB
+  of decompressed input from a 9 GB VCF after 26 minutes, and took 3 h 34 min at 100% of one core (bcftools 1.19, popmix-fast).
+  Streaming with `-T` took 339 s on the same VCF and site list but is not the same extraction: 109,101
+  records against `-R`'s 109,081 (sha256 of the records `ef235b67...` against `44c9d6c9...`; headers equal
+  apart from the `##bcftools_` lines), and C5's published men and shares rest on `-R`'s 109,081. The test
+  deleted both VCFs, so which 20 records differ, and why, is unknown. Two guesses, neither checked: records
+  that overlap a site but start before it (indels, multi-base REFs), which `--targets-overlap 1` and
+  `--regions-overlap 1` may treat differently; or records `-R` drops or merges where regions are adjacent.
+  To settle it (one VM job, ~15 min): fetch the VCF again, run `-T`, list its records whose POS is not a tree
+  site, run `-R` on just those regions, compare positions and counts, and delete the VCF. The change tried:
+
+  ```diff
+  -bcftools view -R work/tree_sites.tsv "$DOWNLOAD/chrY.vcf.bgz" -Ou \
+  -  | bcftools annotate -x INFO,^FORMAT/GT,FORMAT/AD,FORMAT/DP,FORMAT/GQ -Oz -o work/all.vcf.gz
+  +bcftools view --threads "$BCF_THREADS" -T work/tree_sites.tsv --targets-overlap 1 \
+  +  "$DOWNLOAD/chrY.vcf.bgz" -Ou \
+  +  | bcftools annotate --threads "$BCF_THREADS" \
+  +    -x INFO,^FORMAT/GT,FORMAT/AD,FORMAT/DP,FORMAT/GQ -Oz -o work/all.vcf.gz
+  ```
+
+  with `BCF_THREADS=${BCF_THREADS:-8}` after the required-variable check.
+
 Open items in `TASKS.md` that no 2.2 report raised carry over unchanged, among them E1, E5, G4, G6, G7, H1,
 H2, H4, H6, H8-H10, L10, M5, O1 and O2.
 
