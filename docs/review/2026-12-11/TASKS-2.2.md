@@ -343,8 +343,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   G10's `stopped_above`, B6c's branch test and H1b are unchanged. Test: `tests/test_backbone_support.py`,
   for 1 to 8 derived calls on CT a sparse J-P58 man is called J-L620 or below, plain and `--ancient`, and no
   full-coverage minitree call is a single-site branch (fast); sim_tier, the G2 and B6c sweeps and C5's arms
-  on simulated men (`results/simulation/g11_prototype/`, release, VM). The heuristic validation tables and
-  C5's page predate it: the heuristic rows there are pre-G11 (for V4).
+  on simulated men (`results/simulation/g11_prototype/`, release, VM). Stale for V4, heuristic numbers from before
+  G11, not to be changed by hand: the validation concordance tables; C5's page;
+  `results/sim_tier_batch.json`, `results/simulation/g2_sweep.json` and `results/simulation/b6c_branch_sweep.json`
+  and the doc figures drawn from them; `docs/validation/simulation.md` (2.1.0, seed 7, 80 men; V4 re-runs
+  `scripts/simulate_calls.py`) and what quotes it: `docs/guide.md`'s ancient-DNA table and "The heuristic put
+  no man on another lineage in any condition", `src/yallhap/skill/SKILL.md:68` and
+  `src/yallhap/skill/references/ancient-dna.md:25-26` ("no simulated man on another lineage", "at most 6 of 80").
 
 ## 2.2 gate: tests, CI and verification
 
