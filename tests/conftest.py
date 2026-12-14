@@ -2,13 +2,117 @@
 Pytest configuration and fixtures for yallhap tests.
 """
 
+import contextlib
 import os
+import shutil
+import signal
+import subprocess
+import time
+from collections.abc import Iterator
+from multiprocessing import resource_tracker
 from pathlib import Path
 
 import pytest
 
 # Path to test fixtures
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+
+# A process a test leaves running keeps the run's stdout open, so `pytest | grep` never
+# ends, though pytest has. These guards fail the test (or the session) that left one, and
+# stop it. pgrep is slow on macOS, so per test it runs only after a test that called
+# os.fork() (a fork pool). A process started by subprocess, a spawn pool or posix_spawn
+# runs no fork hook, so one of those left running is caught only at the session's end.
+PGREP = shutil.which("pgrep")
+CHILD_EXIT_GRACE_S = 2.0
+_forks_seen = 0
+
+
+def _count_fork() -> None:
+    global _forks_seen
+    _forks_seen += 1
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_parent=_count_fork)
+
+
+def _helper_pids() -> set[int]:
+    """multiprocessing's resource tracker and forkserver: each starts once, on first use,
+    and lives as long as this process."""
+    pids = {getattr(resource_tracker._resource_tracker, "_pid", None)}
+    with contextlib.suppress(ImportError):  # no forkserver on Windows
+        from multiprocessing import forkserver
+
+        pids.add(getattr(forkserver._forkserver, "_forkserver_pid", None))
+    return {pid for pid in pids if pid is not None}
+
+
+def _exited(pid: int) -> bool:
+    """Reaps `pid` if it has exited (a zombie still shows in pgrep's list)."""
+    try:
+        done, _ = os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:  # already reaped elsewhere
+        return True
+    return done == pid
+
+
+def _child_pids(pgrep: str) -> set[int]:
+    """This process's children still running, less multiprocessing's helpers."""
+    out = subprocess.run(
+        [pgrep, "-P", str(os.getpid())], capture_output=True, text=True, check=False
+    )
+    children = {int(pid) for pid in out.stdout.split()} - _helper_pids()
+    return {pid for pid in children if not _exited(pid)}
+
+
+def _stop_leftover_children(what: str) -> None:
+    if PGREP is None:
+        return
+    deadline = time.monotonic() + CHILD_EXIT_GRACE_S
+    left = _child_pids(PGREP)
+    while left and time.monotonic() < deadline:  # a pool's workers may still be exiting
+        time.sleep(0.05)
+        left = _child_pids(PGREP)
+    for pid in left:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        with contextlib.suppress(ChildProcessError):
+            os.waitpid(pid, 0)
+    if left:
+        pytest.fail(f"{what} left child processes running: {sorted(left)}", pytrace=False)
+
+
+@pytest.fixture(autouse=True)
+def _no_forked_process_outlives_its_test() -> Iterator[None]:
+    before = _forks_seen
+    yield
+    if _forks_seen != before:
+        _stop_leftover_children("the test")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_process_outlives_the_session() -> Iterator[None]:
+    yield
+    _stop_leftover_children("the session")
+
+
+# Every test has a time limit (pytest-timeout), so a hang fails the run instead of
+# stalling it: pyproject's `timeout` for the default run, longer for the VM and release
+# tiers, whose tests load the full reference data. A test's own timeout marker wins.
+DEFAULT_TIMEOUT_S = 300
+TIER_TIMEOUT_S = 3600
+TIER_MARKERS = ("vm", "release")
+
+
+def tier_timeouts(items: list[pytest.Item]) -> None:
+    for item in items:
+        tier = any(item.get_closest_marker(name) for name in TIER_MARKERS)
+        if tier and item.get_closest_marker("timeout") is None:
+            item.add_marker(pytest.mark.timeout(TIER_TIMEOUT_S))
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    tier_timeouts(items)
 
 
 @pytest.fixture

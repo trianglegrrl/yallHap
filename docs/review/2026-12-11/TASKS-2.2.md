@@ -721,9 +721,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   are in `[tool.mutmut]` source_paths and the mutation baseline; `config.py` and `errors.py` are not, as
   mutmut makes no mutants of them.
 - [x] **L5** Delete `docker/` _(SR-16; P2)_ per Decision 12.
-- [ ] **C5** Independent accuracy by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x men, truth = own
-  full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. The one measure of
-  accuracy rather than concordance. PR placed it per batch (~1 h); here release-only (VM).
+- [x] **C5** Agreement with the full-coverage call, by down-sampling real genomes _(PR slow 6; P1)_ gnomAD 30x
+  men, truth = own full-coverage call, down-sampled to 10-1,000 sites and to 1240K sites, 3 replicates. It
+  measures agreement with each man's own full-coverage call, not accuracy against an independent truth: a call
+  wrong at full coverage is the truth here. PR placed it per batch (~1 h); here release-only (VM).
 - [x] **B2b** Contamination estimate pools sites the contaminant shares _(PG-10; P2; verified by reading)_
   `contamination.py:70-94`. Fix: also report from the deepest k branches; default `transversions_only=True`
   under `--ancient`.

@@ -54,3 +54,12 @@ the JSON in [results/](../../results/); VALIDATION_TESTING.md has the commands t
 | Simulated ancient samples | [simulation.md](simulation.md) |
 | gnomAD v3.1.2, 1000 Genomes men | [gnomad_v312_1kg.md](gnomad_v312_1kg.md) |
 | gnomAD v3.1.2, HGDP men | [gnomad_v312_hgdp.md](gnomad_v312_hgdp.md) |
+| gnomAD v3.1.2 men, down-sampled | [downsample_agreement.md](downsample_agreement.md) |
+
+## Agreement with the full-coverage call
+
+[downsample_agreement.md](downsample_agreement.md) down-samples the gnomAD men's ~30x
+genomes to a few sites, or to the 1240K sites, and scores each call against the same
+man's own full-coverage call. It shows how far a call holds up as sites are lost. Like
+the tables above, it measures agreement, not accuracy against an independent truth: a
+call that is wrong at full coverage is the truth there.

@@ -138,6 +138,17 @@ def _error(res: Result) -> str:
     return lines[0]
 
 
+def _pysam_version() -> tuple[int, ...]:
+    return tuple(int(part) for part in pysam.__version__.split(".")[:2])
+
+
+# htslib's message for a record with too few columns: pysam 0.22.x (htslib 1.18, the
+# minimum pin) says "error in vcf_parse"; from 0.23.0 (htslib 1.21) it says "invalid
+# number of columns" (checked on 0.22.0, 0.22.1, 0.23.0, 0.23.3, 0.24.0 and 0.24.1)
+SHORT_RECORD_MESSAGE = (
+    "invalid number of columns" if _pysam_version() >= (0, 23) else "error in vcf_parse"
+)
+
 # (input, extra arguments, a fragment of the message, which says what is wrong)
 CLI_CASES = {
     "vcf_truncated": ("vcf_truncated", (), "is truncated"),
@@ -151,7 +162,7 @@ CLI_CASES = {
     "vcf_empty": ("vcf_empty", (), "invalid file"),
     "vcf_bad_dp": ("vcf_bad_dp", (), "error in vcf_parse"),
     "vcf_bad_gq": ("vcf_bad_gq", (), "error in vcf_parse"),
-    "vcf_short_record": ("vcf_short_record", (), "invalid number of columns"),
+    "vcf_short_record": ("vcf_short_record", (), SHORT_RECORD_MESSAGE),
     "vcf_bad_header": ("vcf_bad_header", (), "badheader"),
     "build_without_positions": ("vcf_wrong_build", ("-r", "grch37"), "No tree SNP has a grch37"),
     "bam_unindexed": ("bam_unindexed", (), "has no index (.bai)"),
