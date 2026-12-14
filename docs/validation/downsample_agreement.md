@@ -40,18 +40,23 @@ Generated from `results/downsample_agreement/summary.json` by
 predates F1, F3 and the slot fixes; they were reviewed as output-preserving, so the job
 was not re-run. The On lineage, above the major clade column was added later by
 `downsample_agreement.py rescore`, which scores the committed `calls.tsv` again with the
-run's tree and seed and classifies nothing; it left every earlier value unchanged.
+tree it was re-scored with and the run's seed, and classifies nothing; it left every
+earlier value unchanged.
 
-At 300 to 1,000 sites the heuristic often stops on the backbone (CT, BT, F). Once a long
-backbone branch has 3 or more derived calls, the heuristic's first tier, fully supported
-branches (`branch_supported` in `src/yallhap/heuristic.py`), takes it, and shuts out
-deeper branches that have only 1 or 2. The Bayesian engine has no such tier.
+The run recorded neither its tree nor its SNP database. At `21a178b` the job ran a plain
+`yallhap download`, which fetches YFull's current release and the live YBrowse SNP file.
+The tree below is the one the results were re-scored with, inferred, not recorded: every
+call is a node of it, and every earlier value reproduces under it. The SNP database the
+run used is not known. The job now downloads a published reference bundle, and `run`
+records the tree's release and the SNP database's sha256.
 
 <!-- downsample-agreement:start -->
 - yallHap at `21a178b8e1bf`, on the 2.2.0 development line (the package still read 2.1.0, which was never released: Decision 15), seed 20261213; intervals: 95% percentile bootstrap over men, 2000 resamples, seed 20261213.
 - 2,220 men, 3 replicates per site count; the 1240K sites are one fixed set, so they have one.
 - Men: the 2,220 of 4,151 samples with a call at 50% or more of the 109,081 chrY records at tree sites (1,931 below).
 - 1240K: 32,658 of 32,670 chrY sites lift to GRCh38 (12 unmapped, 0 to several places); 21,516 are tree sites.
+- Tree: YFull 14.06.0, sha256 `98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d`; inferred when re-scored, not recorded by the run: every call is a node of it, and all 180 earlier values (60 measures with their intervals) reproduce.
+- SNP database: not recorded by the run.
 - gnomAD chrY VCF sha256 `c12f77c711410dde1b08179fb70aab1c431d758adff215e0c1f2d1aad9069880`; hg19 to hg38 chain `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz`, sha256 `5c0598e500ceb5a78c73086929e8ef993aec309bcafb595139b53d440b125a1d`.
 
 | Engine | Sites | Men | Exact | Same major clade | On lineage, above the major clade | Off-lineage | No call |
@@ -70,4 +75,6 @@ deeper branches that have only 1 or 2. The Bayesian engine has no such tier.
 | bayesian | 1240K (median 18270) | 2,220 | 23.9% (22.1-25.6) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.2% (0.0-0.4) | 0.0% (0.0-0.0) |
 
 Off-lineage calls inside the major clade count under both Same major clade and Off-lineage: at most 0.4% of a row's draws. Counted once, each row sums to 100%.
+
+At 300 to 1,000 sites the heuristic often stops on the backbone (CT, BT, F). Once a long backbone branch has 3 or more derived calls, the heuristic's first tier, fully supported branches (`branch_supported` in `src/yallhap/heuristic.py`), takes it, and shuts out deeper branches that have only 1 or 2. The Bayesian engine has no such tier; it too stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
 <!-- downsample-agreement:end -->

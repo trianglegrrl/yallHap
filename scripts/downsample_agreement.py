@@ -47,6 +47,7 @@ import click
 import numpy as np
 
 from yallhap import __version__
+from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier, is_major_clade
 from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, ON_LINEAGE, score
 from yallhap.snps import SNPDatabase
@@ -81,6 +82,9 @@ COLUMNS = {
 UNRELEASED = {"2.1.0": "2.2.0"}
 TABLE_START = "<!-- downsample-agreement:start -->"
 TABLE_END = "<!-- downsample-agreement:end -->"
+# A share of draws on lineage but above the major clade that the backbone note counts as
+# the engine often stopping there
+STOPS_OFTEN = 0.10
 
 _WORKER: dict[str, object] = {}
 
@@ -294,7 +298,53 @@ def _with_interval(per_man: np.ndarray, seed: int) -> dict[str, float | None]:
 
 def table(summary: dict) -> str:
     """The Markdown of summary.json, as the docs show it: the data, then the results table."""
-    return _data_lines(summary) + "\n" + _results_table(summary)
+    return (
+        _data_lines(summary) + "\n" + _results_table(summary) + "\n" + backbone_note(summary) + "\n"
+    )
+
+
+def _sites(arm: str) -> str:
+    return f"{int(arm):,}"
+
+
+def _span(arms: list[str]) -> str:
+    return (
+        f"{_sites(arms[0])} sites"
+        if len(arms) == 1
+        else (f"{_sites(arms[0])} to {_sites(arms[-1])} sites")
+    )
+
+
+def backbone_note(summary: dict) -> str:
+    """Where each engine stops above the major clade, from the results."""
+
+    def above(engine: str) -> dict[str, float]:
+        by_arm = summary["results"][engine]
+        return {
+            arm: by_arm[arm]["above_major_clade"]["value"] or 0.0
+            for arm in by_arm
+            if arm != ARM_1240K
+        }
+
+    heuristic, bayesian = above("heuristic"), above("bayesian")
+    often = [arm for arm, v in heuristic.items() if v >= STOPS_OFTEN]
+    note = (
+        f"At {_span(often)} the heuristic often stops on the backbone (CT, BT, F). Once a long "
+        "backbone branch has 3 or more derived calls, the heuristic's first tier, fully "
+        "supported branches (`branch_supported` in `src/yallhap/heuristic.py`), takes it, "
+        "and shuts out deeper branches that have only 1 or 2. The Bayesian engine has no "
+        "such tier"
+    )
+    stops = [arm for arm, v in bayesian.items() if v >= STOPS_OFTEN]
+    if not stops:
+        return note + "."
+    peak = max(stops, key=lambda arm: bayesian[arm])
+    last = max(bayesian, key=int)
+    return note + (
+        f"; it too stops above the major clade at {_span(stops)} (up to "
+        f"{100 * bayesian[peak]:.1f}% at {_sites(peak)}), for lack of evidence, but by "
+        f"{_sites(last)} sites only {100 * bayesian[last]:.1f}% of its calls do."
+    )
 
 
 def _data_lines(summary: dict) -> str:
@@ -317,6 +367,7 @@ def _data_lines(summary: dict) -> str:
             f"({lift['unmapped']:,} unmapped, {lift['multiple']:,} to several places); "
             f"{lift['on_tree_sites']:,} are tree sites."
         )
+    lines += _reference_lines(summary)
     download = summary["provenance"].get("download")
     if download:
         lines.append(
@@ -324,6 +375,26 @@ def _data_lines(summary: dict) -> str:
             f"`{download['chain_url']}`, sha256 `{download['chain_sha256']}`."
         )
     return "\n".join(lines) + "\n"
+
+
+def _reference_lines(summary: dict) -> list[str]:
+    """The tree and SNP database the results were scored with, and who recorded them."""
+    lines = []
+    bundle = summary["provenance"].get("BUNDLE")
+    if bundle:
+        lines.append(f"- Reference bundle {bundle['bundle']}.")
+    tree = summary.get("tree")
+    if tree:
+        line = f"- Tree: YFull {tree['release']}, sha256 `{tree['sha256']}`"
+        if tree.get("recorded_by") == "rescore":
+            line += f"; inferred when re-scored, not recorded by the run: {tree['reason']}"
+        lines.append(line + ".")
+    snps = summary.get("snp_database")
+    if snps:
+        lines.append(f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`.")
+    else:
+        lines.append("- SNP database: not recorded by the run.")
+    return lines
 
 
 def _version_line(summary: dict) -> str:
@@ -494,7 +565,12 @@ def run_cmd(
         "interval": f"95% percentile bootstrap over men, {BOOTSTRAP} resamples, seed {seed}",
         "provenance": {Path(p).stem: json.loads(Path(p).read_text()) for p in provenance},
         "men": len(samples),
-        "tree": _tree_record(tree_obj),
+        "tree": {**_tree_record(tree_obj), "recorded_by": "run"},
+        "snp_database": {
+            "file": Path(snps).name,
+            "sha256": file_sha256(Path(snps)),
+            "recorded_by": "run",
+        },
         "results": summarize_rows(tree_obj, rows, seed),
     }
     write_results(Path(out), summary, rows)
@@ -520,12 +596,15 @@ def read_calls(path: Path) -> list[dict[str, object]]:
 
 @cli.command("rescore")
 @click.option("--calls", type=click.Path(exists=True), required=True)
-@click.option("--tree", type=click.Path(exists=True), required=True, help="the run's tree")
+@click.option("--tree", type=click.Path(exists=True), required=True,
+              help="the run's tree; if the run did not record one, the tree to infer")  # fmt: skip
 @click.option("--summary", type=click.Path(exists=True), required=True, help="rewritten")
 def rescore_cmd(calls: str, tree: str, summary: str) -> None:
     """Score calls.tsv again, with the run's seed, and rewrite summary.json's results.
 
-    For new measures of the same calls: nothing is classified again.
+    For new measures of the same calls: nothing is classified again. Every value the
+    summary already holds must come out the same. A tree the run recorded is kept, and
+    --tree must be it; with none, --tree is recorded as inferred, with the reason.
     """
     tree_obj = Tree.from_json(tree)
     record = json.loads(Path(summary).read_text())
@@ -541,9 +620,37 @@ def rescore_cmd(calls: str, tree: str, summary: str) -> None:
     }
     if unknown:
         raise click.ClickException(f"{len(unknown)} calls are not nodes of {tree}")
-    record["tree"] = _tree_record(tree_obj)
-    record["results"] = summarize_rows(tree_obj, rows, int(record["seed"]))
+    results = summarize_rows(tree_obj, rows, int(record["seed"]))
+    changed, kept = _compare(record["results"], results)
+    if changed:
+        raise click.ClickException(
+            f"{changed} earlier value{'s change' if changed > 1 else ' changes'} under {tree}"
+        )
+    if not recorded or recorded.get("recorded_by") == "rescore":
+        record["tree"] = {
+            **_tree_record(tree_obj),
+            "recorded_by": "rescore",
+            "reason": (
+                f"every call is a node of it, and all {kept} earlier values "
+                f"({kept // 3} measures with their intervals) reproduce"
+            ),
+        }
+    record["results"] = results
     Path(summary).write_text(json.dumps(record, indent=2) + "\n")
+
+
+def _compare(before: dict, after: dict) -> tuple[int, int]:
+    """How many of `before`'s measure values (value, low, high) differ in `after`, of all."""
+    changed = total = 0
+    for engine, by_arm in before.items():
+        for arm, measures in by_arm.items():
+            for name, m in measures.items():
+                if not isinstance(m, dict):
+                    continue
+                for bound in ("value", "low", "high"):
+                    total += 1
+                    changed += m[bound] != after[engine][arm][name][bound]
+    return changed, total
 
 
 def write_results(out: Path, summary: dict, rows: list[dict[str, object]]) -> None:

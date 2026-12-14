@@ -10,6 +10,7 @@ import pytest
 from click.testing import CliRunner
 from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
+from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "downsample_agreement.py"
@@ -208,6 +209,17 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     # The minitree has 2,197 sites, so every man has enough for 1,000
     thousand = summary["results"]["heuristic"]["1000"]
     assert (thousand["too_few_sites"], thousand["trials"]) == (0, 9)
+    # The run records the tree and the SNP database it used
+    assert summary["tree"] == {
+        "release": load_tree().release,
+        "sha256": load_tree().sha256,
+        "recorded_by": "run",
+    }
+    assert summary["snp_database"] == {
+        "file": "snps_grch38.csv",
+        "sha256": file_sha256(Path(SNPS)),
+        "recorded_by": "run",
+    }
     header = (out / "calls.tsv").read_text().splitlines()[0]
     assert header == "sample\tengine\tarm\treplicate\tsites\ttruth\tcall"
 
@@ -221,6 +233,8 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     assert "| heuristic | 10 | 3 |" in text
     assert "| Exact | Same major clade | On lineage, above the major clade | Off-lineage |" in text
     assert "count under both Same major clade and Off-lineage" in text
+    assert f"- SNP database: `snps_grch38.csv`, sha256 `{file_sha256(Path(SNPS))}`." in text
+    assert "inferred" not in text
 
     # Each row's columns, with the overlap counted once, add up to every draw
     for by_arm in summary["results"].values():
@@ -238,7 +252,101 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     assert rescored.exit_code == 0, rescored.output
     again = json.loads((out / "summary.json").read_text())
     assert again["results"] == summary["results"]
-    assert again["tree"]["sha256"] == summary["tree"]["sha256"] == load_tree().sha256
+    assert again["tree"] == summary["tree"]  # the run's record is kept
+
+
+def _run_summary(men_vcf: Path, tmp_path: Path) -> Path:
+    sites = tmp_path / "1240k.txt"
+    sites.write_text("".join(f"{p}\n" for p in sorted(site_alleles_positions())[:20]))
+    out = tmp_path / "out"
+    args = ["run", "--vcf", str(men_vcf), "--tree", TREE, "--snps", SNPS, "--seed", "3"]
+    result = CliRunner().invoke(da.cli, [*args, "--sites-1240k", str(sites), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    return out
+
+
+def _rescore(out: Path) -> object:
+    return CliRunner().invoke(
+        da.cli,
+        ["rescore", "--calls", str(out / "calls.tsv"), "--tree", TREE]
+        + ["--summary", str(out / "summary.json")],
+    )
+
+
+def _as_a_run_that_recorded_neither(out: Path) -> dict:
+    """The summary as 21a178b's run wrote it: no tree, no SNP database, the old measures."""
+    path = out / "summary.json"
+    summary = json.loads(path.read_text())
+    del summary["tree"], summary["snp_database"]
+    for by_arm in summary["results"].values():
+        for r in by_arm.values():
+            del r["above_major_clade"], r["off_lineage_in_major_clade"]
+    path.write_text(json.dumps(summary))
+    return summary
+
+
+def test_rescore_marks_a_tree_it_inferred(men_vcf, tmp_path: Path) -> None:
+    out = _run_summary(men_vcf, tmp_path)
+    _as_a_run_that_recorded_neither(out)
+
+    result = _rescore(out)
+
+    assert result.exit_code == 0, result.output
+    tree = json.loads((out / "summary.json").read_text())["tree"]
+    assert tree["recorded_by"] == "rescore"
+    assert (tree["release"], tree["sha256"]) == (load_tree().release, load_tree().sha256)
+    # 2 engines x 6 arms x 5 earlier measures, each a value and its two bounds
+    assert tree["reason"] == (
+        "every call is a node of it, and all 180 earlier values (60 measures with their "
+        "intervals) reproduce"
+    )
+    doc = tmp_path / "doc.md"
+    doc.write_text(f"{da.TABLE_START}\n{da.TABLE_END}\n")
+    table = ["table", "--summary", str(out / "summary.json"), "--doc", str(doc)]
+    assert CliRunner().invoke(da.cli, table).exit_code == 0
+    text = doc.read_text()
+    assert f"inferred when re-scored, not recorded by the run: {tree['reason']}." in text
+    assert "- SNP database: not recorded by the run." in text
+
+
+def test_rescore_refuses_a_tree_under_which_an_earlier_value_changes(
+    men_vcf, tmp_path: Path
+) -> None:
+    out = _run_summary(men_vcf, tmp_path)
+    summary = _as_a_run_that_recorded_neither(out)
+    summary["results"]["heuristic"]["10"]["no_call"]["value"] += 0.01
+    (out / "summary.json").write_text(json.dumps(summary))
+
+    result = _rescore(out)
+
+    assert result.exit_code != 0
+    assert "1 earlier value changes" in result.output
+
+
+def test_the_backbone_note_is_generated_from_the_results() -> None:
+    def results(above: dict[str, float]) -> dict:
+        return {arm: {"above_major_clade": {"value": v}} for arm, v in above.items()}
+
+    summary = {
+        "results": {
+            "heuristic": results({"10": 0.0, "100": 0.077, "300": 0.453, "1000": 0.634}),
+            "bayesian": results({"10": 0.112, "100": 0.482, "300": 0.29, "1000": 0.023}),
+        }
+    }
+    note = da.backbone_note(summary)
+    assert note.startswith("At 300 to 1,000 sites the heuristic often stops on the backbone")
+    assert note.endswith(
+        "The Bayesian engine has no such tier; it too stops above the major clade at 10 to "
+        "300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% "
+        "of its calls do."
+    )
+
+
+def test_the_job_pins_its_reference_bundle() -> None:
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
+    assert "BUNDLE=${BUNDLE:-2026.10}" in job
+    assert 'yallhap download --bundle "$BUNDLE" --data-dir data' in job
+    assert "--provenance data/BUNDLE.json" in job
 
 
 def site_alleles_positions() -> set[int]:
@@ -259,3 +367,16 @@ def test_the_committed_page_is_generated_from_the_committed_results() -> None:
     assert json.loads(summary.read_text())["measure"].endswith(
         "not accuracy against an independent truth"
     )
+
+
+def test_the_page_names_a_recorded_bundle_tree_and_snp_database() -> None:
+    summary = {
+        "provenance": {"BUNDLE": {"bundle": "2026.10"}},
+        "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
+        "snp_database": {"file": "ybrowse_snps_grch38.csv", "sha256": "cd", "recorded_by": "run"},
+    }
+    assert da._reference_lines(summary) == [
+        "- Reference bundle 2026.10.",
+        "- Tree: YFull 14.06.0, sha256 `ab`.",
+        "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`.",
+    ]

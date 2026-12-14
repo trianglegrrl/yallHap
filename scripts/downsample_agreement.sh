@@ -23,7 +23,10 @@ stamp setup
 test -x "$PY" || python3.12 -m venv .venv
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -c constraints-dev.txt -e ".[analysis]"
-.venv/bin/yallhap download --data-dir data
+# A published bundle, so the tree is fixed: YFull 14.06.0 in 2026.10. YBrowse isn't
+# mirrored, so the SNP file can still differ; run records its sha256.
+BUNDLE=${BUNDLE:-2026.10}
+.venv/bin/yallhap download --bundle "$BUNDLE" --data-dir data
 TREE=data/yfull_tree.json
 SNPS=data/ybrowse_snps_grch38.csv
 
@@ -48,6 +51,7 @@ $DA lift-1240k --snp "$SNP" --chain "$DOWNLOAD/hg19ToHg38.over.chain.gz" \
 stamp run
 $DA run --vcf work/men.vcf.gz --tree "$TREE" --snps "$SNPS" \
   --sites-1240k work/1240k_grch38.txt --seed "$SEED" --workers "$WORKERS" \
-  --provenance "$DOWNLOAD/download.json" --provenance work/lift_1240k.json \
+  --provenance "$DOWNLOAD/download.json" --provenance data/BUNDLE.json \
+  --provenance work/lift_1240k.json \
   --provenance work/men.json --out "$OUT"
 stamp "done"

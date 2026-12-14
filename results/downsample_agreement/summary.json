@@ -604,6 +604,8 @@
   },
   "tree": {
     "release": "14.06.0",
-    "sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d"
+    "sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d",
+    "recorded_by": "rescore",
+    "reason": "every call is a node of it, and all 180 earlier values (60 measures with their intervals) reproduce"
   }
 }
