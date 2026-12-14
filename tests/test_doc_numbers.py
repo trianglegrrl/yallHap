@@ -493,9 +493,8 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
 
     anc_off = per_build("non_udg", "Bayesian, ancient", "incompatible")
-    assert len(set(anc_off)) == 1
     m3 = (
-        f"it puts {anc_off[0]} of {men} men on another lineage on each build and is exact for "
+        f"it puts {_span(anc_off)} of {men} men on another lineage and is exact for "
         f"{_span(per_build('non_udg', 'Bayesian, ancient', 'exact'))}; of the rest, "
         f"{_span(per_build('non_udg', 'Bayesian, ancient', 'ancestor'))} are called above the "
         f"true node and {_span(per_build('non_udg', 'Bayesian, ancient', 'descendant'))} below "
@@ -512,7 +511,7 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     assert heur_full == per_build("modern_full", "Heuristic", "exact")
     heur_off = per_build("non_udg", "Heuristic, ancient", "incompatible")
     heur_exact = per_build("non_udg", "Heuristic, ancient", "exact")
-    assert set(heur_off) == {0} and len(set(heur_exact)) == 1
+    assert set(heur_off) == {0}
     plain_off = _span(per_build("non_udg", "Heuristic", "incompatible"))
     plain_exact = _span(per_build("non_udg", "Heuristic", "exact"))
     h1b = (
@@ -521,7 +520,7 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     )
     h1b_sparse = (
         f"At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: "
-        f"{plain_off} of {men}) and is exact for {heur_exact[0]} of {men} (plain: {plain_exact})"
+        f"{plain_off} of {men}) and is exact for {_span(heur_exact)} of {men} (plain: {plain_exact})"
     )
     alone = branch["runs"]["0f786a1"]["cells"]["full|e0.001"]
     b6c_alone = (
@@ -565,7 +564,7 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     h1b_tasks = (
         f"heuristic `--ancient` at full coverage is exact for {_three(heur_full)} of {full} men "
         f"(GRCh37, GRCh38, T2T), as many as the plain heuristic; at 10% of sites with 15% damage "
-        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {heur_exact[0]} "
+        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {_span(heur_exact)} "
         f"(plain {plain_exact})"
     )
     return {

@@ -219,10 +219,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    by them alone, so a single-read call stays set aside), else the sample rule at 0.03 (P < 0.01), else set aside.
    The read rule was measured only with errors that hit whole sites, and needs checking on real data with
    per-read errors (C5).**
-   Measured on the committed code at the regeneration (058d234, seed 7, `results/sim_tier_batch.json`): all 21
+   Measured at 7fc1498, 2.2-work with G11, in V4's re-run on YBrowse's file of 2026-12-14 (seed 7, `results/sim_tier_batch.json`): all 21
    batch gates pass; heuristic `--ancient` at full coverage is exact for 81, 71 and 69 of 100 men (GRCh37, GRCh38,
-   T2T), as many as the plain heuristic; at 10% of sites with 15% damage it puts 0 of 250 off lineage (plain 4-6)
-   and is exact for 11 (plain 20-22). The K6b calls carry no read counts, so these measure the sample rule only;
+   T2T), as many as the plain heuristic; at 10% of sites with 15% damage it puts 0 of 250 off lineage (plain 6-9)
+   and is exact for 23-31 (plain 30-37). The K6b calls carry no read counts, so these measure the sample rule only;
    the read rule is still measured only in the read-level simulation. On the calibration grid
    (`results/sim_tier_grid.json`) one call is confident and wrong: plain `--bayesian`, GQ 99, 10% of sites, error
    0.005, 15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 848 over every plain GQ 99 cell). Under

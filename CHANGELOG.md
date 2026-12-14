@@ -154,9 +154,9 @@ removed in 3.0 (Decision 22):
   sites). In 2.1, on the K6b simulation (250 men per build, 10% of sites, 15% damage),
   `--ancient --bayesian` put 4.0-4.8% of men on another lineage (2% damage: 0.8-1.6%;
   plain `--bayesian` at 15% damage: 20-22%) and was exact for 41-45. In 2.2
-  (`results/sim_tier_batch.json`, seed 7) it puts 1 of 250 men on another lineage on each
-  build and is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4
-  below it (plain `--bayesian` at 15% damage: 12-17 of 250 on another lineage). The --seed
+  (`results/sim_tier_batch.json`, seed 7) it puts 1-2 of 250 men on another lineage and
+  is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4 below it
+  (plain `--bayesian` at 15% damage: 13-17 of 250 on another lineage). The --seed
   fix also changed each simulated man's noise, so these are new draws. `alternatives` are
   the most probable regions other than the call (M3).
 - `--ancient` floors a Bayesian site's error at 0.01, as 2.1 did at 0.05. With the call
@@ -248,8 +248,8 @@ removed in 3.0 (Decision 22):
   only the sample rule acts there), heuristic `--ancient` at full coverage is exact for as
   many men as the plain heuristic on each build (81, 71 and 69 of 100); with B6c's rule
   alone it was exact for 62 of 120 men against 84 (`results/simulation/b6c_branch_sweep.json`).
-  At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 4-6
-  of 250) and is exact for 11 of 250 (plain: 20-22). **Calls change** for
+  At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 6-9
+  of 250) and is exact for 23-31 of 250 (plain: 30-37). **Calls change** for
   heuristic `--ancient`, most on BAM input and deep VCFs. Bayesian calls are unchanged (H1b).
 - The heuristic's QC ratios are stricter. QC3 looks only at ancestors inside the call's
   major clade, found on the tree (the nearest node at or above the call that is B to T or
@@ -261,8 +261,8 @@ removed in 3.0 (Decision 22):
   derived calls are at least its ancestral ones; one derived call was enough before. QC1
   picks among candidates and QC3 feeds the support score, so **calls can change** for the
   heuristic, plain and `--ancient`. Measured on popmix-fast at 531aaa2 with this change,
-  the K6b batch (seed 7) matches the committed `results/sim_tier_batch.json` in every cell
-  and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
+  the K6b batch (seed 7) matches `results/sim_tier_batch.json` as committed then (058d234)
+  in every cell and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
   gates (`results/simulation/m2_batch_check.json`). Heuristic grid cells move a few calls
   and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
   unchanged (M2).
