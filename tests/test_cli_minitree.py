@@ -8,6 +8,7 @@ import csv
 import json
 import multiprocessing as mp
 import os
+import signal
 import subprocess
 import sys
 import weakref
@@ -263,8 +264,32 @@ def logged(*args, **kwargs):
 cli_batch._build_classifier = logged
 cli_batch._pool_context = lambda: mp.get_context("fork")
 res = CliRunner().invoke(cli.main, {argv!r} + ["--threads", "2"])
-print(json.dumps({{"exit_code": res.exit_code, "output": res.output, "pid": os.getpid()}}))
+print(json.dumps({{
+    "exit_code": res.exit_code,
+    "output": res.output,
+    "pid": os.getpid(),
+    "forks": cli_batch._forks(),
+}}))
 """
+
+
+def _run_in_its_own_session(argv: list[str], env: dict[str, str]) -> tuple[int, str, str]:
+    """Runs `argv`, and on a timeout kills its whole process group, pool workers and all."""
+    proc = subprocess.Popen(
+        argv,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=SUBPROCESS_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        out, err = proc.communicate()
+        pytest.fail(f"{argv[:3]} timed out after {SUBPROCESS_TIMEOUT_S} s:\n{err}")
+    return proc.returncode, out, err
 
 
 class TestBatchWorkersShareTheParentsReference:
@@ -282,17 +307,13 @@ class TestBatchWorkersShareTheParentsReference:
         script = FORKED_BATCH.format(log=str(log), argv=argv + ["--min-depth", "1"])
         env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
 
-        res = subprocess.run(
-            [sys.executable, "-W", "error", "-c", script],
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=SUBPROCESS_TIMEOUT_S,
-            check=False,
+        code, out_text, err = _run_in_its_own_session(
+            [sys.executable, "-W", "error", "-c", script], env
         )
 
-        assert res.returncode == 0, res.stderr
-        parent = json.loads(res.stdout.splitlines()[-1])
+        assert code == 0, err
+        parent = json.loads(out_text.splitlines()[-1])
+        assert parent["forks"] is True
         assert parent["exit_code"] == 0, parent["output"]
         assert log.read_text().split() == [str(parent["pid"])]
         paths = [str(p) for p in three_vcfs]
