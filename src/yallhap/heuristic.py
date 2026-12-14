@@ -448,7 +448,7 @@ class _HeuristicEngine:
         best, node = start, start[0]
         while True:
             children = self.tree.get(node).children_names
-            strong = [ch for ch in children if held.get(ch, 0) >= WALK_MIN_SUBTREE_DERIVED]
+            strong = [ch for ch in children if held[ch] >= WALK_MIN_SUBTREE_DERIVED]
             if len(strong) != 1:
                 return best
             node = strong[0]
@@ -557,6 +557,10 @@ class _HeuristicEngine:
 
 def _consistent(c: _Candidate) -> bool:
     """Backbone and terminal scores high enough for a fully supported branch."""
-    return (c[2].qc1_backbone or 0.0) >= 0.9 and (
-        c[2].qc2_terminal or 0.0
-    ) >= BRANCH_MIN_DERIVED_RATIO
+    backbone, terminal = c[2].qc1_backbone, c[2].qc2_terminal
+    return (
+        backbone is not None
+        and terminal is not None
+        and backbone >= 0.9
+        and terminal >= BRANCH_MIN_DERIVED_RATIO
+    )

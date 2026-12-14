@@ -95,3 +95,39 @@ def test_the_walk_keeps_the_single_site_floor_at_full_coverage(tree):
         if len(clf._node_to_snp_info.get(called.haplogroup, ())) == 1
     ]
     assert single_site == []
+
+
+def test_the_walk_stops_on_a_branch_with_two_sites(tree):
+    """
+    CT fully supported (3 derived calls) is the tiers' choice. J-Y9274 has 2 sites, one
+    derived, and its single-site child J-Y8975 the other derived call, so J-Y9274's subtree
+    holds 2: the walk enters it and stops there, a branch with exactly BRANCH_MIN_DERIVED
+    sites, and stopped_above names the single-site child.
+    """
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38", min_depth=1, min_quality=0)
+    assert len(clf._node_to_snp_info["J-Y9274"]) == 2
+    assert len(clf._node_to_snp_info["J-Y8975"]) == 1
+    calls: dict[int, Call] = {pos: 1 for pos, _ in clf._node_to_snp_info[BACKBONE][:3]}
+    calls[clf._node_to_snp_info["J-Y9274"][0][0]] = 1
+    calls[clf._node_to_snp_info["J-Y8975"][0][0]] = 1
+    called = clf.classify_variants(as_variants(site_alleles(clf), calls), "man")
+    assert (called.haplogroup, called.stopped_above) == ("J-Y9274", "J-Y8975")
+
+
+@pytest.mark.parametrize(
+    ("backbone", "terminal", "consistent"),
+    [
+        (0.9, 1.0, True),
+        (1.0, 0.9, True),
+        (0.89, 1.0, False),
+        (1.0, 0.89, False),
+        (None, 1.0, False),
+        (1.0, None, False),
+    ],
+)
+def test_a_consistent_candidate_needs_both_scores_at_least_0_9(backbone, terminal, consistent):
+    from yallhap.call import QCScores, SNPStats
+    from yallhap.heuristic import _consistent
+
+    qc = QCScores(qc1_backbone=backbone, qc2_terminal=terminal, qc3_path=1.0)
+    assert _consistent(("X", 1.0, qc, SNPStats())) is consistent
