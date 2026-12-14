@@ -75,5 +75,5 @@ Its Bayesian numbers are this run's, to the last digit. Its summary is git blob
 
 Off-lineage calls inside the major clade count under both Same major clade and Off-lineage: at most 0.4% of a row's draws. Counted once, each row sums to 100%.
 
-At 300 sites the heuristic often stops on the backbone, most often at CT (756 draws), F (634) and BT (362). From the branch its tiers choose, it walks down (G11) into a child only when exactly one child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops where none does or more than one does. The Bayesian engine also stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
+At 300 sites the heuristic often stops on the backbone, most often at CT (756 draws), F (630) and BT (362). From the branch its tiers choose, it walks down (G11) into a child only when exactly one child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops where none does or more than one does. The Bayesian engine also stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
 <!-- downsample-agreement:end -->

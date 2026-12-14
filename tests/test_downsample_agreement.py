@@ -16,6 +16,7 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_ca
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.heuristic import WALK_MIN_SUBTREE_DERIVED
+from yallhap.tree import Tree
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "downsample_agreement.py"
 spec = importlib.util.spec_from_file_location("downsample_agreement", SCRIPT)
@@ -588,23 +589,62 @@ def test_the_usage_header_names_data() -> None:
     assert "DATA=" in head
 
 
-def test_the_backbone_note_names_the_commonest_backbone_stops_from_the_calls() -> None:
-    summary = {"results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})}}
+def test_stops_above_the_major_clade_are_judged_on_the_tree() -> None:
+    tree = Tree.from_json(TREE)
     rows = [
-        {"engine": "heuristic", "sites": "300", "truth": t, "call": c}
-        for t, c, n in [
-            ("R-M269", "CT", 3),
-            ("J-M172", "F", 2),
-            ("R-M269", "R", 9),  # the truth's own clade: not above it
-            ("R-M269", "R1b", 9),  # inside the clade
-            ("R-M269", "NA", 9),
-            ("G-M201", "BT", 1),
-            ("G-M201", "K", 1),
+        {"engine": "heuristic", "arm": "300", "truth": t, "call": c}
+        for t, c in [
+            ("F1", "F"),  # F1 is in F: the man's own clade, not a stop above it
+            ("F3", "CT"),  # a dashless truth stopped on the backbone
+            ("G", "F"),  # F is above G's clade
+            ("E", "F"),  # off the lineage
+            ("E", "D"),  # off the lineage
+            ("R", "P-P337"),  # a SNP-named stop above R
+            ("R", "NA"),  # no call
         ]
-        for _ in range(n)
-    ] + [{"engine": "bayesian", "sites": "300", "truth": "R-M269", "call": "DE"}] * 9
-    note = da.backbone_note(summary, rows)
-    assert note.startswith(
-        "At 300 sites the heuristic often stops on the backbone, most often at CT"
+    ] + [{"engine": "bayesian", "arm": "300", "truth": "F3", "call": "CT"}]
+    stops = da.stops_above_major_clade(tree, rows)
+    assert stops == {
+        "heuristic": {"300": {"CT": 1, "F": 1, "P-P337": 1}},
+        "bayesian": {"300": {"CT": 1}},
+    }
+
+
+def test_the_backbone_note_names_the_commonest_stops_from_the_summary() -> None:
+    summary = {
+        "results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})},
+        "stops_above_major_clade": {
+            "heuristic": {"300": {"CT": 3, "F": 2, "P-P337": 2, "BT": 1}},
+            "bayesian": {"300": {"DE": 9}},
+        },
+    }
+    assert da.backbone_note(summary).startswith(
+        "At 300 sites the heuristic often stops on the backbone, most often at CT (3 draws), "
+        "F (2) and P-P337 (2). From"
     )
-    assert "most often at CT (3 draws), F (2) and BT (1)." in note
+
+
+def test_a_run_records_its_stops_above_the_major_clade(men_vcf, tmp_path: Path) -> None:
+    summary = json.loads((_run_summary(men_vcf, tmp_path) / "summary.json").read_text())
+    stops = summary["stops_above_major_clade"]
+    assert set(stops) == set(da.ENGINES)
+    for engine, by_arm in stops.items():
+        for arm, counts in by_arm.items():
+            result = summary["results"][engine][arm]
+            assert sum(counts.values()) <= result["trials"]
+            assert (sum(counts.values()) == 0) == ((result["above_major_clade"]["value"] or 0) == 0)
+
+
+def test_rescore_adds_the_stops_and_keeps_every_value(men_vcf, tmp_path: Path) -> None:
+    out = _run_summary(men_vcf, tmp_path)
+    path = out / "summary.json"
+    before = json.loads(path.read_text())
+    stops = before.pop("stops_above_major_clade")
+    path.write_text(json.dumps(before, indent=2) + "\n")
+
+    result = _rescore(out)
+
+    assert result.exit_code == 0, result.output
+    after = json.loads(path.read_text())
+    assert after.pop("stops_above_major_clade") == stops
+    assert after == before
