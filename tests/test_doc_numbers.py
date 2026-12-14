@@ -800,6 +800,11 @@ def _g11_cost_sentence() -> str:
     ancient, plain = pairs("r0.05", high), pairs("heuristic", high)
     (low,) = pairs("heuristic", ["f10|e0.01"])
     (udg,) = pairs("heuristic", ["non_udg"])
+    # G11's prototype ran the same rule on YBrowse's earlier file
+    prototype = json.loads(
+        (RESULTS / "simulation" / "g11_prototype" / "b6c_final.json").read_text()
+    )
+    from_file = udg[1] - prototype["non_udg"]["heuristic"].get("incompatible", 0)
     men = sum(after["f10|e0.05"]["heuristic"].values())
     udg_men = sum(after["non_udg"]["heuristic"].values())
     a = [f"{x} to {y}" for x, y in ancient]
@@ -808,7 +813,8 @@ def _g11_cost_sentence() -> str:
         f"{a[0]}; 2% at 0.05: {a[1]}; 10% at 0.10: {a[2]}; 2% at 0.10: {a[3]}) and the plain "
         f"heuristic {more(plain)} ({', '.join(f'{x} to {y}' for x, y in plain)}), and also "
         f"{low[1] - low[0]} more at 10% of sites and error 0.01 ({low[0]} to {low[1]}) and "
-        f"{udg[1] - udg[0]} more of {udg_men} in the damaged non-UDG cell ({udg[0]} to {udg[1]})"
+        f"{udg[1] - udg[0]} more of {udg_men} in the damaged non-UDG cell ({udg[0]} to {udg[1]}, "
+        f"{from_file} of them from the newer YBrowse file)"
     )
 
 
