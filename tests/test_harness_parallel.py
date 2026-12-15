@@ -9,6 +9,7 @@ a generated multi-sample VCF, in one process and in a pool with small chunks.
 from __future__ import annotations
 
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -58,6 +59,7 @@ def _run(script: str, *args: object) -> None:
 def test_calls_and_attainable_scores_do_not_depend_on_the_split(inputs, tmp_path) -> None:
     bundle, vcf, labels = inputs
     outputs = {}
+    memory = {}
     for name, workers, chunk in (("serial", 1, 100), ("pooled", 2, 2)):
         out = tmp_path / name / "results"  # summary_attainable.json records the name
         _run(
@@ -70,12 +72,23 @@ def test_calls_and_attainable_scores_do_not_depend_on_the_split(inputs, tmp_path
             *(out, "--vcf", vcf, "--bundle", bundle, "--reference", "grch38"),
             *("--workers", workers, "--chunk", chunk),
         )
-        outputs[name] = (
-            (out / "calls.tsv").read_text(),
-            (out / "summary_attainable.json").read_text(),
+        attainable = json.loads((out / "summary_attainable.json").read_text())
+        memory[name] = (
+            json.loads((out / "summary.json").read_text())["peak_rss_gb"],
+            attainable.pop("peak_rss_gb"),
         )
+        # Everything but the memory record, which differs from run to run
+        outputs[name] = ((out / "calls.tsv").read_text(), attainable)
 
     assert outputs["pooled"] == outputs["serial"]
+    for records in memory.values():
+        for record in records:
+            assert record["parent"] > 0
+            assert all(gb > 0 for gb in record["workers"])
+    # validate_concordance always runs a pool; score_attainable only with --workers 2
+    assert len(memory["serial"][0]["workers"]) == 1
+    assert memory["serial"][1]["workers"] == []
+    assert 1 <= len(memory["pooled"][1]["workers"]) <= 2
     calls = outputs["serial"][0].splitlines()
     assert len(calls) == 1 + len(VARIED_TARGETS)
     assert any("\texact\t" in row for row in calls[1:])
