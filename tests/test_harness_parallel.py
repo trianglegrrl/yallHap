@@ -103,13 +103,20 @@ def test_worker_pool_loads_once_in_the_parent_where_it_forks() -> None:
 
     mod = _load("validate_concordance")
     loads: list[str] = []
-    try:
-        with mod.worker_pool(2, loads.append, ("loaded",)) as pool:
-            assert pool.submit(abs, -3).result() == 3
-    finally:
-        gc.unfreeze()
+    with mod.worker_pool(2, loads.append, ("loaded",)) as pool:
+        assert pool.submit(abs, -3).result() == 3
     forks = sys.platform != "darwin" and sys.platform != "win32"
     assert loads == (["loaded"] if forks else [])
+    assert gc.get_freeze_count() == 0  # the pool unfreezes what it froze
+
+
+def test_worker_pool_unfreezes_when_its_body_fails() -> None:
+    import gc
+
+    mod = _load("validate_concordance")
+    with pytest.raises(RuntimeError, match="boom"), mod.worker_pool(1, len, ((),)):
+        raise RuntimeError("boom")
+    assert gc.get_freeze_count() == 0
 
 
 def test_validate_concordance_refuses_zero_workers(inputs, tmp_path) -> None:
