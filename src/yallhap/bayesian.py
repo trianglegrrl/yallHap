@@ -445,11 +445,7 @@ class BayesianClassifier:
         branch_likelihoods = self._compute_all_branch_likelihoods(variants, is_ancient)
 
         # Compute path likelihoods for all haplogroups
-        path_log_likelihoods: dict[str, float] = {}
-
-        for haplogroup in self.tree.nodes:
-            path_ll = compute_path_likelihood(self.tree, haplogroup, branch_likelihoods)
-            path_log_likelihoods[haplogroup] = path_ll
+        path_log_likelihoods = self._path_log_likelihoods(branch_likelihoods)
 
         # Convert log-likelihoods to posteriors using log-sum-exp trick
         # for numerical stability
@@ -481,6 +477,49 @@ class BayesianClassifier:
         posteriors.sort(key=lambda x: (-x[1], self.tree.get(x[0]).depth, x[0]))
 
         return posteriors
+
+    def _path_log_likelihoods(
+        self, branch_likelihoods: dict[str, BranchLikelihood]
+    ) -> dict[str, float]:
+        """
+        Every node's compute_path_likelihood, in tree order, without walking each path.
+
+        compute_path_likelihood adds the branch log-likelihoods from the node up to the
+        root. Adding a branch's 0.0 leaves a float sum unchanged, so only the branches
+        with a nonzero log-likelihood are added here, in the same order: the result is
+        identical, bit for bit. Every node below the same nonzero branch, with none in
+        between, has that branch's sum, so each sum is computed once.
+        """
+        # Per node in depth-first order: the nearest node at or above it with a
+        # nonzero branch, and for each such node its sum, from the one above it
+        nearest: dict[str, str | None] = {}
+        sums: dict[str, float] = {}
+        above: dict[str, str | None] = {}
+        for node in self.tree.iter_depth_first():
+            parent = None if node.parent_name is None else nearest.get(node.parent_name)
+            bl = branch_likelihoods.get(node.name)
+            if bl is not None and bl.log_likelihood != 0.0:
+                nearest[node.name] = node.name
+                above[node.name] = parent
+                total = 0.0
+                step: str | None = node.name
+                while step is not None:
+                    total += branch_likelihoods[step].log_likelihood
+                    step = above[step]
+                sums[node.name] = total
+            else:
+                nearest[node.name] = parent
+
+        path_log_likelihoods: dict[str, float] = {}
+        for haplogroup in self.tree.nodes:
+            if haplogroup not in nearest:  # not under the root: sum its path directly
+                path_log_likelihoods[haplogroup] = compute_path_likelihood(
+                    self.tree, haplogroup, branch_likelihoods
+                )
+                continue
+            top = nearest[haplogroup]
+            path_log_likelihoods[haplogroup] = 0.0 if top is None else sums[top]
+        return path_log_likelihoods
 
     def _observed_representatives(
         self, branch_likelihoods: dict[str, BranchLikelihood]
