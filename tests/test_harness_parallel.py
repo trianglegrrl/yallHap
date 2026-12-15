@@ -110,3 +110,16 @@ def test_worker_pool_loads_once_in_the_parent_where_it_forks() -> None:
         gc.unfreeze()
     forks = sys.platform != "darwin" and sys.platform != "win32"
     assert loads == (["loaded"] if forks else [])
+
+
+def test_validate_concordance_refuses_zero_workers(inputs, tmp_path) -> None:
+    from click.testing import CliRunner
+
+    bundle, vcf, labels = inputs
+    result = CliRunner().invoke(
+        _load("validate_concordance").main,
+        ["--vcf", str(vcf), "--labels", str(labels), "--bundle", str(bundle)]
+        + ["--out", str(tmp_path / "out"), "--workers", "0", "--allow-dirty"],
+    )
+    assert result.exit_code == 2
+    assert "--workers" in result.output
