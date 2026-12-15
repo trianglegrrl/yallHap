@@ -118,6 +118,17 @@ def test_read_batch_decodes_only_requested_samples(tree, multi_sample_vcf, monke
     assert widths and set(widths) == {2}
 
 
+def test_read_batch_builds_one_variant_per_distinct_call(tree, multi_sample_vcf, monkeypatch):
+    """K13: three men with the same calls cost one Variant per record, not three."""
+    from yallhap import vcf
+
+    built = []
+    real = vcf._variant
+    monkeypatch.setattr(vcf, "_variant", lambda *a: built.append(1) or real(*a))
+    read = _classifier(tree).read_batch(multi_sample_vcf, ["S1", "S2", "S3"])
+    assert 0 < len(built) == len(read["S1"])
+
+
 def _index_sizes(tree):
     """A SNP database holding 500 SNPs the tree never names, on top of the tree's own."""
     db = load_snp_db()
