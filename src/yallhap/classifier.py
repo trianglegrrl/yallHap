@@ -9,7 +9,7 @@ posteriors over the tree.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import get_args
 
@@ -261,15 +261,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         Samples with the same call at a site share one Variant (treat them as
         read-only), and each distinct call is converted and filtered once.
         """
-        sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
-        with VCFReader(vcf_path) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            for groups in reader.iter_sample_calls(samples, self._sites_at_pos):
-                for variant, names in groups:
-                    if self._passes_filters(variant):
-                        for name in names:
-                            sample_variants[name][variant.position] = variant
-        return sample_variants
+        return read_batches([self], vcf_path, samples)[0]
 
     def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:
         """Classify one sample's variants as read by read_batch."""
@@ -634,6 +626,38 @@ class HaplogroupClassifier(_HeuristicEngine):
                 if self._passes_filters(v)
             }
             return variants, reader.sample
+
+
+def read_batches(
+    classifiers: Sequence[HaplogroupClassifier], vcf_path: Path | str, samples: list[str]
+) -> list[dict[str, dict[int, Variant]]]:
+    """
+    One read of a VCF for several classifiers: each gets what its read_batch would give.
+
+    The classifiers must share a tree, SNP database and reference (so the same sites);
+    their depth and quality filters may differ. Each record is converted once and each
+    distinct call filtered once per classifier, so the cost of a second filter setting
+    is a dictionary entry per kept call, not a second pass over the VCF.
+    """
+    if not classifiers:
+        return []
+    first = classifiers[0]
+    for other in classifiers[1:]:
+        same = (other.tree is first.tree, other.snp_db is first.snp_db)
+        if not all(same) or other.reference != first.reference:
+            raise ValueError(
+                "read_batches needs classifiers on one tree, SNP database and reference"
+            )
+    out: list[dict[str, dict[int, Variant]]] = [{s: {} for s in samples} for _ in classifiers]
+    with VCFReader(vcf_path) as reader:
+        check_chry_length(reader.y_contig_length, first.reference, f"VCF {vcf_path}")
+        for groups in reader.iter_sample_calls(samples, first._sites_at_pos):
+            for variant, names in groups:
+                for clf, sample_variants in zip(classifiers, out, strict=True):
+                    if clf._passes_filters(variant):
+                        for name in names:
+                            sample_variants[name][variant.position] = variant
+    return out
 
 
 def classify(

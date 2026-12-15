@@ -41,12 +41,15 @@ Examples:
 from __future__ import annotations
 
 import csv
+import gc
 import gzip
 import json
+import multiprocessing as mp
 import platform
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,7 +61,7 @@ import numpy as np
 import yallhap
 from yallhap import __version__
 from yallhap.checksum import file_sha256
-from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
+from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier, read_batches
 from yallhap.config import DEFAULTS
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
 from yallhap.snps import SNPDatabase
@@ -122,33 +125,63 @@ def filter_groups() -> dict[tuple[int, int], list[str]]:
 
 
 def _init_worker(bundle: str, reference: str) -> None:
-    _WORKER["tree"] = Tree.from_json(Path(bundle) / "yfull_tree.json")
-    _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
-    _WORKER["reference"] = reference
-    _WORKER["classifiers"] = {}
+    """Load the tree and SNP database once and build every configuration's classifier."""
+    tree = Tree.from_json(Path(bundle) / "yfull_tree.json")
+    db = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
+    _WORKER["classifiers"] = {
+        config: HaplogroupClassifier(tree, db, reference=reference, **options)  # type: ignore[arg-type]
+        for config, options in config_options().items()
+    }
 
 
 def _classifier(config: str) -> HaplogroupClassifier:
     classifiers: dict[str, HaplogroupClassifier] = _WORKER["classifiers"]  # type: ignore[assignment]
-    if config not in classifiers:
-        classifiers[config] = HaplogroupClassifier(
-            _WORKER["tree"],  # type: ignore[arg-type]
-            _WORKER["db"],  # type: ignore[arg-type]
-            reference=_WORKER["reference"],  # type: ignore[arg-type]
-            **config_options()[config],  # type: ignore[arg-type]
-        )
     return classifiers[config]
+
+
+def worker_pool(
+    workers: int, initializer: Callable[..., None], initargs: tuple[object, ...]
+) -> ProcessPoolExecutor:
+    """
+    A pool whose workers share one load of the reference data, where they can.
+
+    On Linux the parent runs `initializer` and forks the workers, which share its
+    tree, SNP database and classifiers copy-on-write (gc.freeze keeps the workers'
+    collections from writing to, and so copying, those pages): one load, not one a
+    worker, and memory for many more workers. Elsewhere (macOS, where forking a
+    process with system libraries' threads is unsafe, and Windows) each worker runs
+    `initializer` itself. The caller calls gc.unfreeze() after the pool.
+    """
+    if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
+        initializer(*initargs)
+        gc.freeze()
+        return ProcessPoolExecutor(workers, mp_context=mp.get_context("fork"))
+    return ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs)
+
+
+def chunks_of(samples: list[str], workers: int, chunk: int | None) -> list[list[str]]:
+    """
+    The men in chunks for the workers: `chunk` men each, or by default two chunks a worker.
+
+    Each chunk reads the VCF once, so fewer chunks mean fewer passes over it; two a
+    worker evens out chunks that take longer than others.
+    """
+    size = chunk or max(1, -(-len(samples) // (2 * workers)))
+    return [samples[i : i + size] for i in range(0, len(samples), size)]
 
 
 def _classify(vcf: str, samples: list[str]) -> dict[str, list[dict[str, object]]]:
     """Every configuration's calls for one chunk of men, reading the VCF once.
 
     Reading and converting the genotypes is most of the cost on a dense VCF, so
-    configurations with the same depth and quality filters share one read.
+    one pass serves every configuration: each record is converted once, and each
+    group of configurations with the same depth and quality filters gets the
+    calls that pass them (read_batches).
     """
+    groups = list(filter_groups().values())
+    readers = [_classifier(configs[0]) for configs in groups]
     results: dict[str, list[dict[str, object]]] = {}
-    for configs in filter_groups().values():
-        variants = _classifier(configs[0]).read_batch(vcf, samples)
+    for configs, variants in zip(groups, read_batches(readers, vcf, samples), strict=True):
         for config in configs:
             classifier = _classifier(config)
             calls = [classifier.classify_variants(variants[s], s) for s in samples]
@@ -193,6 +226,15 @@ def read_labels(path: Path) -> dict[str, dict[str, str]]:
             if len(parts) >= 2 and not line.startswith("#"):
                 rows[parts[0]] = {"label": parts[1], "manual": "", "date_bp": "", "data_type": ""}
     return rows
+
+
+def vcf_samples(vcf: Path) -> list[str]:
+    """The sample names on the VCF's #CHROM line, as call_density reads them."""
+    with gzip.open(vcf, "rt") as f:
+        for line in f:
+            if line.startswith("#CHROM"):
+                return line.rstrip("\n").split("\t")[9:]
+    return []
 
 
 def call_density(vcf: Path) -> dict[str, float]:
@@ -269,7 +311,12 @@ def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, obje
 @click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 @click.option("--workers", type=int, default=12, show_default=True)
-@click.option("--chunk", type=int, default=500, show_default=True)
+@click.option(
+    "--chunk",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Men per chunk; each chunk reads the VCF once [default: two chunks a worker]",
+)
 @click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
 @click.option(
     "--allow-dirty",
@@ -285,7 +332,7 @@ def main(
     bundle: Path,
     out: Path,
     workers: int,
-    chunk: int,
+    chunk: int | None,
     limit: int | None,
     allow_dirty: bool,
 ) -> None:
@@ -298,12 +345,12 @@ def main(
     tree = Tree.from_json(bundle / "yfull_tree.json")
     resolver = LabelResolver(tree)
     men = read_anno(anno) if anno else read_labels(labels)  # type: ignore[arg-type]
-    density = call_density(vcf)
+    in_vcf = set(vcf_samples(vcf))
 
     exclusions = {"not_in_vcf": 0, "no_label": 0, "manual_override": 0, "label_unmapped": 0}
     truth: dict[str, str] = {}
     for sample, row in men.items():
-        if sample not in density:
+        if sample not in in_vcf:
             exclusions["not_in_vcf"] += 1
         elif row["label"] in ("", ".."):
             exclusions["no_label"] += 1
@@ -317,14 +364,18 @@ def main(
     click.echo(f"{len(samples)} men to classify; excluded {exclusions}", err=True)
 
     calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
-    chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
-    init = (str(bundle), reference)
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=init) as pool:
-        futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
-        for done, future in enumerate(futures, 1):
-            for config, results in future.result().items():
-                calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
-            click.echo(f"  {done}/{len(futures)} chunks", err=True)
+    chunks = chunks_of(samples, workers, chunk)
+    try:
+        with worker_pool(workers, _init_worker, (str(bundle), reference)) as pool:
+            futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
+            # The parent's own pass, while the workers classify
+            density = call_density(vcf)
+            for done, future in enumerate(futures, 1):
+                for config, results in future.result().items():
+                    calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
+                click.echo(f"  {done}/{len(futures)} chunks", err=True)
+    finally:
+        gc.unfreeze()
 
     outcomes = {
         c: {s: score(tree, truth[s], str(calls[c][s]["haplogroup"])) for s in samples}

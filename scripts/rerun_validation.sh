@@ -107,7 +107,8 @@ run() { # name, reference, vcf, extra validate_concordance.py arguments
   shift 3
   "$PYTHON" scripts/validate_concordance.py --vcf "$vcf" "$@" --dataset "$(field "$name" dataset)" \
     --reference "$reference" --bundle "$bundle" --out "$out/$name" --workers "$workers"
-  "$PYTHON" scripts/score_attainable.py "$out/$name" --vcf "$vcf" --bundle "$bundle" --reference "$reference"
+  "$PYTHON" scripts/score_attainable.py "$out/$name" --vcf "$vcf" --bundle "$bundle" --reference "$reference" \
+    --workers "$workers"
   "$PYTHON" scripts/render_validation.py "$out/$name/summary.json" \
     --attainable "$out/$name/summary_attainable.json" --calls "$out/$name/calls.tsv" >"$out/$name.md"
   local changed
