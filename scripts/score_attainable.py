@@ -29,7 +29,6 @@ Example:
 from __future__ import annotations
 
 import csv
-import gc
 import importlib.util
 import json
 from collections import Counter
@@ -208,15 +207,11 @@ def main(
         _init_worker(*init)
         outcomes = [_attainable(str(vcf), part, part_labels) for part, part_labels in parts]
     else:
-        try:
-            with concordance.worker_pool(workers, _init_worker, init) as pool:
-                futures = [
-                    pool.submit(_attainable, str(vcf), part, part_labels)
-                    for part, part_labels in parts
-                ]
-                outcomes = [future.result() for future in futures]
-        finally:
-            gc.unfreeze()
+        with concordance.worker_pool(workers, _init_worker, init) as pool:
+            futures = [
+                pool.submit(_attainable, str(vcf), part, part_labels) for part, part_labels in parts
+            ]
+            outcomes = [future.result() for future in futures]
     for outcome in outcomes:
         for config in configs:
             attainable[config].extend(outcome[config])

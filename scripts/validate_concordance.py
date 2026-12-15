@@ -49,8 +49,9 @@ import platform
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
@@ -139,9 +140,10 @@ def _classifier(config: str) -> HaplogroupClassifier:
     return classifiers[config]
 
 
+@contextmanager
 def worker_pool(
     workers: int, initializer: Callable[..., None], initargs: tuple[object, ...]
-) -> ProcessPoolExecutor:
+) -> Iterator[ProcessPoolExecutor]:
     """
     A pool whose workers share one load of the reference data, where they can.
 
@@ -150,13 +152,19 @@ def worker_pool(
     collections from writing to, and so copying, those pages): one load, not one a
     worker, and memory for many more workers. Elsewhere (macOS, where forking a
     process with system libraries' threads is unsafe, and Windows) each worker runs
-    `initializer` itself. The caller calls gc.unfreeze() after the pool.
+    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving.
     """
     if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
         initializer(*initargs)
         gc.freeze()
-        return ProcessPoolExecutor(workers, mp_context=mp.get_context("fork"))
-    return ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs)
+        try:
+            with ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")) as pool:
+                yield pool
+        finally:
+            gc.unfreeze()
+    else:
+        with ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs) as pool:
+            yield pool
 
 
 def chunks_of(samples: list[str], workers: int, chunk: int | None) -> list[list[str]]:
@@ -365,17 +373,14 @@ def main(
 
     calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
     chunks = chunks_of(samples, workers, chunk)
-    try:
-        with worker_pool(workers, _init_worker, (str(bundle), reference)) as pool:
-            futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
-            # The parent's own pass, while the workers classify
-            density = call_density(vcf)
-            for done, future in enumerate(futures, 1):
-                for config, results in future.result().items():
-                    calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
-                click.echo(f"  {done}/{len(futures)} chunks", err=True)
-    finally:
-        gc.unfreeze()
+    with worker_pool(workers, _init_worker, (str(bundle), reference)) as pool:
+        futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
+        # The parent's own pass, while the workers classify
+        density = call_density(vcf)
+        for done, future in enumerate(futures, 1):
+            for config, results in future.result().items():
+                calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
+            click.echo(f"  {done}/{len(futures)} chunks", err=True)
 
     outcomes = {
         c: {s: score(tree, truth[s], str(calls[c][s]["haplogroup"])) for s in samples}
