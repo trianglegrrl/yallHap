@@ -226,16 +226,10 @@ class TestPosteriorPrecision:
 
 
 class _FakeClassifier:
-    """Records which configuration read the VCF."""
-
-    reads: list[str] = []
+    """Stands in for a configuration's classifier: its name and an NA call."""
 
     def __init__(self, config: str) -> None:
         self.config = config
-
-    def read_batch(self, _vcf: str, samples: list[str]) -> dict[str, dict]:
-        self.reads.append(self.config)
-        return {s: {} for s in samples}
 
     def classify_variants(self, _variants: dict, _sample: str):  # type: ignore[no-untyped-def]
         stats = type("S", (), {"derived": 0, "ancestral": 0})()
@@ -252,28 +246,36 @@ class _FakeClassifier:
         )()
 
 
-class TestClassifyReadsPerFilterGroup:
-    """Each group of configurations with the same filters shares one read made with those filters (C7)."""
+class TestClassifyReadsOncePerChunk:
+    """One read of a chunk serves every filter group, each with its own filters (C7, K13)."""
 
-    def test_every_filter_group_is_read_with_its_own_filters(
+    def test_one_read_gives_each_filter_group_its_own_filters(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         mod = _load()
-        reads: list[str] = []
-        _FakeClassifier.reads = reads
+        reads: list[list[str]] = []
+
+        def fake_read(readers, _vcf, samples):  # type: ignore[no-untyped-def]
+            reads.append([r.config for r in readers])
+            return [{s: {} for s in samples} for _ in readers]
+
         monkeypatch.setattr(mod, "_classifier", _FakeClassifier)
+        monkeypatch.setattr(mod, "read_batches", fake_read)
 
         results = mod._classify("x.vcf.gz", ["S1", "S2"])
 
         options = mod.config_options()
-        read_filters = sorted((options[c]["min_depth"], options[c]["min_quality"]) for c in reads)
+        assert len(reads) == 1
+        read_filters = sorted(
+            (options[c]["min_depth"], options[c]["min_quality"]) for c in reads[0]
+        )
         assert read_filters == sorted(mod.filter_groups())
         assert set(results) == set(mod.CONFIGS)
         assert all(len(rows) == 2 for rows in results.values())
 
 
 class _InlinePool:
-    """A stand-in for ProcessPoolExecutor that runs in this process (the module isn't importable)."""
+    """A stand-in for worker_pool that runs in this process (the module isn't importable)."""
 
     def __init__(self, _workers: int, initializer, initargs) -> None:  # type: ignore[no-untyped-def]
         initializer(*initargs)
@@ -296,7 +298,7 @@ class TestMain:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         mod = _load()
-        monkeypatch.setattr(mod, "ProcessPoolExecutor", _InlinePool)
+        monkeypatch.setattr(mod, "worker_pool", _InlinePool)
         bundle = tmp_path / "bundle"
         bundle.mkdir()
         shutil.copy(MINITREE_DIR / "tree.json", bundle / "yfull_tree.json")

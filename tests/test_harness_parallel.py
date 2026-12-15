@@ -1,0 +1,112 @@
+"""
+K13: the validation harness's output does not depend on how its men are split.
+
+scripts/validate_concordance.py and scripts/score_attainable.py run as scripts (their
+worker pools pickle functions by module, so they can't run from an imported copy), on
+a generated multi-sample VCF, in one process and in a pool with small chunks.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from minitree import MINITREE_DIR, VARIED_TARGETS, load_snp_db, load_tree, write_varied_vcf
+
+from yallhap.classifier import HaplogroupClassifier
+
+SCRIPTS = Path(__file__).parent.parent / "scripts"
+
+
+def _load(name: str):  # type: ignore[no-untyped-def]
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def inputs(tmp_path_factory) -> tuple[Path, Path, Path]:
+    """A bundle (minitree, GRCh38), the varied VCF and its men's labels."""
+    root = tmp_path_factory.mktemp("harness")
+    bundle = root / "bundle"
+    bundle.mkdir()
+    shutil.copy(MINITREE_DIR / "tree.json", bundle / "yfull_tree.json")
+    shutil.copy(MINITREE_DIR / "snps_grch38.csv", bundle / "ybrowse_snps_grch38.csv")
+    clf = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), reference="grch38")
+    vcf = write_varied_vcf(root / "varied.vcf", clf)
+    labels = root / "labels.tsv"
+    labels.write_text("".join(f"M{i}\t{t}\n" for i, t in enumerate(VARIED_TARGETS)))
+    return bundle, vcf, labels
+
+
+def _run(script: str, *args: object) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPTS / script), *map(str, args)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_calls_and_attainable_scores_do_not_depend_on_the_split(inputs, tmp_path) -> None:
+    bundle, vcf, labels = inputs
+    outputs = {}
+    for name, workers, chunk in (("serial", 1, 100), ("pooled", 2, 2)):
+        out = tmp_path / name / "results"  # summary_attainable.json records the name
+        _run(
+            "validate_concordance.py",
+            *("--vcf", vcf, "--labels", labels, "--reference", "grch38", "--bundle", bundle),
+            *("--out", out, "--workers", workers, "--chunk", chunk, "--allow-dirty"),
+        )
+        _run(
+            "score_attainable.py",
+            *(out, "--vcf", vcf, "--bundle", bundle, "--reference", "grch38"),
+            *("--workers", workers, "--chunk", chunk),
+        )
+        outputs[name] = (
+            (out / "calls.tsv").read_text(),
+            (out / "summary_attainable.json").read_text(),
+        )
+
+    assert outputs["pooled"] == outputs["serial"]
+    calls = outputs["serial"][0].splitlines()
+    assert len(calls) == 1 + len(VARIED_TARGETS)
+    assert any("\texact\t" in row for row in calls[1:])
+
+
+@pytest.mark.parametrize(
+    ("n", "workers", "chunk", "sizes"),
+    [
+        (10, 1, None, [5, 5]),
+        (11, 2, None, [3, 3, 3, 2]),
+        (3, 8, None, [1, 1, 1]),
+        (10, 4, 4, [4, 4, 2]),
+        (0, 4, None, []),
+    ],
+)
+def test_chunks_default_to_two_a_worker(n, workers, chunk, sizes) -> None:
+    men = [f"S{i}" for i in range(n)]
+    chunks = _load("validate_concordance").chunks_of(men, workers, chunk)
+    assert [len(c) for c in chunks] == sizes
+    assert [m for c in chunks for m in c] == men
+
+
+def test_worker_pool_loads_once_in_the_parent_where_it_forks() -> None:
+    import gc
+
+    mod = _load("validate_concordance")
+    loads: list[str] = []
+    try:
+        with mod.worker_pool(2, loads.append, ("loaded",)) as pool:
+            assert pool.submit(abs, -3).result() == 3
+    finally:
+        gc.unfreeze()
+    forks = sys.platform != "darwin" and sys.platform != "win32"
+    assert loads == (["loaded"] if forks else [])
