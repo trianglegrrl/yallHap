@@ -258,14 +258,17 @@ class HaplogroupClassifier(_HeuristicEngine):
 
         Classifiers that share depth and quality filters can classify the same
         batch with classify_variants, so a VCF is read once for many engines.
+        Samples with the same call at a site share one Variant (treat them as
+        read-only), and each distinct call is converted and filtered once.
         """
         sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
         with VCFReader(vcf_path) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            for by_sample in reader.iter_sample_variants(samples, self._sites_at_pos):
-                for name, variant in by_sample.items():
+            for groups in reader.iter_sample_calls(samples, self._sites_at_pos):
+                for variant, names in groups:
                     if self._passes_filters(variant):
-                        sample_variants[name][variant.position] = variant
+                        for name in names:
+                            sample_variants[name][variant.position] = variant
         return sample_variants
 
     def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:

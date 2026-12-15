@@ -95,9 +95,9 @@ def _samples_decoded(clf_call, monkeypatch):
     from yallhap import vcf
 
     widths = []
-    real = vcf.record_to_variant
+    real = vcf.record_calls
     monkeypatch.setattr(
-        vcf, "record_to_variant", lambda r, s: widths.append(len(r.samples)) or real(r, s)
+        vcf, "record_calls", lambda r, s: widths.append(len(r.samples)) or real(r, s)
     )
     clf_call()
     return widths
