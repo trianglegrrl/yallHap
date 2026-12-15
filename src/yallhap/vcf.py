@@ -22,10 +22,11 @@ from yallhap.errors import InputError, parsing
 Y_CONTIG_NAMES = ("chrY", "Y", "chry", "y", "24")
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class Variant(SlottedState):
     """
-    A variant call from a VCF file.
+    A variant call from a VCF file. Frozen: readers share one Variant among the
+    samples with the same call at a site.
 
     Attributes:
         chrom: Chromosome (normalized to 'Y')
@@ -48,6 +49,11 @@ class Variant(SlottedState):
     quality: int | None = None
     allele_depth: tuple[int, ...] | None = None
     heterozygous: bool = False
+
+    # A frozen slotted dataclass writes its own pickle methods over inherited ones;
+    # these keep SlottedState's, so pickles made before 2.2 still load
+    __getstate__ = SlottedState.__getstate__
+    __setstate__ = SlottedState.__setstate__
 
     @property
     def called_allele(self) -> str | None:

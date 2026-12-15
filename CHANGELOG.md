@@ -80,6 +80,10 @@ removed in 3.0 (Decision 22):
   Every public name defined in `yallhap.classifier` and `yallhap.cli` is still importable
   from them, and the private helpers moved with their commands. Behaviour and output
   are unchanged.
+- `Variant` is frozen (K13): `read_batch` and `classify_batch` give the men with the same
+  call at a site one shared `Variant`, so setting a field now raises
+  `dataclasses.FrozenInstanceError`; use `dataclasses.replace` for a changed copy. A
+  `Variant` is now hashable, and pickles from earlier versions still load.
 - Results pickled by 2.2 name `yallhap.call`, where `HaplogroupCall`, `SNPStats` and
   `QCScores` now live, so they don't load in 2.1 or earlier. Results pickled by earlier
   versions, which name `yallhap.classifier`, still load in 2.2.

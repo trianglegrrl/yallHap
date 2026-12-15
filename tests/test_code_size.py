@@ -69,7 +69,6 @@ MUTABLE_DATACLASSES: dict[str, str] = {
     "validation.py:ComparisonResult": _PUBLIC,
     "validation.py:ValidationMetrics": _PUBLIC,
     "validation.py:ValidationResult": _PUBLIC,
-    "vcf.py:Variant": _PUBLIC,
 }
 
 
