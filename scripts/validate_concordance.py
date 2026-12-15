@@ -310,7 +310,7 @@ def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, obje
 )
 @click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-@click.option("--workers", type=int, default=12, show_default=True)
+@click.option("--workers", type=click.IntRange(min=1), default=12, show_default=True)
 @click.option(
     "--chunk",
     type=click.IntRange(min=1),
