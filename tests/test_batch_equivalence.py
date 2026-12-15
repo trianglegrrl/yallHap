@@ -118,3 +118,14 @@ def test_read_batches_refuses_classifiers_on_different_sites(tree, snp_db, varie
 
     with pytest.raises(ValueError, match="one tree, SNP database and reference"):
         read_batches([grch38, grch37], varied_vcf, SAMPLES)
+
+
+def test_shared_variants_are_read_only(tree, snp_db, varied_vcf) -> None:
+    """Men share Variants (K13), so none may change one under another man."""
+    import dataclasses
+
+    variant = next(
+        iter(HaplogroupClassifier(tree, snp_db).read_batch(varied_vcf, SAMPLES)["M0"].values())
+    )
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        variant.genotype = 1  # type: ignore[misc]
