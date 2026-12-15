@@ -31,7 +31,9 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import os
 from collections import Counter
+from functools import cache
 from pathlib import Path
 from types import ModuleType
 
@@ -47,6 +49,7 @@ SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38
 FILTERS = ("min_depth", "min_quality")
 
 
+@cache
 def _validate_concordance() -> ModuleType:
     """scripts/validate_concordance.py, whose config_options are the CLI's (C7)."""
     path = Path(__file__).with_name("validate_concordance.py")
@@ -160,6 +163,14 @@ def _attainable(vcf: str, samples: list[str], labels: list[str]) -> dict[str, li
     return attainable
 
 
+def _attainable_chunk(
+    vcf: str, samples: list[str], labels: list[str]
+) -> tuple[dict[str, list[str]], int, float]:
+    """_attainable in a worker, with the worker's pid and peak RSS."""
+    concordance = _validate_concordance()
+    return _attainable(vcf, samples, labels), os.getpid(), concordance.peak_rss_gb()
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
@@ -203,15 +214,21 @@ def main(
         parts.append((part, labels[start : start + len(part)]))
         start += len(part)
     init = (str(bundle), reference, options)
+    worker_rss: dict[int, float] = {}
     if workers == 1:
         _init_worker(*init)
         outcomes = [_attainable(str(vcf), part, part_labels) for part, part_labels in parts]
     else:
         with concordance.worker_pool(workers, _init_worker, init) as pool:
             futures = [
-                pool.submit(_attainable, str(vcf), part, part_labels) for part, part_labels in parts
+                pool.submit(_attainable_chunk, str(vcf), part, part_labels)
+                for part, part_labels in parts
             ]
-            outcomes = [future.result() for future in futures]
+            outcomes = []
+            for future in futures:
+                outcome, pid, rss = future.result()
+                worker_rss[pid] = max(rss, worker_rss.get(pid, 0.0))
+                outcomes.append(outcome)
     for outcome in outcomes:
         for config in configs:
             attainable[config].extend(outcome[config])
@@ -239,6 +256,7 @@ def main(
             for c in configs
         },
     }
+    summary["peak_rss_gb"] = concordance.memory_record(worker_rss)
     out = results / "summary_attainable.json"
     out.write_text(json.dumps(summary, indent=2) + "\n")
     click.echo(f"Wrote {out}", err=True)

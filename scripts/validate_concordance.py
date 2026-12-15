@@ -45,7 +45,9 @@ import gc
 import gzip
 import json
 import multiprocessing as mp
+import os
 import platform
+import resource
 import subprocess
 import sys
 import time
@@ -165,6 +167,25 @@ def worker_pool(
     else:
         with ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs) as pool:
             yield pool
+
+
+def peak_rss_gb() -> float:
+    """This process's peak resident set so far, in GB (shared pages included)."""
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    divisor = 1024**3 if sys.platform == "darwin" else 1024**2  # bytes on macOS, KiB on Linux
+    return round(peak / divisor, 2)
+
+
+def memory_record(workers: dict[int, float]) -> dict[str, object]:
+    """peak_rss_gb for a summary: the parent's, and each worker's (by its last report), largest first."""
+    return {"parent": peak_rss_gb(), "workers": sorted(workers.values(), reverse=True)}
+
+
+def _classify_chunk(
+    vcf: str, samples: list[str]
+) -> tuple[dict[str, list[dict[str, object]]], int, float]:
+    """_classify in a worker, with the worker's pid and peak RSS."""
+    return _classify(vcf, samples), os.getpid(), peak_rss_gb()
 
 
 def chunks_of(samples: list[str], workers: int, chunk: int | None) -> list[list[str]]:
@@ -374,11 +395,14 @@ def main(
     calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
     chunks = chunks_of(samples, workers, chunk)
     with worker_pool(workers, _init_worker, (str(bundle), reference)) as pool:
-        futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
+        futures = [pool.submit(_classify_chunk, str(vcf), part) for part in chunks]
         # The parent's own pass, while the workers classify
         density = call_density(vcf)
+        worker_rss: dict[int, float] = {}
         for done, future in enumerate(futures, 1):
-            for config, results in future.result().items():
+            chunk_calls, pid, rss = future.result()
+            worker_rss[pid] = max(rss, worker_rss.get(pid, 0.0))
+            for config, results in chunk_calls.items():
                 calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
             click.echo(f"  {done}/{len(futures)} chunks", err=True)
 
@@ -402,6 +426,7 @@ def main(
         "python": platform.python_version(),
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
+        "peak_rss_gb": memory_record(worker_rss),
         "args": sys.argv[1:],
         "reference": _reference(bundle),
         "configs": config_options(),
