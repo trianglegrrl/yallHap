@@ -83,6 +83,7 @@ def test_calls_and_attainable_scores_do_not_depend_on_the_split(inputs, tmp_path
     assert outputs["pooled"] == outputs["serial"]
     for records in memory.values():
         for record in records:
+            assert "don't add them up" in record["note"]
             assert record["parent"] > 0
             assert all(gb > 0 for gb in record["workers"])
     # validate_concordance always runs a pool; score_attainable only with --workers 2
@@ -111,25 +112,59 @@ def test_chunks_default_to_two_a_worker(n, workers, chunk, sizes) -> None:
     assert [m for c in chunks for m in c] == men
 
 
-def test_worker_pool_loads_once_in_the_parent_where_it_forks() -> None:
+FORKS = sys.platform not in ("darwin", "win32")
+
+
+@pytest.fixture
+def gc_calls(monkeypatch) -> list[str]:
+    """gc.freeze and gc.unfreeze calls, recorded instead of made.
+
+    A count of frozen objects can't be asserted: CPython 3.12 starts with some frozen.
+    """
     import gc
 
+    calls: list[str] = []
+    monkeypatch.setattr(gc, "freeze", lambda: calls.append("freeze"))
+    monkeypatch.setattr(gc, "unfreeze", lambda: calls.append("unfreeze"))
+    return calls
+
+
+@pytest.fixture(params=["platform", "no-fork"])
+def path(request, monkeypatch):  # type: ignore[no-untyped-def]
+    """validate_concordance, on this platform's path, or with fork unavailable."""
     mod = _load("validate_concordance")
+    if request.param == "no-fork":
+        monkeypatch.setattr(mod.mp, "get_all_start_methods", lambda: ["spawn"])
+    return mod, FORKS and request.param == "platform"
+
+
+def test_worker_pool_loads_once_in_the_parent_where_it_forks(path, gc_calls) -> None:
+    mod, forks = path
     loads: list[str] = []
     with mod.worker_pool(2, loads.append, ("loaded",)) as pool:
         assert pool.submit(abs, -3).result() == 3
-    forks = sys.platform != "darwin" and sys.platform != "win32"
     assert loads == (["loaded"] if forks else [])
-    assert gc.get_freeze_count() == 0  # the pool unfreezes what it froze
+    # Frozen before the fork and unfrozen after the pool; untouched without a fork
+    assert gc_calls == (["freeze", "unfreeze"] if forks else [])
 
 
-def test_worker_pool_unfreezes_when_its_body_fails() -> None:
-    import gc
-
-    mod = _load("validate_concordance")
+def test_worker_pool_unfreezes_when_its_body_fails(path, gc_calls) -> None:
+    mod, forks = path
     with pytest.raises(RuntimeError, match="boom"), mod.worker_pool(1, len, ((),)):
         raise RuntimeError("boom")
-    assert gc.get_freeze_count() == 0
+    assert gc_calls == (["freeze", "unfreeze"] if forks else [])
+
+
+def test_worker_pool_cancels_waiting_chunks_when_its_body_fails(path) -> None:
+    """A failure surfaces after the chunks running finish, not after every chunk queued."""
+    import time
+
+    mod, _ = path
+    with pytest.raises(RuntimeError, match="boom"), mod.worker_pool(1, len, ((),)) as pool:
+        futures = [pool.submit(time.sleep, 0.2) for _ in range(20)]
+        futures[0].result()
+        raise RuntimeError("boom")
+    assert sum(f.cancelled() for f in futures) >= 15
 
 
 def test_validate_concordance_refuses_zero_workers(inputs, tmp_path) -> None:
