@@ -753,6 +753,18 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (~11 GB); do after F1 and F9.
 - **F4** Per-sample work proportional to the tree _(PD-7)_: 0.02-1.8 s per sample is fine alone; matters for
   1,000-sample Bayesian batches (~30 min).
+- **K14** Validation harness CPU per man, after K13 _(Decision 27)_: K13 brought the C8 re-run from ~8 h to
+  55.5 min (popmix-fast, 40 workers, outputs byte-identical). The cost left is CPU per man. Classify
+  (`validate_concordance.py`, all 7 configurations): AADR 3.9 s (42,391 CPU-s for 10,993 men), 1kG 4.3 s
+  (5,148 for 1,201), gnomAD-1kG 14.9 s (17,865 for 1,199), gnomAD-HGDP 18.2 s (9,937 for 545).
+  `score_attainable.py`: 0.75, 1.6, 8.9 and 12.5 s. On the Mac (1kG, 40 men) each Bayesian configuration
+  takes 0.26 s a man and each heuristic 0.06-0.10 s. Two levers: (1) fold `score_attainable`'s counting
+  into the classify pass: it repeats `_score_haplogroups` for each of the 7 configurations on calls the
+  classify pass already counted, and was 17 of the 55.5 min; (2) trim the Bayesian engine's remaining
+  per-branch work: `compute_branch_likelihood` walks every SNP of each reached branch (`get_position`, the
+  seen-position set) where the sample's called positions could index them, and the O(tree) loops
+  (`_observed_representatives`, the posterior `exp` loop, `iter_depth_first`) run per man. Both must keep
+  calls and posteriors bit-identical (`tests/test_bayesian_paths.py`, the C8 byte comparison).
 - **I5** Runtime T2T lift mutates shared SNPs and lifts all 3.2M _(PD-5, AI-11)_: calls are identical; F1
   makes it moot.
 - **G3** Clade posteriors along the path _(PR-8, PR-2)_: the long-term form of G9 and A14b.
