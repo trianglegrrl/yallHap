@@ -154,19 +154,30 @@ def worker_pool(
     collections from writing to, and so copying, those pages): one load, not one a
     worker, and memory for many more workers. Elsewhere (macOS, where forking a
     process with system libraries' threads is unsafe, and Windows) each worker runs
-    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving.
+    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving; on an error the chunks
+    not yet started are cancelled.
     """
     if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
         initializer(*initargs)
         gc.freeze()
         try:
-            with ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")) as pool:
-                yield pool
+            yield from _cancelling(ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")))
         finally:
             gc.unfreeze()
     else:
-        with ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs) as pool:
-            yield pool
+        yield from _cancelling(
+            ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs)
+        )
+
+
+def _cancelling(pool: ProcessPoolExecutor) -> Iterator[ProcessPoolExecutor]:
+    """Yield the pool, then shut it down; on an error, cancel the chunks not yet started."""
+    try:
+        yield pool
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    pool.shutdown(wait=True)
 
 
 def peak_rss_gb() -> float:
@@ -178,7 +189,11 @@ def peak_rss_gb() -> float:
 
 def memory_record(workers: dict[int, float]) -> dict[str, object]:
     """peak_rss_gb for a summary: the parent's, and each worker's (by its last report), largest first."""
-    return {"parent": peak_rss_gb(), "workers": sorted(workers.values(), reverse=True)}
+    return {
+        "parent": peak_rss_gb(),
+        "workers": sorted(workers.values(), reverse=True),
+        "note": "per process; shared copy-on-write pages count in each, so don't add them up",
+    }
 
 
 def _classify_chunk(
