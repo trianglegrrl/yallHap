@@ -50,11 +50,6 @@ class Variant(SlottedState):
     allele_depth: tuple[int, ...] | None = None
     heterozygous: bool = False
 
-    # A frozen slotted dataclass writes its own pickle methods over inherited ones;
-    # these keep SlottedState's, so pickles made before 2.2 still load
-    __getstate__ = SlottedState.__getstate__
-    __setstate__ = SlottedState.__setstate__
-
     @property
     def called_allele(self) -> str | None:
         """Return the called allele based on genotype."""
@@ -122,6 +117,13 @@ class Variant(SlottedState):
             # Can't determine ambiguity without AD data
             return False
         return ratio < 0.7
+
+
+# A frozen slotted dataclass gets pickle methods from @dataclass: on Python 3.10 over
+# any the class body defines, on 3.11 and later over inherited ones. Set after the
+# decorator, SlottedState's apply on every version, so pickles made before 2.2 load.
+Variant.__getstate__ = SlottedState.__getstate__  # type: ignore[method-assign]
+Variant.__setstate__ = SlottedState.__setstate__  # type: ignore[method-assign]
 
 
 class VCFReader:
