@@ -17,6 +17,15 @@ import pytest
 # Path to test fixtures
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
+# Under --cov, pytest-cov starts coverage in every subprocess a test starts, and passes
+# it the --cov-config file only if that exists; the default (.coveragerc) doesn't, so a
+# subprocess searched its own working directory for a config. One started elsewhere
+# measured without branches, and combining its data with the branch data failed the
+# run. Coverage reads COVERAGE_RCFILE before searching; subprocesses inherit it.
+os.environ.setdefault(
+    "COVERAGE_RCFILE", str(Path(__file__).resolve().parent.parent / "pyproject.toml")
+)
+
 # A process a test leaves running keeps the run's stdout open, so `pytest | grep` never
 # ends, though pytest has. These guards fail the test (or the session) that left one, and
 # stop it. pgrep is slow on macOS, so per test it runs only after a test that called
