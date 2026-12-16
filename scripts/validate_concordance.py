@@ -54,7 +54,7 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
@@ -439,7 +439,7 @@ def main(
         "git_sha": state["commit"],
         "dirty": state["dirty"],
         "python": platform.python_version(),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
         "peak_rss_gb": memory_record(worker_rss),
         "args": sys.argv[1:],

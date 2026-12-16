@@ -40,7 +40,7 @@ import time
 import zlib
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -626,7 +626,7 @@ def run_cmd(
         "yallhap_version": __version__,
         **_git(),
         "python": platform.python_version(),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
         "args": sys.argv[1:],
         "seed": seed,

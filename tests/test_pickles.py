@@ -244,9 +244,9 @@ def test_a_state_missing_a_field_takes_its_default() -> None:
 @pytest.mark.parametrize("cls", [SNP, Variant, Node])
 def test_each_class_pickles_with_slotted_state(cls) -> None:
     """
-    Frozen slotted dataclasses get pickle methods of their own from @dataclass: from
-    Python 3.10 over any the class defines, from 3.11 only where it defines none
-    (Variant is frozen since K13). Every class must keep SlottedState's.
+    @dataclass gives a frozen slotted class pickle methods of its own where the class
+    body defines none, over inherited ones (Variant is frozen since K13). Every class
+    must keep SlottedState's.
     """
     from yallhap._slotted import SlottedState
 

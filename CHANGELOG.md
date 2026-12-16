@@ -55,6 +55,9 @@ removed in 3.0 (Decision 22):
 
 ### Removed
 
+- Python 3.10 is no longer supported (end of life October 2026); 2.2.0 needs Python 3.11 or
+  later (Decision 29). The minimum-pins CI cell is now 3.11, and the nightly matrix runs
+  3.11-3.14.
 - `docker/`: a Dockerfile that was never built and had drifted from the package. The README
   points at the biocontainer; until the bioconda recipe merges there is no published 2.x
   container (L5).
@@ -137,7 +140,7 @@ removed in 3.0 (Decision 22):
 
 - Python 3.13 and 3.14 are declared and tested: pysam 0.24 publishes wheels for both (0.23 only for
   3.13; the declared `pysam>=0.22.0` floor has neither, so those versions resolve to a newer
-  pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.10-3.14 (L10).
+  pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.11-3.14 (L10).
 
 - `yallhap download --bundle 2026.10` checks the downloaded manifest against a sha256 kept in the
   code and refuses a replaced file (E7).

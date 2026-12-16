@@ -18,7 +18,7 @@ import sys
 import time
 import zipfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -340,7 +340,7 @@ def record(directory: Path, results: list[FetchResult]) -> Path:
     manifest: dict[str, dict[str, object]] = {}
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = datetime.now(UTC).isoformat(timespec="seconds")
     for result in results:
         entry: dict[str, object] = {
             "url": result.url,

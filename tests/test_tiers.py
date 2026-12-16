@@ -515,10 +515,7 @@ def test_no_test_calls_xfail_imperatively() -> None:
 
 
 def test_xfail_strict_is_on() -> None:
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python 3.10
-        import tomli as tomllib
+    import tomllib
 
     config = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert config["tool"]["pytest"]["ini_options"]["xfail_strict"] is True

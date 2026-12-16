@@ -220,10 +220,8 @@ def test_committed_baseline_is_well_formed() -> None:
         pytest.skip("no .github directory (running from the sdist)")
     baseline = json.loads(path.read_text())
     # One entry per module mutmut mutates, so a module added to source_paths has a baseline
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python 3.10
-        import tomli as tomllib
+    import tomllib
+
     config = tomllib.loads((path.parent.parent / "pyproject.toml").read_text())["tool"]["mutmut"]
     assert sorted(baseline) == sorted(Path(p).name for p in config["source_paths"])
     for name, module in baseline.items():
@@ -238,10 +236,7 @@ def test_committed_baseline_is_well_formed() -> None:
 def test_mutmut_copies_every_top_level_doc() -> None:
     # Tests read the top-level docs; mutmut runs them from mutants/, which holds only
     # what also_copy names, so a doc missing there fails every nightly run
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python 3.10
-        import tomli as tomllib
+    import tomllib
 
     root = Path(__file__).resolve().parents[1]
     also_copy = tomllib.loads((root / "pyproject.toml").read_text())["tool"]["mutmut"]["also_copy"]
