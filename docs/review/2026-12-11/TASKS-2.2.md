@@ -489,7 +489,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `results/`, and get `YALLHAP_COMMIT`.
   V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
   check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
-  the new baseline (every metric within 5%) and the full-tree simulation gates (854 s). It exits 1 because no
+  the new baseline (every metric within 6%) and the full-tree simulation gates (854 s). It exits 1 because no
   test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11 and the re-run below).
   The other release-only items were run by hand for V4: the C8 and C4b re-run at bc8cb59 (results 8215644,
   CHANGELOG 4fcb948; Decision 14), the C5 down-sampling at fa790da on the 2026-12-14 data (7a94750, 307f51b), and
@@ -509,8 +509,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
   Deviation: the batch metric is `classify_batch` of 100 samples, not 1,000, over the sites the baseline records
-  (`inputs.tree_sites` in `results/perf/popmix-fast-c3-highcpu-44.json`, 409,951 on the 2026-12-14 data). The baseline's note gives
-  the reason: 100 samples already peak at about 16 GB RSS (F2), so 1,000 cannot fit the VM's 30 GB budget. The
+  (`inputs.tree_sites` in `results/perf/popmix-fast-c3-highcpu-44.json`, 409,951 on the 2026-12-14 data). The 2.1.0
+  baseline's note gave the reason: 100 samples already peaked at about 16 GB RSS (F2), so 1,000 could not fit the
+  VM's 30 GB budget. After K13 they peak at 4.1-4.2 GB, so 1,000 may now fit; that is not measured, and the
+  baseline keeps 100 so records stay comparable. The
   gate refuses to compare a run whose inputs or machine type differ from the baseline's.
   Review fixes (2026-12-13): with `--baseline` the run fails when a metric failed, timed out or was killed,
   when a baseline metric is missing from the run, or on an unknown `--only` name; a metric new in the run is
