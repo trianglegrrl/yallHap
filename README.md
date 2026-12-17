@@ -56,7 +56,7 @@ yallhap classify HG00096.chrY.vcf.gz \
     --output result.json
 ```
 
-For HG00096 the heuristic calls R-S733, one level below yhaplo's label for him.
+For HG00096 the heuristic calls R-CTS5356, six levels below yhaplo's label for him.
 `result.json` gives the call, a `confidence` and its `confidence_type`, the counts of
 derived, ancestral and missing sites behind the call, and the reference files used.
 A `support_score` measures how consistent the calls are, not the chance the call is
@@ -72,30 +72,30 @@ lineage counts as on the label's lineage.
 
 | Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---:|---|---:|---:|---:|---:|
-| 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
-| | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
-| | | Bayesian | 36.5% | 69.8% | 97.1% | 2.7% |
-| | | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| | | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
-| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
-| | | Bayesian | 9.0% | 9.0% | 99.9% | 0.1% |
+| 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
+| | | Bayesian | 13.3% | 13.3% | 99.9% | 0.1% |
+| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
+| | | Bayesian | 36.5% | 69.7% | 97.2% | 2.6% |
+| | | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
+| | | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
+| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
+| | | Bayesian | 8.8% | 9.3% | 99.9% | 0.1% |
 | gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| | | Bayesian | 3.1% | 3.1% | 99.4% | 0.6% |
+| | | Bayesian | 2.9% | 3.1% | 99.4% | 0.6% |
 
 Both engines stay on the labels' lineage for nearly every modern sample, and usually call
 deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches the
 deepest node the data can show far more often, but leaves the label's lineage more often,
-and `--ancient` lowers how often both engines reach it. For 4,218 of the
+and `--ancient` lowers how often both engines reach it. For 4,219 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
 full tables with 95% intervals and paired tests, and
 [VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md) has the commands that produce them.
 
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
-data. The heuristic leaves the label's lineage mostly when under about 4% of chrY sites are
-called (2.5-5.6% of those men on AADR); the Bayesian engine leaves it at every share
-(1.8-7.5%).
+data. The heuristic leaves the label's lineage more often when under about 4% of chrY sites
+are called (2.9-5.6% of those men on AADR, against 0.6-1.9% above); the Bayesian engine
+leaves it at every share (1.8-5.0%).
 
 ## Documentation
 

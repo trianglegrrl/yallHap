@@ -179,7 +179,8 @@ def _by_density(dataset: str, config: str) -> dict[str, float]:
 
 def _range(values) -> str:
     values = list(values)
-    return f"{_pct(min(values))[:-1]}-{_pct(max(values))}"
+    low, high = min(values), max(values)
+    return _pct(low) if _pct(low) == _pct(high) else f"{_pct(low)[:-1]}-{_pct(high)}"
 
 
 def _quoted_rows() -> list[tuple[str, str, str, str]]:
@@ -222,6 +223,7 @@ def _quoted_prose() -> list[tuple[str, str]]:
     low = ("0%-1%", "1%-4%")
     high = [b for b in heuristic if b not in low]
     sparse = _range(heuristic[b] for b in low)
+    dense = _range(heuristic[b] for b in high)
     edge = low[-1].split("-")[1]  # the share of sites below which the figures apply
     both = _range([*bayes.values(), *ancient.values()])
     on_lineage = [_rate("1kg_phase3", c, "on_lineage") for c in ("heuristic", "bayes_uniform")]
@@ -243,10 +245,11 @@ def _quoted_prose() -> list[tuple[str, str]]:
         f"{_pct(_rate(aadr, 'heuristic', 'attainable'))} for the heuristic. It left the label's "
         f"lineage for {_pct(_rate(aadr, 'bayes_uniform', 'other_lineage'))} of men, against "
         f"{_pct(_rate(aadr, 'heuristic', 'other_lineage'))}",
-        f"({sparse} of those men on AADR); the Bayesian engine leaves it at every share ({both})",
-        f"mostly when fewer than about {edge} of chrY sites are called",
+        f"({sparse} of those men on AADR, against {dense} above); the Bayesian engine leaves it at "
+        f"every share ({both})",
+        f"more often when fewer than about {edge} of chrY sites are called",
     ]
-    assert max(heuristic[b] for b in high) < 0.01  # "under 1% above"
+    assert min(heuristic[b] for b in low) > max(heuristic[b] for b in high)  # "more often"
 
     def attainable(config: str) -> str:
         return _pct(_rate(aadr, config, "attainable"))
@@ -279,14 +282,14 @@ def _quoted_prose() -> list[tuple[str, str]]:
             f"{ahead('gnomad_v312_1kg', 'bayes_uniform')} Bayesian)",
         ),
         ("docs/validation/README.md", f"for {_range(hgdp).replace('-', '% to ')} of them"),
-        ("README.md", f"mostly when under about {edge} of chrY sites are called"),
+        ("README.md", f"more often when under about {edge} of chrY sites are called"),
         ("README.md", guide[1]),
         ("docs/guide.md", guide[2]),
         ("docs/guide.md", guide[1]),
         ("docs/guide.md", guide[0]),
         (
             "src/yallhap/skill/references/ancient-dna.md",
-            f"mostly when under about {edge} of chrY sites are called ({sparse} of those men, under 1% above)",
+            f"more often when under about {edge} of chrY sites are called ({sparse} of those men, against {dense} above)",
         ),
         (
             "src/yallhap/skill/references/ancient-dna.md",

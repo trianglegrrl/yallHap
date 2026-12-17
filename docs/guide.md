@@ -217,10 +217,10 @@ path where the man has a called site; the second against the label itself
 
 | Flags (all with `--min-depth 1`) | Reached the deepest node the data can show | Left the label's lineage |
 |------|---:|---:|
-| `--bayesian` | 69.8% | 2.7% |
-| `--ancient --bayesian` | 62.2% | 4.1% |
-| none (heuristic) | 32.1% | 0.8% |
-| `--ancient` | 22.3% | 0.6% |
+| `--bayesian` | 69.7% | 2.6% |
+| `--ancient --bayesian` | 65.5% | 2.7% |
+| none (heuristic) | 44.7% | 1.3% |
+| `--ancient` | 44.3% | 1.1% |
 
 Here `--ancient` lowered both engines' figures, but this benchmark can't settle whether it
 helps. Every configuration is scored against the same deepest node, which can depend on
@@ -243,9 +243,9 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-The heuristic leaves the label's lineage mostly when fewer than about 4% of chrY sites are
-called (2.5–5.6% of those men on AADR); the Bayesian engine leaves it at every share
-(1.8–7.5%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+The heuristic leaves the label's lineage more often when fewer than about 4% of chrY sites
+are called (2.9–5.6% of those men on AADR, against 0.6–1.9% above); the Bayesian engine
+leaves it at every share (1.8–5.0%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
 figures by share of sites called.
 
 ### Heuristic ancient mode
@@ -345,7 +345,7 @@ yallhap classify sample.vcf.gz \
 `--error-rate` (default 0.001) and, with `--ancient`, `--damage-rate` (default 0.1) set
 the likelihood. `--prior` is `uniform` or `edge-length`, which weights each haplogroup by
 the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
-men matched exactly under one prior only and 47 under the other (McNemar p = 1).
+men matched exactly under each prior only (McNemar p = 1).
 
 The posterior is not calibrated. The reported `posterior` is the called node's clade
 posterior, the probability that the sample is that haplogroup or one below it; the
@@ -359,8 +359,8 @@ has the simulation figures.
 
 **When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
 labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
-genotype calls it reached the deepest node the data can show for 69.8% of men, against
-32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. For
+genotype calls it reached the deepest node the data can show for 69.7% of men, against
+44.7% for the heuristic. It left the label's lineage for 2.6% of men, against 1.3%. For
 ancient samples, add `--ancient` unless the libraries are UDG-treated. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 
