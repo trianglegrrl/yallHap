@@ -4,8 +4,10 @@ Simulated whole-chrY inputs from the real tree: a 30x BAM and a gVCF (K11, relea
 
 Only simulated genotypes: one man of the tree's deepest node, called at every tree site, with
 reads of 150 bp every 5 bp (30x) across the span of the tree's sites. The gVCF has a record
-at every tree site (the derived allele with a <NON_REF> alternate, or <NON_REF> alone where
-ancestral) and a reference block (END=) between sites, at most BLOCK bp long.
+at every tree site (the derived allele as the alternate, or the reference alone where
+ancestral) and a reference block (END=) between sites, at most BLOCK bp long. With
+`non_ref=True` the site records carry a `<NON_REF>` alternate as GATK's do (the derived
+allele with `<NON_REF>`, or `<NON_REF>` alone); the command line writes the plain form.
 
     python scripts/whole_chry_inputs.py --data DIR --out WORKDIR [--build grch38]
 
