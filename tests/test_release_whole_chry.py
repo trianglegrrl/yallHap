@@ -9,10 +9,10 @@ data). Run by `scripts/vm_tier.py --release` with YALLHAP_TEST_DATA set; Linux o
 Measured on popmix-fast (c3-highcpu-44, 2026-12-17, 4fcb948, the 2026-12-14 data): the gVCF
 classified in 33.7 s at 2.16 GB peak, the BAM in 61.3 s at 2.31 GB. The inputs took 1.4 s
 and 43 s to build and are 4.6 MB and 87 MB. The limits are the measured figures with a
-margin of 1.25x (memory, 2,700 MB) and 1.5x (gVCF time, 50 s) or 2.5x (BAM time).
+margin of 1.25x for the gVCF and 1.17x for the BAM (memory, 2,700 MB) and 1.5x (gVCF time, 50 s) or 2.5x (BAM time).
 Startup is 27 s and 2.0 GB of every run, so these limits catch a large regression only;
 `scripts/perf_record.py`'s gate catches the smaller ones. Each call must also have read
-the whole chromosome: the man's whole path is derived (2,159 sites) and none ancestral.
+the man's path: exactly 2,159 derived sites and none ancestral (the data is pinned by sha256).
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ MAX_MB = 2700
 GVCF_SECONDS = 50
 BAM_SECONDS = 150
 # Measured on the plain gVCF and the BAM (2026-12-14 data): 2,169 path sites tested, 2,159
-# derived, 0 ancestral, 10 missing. A reader that lost sites would fall below the floor.
-MIN_PATH_DERIVED = 2100
+# derived, 0 ancestral, 10 missing. A reader that lost or gained sites changes the count.
+PATH_DERIVED = 2159
 
 
 def expected_call(clf: Any, target: str) -> str:
@@ -96,8 +96,8 @@ def check(inputs: dict[str, Path | str], name: str, seconds_limit: float) -> Non
     call, stats = result["haplogroup"], result["snp_stats"]
     tree = Tree.from_json(require_data("yfull_tree.json"))
     assert call in tree.path_to_root(str(inputs["target"])), f"{call} is off the man's lineage"
-    assert call == inputs["expected"]
-    assert stats["path_derived"] >= MIN_PATH_DERIVED, f"only {stats['path_derived']} path sites"
+    assert call == inputs["expected"] == "R-A24487"  # the rule explains it; the literal guards it
+    assert stats["path_derived"] == PATH_DERIVED, f"{stats['path_derived']} derived path sites"
     assert stats["path_ancestral"] == 0, stats
     assert seconds < seconds_limit, f"{seconds:.0f} s (limit {seconds_limit} s)"
     assert mb < MAX_MB, f"{mb:.0f} MB (limit {MAX_MB} MB)"

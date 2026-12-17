@@ -513,12 +513,14 @@ removed in 3.0 (Decision 22):
 
 ### Known limitations
 
-- A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller `-ERC` writes it,
-  gets no call (haplogroup `NA`, no sites tested), because yallHap drops every record whose
-  alternate is not a single base. 2.0.0 does the same. Genotype the gVCF first with GATK
-  GenotypeGVCFs and classify the result; its `--include-non-variant-sites` (`-all-sites`)
-  option keeps non-variant loci, which gives yallHap ancestral calls to weigh. This comes from the code and a simulated gVCF; GATK's
-  own output has not been run through yallHap. 2.2.1 will fix it.
+- A gVCF whose records carry a `<NON_REF>` or `<*>` alternate, as GATK HaplotypeCaller `-ERC`
+  writes it, gets no call (haplogroup `NA`, no sites tested), because yallHap drops every
+  record whose alternate is not a single base. 2.0.0 does the same. For a GATK gVCF, genotype
+  it first with GATK GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then
+  classify the result. Without that option, sites where the sample matches the reference are
+  left out, and yallHap counts them as missing; on GRCh38, whose chrY is mostly from an R1b
+  man, those can be derived sites. This comes from the code and a simulated gVCF; GATK's own
+  output has not been run through yallHap. 2.2.1 will fix it.
 
 ## 2.0.0 (2026-12-02)
 

@@ -64,12 +64,14 @@ sample loads it every time.
 
 ### gVCF input
 
-A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller `-ERC` writes
-it, gets no call (`NA`, no sites tested): yallHap drops every record whose alternate is not
-a single base, as 2.0.0 did. Genotype it first with GATK GenotypeGVCFs and classify the
-result; its `--include-non-variant-sites` (`-all-sites`) option keeps non-variant loci,
-which gives yallHap ancestral calls to weigh. This is from the code and a simulated gVCF; GATK's own output has not been run
-through yallHap. 2.2.1 will fix it.
+A gVCF whose records carry a `<NON_REF>` or `<*>` alternate, as GATK HaplotypeCaller
+`-ERC` writes it, gets no call (`NA`, no sites tested): yallHap drops every record whose
+alternate is not a single base, as 2.0.0 did. For a GATK gVCF, genotype it first with GATK
+GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then classify the result.
+Without that option, sites where the sample matches the reference are left out, and yallHap
+counts them as missing; on GRCh38, whose chrY is mostly from an R1b man, those can be
+derived sites. This is from the code and a simulated gVCF; GATK's own output has not been
+run through yallHap. 2.2.1 will fix it.
 
 ### BAM input
 

@@ -63,6 +63,13 @@ A `support_score` measures how consistent the calls are, not the chance the call
 right, so read it with the site counts. [docs/output.md](https://github.com/trianglegrrl/yallHap/blob/main/docs/output.md) explains
 every field.
 
+A gVCF with `<NON_REF>` or `<*>` alternates, as GATK HaplotypeCaller `-ERC` writes it, gets
+no call: yallHap drops records whose alternate is not one base. For a GATK gVCF, genotype it
+first with GATK GenotypeGVCFs and `--include-non-variant-sites`, then classify the result;
+without that option, sites where the sample matches the reference are left out and counted
+as missing, and on GRCh38 those can be derived sites. We have not tested GATK's output;
+2.2.1 will fix this.
+
 ## How much to trust it
 
 yallHap's calls were compared with haplogroup labels for three datasets. The labels come
@@ -101,11 +108,6 @@ Two caveats. Bayesian posteriors are not calibrated and can be over-confident on
 data. The heuristic leaves the label's lineage more often when under about 4% of chrY sites
 are called (2.9-5.6% of those men on AADR, against 0.6-1.9% above); the Bayesian engine
 leaves it at every share (1.8-5.0%).
-
-A gVCF with `<NON_REF>` alternates, as GATK HaplotypeCaller `-ERC` writes it, gets no call:
-yallHap drops records whose alternate is not one base. Genotype it first with GATK
-GenotypeGVCFs, with `--include-non-variant-sites` to keep ancestral calls (we have not
-tested GATK's output; 2.2.1 will fix this).
 
 ## Documentation
 

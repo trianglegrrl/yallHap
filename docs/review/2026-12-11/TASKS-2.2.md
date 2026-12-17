@@ -276,8 +276,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 30. **gVCF `<NON_REF>` sites** (V4, K11). **Decided 2026-12-17: 2.2.0 documents the gap and 2.2.1 fixes it; no
    source change in 2.2.0.** A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller
    `-ERC` writes it, gets no call, in 2.0.0 and in 2.2.0. The CHANGELOG (known limitations), the README and the
-   guide say so and tell the user to genotype the gVCF first (GATK GenotypeGVCFs); they do not claim that GATK's
-   output was tested, because only a simulated gVCF was.
+   guide say so and tell the user to genotype a GATK gVCF first with GATK GenotypeGVCFs and `--include-non-variant-sites`
+   (`-all-sites`; without it, sites where the sample matches the reference are left out and counted as missing,
+   which on GRCh38's mostly R1b chrY can be derived sites); they do not claim that GATK's output was tested,
+   because only a simulated gVCF was. `<*>` alternates (DeepVariant, bcftools) are dropped the same way.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -552,7 +554,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   blocks of at most 1,000 bp between them) in 33.7 s at 2,163 MB. Both call R-A24487 for a man of R-BY18291.
   `tests/test_release_whole_chry.py` (release tier) asserts, for each, the deepest callable node on the man's
   path (R-A24487: R-BY18291 has one SNP position, so the single-site floor stops at its parent, which has two),
-  at least 2,100 derived path sites and none ancestral (measured on both: 2,169 tested, 2,159 derived, 10
+  exactly 2,159 derived path sites and none ancestral (measured on both: 2,169 tested, 2,159 derived, 10
   missing), and 150 s for the BAM, 50 s for the gVCF, 2,700 MB for both; the limits are coarse, since start-up is 27 s and
   2.0 GB of every run. Found while building it: a gVCF with `<NON_REF>` as an alternate at its sites gets no call
   (`Variant.is_snp` drops a record whose alternate is not one base); a plain test records that (NA, no site
