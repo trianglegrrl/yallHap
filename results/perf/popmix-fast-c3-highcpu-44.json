@@ -4,16 +4,18 @@
     "machine_type": "c3-highcpu-44",
     "cpu_count": 44,
     "load_average": [
-      10.94189453125,
-      25.05615234375,
-      22.52197265625
+      0.71435546875,
+      1.04052734375,
+      9.2646484375
     ],
     "platform": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+    "system": "Linux",
+    "arch": "x86_64",
     "python": "3.12.3",
-    "yallhap": "2.1.0"
+    "yallhap": "2.2.0"
   },
   "inputs": {
-    "tree_sites": 409950,
+    "tree_sites": 409951,
     "target": "R-BY18291",
     "path_sites": 2166,
     "region": [
@@ -24,51 +26,51 @@
   },
   "metrics": {
     "startup_grch38": {
-      "seconds": 33.197405951999826,
-      "rss_mb": 2529.1
+      "seconds": 27.426414693007246,
+      "rss_mb": 2041.4
     },
     "startup_grch37": {
-      "seconds": 33.18565951200435,
-      "rss_mb": 2499.1
+      "seconds": 26.75097932200879,
+      "rss_mb": 2015.9
     },
     "startup_t2t": {
-      "seconds": 33.47580385202309,
-      "rss_mb": 2306.9
+      "seconds": 28.4526651740307,
+      "rss_mb": 1908.2
     },
     "persample_variant_only_heuristic": {
-      "seconds": 0.05369447500561364,
-      "rss_mb": 2538.1
+      "seconds": 0.05890294490382075,
+      "rss_mb": 2042.0
     },
     "persample_variant_only_bayesian": {
-      "seconds": 0.5285886950150598,
-      "rss_mb": 2748.6
+      "seconds": 0.18744241108652204,
+      "rss_mb": 2081.8
     },
     "persample_all_sites_heuristic": {
-      "seconds": 6.654963225999381,
-      "rss_mb": 2680.4
+      "seconds": 6.904178782948293,
+      "rss_mb": 2131.5
     },
     "persample_all_sites_bayesian": {
-      "seconds": 6.828125786996679,
-      "rss_mb": 2763.6
+      "seconds": 7.028390716062859,
+      "rss_mb": 2213.9
     },
     "batch_heuristic": {
-      "seconds": 361.07124118998763,
-      "rss_mb": 15916.2
+      "seconds": 154.22713005996775,
+      "rss_mb": 4138.5
     },
     "batch_bayesian": {
-      "seconds": 679.7950994450075,
-      "rss_mb": 15988.6
+      "seconds": 408.2999097860884,
+      "rss_mb": 4230.0
     },
     "bam_30x": {
-      "seconds": 6.543002509017242,
-      "seconds_per_mb": 3.271501254508621,
-      "rss_mb": 2666.9
+      "seconds": 5.546379197970964,
+      "seconds_per_mb": 2.773189598985482,
+      "rss_mb": 2128.6
     },
     "allsites_2mb": {
-      "seconds": 13.241588589997264,
-      "rss_mb": 3109.7
+      "seconds": 2.513982543023303,
+      "rss_mb": 2041.8
     }
   },
   "skipped": {},
-  "note": "Re-taken after a mutmut run finished (the first takes overlapped K6b/mutmut/evehap jobs). popmix-fast is shared: 1-min load average at start was 17 (see machine.load_average), falling to ~4 at the end, so timings carry some contention; re-take on a quiet VM before trusting the 25% gate for small effects. batch_samples is 100, not 1000: 100 samples x 83k sites peaks at 16 GB RSS (F2), so 1000 cannot fit the 30 GB budget."
+  "note": "Clean baseline taken for V4 (K11) at 4fcb948 (2.2.0) on popmix-fast with the 2026-12-14 reference data, on a quiet VM (1-min load average 0.7 at start, nothing else running). Replaces the 2.1.0 record, which overlapped other jobs and used other data (tree_sites 409,950). batch_samples is 100, not 1000: see TASKS-2.2.md K11."
 }

@@ -77,7 +77,7 @@ no such floor.
 
 yallHap often calls deeper or shallower than another tool on the same lineage. That is
 agreement on the lineage, not a contradiction; compare the two with `path`. On 1000 Genomes,
-yallHap stayed on yhaplo's lineage for 99.7-99.9% of men and usually called deeper.
+yallHap stayed on yhaplo's lineage for 99.9% of men and usually called deeper.
 
 ## TSV
 

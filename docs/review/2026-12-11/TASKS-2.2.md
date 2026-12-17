@@ -99,9 +99,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    uses `macos-latest` (Apple silicon), so the queue is not an old-runner problem.
 7. **Python versions on every push** (K5). AI: full 3.10-3.14 matrix. SR: two cells, 3.10 at minimum pins and
    3.14 latest. **Agreed: two cells per
-   push, the oldest supported Python at minimum pins and the newest declared one (3.12 today) at latest; the
-   full matrix nightly. `pyproject.toml` declares only 3.10-3.12: supporting 3.13/3.14 is a separate task
-   (L10), gated on pysam wheels.**
+   push, the oldest supported Python at minimum pins and the newest declared one at latest; the
+   full matrix nightly. Supporting 3.13/3.14 was a separate task (L10), gated on pysam wheels.** _The 3.10
+   part is replaced by Decision 29: the oldest supported Python is 3.11, the newest 3.14._
 8. **Coverage floor** (K4). TASKS K4 said 80, SR 85, AI 88 (today 89% with branches). **Agreed: an 85 floor on
    one Linux cell (a 1-point margin would fail on deletions of tested dead code, and 2.2 deletes a lot), plus
    a check on changed-line coverage. Mutation testing is the stronger gate.**
@@ -219,19 +219,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    by them alone, so a single-read call stays set aside), else the sample rule at 0.03 (P < 0.01), else set aside.
    The read rule was measured only with errors that hit whole sites, and needs checking on real data with
    per-read errors (C5).**
-   Measured on the committed code at the regeneration (058d234, seed 7, `results/sim_tier_batch.json`): all 21
+   Measured at 7fc1498, 2.2-work with G11, in V4's re-run on YBrowse's file of 2026-12-14 (seed 7, `results/sim_tier_batch.json`): all 21
    batch gates pass; heuristic `--ancient` at full coverage is exact for 81, 71 and 69 of 100 men (GRCh37, GRCh38,
-   T2T), as many as the plain heuristic; at 10% of sites with 15% damage it puts 0 of 250 off lineage (plain 4-6)
-   and is exact for 11 (plain 20-22). The K6b calls carry no read counts, so these measure the sample rule only;
+   T2T), as many as the plain heuristic; at 10% of sites with 15% damage it puts 0 of 250 off lineage (plain 6-9)
+   and is exact for 23-31 (plain 30-37). The K6b calls carry no read counts, so these measure the sample rule only;
    the read rule is still measured only in the read-level simulation. On the calibration grid
    (`results/sim_tier_grid.json`) one call is confident and wrong: plain `--bayesian`, GQ 99, 10% of sites, error
-   0.005, 15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 848 over every plain GQ 99 cell). Under
+   0.005, 15% damage, 1 of 19 calls at posterior >= 0.99 off lineage (1 of 849 over every plain GQ 99 cell). Under
    the per-cell gate it failed, since the gate allows 1% of a cell's confident calls and with 19 a single call
    exceeds it; see Decision 21. H1b does not touch the Bayesian engine, and the --seed fix redrew every man's noise
    since M4's 0 of 216.
 21. **The calibration grid's gate** (K6b, M4). At 25 men a grid cell has about 19 calls at posterior >= 0.99, so
    the per-cell gate (at most 1% of them on another lineage) failed on a single call: seed 7 and seed 11 each had
-   one such cell of 216 (1 of 848 and 1 of 906 calls over their configuration), seed 13 none.
+   one such cell of 216 (1 of 849 and 1 of 907 calls over their configuration), seed 13 none.
    **Decided 2026-12-13: pool each Bayesian configuration (plain or `--ancient`, with or without GQ) over its cells
    and fail it when a one-sided binomial test rejects "at most 1% on another lineage" at P < 0.05
    (`POOLED_P_VALUE`); a cell fails only with at least 2 such calls (`MIN_INCOMPATIBLE_AT_99_IN_A_CELL`) and more
@@ -264,6 +264,22 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    and GQ 20, or 1 and 0 with `--ancient`. **Decided 2026-12-13: the constructor adopts the CLI defaults.** Every
    script and test whose committed results or pinned values came from the old defaults passes them explicitly,
    so no committed figure or golden call changes.
+25. **walk:2 is G11's rule** (G11). **Decided 2026-12-14: its test asks for a call no shallower than the deepest
+   node a subtree with 2 or more derived calls supports.**
+26. **Re-baseline the calibration grid** (K6b). **Decided 2026-12-14: on YBrowse's file of 2026-12-14.** 4 of 436
+   checks failed because of the data, not the code.
+27. **Batch reading** (K13). **Decided 2026-12-15: fix batch reading in 2.2.**
+28. **walk:2 on noisy data** (G11, G11b). **Decided 2026-12-15: keep walk:2 for 2.2.0 and document its weakness on
+   noisy data (AADR I2656.AG, MX299.AG); a margin rule, G11b, comes after 2.2.**
+29. **Python versions** (K5, L10). **Decided 2026-12-16: 2.2.0 supports Python 3.11 to 3.14; 3.10 is end of
+   life.** This replaces the 3.10 part of Decision 7: the oldest supported Python is 3.11.
+30. **gVCF `<NON_REF>` sites** (V4, K11). **Decided 2026-12-17: 2.2.0 documents the gap and 2.2.1 fixes it; no
+   source change in 2.2.0.** A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller
+   `-ERC` writes it, gets no call, in 2.0.0 and in 2.2.0. The CHANGELOG (known limitations), the README and the
+   guide say so and tell the user to genotype a GATK gVCF first with GATK GenotypeGVCFs and `--include-non-variant-sites`
+   (`-all-sites`; without it, sites where the sample matches the reference are left out and counted as missing,
+   which can be derived evidence as well as ancestral, the derived part being the bigger loss for R1b men on GRCh38's mostly R1b chrY); they do not claim that GATK's output was tested,
+   because only a simulated gVCF was. `<*>` alternates (DeepVariant, bcftools) are dropped the same way.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -354,6 +370,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   hash for `heuristic.py` is stale after G11's last comment change and was not re-taken; V4 re-takes every
   module's baseline, including the hashes already stale for `bayesian.py`, `classifier.py`, `cli_batch.py`
   and `scoring.py`.
+  Correction to V4's G2 re-run (645b361): its message puts the heuristic's shifts in every sparse cell down
+  to G11. In the ultra-sparse cells (floors 1 and 3) heuristic `--ancient`'s 1-2 more men on another lineage,
+  like the Bayesian engine's shifts of 1 man, come from YBrowse's file of 2026-12-14, not G11: against G11's
+  prototype record, run on the earlier file, those are the only heuristic rows that differ.
 
 ## 2.2 gate: tests, CI and verification
 
@@ -459,6 +479,29 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (80.3%), cli.py 412/613 (67.2%), bayesian.py 308/377 (81.7%), scoring.py 128/164 (78.0%); 13 mutants left out
   as suspicious. Those flip between runs, so they count as killed in a run and as possible survivors in the
   baseline; any other new survivor in a function fails.
+  Re-taken at V4 (2026-12-17, 8e4065d, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
+  464/520 (89.2%), call.py 78/91 (85.7%), classifier.py 472/572 (82.5%), cli.py 163/240 (67.9%), cli_batch.py
+  125/155 (80.6%), cli_classify.py 45/76 (59.2%), cli_common.py 120/194 (61.9%), heuristic.py 670/729 (91.9%),
+  report.py 87/96 (90.6%), scoring.py 161/181 (89.0%). Checked against the baseline from before the K13 and F3 code
+  (f980b6e), no module's kill rate is lower. An earlier retake at 4fcb948 was committed with seven of eight FAIL lines
+  against that baseline unreported (kill rates of bayesian.py and cli_batch.py down, and 37 new survivors in
+  `_path_log_likelihoods` 11, `read_batches` 6, `_classify_in_pool` 15, `_forks` 4 and `_pool_context` 1); those 37
+  are now handled by tests (`tests/test_bayesian_path_sums.py`, `tests/test_batch_pool.py`, and additions to
+  `tests/test_batch_equivalence.py`): 30 killed, 7 left, each equivalent:
+  - `_path_log_likelihoods` mutant 5 (`parent = None if node.parent_name is None and False else nearest.get(...)`):
+    for the root `nearest.get(None)` is None as well, so the result is the same.
+  - `read_batches` mutants 30, 33 and 34 (`strict=None`, no `strict`, `strict=False` on `zip(classifiers, out)`):
+    `out` has one entry per classifier by construction, so `strict` never has anything to refuse.
+  - `_classify_in_pool` mutants 26, 29 and 30 (the same `strict` changes on `zip(vcf_files, futures)`): `futures`
+    has one entry per vcf file.
+  The retake at 788d002 (commit 52cd896) counted 33 killed and 4 left, and 128/155 for cli_batch.py. That was wrong:
+  mutmut freezes the garbage collector before it forks, `tests/test_batch_pool.py` asserted that nothing was frozen,
+  and so the test failed on unmutated code and all 40 mutants of `_classify_in_pool` counted as killed. The fixture
+  now unfreezes first.
+  Mutants that end suspicious flip between runs (timeouts under load). Every one that did was run alone and is
+  counted as it ended: the 8 left out at 4fcb948 were all killed; the 5 left out at 788d002 and the 10 left out at
+  8e4065d, with `cli_classify._estimate_contamination` 45 (survives) and 55 (killed), are in the baseline as they
+  ended. No mutant is left out of the baseline.
 - [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
@@ -468,6 +511,14 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `--release` fails when no test is marked `release`, which is the case until V4 adds them; each step names the
   data files it reads and the manifest must list them; steps write under `--work`, not the committed
   `results/`, and get `YALLHAP_COMMIT`.
+  V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
+  check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
+  the new baseline (every metric within 6%) and the full-tree simulation gates (854 s). It exits 1 because no
+  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11). At d87e248 with that test: exit 0, 2,287 s, 5 passed, 1 xfailed. Final run at 1b27f86: exit 0 (pytest 456.7 s, perf-record 943.3 s, full-tree-simulation 863.8 s); the commit after it changes docs only, and its pytest step was run again.
+  The other release-only items were run by hand for V4: the C8 and C4b re-run at bc8cb59 (results 8215644,
+  CHANGELOG 4fcb948; Decision 14), the C5 down-sampling at fa790da on the 2026-12-14 data (7a94750, 307f51b), and
+  the reproducible build (two wheel builds at 4fcb948 give the same sha256, `29e89757bd7d...`; `release.yml`
+  checks it again at the tag). The biocontainer runs are post-release (L9).
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
@@ -482,14 +533,32 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
   Deviation: the batch metric is `classify_batch` of 100 samples, not 1,000, over the sites the baseline records
-  (`inputs.tree_sites` 409,950 in `results/perf/popmix-fast-c3-highcpu-44.json`). The baseline's note gives
-  the reason: 100 samples already peak at about 16 GB RSS (F2), so 1,000 cannot fit the VM's 30 GB budget. The
+  (`inputs.tree_sites` in `results/perf/popmix-fast-c3-highcpu-44.json`, 409,951 on the 2026-12-14 data). The 2.1.0
+  baseline's note gave the reason: 100 samples already peaked at about 16 GB RSS (F2), so 1,000 could not fit the
+  VM's 30 GB budget. After K13 they peak at 4.1-4.2 GB, so 1,000 may now fit; that is not measured, and the
+  baseline keeps 100 so records stay comparable. The
   gate refuses to compare a run whose inputs or machine type differ from the baseline's.
   Review fixes (2026-12-13): with `--baseline` the run fails when a metric failed, timed out or was killed,
   when a baseline metric is missing from the run, or on an unknown `--only` name; a metric new in the run is
   listed, not failed. A run with other inputs or another machine type is not compared unless
   `--allow-mismatch` is given, which prints the differences. The count guards fail on an empty result, and the
-  strict xfail twins only count an AssertionError. The baseline is still to be re-taken on a quiet VM at V4.
+  strict xfail twins only count an AssertionError. Re-taken at V4 (2026-12-17, 4fcb948, popmix-fast, 2026-12-14
+  data, 1-min load 0.7 at start, nothing else running): startup 27.4 s and 2.0 GB (grch38), persample variant-only
+  heuristic 0.06 s and Bayesian 0.19 s, all-sites 6.9 s and 7.0 s, `classify_batch` of 100 men 154 s and 4.1 GB
+  (heuristic) and 408 s and 4.2 GB (Bayesian; the 2.1.0 record had 361 s and 15.9 GB, 680 s and 16.0 GB, from
+  before K13), BAM 5.6 s at 30x over 2 Mb, all-sites 2 Mb 2.5 s. `results/perf/popmix-fast-c3-highcpu-44.json`
+  is now this record.
+  Whole-chrY inputs at V4 (2026-12-17, 4fcb948, popmix-fast; `/usr/bin/time -v` on `yallhap classify`): a
+  simulated 30x BAM over the span of the 409,951 tree sites (87 MB, built in 43 s) classified in 61.3 s wall
+  at 2,305 MB peak RSS; a simulated gVCF (4.6 MB, built in 1.4 s; a record at every tree site and reference
+  blocks of at most 1,000 bp between them) in 33.7 s at 2,163 MB. Both call R-A24487 for a man of R-BY18291.
+  `tests/test_release_whole_chry.py` (release tier) asserts, for each, the deepest callable node on the man's
+  path (R-A24487: R-BY18291 has one SNP position, so the single-site floor stops at its parent, which has two),
+  exactly 2,159 derived path sites and none ancestral (measured on both: 2,169 tested, 2,159 derived, 10
+  missing), and 150 s for the BAM, 50 s for the gVCF, 2,700 MB for both; the limits are coarse, since start-up is 27 s and
+  2.0 GB of every run. Found while building it: a gVCF with `<NON_REF>` as an alternate at its sites gets no call
+  (`Variant.is_snp` drops a record whose alternate is not one base); a plain test records that (NA, no site
+  tested). See Decision 30 and the later item **gVCF `<NON_REF>` sites**.
 - [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
@@ -503,10 +572,16 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   equals `yallhap batch` on the same inputs. `scripts/check_pipeline_pins.py` (and its fast tests) checks the
   Nextflow module, manifest and conda env pin the package version. Snakemake was run locally; Nextflow was run
   locally only with `-stub` (Docker `nextflow/nextflow`, amd64), so its real run is first exercised by CI.
-  Still to do: the full-reference runs on the VM (single and multi-sample VCF, BAM, T2T, ~5 min, against the
-  PR's wheel, `snakemake`/`nextflow` fed the real tree and SNP database); at release, after the bioconda
-  build, that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
-  run of each workflow with `-profile docker`/`--use-conda`.
+  Full-reference runs done at V4 (2026-12-17, 4fcb948, popmix-fast, Snakemake 9.27.2, Nextflow 25.04.7, Temurin 21,
+  the 2026-12-14 data): `scripts/pipeline_fullref.py` writes simulated inputs from the real tree (single-sample
+  VCF, a three-sample VCF read at its second sample, a VCF with no tree site, and on GRCh38 a simulated 30x BAM),
+  runs `yallhap classify` on each, then both workflows on GRCh38 and T2T, and compares every column of the
+  merged TSV with `yallhap classify`'s (sorted rows, sample name included: Nextflow sorts by file name). All
+  equal; the no-call sample is NA; each workflow takes about 40 s a build. Run again at 788d002 after the
+  comparison began to keep the sample name (and the script began to refuse a non-empty `--work`): equal on both
+  builds, same calls as the first run, snakemake and nextflow 38.4 s and 38.5 s on GRCh38, 36.6 s and 36.6 s on T2T. **Post-release** (needs the bioconda merge, so
+  not part of the 2.2.0 gate): that `quay.io/biocontainers/yallhap:<version>--*` and
+  `bioconda::yallhap=<version>` exist, and one run of each workflow with `-profile docker`/`--use-conda`.
 - [x] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
   Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin
@@ -749,6 +824,34 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (~11 GB); do after F1 and F9.
 - **F4** Per-sample work proportional to the tree _(PD-7)_: 0.02-1.8 s per sample is fine alone; matters for
   1,000-sample Bayesian batches (~30 min).
+- **G11b** A margin rule for walk:2 _(Decision 28)_: walk:2 needs no margin over a sibling subtree, so scattered
+  single derived calls on noisy data can mislead it (AADR I2656.AG, MX299.AG). 2.2.0 documents this; the rule
+  that closes it comes after 2.2.
+- **Coverage in subprocesses** (K4): a subprocess a test starts outside the repo root adds no coverage, because
+  the coverage source path is relative; and pytest-cov 7 collects nothing from subprocesses unless
+  `pyproject.toml` sets `patch = ["subprocess"]` under `[tool.coverage.run]`.
+- **gVCF `<NON_REF>` sites** (V4, found by K11's whole-chrY test; Decision 30: document in 2.2.0, fix in 2.2.1):
+  `classify` and `batch` drop every record whose alternate list holds `<NON_REF>` (or any symbolic or multi-base
+  alternate) because `Variant.is_snp` needs every alternate to be one base, so a gVCF with `<NON_REF>` at its
+  sites gives no call (`tests/test_release_whole_chry.py::test_gvcf_with_non_ref_alternates_gets_no_call_until_2_2_1`,
+  which 2.2.1 flips to the same check as the plain gVCF). A gVCF whose site records carry the derived allele only
+  is called. Fix: ignore `<NON_REF>` and `<*>` when judging whether a record is a SNP, and read GT/AD against the
+  real alternates. Also for 2.2.1: GATK's usual gVCF folds reference sites into `END=` blocks, and yallHap reads
+  only a block's first position, so ancestral calls inside a block would still be ignored after the `is_snp` fix;
+  handle blocks, or document the limit. The simulated file here has one record per tree site plus blocks between
+  sites, not a GATK file; GATK's own output has not been run.
+- **K14** Validation harness CPU per man, after K13 _(Decision 27)_: K13 brought the C8 re-run from ~8 h to
+  55.5 min (popmix-fast, 40 workers, outputs byte-identical). The cost left is CPU per man. Classify
+  (`validate_concordance.py`, all 7 configurations): AADR 3.9 s (42,391 CPU-s for 10,993 men), 1kG 4.3 s
+  (5,148 for 1,201), gnomAD-1kG 14.9 s (17,865 for 1,199), gnomAD-HGDP 18.2 s (9,937 for 545).
+  `score_attainable.py`: 0.75, 1.6, 8.9 and 12.5 s. On the Mac (1kG, 40 men) each Bayesian configuration
+  takes 0.26 s a man and each heuristic 0.06-0.10 s. Two levers: (1) fold `score_attainable`'s counting
+  into the classify pass: it repeats `_score_haplogroups` for each of the 7 configurations on calls the
+  classify pass already counted, and was 17 of the 55.5 min; (2) trim the Bayesian engine's remaining
+  per-branch work: `compute_branch_likelihood` walks every SNP of each reached branch (`get_position`, the
+  seen-position set) where the sample's called positions could index them, and the O(tree) loops
+  (`_observed_representatives`, the posterior `exp` loop, `iter_depth_first`) run per man. Both must keep
+  calls and posteriors bit-identical (`tests/test_bayesian_paths.py`, the C8 byte comparison).
 - **I5** Runtime T2T lift mutates shared SNPs and lifts all 3.2M _(PD-5, AI-11)_: calls are identical; F1
   makes it moot.
 - **G3** Clade posteriors along the path _(PR-8, PR-2)_: the long-term form of G9 and A14b.
@@ -766,6 +869,29 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   subtree whose own labels confirm each other under an exact parent. `scripts/isogg_nesting_report.py` counts
   both (runs and inherited).
 
+- **C5 extraction speed** (V4, 2026-12-14): `scripts/downsample_agreement.sh` extracts the tree sites with
+  `bcftools view -R work/tree_sites.tsv`, which index-jumps once per site; with 409,951 sites it had read 161 GB
+  of decompressed input from a 9 GB VCF after 26 minutes, and took 3 h 34 min at 100% of one core (bcftools 1.19, popmix-fast).
+  Streaming with `-T` took 339 s on the same VCF and site list but is not the same extraction: 109,101
+  records against `-R`'s 109,081 (sha256 of the records `ef235b67...` against `44c9d6c9...`; headers equal
+  apart from the `##bcftools_` lines), and C5's published men and shares rest on `-R`'s 109,081. The test
+  deleted both VCFs, so which 20 records differ, and why, is unknown. Two guesses, neither checked: records
+  that overlap a site but start before it (indels, multi-base REFs), which `--targets-overlap 1` and
+  `--regions-overlap 1` may treat differently; or records `-R` drops or merges where regions are adjacent.
+  To settle it (one VM job, ~15 min): fetch the VCF again, run `-T`, list its records whose POS is not a tree
+  site, run `-R` on just those regions, compare positions and counts, and delete the VCF. The change tried:
+
+  ```diff
+  -bcftools view -R work/tree_sites.tsv "$DOWNLOAD/chrY.vcf.bgz" -Ou \
+  -  | bcftools annotate -x INFO,^FORMAT/GT,FORMAT/AD,FORMAT/DP,FORMAT/GQ -Oz -o work/all.vcf.gz
+  +bcftools view --threads "$BCF_THREADS" -T work/tree_sites.tsv --targets-overlap 1 \
+  +  "$DOWNLOAD/chrY.vcf.bgz" -Ou \
+  +  | bcftools annotate --threads "$BCF_THREADS" \
+  +    -x INFO,^FORMAT/GT,FORMAT/AD,FORMAT/DP,FORMAT/GQ -Oz -o work/all.vcf.gz
+  ```
+
+  with `BCF_THREADS=${BCF_THREADS:-8}` after the required-variable check.
+
 Open items in `TASKS.md` that no 2.2 report raised carry over unchanged, among them E1, E5, G4, G6, G7, H1,
 H2, H4, H6, H8-H10, L10, M5, O1 and O2.
 
@@ -777,7 +903,7 @@ Today: 662 passed, 9 skipped, 7.4-8.2 s serial, 3.8 s at `-n 4`; CI jobs run 40-
 | Tier | Item | Cost | Task |
 |---|---|---|---|
 | Every push, Linux, < 3 min wall | `lint`: black, ruff, mypy, shellcheck, pinned tools | ~30 s | K5 |
-| | `test` x2 (3.10 min pins, 3.12 latest); macOS 3.12, not required on PRs, `-n auto -W error`, coverage gate on one | ~45 s each | K5, K4 |
+| | `test` x2 (3.11 min pins, 3.14 latest); macOS 3.12, not required on PRs, `-n auto -W error`, coverage gate on one | ~45 s each | K5, K4 |
 | | `dist`: build, `twine check`, wheel runs `classify` and `batch`, sdist tests | ~60 s | L7 |
 | | `pipelines-dry`, only when `pipelines/**` changes | ~60 s | L9 |
 | | New fast tests, all in `test` (target < 15 s serial total): option matrix ~1.5-3 s, simulation slice ~3 s, determinism ~2 s, threads-2 setup error ~2 s, BAM = VCF ~0.5 s, min-evidence ~0.5 s, filter boundaries ~0.3 s, drift ~0.3 s, golden ~0.2 s, plus chain direction, HTTP resume, ISOGG nesting, damage-rescale, `-o` guard, high-coverage `--ancient` | ~+15 s serial | K2, K6, M1b, B5b, A11b, A14b, G2, K7, K10, K8, A1b, B3b, A9b, A8b, B8, B6b |
@@ -787,7 +913,7 @@ Today: 662 passed, 9 skipped, 7.4-8.2 s serial, 3.8 s at `-n 4`; CI jobs run 40-
 | | Full-tree ISOGG nesting count with a falling ceiling | < 1 min | A9b |
 | | Pipelines end to end against the PR's wheel | ~5 min | L9 |
 | | Performance record vs baseline (startup, RSS, per-sample, batch, BAM) | ~5 min | K11 |
-| Nightly | macOS 3.12 job; full Python 3.10-3.12 matrix | GitHub | K5 |
+| Nightly | macOS 3.12 job; full Python 3.11-3.14 matrix | GitHub | K5 |
 | | Mutation run on `classifier.py`, `bayesian.py`, `scoring.py`, CLI wiring | ~30-60 min (GitHub) | K4 |
 | VM, when a batch touches `bayesian.py`, `scoring.py` or the filters; and at release | Calibration grid, reliability bins and ECE | ~30-40 min | K6b |
 | Weekly | Live `download --t2t` from upstream, classify the golden subset | ~5 min | K9 |

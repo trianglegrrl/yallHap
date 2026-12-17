@@ -40,7 +40,7 @@ import time
 import zlib
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -50,6 +50,7 @@ from yallhap import __version__
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier, is_major_clade
 from yallhap.evaluation import EXACT, INCOMPATIBLE, NO_CALL, ON_LINEAGE, score
+from yallhap.heuristic import WALK_MIN_SUBTREE_DERIVED
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 from yallhap.vcf import Variant, VCFReader
@@ -316,8 +317,39 @@ def _span(arms: list[str], of: list[str]) -> str:
     return ", ".join(_sites(a) for a in arms[:-1]) + f" and {_sites(arms[-1])} sites"
 
 
+def stops_above_major_clade(tree: Tree, rows: list[dict[str, object]]) -> dict:
+    """Per engine and arm, how often each call was on the man's lineage above his major
+    clade (judge()'s above_major_clade), counted over the scored draws."""
+    out: dict[str, dict[str, dict[str, int]]] = {}
+    scored_arms = {*map(str, SITE_COUNTS), ARM_1240K}
+    for r in rows:
+        truth, call = str(r["truth"]), r["call"]
+        if truth == "NA" or call is None or str(r["arm"]) not in scored_arms:
+            continue
+        by_call = out.setdefault(str(r["engine"]), {}).setdefault(str(r["arm"]), {})
+        if judge(tree, truth, str(call))["above_major_clade"]:
+            by_call[str(call)] = by_call.get(str(call), 0) + 1
+    return {e: {a: dict(sorted(c.items())) for a, c in arms.items()} for e, arms in out.items()}
+
+
+def _commonest_stops(summary: dict, arms: list[str], top: int = 3) -> str:
+    """The heuristic's commonest calls above the major clade at `arms`, from the run."""
+    by_arm = summary.get("stops_above_major_clade", {}).get("heuristic", {})
+    counts: dict[str, int] = {}
+    for arm in arms:
+        for call, n in by_arm.get(arm, {}).items():
+            counts[call] = counts.get(call, 0) + n
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    if not ranked:
+        return ""
+    named = [f"{c} ({n:,} draws)" if i == 0 else f"{c} ({n:,})" for i, (c, n) in enumerate(ranked)]
+    listed = named[0] if len(named) == 1 else ", ".join(named[:-1]) + f" and {named[-1]}"
+    return f", most often at {listed}"
+
+
 def backbone_note(summary: dict) -> str:
-    """Where each engine stops above the major clade, from the results."""
+    """Where each engine stops above the major clade, and the heuristic's commonest
+    stops there, from the results."""
 
     def above(engine: str) -> dict[str, float]:
         by_arm = summary["results"][engine]
@@ -334,14 +366,15 @@ def backbone_note(summary: dict) -> str:
     note = ""
     if often:
         note = (
-            f"At {_span(often, h_arms)} the heuristic often stops on the backbone (CT, BT, F). "
-            "Once a long backbone branch has 3 or more derived calls, the heuristic's first "
-            "tier, fully supported branches (`branch_supported` in "
-            "`src/yallhap/heuristic.py`), takes it, and shuts out deeper branches that have "
-            "only 1 or 2. The Bayesian engine has no such tier"
+            f"At {_span(often, h_arms)} the heuristic often stops on the backbone"
+            f"{_commonest_stops(summary, often)}. "
+            "From the branch its tiers choose, it walks down (G11) into a child only when "
+            f"exactly one child's subtree holds {WALK_MIN_SUBTREE_DERIVED} or more derived "
+            "calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops "
+            "where none does or more than one does."
         )
     if not stops:
-        return note + "." if note else ""
+        return note
     peak = max(stops, key=lambda arm: bayesian[arm])
     last = b_arms[-1]
     where = (
@@ -349,7 +382,7 @@ def backbone_note(summary: dict) -> str:
         f"{100 * bayesian[peak]:.1f}% at {_sites(peak)}), for lack of evidence, but by "
         f"{_sites(last)} sites only {100 * bayesian[last]:.1f}% of its calls do."
     )
-    return f"{note}; it too {where}" if note else f"The Bayesian engine {where}"
+    return f"{note} The Bayesian engine also {where}" if note else f"The Bayesian engine {where}"
 
 
 def _data_lines(summary: dict) -> str:
@@ -386,8 +419,13 @@ def _reference_lines(summary: dict) -> list[str]:
     """The tree and SNP database the results were scored with, and who recorded them."""
     lines = []
     bundle = summary["provenance"].get("BUNDLE")
-    if bundle:
-        lines.append(f"- Reference bundle {bundle['bundle']}.")
+    named = _bundle_read(summary)
+    if named:
+        lines.append(f"- Reference bundle {named}.")
+    elif bundle:
+        lines.append(
+            f"- Reference bundle: none; the files read are not all bundle {bundle['bundle']}'s."
+        )
     tree = summary.get("tree")
     if tree:
         line = f"- Tree: YFull {tree['release']}, sha256 `{tree['sha256']}`"
@@ -395,11 +433,37 @@ def _reference_lines(summary: dict) -> list[str]:
             line += f"; inferred when re-scored, not recorded by the run: {tree['reason']}"
         lines.append(line + ".")
     snps = summary.get("snp_database")
-    if snps:
+    if snps and snps.get("downloaded"):
+        lines.append(
+            f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`, "
+            f"fetched {str(snps['downloaded'])[:10]}."
+        )
+        lines.append(
+            "- YBrowse serves only its current SNP file, so this one can't be fetched again; "
+            f"`yallhap download{' --bundle ' + named if named else ''}` fetches whatever "
+            "YBrowse serves that day."
+        )
+    elif snps:
         lines.append(f"- SNP database: `{snps['file']}`, sha256 `{snps['sha256']}`.")
     else:
         lines.append("- SNP database: not recorded by the run.")
     return lines
+
+
+def _bundle_read(summary: dict) -> str | None:
+    """The bundle's name when the tree and SNP file the run read are both its files."""
+    bundle = summary["provenance"].get("BUNDLE") or {}
+    listed = bundle.get("files", {})
+    snps = summary.get("snp_database")
+    read: list[tuple[dict | None, str | None]] = [
+        (summary.get("tree"), "yfull_tree.json"),
+        (snps, snps["file"] if snps else None),
+    ]
+    matches = all(
+        record and name and listed.get(name, {}).get("sha256") == record["sha256"]
+        for record, name in read
+    )
+    return bundle.get("bundle") if bundle and matches else None
 
 
 def _version_line(summary: dict) -> str:
@@ -560,7 +624,7 @@ def run_cmd(
         "yallhap_version": __version__,
         **_git(),
         "python": platform.python_version(),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
         "args": sys.argv[1:],
         "seed": seed,
@@ -571,14 +635,31 @@ def run_cmd(
         "provenance": {Path(p).stem: json.loads(Path(p).read_text()) for p in provenance},
         "men": len(samples),
         "tree": {**_tree_record(tree_obj), "recorded_by": "run"},
-        "snp_database": {
-            "file": Path(snps).name,
-            "sha256": file_sha256(Path(snps)),
-            "recorded_by": "run",
-        },
+        "snp_database": snp_record(Path(snps)),
         "results": summarize_rows(tree_obj, rows, seed),
+        "stops_above_major_clade": stops_above_major_clade(tree_obj, rows),
     }
     write_results(Path(out), summary, rows)
+
+
+def snp_record(snps: Path) -> dict[str, object]:
+    """
+    The SNP file's name and sha256, and when 'yallhap download' fetched it.
+
+    The date comes from MANIFEST.json beside the file, and only when its sha256 is the
+    file's. YBrowse serves only its current file, so the sha256 and date identify it.
+    The date is the file's upstream record: for a YBrowse file, which no bundle
+    mirrors, when this machine's 'yallhap download' fetched it.
+    """
+    sha256 = file_sha256(snps)
+    manifest = snps.parent / "MANIFEST.json"
+    recorded = json.loads(manifest.read_text()).get(snps.name, {}) if manifest.is_file() else {}
+    return {
+        "file": snps.name,
+        "sha256": sha256,
+        "downloaded": recorded.get("downloaded") if recorded.get("sha256") == sha256 else None,
+        "recorded_by": "run",
+    }
 
 
 def _tree_record(tree: Tree) -> dict[str, object]:
@@ -641,6 +722,7 @@ def rescore_cmd(calls: str, tree: str, summary: str) -> None:
             ),
         }
     record["results"] = results
+    record["stops_above_major_clade"] = stops_above_major_clade(tree_obj, rows)
     Path(summary).write_text(json.dumps(record, indent=2) + "\n")
 
 

@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from simulate_calls import CONFIGS, simulate  # noqa: E402
 
+from yallhap.checksum import file_sha256  # noqa: E402
 from yallhap.classifier import HaplogroupClassifier  # noqa: E402
 from yallhap.evaluation import (  # noqa: E402
     ANCESTOR,
@@ -457,6 +458,72 @@ def run_grid(
     return {key: grid_cell_summary(sorted(t)) for key, t in sorted(triples.items())}
 
 
+def reference_files(data: Path, builds: list[str]) -> dict[str, dict[str, Any]]:
+    """
+    The tree and SNP files a run reads: sha256 and size of each, from the file itself.
+
+    The download time and source come from MANIFEST.json in `data` ('yallhap download'
+    writes it), and only when its sha256 is the file's, so a file replaced since then
+    gets None rather than another file's date. YBrowse serves only its current SNP file,
+    so the sha256 and date are what identify the one a run used.
+
+    "downloaded" and "source" are the file's upstream record in MANIFEST.json: when and
+    from where it was first fetched from upstream (or lifted, for "liftover:..."). For a
+    file taken from a bundle's mirror that is the bundle's record, not this machine's
+    fetch; for a YBrowse file, which no bundle mirrors, it is this download's.
+    """
+    manifest_path = data / "MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+    out: dict[str, dict[str, Any]] = {}
+    for name in ["yfull_tree.json", *(f"ybrowse_snps_{b}.csv" for b in builds)]:
+        path = data / name
+        sha256 = file_sha256(path)
+        recorded = manifest.get(name, {})
+        vouched = recorded.get("sha256") == sha256
+        out[name] = {
+            "sha256": sha256,
+            "size": path.stat().st_size,
+            "downloaded": recorded.get("downloaded") if vouched else None,
+            "source": recorded.get("url") if vouched else None,
+        }
+    return out
+
+
+DEFAULT_GRID_BASELINE = Path(__file__).resolve().parent.parent / "results" / "sim_tier_grid.json"
+
+
+def _grid_baseline_path(given: Path | None, opted_out: bool) -> Path | None:
+    """The --grid baseline: the one given, else the committed record, unless opted out."""
+    if given is not None and opted_out:
+        raise click.UsageError("give --grid-baseline or --no-grid-baseline, not both")
+    if opted_out:
+        return None
+    path = given or DEFAULT_GRID_BASELINE
+    if not path.is_file():
+        raise click.UsageError(f"no grid baseline at {path}; pass one or --no-grid-baseline")
+    return path
+
+
+def _baseline_record(path: Path | None, record: dict | None) -> dict[str, Any] | None:
+    """Which baseline a grid run's ECE gates used: its file, run commit, sha256 and git blob."""
+    if path is None or record is None:
+        return None
+    try:
+        name = str(path.resolve().relative_to(DEFAULT_GRID_BASELINE.parent.parent))
+    except ValueError:
+        name = str(path)
+    try:
+        blob: str | None = _git_output(["hash-object", str(path)], path.parent)
+    except (OSError, subprocess.CalledProcessError):
+        blob = None
+    return {
+        "file": name,
+        "commit": record.get("commit"),
+        "sha256": file_sha256(path),
+        "git_blob": blob,
+    }
+
+
 def _commit() -> str:
     """HEAD of the checkout this script belongs to, else $YALLHAP_COMMIT, else "unknown".
 
@@ -532,7 +599,13 @@ def _peak_rss_gb() -> float:
     "--grid-baseline",
     type=click.Path(exists=True, path_type=Path),
     default=None,
-    help="An earlier --grid summary: ECE may not rise above it",
+    help="An earlier --grid summary: ECE may not rise above it "
+    "[default: this checkout's results/sim_tier_grid.json]",
+)
+@click.option(
+    "--no-grid-baseline",
+    is_flag=True,
+    help="Run --grid without ECE gates (for a run that has no comparable baseline)",
 )
 def main(
     data: Path,
@@ -547,6 +620,7 @@ def main(
     update_golden: bool,
     grid: bool,
     grid_baseline: Path | None,
+    no_grid_baseline: bool,
 ) -> None:
     """Simulate men on the real tree, score four configurations, check the gates."""
     chosen = tuple(b for b in builds.split(",") if b)
@@ -561,13 +635,21 @@ def main(
         "full_coverage_men": None if grid else min(full_men, men),
         "seed": seed,
         "workers": workers,
+        "reference": reference_files(data, list(chosen[:1] if grid else chosen)),
     }
     if grid:
+        baseline_path = _grid_baseline_path(grid_baseline, no_grid_baseline)
+        baseline_record = json.loads(baseline_path.read_text()) if baseline_path else None
         build = chosen[0]
         cells = run_grid(data, build, men, workers, seed)
-        baseline = json.loads(grid_baseline.read_text())["cells"] if grid_baseline else None
+        baseline = baseline_record["cells"] if baseline_record else None
         gates = evaluate_grid_gates(cells, baseline, builds=[build])
-        summary.update(build=build, cells=cells, gates=gates)
+        summary.update(
+            build=build,
+            cells=cells,
+            gates=gates,
+            grid_baseline=_baseline_record(baseline_path, baseline_record),
+        )
     else:
         rows = run_batch(data, chosen, men, full_men, workers, seed)
         calls_path = calls_out or out.with_suffix(".calls.tsv")

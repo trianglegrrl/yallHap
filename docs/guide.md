@@ -62,6 +62,17 @@ To classify every sample in one pass, use `classify_batch()` from the
 [Python API](python-api.md). It loads the reference data once, where a `classify` per
 sample loads it every time.
 
+### gVCF input
+
+A gVCF whose records carry a `<NON_REF>` or `<*>` alternate, as GATK HaplotypeCaller
+`-ERC` writes it, gets no call (`NA`, no sites tested): yallHap drops every record whose
+alternate is not a single base, as 2.0.0 did. For a GATK gVCF, genotype it first with GATK
+GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then classify the result.
+Without that option, sites where the sample matches the reference are left out, and yallHap
+counts them as missing. Those dropped sites can be derived evidence as well as ancestral:
+GRCh38's chrY is mostly from an R1b man, so for an R1b man the derived part is the bigger loss. This is from the code and a simulated gVCF; GATK's own output has not been
+run through yallHap. 2.2.1 will fix it.
+
 ### BAM input
 
 Give `classify` an indexed BAM in place of a VCF. yallHap counts the reads at the tree's
@@ -195,18 +206,20 @@ each man's sites with 0.5% errors, and adds damage
 
 | Damage | Flags | Exact | Other lineage |
 |------|------|---:|---:|
-| 15% (untreated) | `--bayesian` | 24 | 16 |
-| | `--ancient --bayesian` | 15 | 6 |
-| | `--ancient` (heuristic) | 4 | 0 |
-| 2% (UDG-treated) | `--bayesian` | 34 | 2 |
-| | `--ancient --bayesian` | 19 | 2 |
-| | `--ancient` (heuristic) | 6 | 0 |
+| 15% (untreated) | `--bayesian` | 21 | 4 |
+| | `--ancient --bayesian` | 15 | 0 |
+| | `--ancient` (heuristic) | 8 | 0 |
+| 2% (UDG-treated) | `--bayesian` | 32 | 0 |
+| | `--ancient --bayesian` | 22 | 1 |
+| | `--ancient` (heuristic) | 12 | 0 |
 
-In this 80-man run, on untreated libraries `--ancient` cut wrong-lineage calls from 16 men
-to 6. On treated libraries it made no difference there and only cost depth. With only 2%
-of sites called (5% damage), as for many AADR men, it didn't help either: 5 men on another
-lineage with `--bayesian`, 4 with `--ancient --bayesian`, and exact calls fell from 6 to 2.
-The heuristic put no man on another lineage in any condition.
+In this 80-man run, on untreated libraries `--ancient` cut wrong-lineage calls from 4 men
+to 0. On treated libraries it put 1 man on another lineage against none, and cost depth.
+With only 2% of sites called (5% damage), as for many AADR men, it cut them from 4 men to
+1 with `--bayesian`, and exact calls fell from 6 to 4. Heuristic `--ancient` put no man on
+another lineage in any condition; the plain heuristic put 3 there at 15% damage. At 15%
+damage `--ancient --bayesian` put none there either, and was exact for 15 men against the
+heuristic's 8.
 
 **AADR v66.p1.** These are real 1240K genotype calls, scored for agreement with labels
 from another tool. The first column is scored against the deepest node on the label's
@@ -215,10 +228,10 @@ path where the man has a called site; the second against the label itself
 
 | Flags (all with `--min-depth 1`) | Reached the deepest node the data can show | Left the label's lineage |
 |------|---:|---:|
-| `--bayesian` | 69.8% | 2.7% |
-| `--ancient --bayesian` | 62.2% | 4.1% |
-| none (heuristic) | 32.1% | 0.8% |
-| `--ancient` | 22.3% | 0.6% |
+| `--bayesian` | 69.7% | 2.6% |
+| `--ancient --bayesian` | 65.5% | 2.7% |
+| none (heuristic) | 44.7% | 1.3% |
+| `--ancient` | 44.3% | 1.1% |
 
 Here `--ancient` lowered both engines' figures, but this benchmark can't settle whether it
 helps. Every configuration is scored against the same deepest node, which can depend on
@@ -241,9 +254,9 @@ yallhap classify ancient.vcf.gz \
     --output result.json
 ```
 
-The heuristic leaves the label's lineage mostly when fewer than about 4% of chrY sites are
-called (2.5–5.6% of those men on AADR); the Bayesian engine leaves it at every share
-(1.8–7.5%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+The heuristic leaves the label's lineage more often when fewer than about 4% of chrY sites
+are called (2.9–5.6% of those men on AADR, against 0.6–1.9% above); the Bayesian engine
+leaves it at every share (1.8–5.0%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
 figures by share of sites called.
 
 ### Heuristic ancient mode
@@ -343,7 +356,7 @@ yallhap classify sample.vcf.gz \
 `--error-rate` (default 0.001) and, with `--ancient`, `--damage-rate` (default 0.1) set
 the likelihood. `--prior` is `uniform` or `edge-length`, which weights each haplogroup by
 the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
-men matched exactly under one prior only and 47 under the other (McNemar p = 1).
+men matched exactly under each prior only (McNemar p = 1).
 
 The posterior is not calibrated. The reported `posterior` is the called node's clade
 posterior, the probability that the sample is that haplogroup or one below it; the
@@ -355,10 +368,15 @@ support), with or without GQ. GQ can only lower a site's evidence: the site's er
 damage, and allelic depth enters only as a weight on a site's evidence. [output.md](output.md#confidence-and-quality-scores)
 has the simulation figures.
 
-**When to use it.** For modern samples the heuristic is faster and agrees with yhaplo's
-labels just as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
-genotype calls it reached the deepest node the data can show for 69.8% of men, against
-32.1% for the heuristic. It left the label's lineage for 2.7% of men, against 0.8%. For
+**When to use it.** For modern samples the heuristic is faster and stays on yhaplo's
+lineage as often (1000 Genomes Phase 3 and gnomAD); on gnomAD's 1000 Genomes men it matches
+the label exactly more often. On AADR v66.p1's ancient
+genotype calls it reached the deepest node the data can show for 69.7% of men, against
+44.7% for the heuristic. It left the label's lineage for 2.6% of men, against 1.3%. Since 2.0 the heuristic has
+left it more often (0.8% to 1.3%) and given no call more often (0.2% to 0.7%), while its
+exact matches rose (22.3% to 28.5%); heuristic `--ancient` went from 0.6% to 1.1% and
+0.4% to 1.7%. The walk down the tree causes most of the new wrong-lineage calls and the
+evidence floor the new no-calls; the CHANGELOG has the figures. For
 ancient samples, add `--ancient` unless the libraries are UDG-treated. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 

@@ -36,45 +36,36 @@ shows what losing sites costs, not whether the full-coverage call is right. The
 
 Generated from `results/downsample_agreement/summary.json` by
 `python scripts/downsample_agreement.py table --summary results/downsample_agreement/summary.json --doc docs/validation/downsample_agreement.md`;
-`scripts/downsample_agreement.sh` is the job that made it, at `21a178b`. That commit
-predates F1, F3 and the slot fixes; they were reviewed as output-preserving, so the job
-was not re-run. The On lineage, above the major clade column was added later by
-`downsample_agreement.py rescore`, which scores the committed `calls.tsv` again with the
-tree it was re-scored with and the run's seed, and classifies nothing; it left every
-earlier value unchanged.
+`scripts/downsample_agreement.sh` is the job that made it, at `fa790da` (after G11),
+with `DATA=` the private copy of YBrowse's 2026-12-14 files and YFull 14.06.0 that every
+2.2.0 validation run reads (see the SNP database line below). Every number on this page
+is from that run; `run` recorded the tree and the SNP file it read.
 
-The heuristic's numbers below predate G11, which changed its calls: a long backbone
-branch with 3 or more derived calls no longer stops the call above the branches below
-it, so at 300 and 1,000 sites the heuristic now calls deeper (see the CHANGELOG). On
-simulated men down-sampled the same way from a cohort's sites, G11 took agreement within
-the major clade at 1,000 sites from 27.0% to 89.2%
-(`results/simulation/g11_prototype/README.md`). This page was not re-run for it. The
-Bayesian numbers are unaffected.
-
-The run recorded neither its tree nor its SNP database. At `21a178b` the job ran a plain
-`yallhap download`, which fetches YFull's current release and the live YBrowse SNP file.
-The tree below is the one the results were re-scored with, inferred, not recorded: every
-call is a node of it, and every earlier value reproduces under it. The SNP database the
-run used is not known. The job now downloads a published reference bundle, and `run`
-records the tree's release and the SNP database's sha256.
+The previous run, at `21a178b`, predated G11, which changed the heuristic's calls: a
+long backbone branch with 3 or more derived calls no longer stops the call above the
+branches below it. On the same 2,220 men its heuristic reached the major clade of the
+man's own full-coverage call at 1,000 sites in 36.5% of draws, against this run's 90.4%.
+Its Bayesian numbers are this run's, to the last digit. Its summary is git blob
+`987a961c03347ed2ead61abcc288e4adb5204096`.
 
 <!-- downsample-agreement:start -->
-- yallHap at `21a178b8e1bf`, on the 2.2.0 development line (the package still read 2.1.0, which was never released: Decision 15), seed 20261213; intervals: 95% percentile bootstrap over men, 2000 resamples, seed 20261213.
+- yallHap 2.2.0 at `fa790da`, seed 20261213; intervals: 95% percentile bootstrap over men, 2000 resamples, seed 20261213.
 - 2,220 men, 3 replicates per site count; the 1240K sites are one fixed set, so they have one.
 - Men: the 2,220 of 4,151 samples with a call at 50% or more of the 109,081 chrY records at tree sites (1,931 below).
 - 1240K: 32,658 of 32,670 chrY sites lift to GRCh38 (12 unmapped, 0 to several places); 21,516 are tree sites.
-- Tree: YFull 14.06.0, sha256 `98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d`; inferred when re-scored, not recorded by the run: every call is a node of it, and all 180 earlier values (60 measures with their intervals) reproduce.
-- SNP database: not recorded by the run.
+- Tree: YFull 14.06.0, sha256 `98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d`.
+- SNP database: `ybrowse_snps_grch38.csv`, sha256 `8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`, fetched 2026-12-14.
+- YBrowse serves only its current SNP file, so this one can't be fetched again; `yallhap download` fetches whatever YBrowse serves that day.
 - gnomAD chrY VCF sha256 `c12f77c711410dde1b08179fb70aab1c431d758adff215e0c1f2d1aad9069880`; hg19 to hg38 chain `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz`, sha256 `5c0598e500ceb5a78c73086929e8ef993aec309bcafb595139b53d440b125a1d`.
 
 | Engine | Sites | Men | Exact | Same major clade | On lineage, above the major clade | Off-lineage | No call |
 |---|---|---|---|---|---|---|---|
 | heuristic | 10 | 2,220 | 0.0% (0.0-0.0) | 0.1% (0.0-0.1) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 99.9% (99.8-100.0) |
-| heuristic | 30 | 2,220 | 0.0% (0.0-0.0) | 0.7% (0.5-0.9) | 0.4% (0.2-0.5) | 0.0% (0.0-0.0) | 98.9% (98.7-99.2) |
-| heuristic | 100 | 2,220 | 0.5% (0.3-0.7) | 11.3% (10.5-12.1) | 7.7% (7.1-8.4) | 0.6% (0.5-0.8) | 80.4% (79.4-81.3) |
-| heuristic | 300 | 2,220 | 1.6% (1.3-1.9) | 31.6% (30.4-32.7) | 45.3% (44.1-46.5) | 0.9% (0.7-1.2) | 22.3% (21.3-23.3) |
-| heuristic | 1000 | 2,220 | 1.2% (0.8-1.5) | 36.5% (35.1-37.9) | 63.4% (62.0-64.8) | 0.0% (0.0-0.0) | 0.1% (0.0-0.2) |
-| heuristic | 1240K (median 18270) | 2,220 | 17.2% (15.6-18.7) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
+| heuristic | 30 | 2,220 | 0.0% (0.0-0.0) | 0.7% (0.5-0.9) | 0.4% (0.3-0.5) | 0.0% (0.0-0.0) | 98.9% (98.6-99.1) |
+| heuristic | 100 | 2,220 | 0.5% (0.3-0.6) | 12.0% (11.3-12.8) | 8.5% (7.8-9.2) | 0.6% (0.5-0.8) | 79.0% (78.0-79.9) |
+| heuristic | 300 | 2,220 | 1.7% (1.4-2.1) | 50.6% (49.4-51.8) | 34.3% (33.2-35.5) | 0.9% (0.7-1.2) | 14.3% (13.4-15.1) |
+| heuristic | 1000 | 2,220 | 2.7% (2.2-3.2) | 90.4% (89.7-91.1) | 9.6% (8.9-10.3) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
+| heuristic | 1240K (median 18270) | 2,220 | 21.7% (20.1-23.5) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
 | bayesian | 10 | 2,220 | 0.0% (0.0-0.0) | 3.6% (3.1-4.1) | 11.2% (10.5-12.0) | 0.1% (0.0-0.2) | 85.1% (84.2-86.0) |
 | bayesian | 30 | 2,220 | 0.0% (0.0-0.0) | 10.2% (9.4-11.0) | 27.8% (26.7-28.9) | 0.3% (0.2-0.4) | 61.7% (60.5-62.9) |
 | bayesian | 100 | 2,220 | 0.2% (0.1-0.4) | 30.5% (29.3-31.6) | 48.2% (47.0-49.4) | 0.8% (0.6-1.0) | 20.7% (19.7-21.7) |
@@ -84,5 +75,5 @@ records the tree's release and the SNP database's sha256.
 
 Off-lineage calls inside the major clade count under both Same major clade and Off-lineage: at most 0.4% of a row's draws. Counted once, each row sums to 100%.
 
-At 300 to 1,000 sites the heuristic often stops on the backbone (CT, BT, F). Once a long backbone branch has 3 or more derived calls, the heuristic's first tier, fully supported branches (`branch_supported` in `src/yallhap/heuristic.py`), takes it, and shuts out deeper branches that have only 1 or 2. The Bayesian engine has no such tier; it too stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
+At 300 sites the heuristic often stops on the backbone, most often at CT (756 draws), F (630) and BT (362). From the branch its tiers choose, it walks down (G11) into a child only when exactly one child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops where none does or more than one does. The Bayesian engine also stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
 <!-- downsample-agreement:end -->

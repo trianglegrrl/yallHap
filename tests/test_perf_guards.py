@@ -95,9 +95,9 @@ def _samples_decoded(clf_call, monkeypatch):
     from yallhap import vcf
 
     widths = []
-    real = vcf.record_to_variant
+    real = vcf.record_calls
     monkeypatch.setattr(
-        vcf, "record_to_variant", lambda r, s: widths.append(len(r.samples)) or real(r, s)
+        vcf, "record_calls", lambda r, s: widths.append(len(r.samples)) or real(r, s)
     )
     clf_call()
     return widths
@@ -116,6 +116,17 @@ def test_read_batch_decodes_only_requested_samples(tree, multi_sample_vcf, monke
         lambda: _classifier(tree).read_batch(multi_sample_vcf, ["S1", "S3"]), monkeypatch
     )
     assert widths and set(widths) == {2}
+
+
+def test_read_batch_builds_one_variant_per_distinct_call(tree, multi_sample_vcf, monkeypatch):
+    """K13: three men with the same calls cost one Variant per record, not three."""
+    from yallhap import vcf
+
+    built = []
+    real = vcf._variant
+    monkeypatch.setattr(vcf, "_variant", lambda *a: built.append(1) or real(*a))
+    read = _classifier(tree).read_batch(multi_sample_vcf, ["S1", "S2", "S3"])
+    assert 0 < len(built) == len(read["S1"])
 
 
 def _index_sizes(tree):

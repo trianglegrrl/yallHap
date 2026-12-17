@@ -32,8 +32,11 @@ v4 and earlier are withdrawn. They held:
 - a manifest naming scripts that were never in the repository.
 
 v5 holds no genotype or reference data. The inputs are public and listed below with
-their sources; the reference files are pinned by the separate reference bundle
-(`2026.10`, [10.5281/zenodo.23737214](https://doi.org/10.5281/zenodo.23737214)).
+their sources. The separate reference bundle (`2026.10`,
+[10.5281/zenodo.23737214](https://doi.org/10.5281/zenodo.23737214)) pins the YFull tree,
+ISOGG lists and chains. It lists YBrowse's SNP files by checksum only, and YBrowse serves
+only its current file, so the SNP file a result used can't be fetched again; each
+result's page names it with its sha256.
 
 ## Contents
 
@@ -80,7 +83,8 @@ have no such call. Re-running `1kg_phase3` at 2.0.0 gave the same call for every
 | 1000 Genomes Phase 3 chrY (GRCh37) | https://www.internationalgenome.org/; labels: yhaplo's calls for the 1000Y men (Poznik et al. 2016, doi:10.1038/ng.3559) |
 | AADR v66.p1 1240K | doi:10.7910/DVN/FFIDCW (the `.geno`, `.snp`, `.ind` and `.anno` files, downloaded from Dataverse) |
 | gnomAD v3.1.2 HGDP/1KG chrY (GRCh38) | https://gnomad.broadinstitute.org/downloads |
-| YFull tree, YBrowse SNPs, ISOGG lists, chains | reference bundle `2026.10`: `yallhap download --bundle 2026.10` |
+| YFull tree, ISOGG lists, chains | reference bundle `2026.10`: `yallhap download --bundle 2026.10` |
+| YBrowse SNPs | https://ybrowse.org/gbrowse2/gff/ (`download --bundle` fetches whatever YBrowse serves that day; each page names the file its results used, by sha256) |
 
 ## Uploading
 

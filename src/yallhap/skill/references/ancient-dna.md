@@ -15,15 +15,15 @@ samples have one to three reads per site. Values you give explicitly stay.
 ## Which to use
 
 - **Libraries untreated, partly treated or unknown, AADR included:** `--ancient
-  --bayesian`. In one 80-man simulation on the real tree with 15% damage, this put 6 men
-  on another lineage, against 16 for `--bayesian` alone. With only 2% of sites called it
-  helped little (4 against 5)
+  --bayesian`. In one 80-man simulation on the real tree with 15% damage, this put no man
+  on another lineage, against 4 for `--bayesian` alone. With only 2% of sites called it
+  put 1 there, against 4
   ([simulation](https://github.com/trianglegrrl/yallHap/blob/main/docs/validation/simulation.md)).
 - **UDG-treated libraries, or calls known to be free of damage:** `--bayesian --min-depth
-  1`. With 2% damage, `--ancient` changed no lineage (2 of 80 either way) and reached the
-  exact node less often (19 against 34).
+  1`. With 2% damage, `--ancient` put 1 of 80 men on another lineage, against none
+  without it, and reached the exact node less often (22 against 32).
 - **Fewest wrong lineages, at the cost of depth:** `--ancient` with the heuristic. It put no
-  simulated man on another lineage, and reached the exact node for at most 6 of 80.
+  simulated man on another lineage, and reached the exact node for at most 12 of 80.
 
 ```bash
 yallhap classify I2457.chrY.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch37.csv -r grch37 --ancient --bayesian -o result.json
@@ -36,10 +36,10 @@ Against AADR's labels for 10,993 men (1240K capture; labels from whole BAMs):
 
 | Flags | Reached the deepest node the data could show | Left the label's lineage |
 |------|---:|---:|
-| `--bayesian` | 69.8% | 2.7% |
-| `--ancient --bayesian` | 62.2% | 4.1% |
-| none (heuristic) | 32.1% | 0.8% |
-| `--ancient` | 22.3% | 0.6% |
+| `--bayesian` | 69.7% | 2.6% |
+| `--ancient --bayesian` | 65.5% | 2.7% |
+| none (heuristic) | 44.7% | 1.3% |
+| `--ancient` | 44.3% | 1.1% |
 
 Every configuration ran with `--min-depth 1`. The first column scores against the deepest
 node on the label's path where the man has a called site; the second against the label.
@@ -48,9 +48,9 @@ deepest node can depend on sites `--ancient` sets aside on purpose, and the labe
 from a tool that doesn't filter damage.
 The Bayesian engine calls deeper; the heuristic leaves the label's lineage less often.
 Pick by which error matters more for the question. The heuristic leaves the lineage
-mostly when under about 4% of chrY sites are called (2.5-5.6% of those men, under 1%
-above). The Bayesian engine leaves it at every share: 1.8-6.3% with `--bayesian`,
-2.9-7.5% with `--ancient --bayesian`.
+more often when under about 4% of chrY sites are called (2.9-5.6% of those men, against
+0.6-1.9% above). The Bayesian engine leaves it at every share: 1.8-5.0% with `--bayesian`,
+2.1-4.7% with `--ancient --bayesian`.
 
 ## Damage rescaling
 

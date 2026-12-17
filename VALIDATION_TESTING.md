@@ -26,40 +26,47 @@ Summary (from the tables linked above):
 
 | Dataset | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---|---:|---:|---:|---:|
-| 1000 Genomes | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
-| 1000 Genomes | Bayesian, uniform prior | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
-| AADR | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| AADR | Bayesian, uniform prior | 36.5% | 69.8% | 97.1% | 2.7% |
-| AADR | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
-| gnomAD, 1000 Genomes men | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
-| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 9.0% | 9.0% | 99.9% | 0.1% |
+| 1000 Genomes | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
+| 1000 Genomes | Bayesian, uniform prior | 13.3% | 13.3% | 99.9% | 0.1% |
+| AADR | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
+| AADR | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
+| AADR | Bayesian, uniform prior | 36.5% | 69.7% | 97.2% | 2.6% |
+| AADR | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
+| gnomAD, 1000 Genomes men | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
+| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 8.8% | 9.3% | 99.9% | 0.1% |
 | gnomAD, HGDP men | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| gnomAD, HGDP men | Bayesian, uniform prior | 3.1% | 3.1% | 99.4% | 0.6% |
+| gnomAD, HGDP men | Bayesian, uniform prior | 2.9% | 3.1% | 99.4% | 0.6% |
 
 - On 1000 Genomes the engines don't differ significantly; both usually call deeper than
-  yhaplo (74% of men heuristic, 86% Bayesian).
+  yhaplo (79% of men heuristic, 86% Bayesian).
 - On AADR the Bayesian engine reaches the attainable node far more often than the
-  heuristic, which stops a median of 4 to 6 levels short, but leaves the label's
-  lineage more often (p < 10^-20 for both differences).
-- The edge-length prior gives the same calls as the uniform prior (AADR exact: 46 vs 47
-  discordant men, p = 1).
+  heuristic, which stops a median of 2 to 3 levels short, but leaves the label's
+  lineage more often (p < 10^-9 for both differences).
+- The edge-length prior matches the labels as often as the uniform prior (AADR exact: 46
+  vs 46 discordant men, p = 1).
 - On gnomAD's ~30x genomes of the same 1000 Genomes men, both engines stay on yhaplo's
   lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
-  heuristic, 91% Bayesian); the engines don't differ significantly (exact: 31 vs 56
-  discordant men, Holm p = 0.097). Heuristic ancient mode stops above the label for 72%
-  of these men, against 25% on the Phase 3 genotypes; Bayesian ancient mode has the
-  uniform prior's relation to the label for all but one man.
+  heuristic, 90% Bayesian); the heuristic matches the label exactly more often than the
+  Bayesian engine (exact: 25 vs 60 discordant men, Holm p = 0.002). Heuristic ancient mode stops above the label for 4%
+  of these men, against 6% on the Phase 3 genotypes; Bayesian ancient mode has the
+  uniform prior's relation to the label for all but 14 men.
 - On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
   on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
-  8 vs 7 discordant men, Holm p = 1). With whole-genome data no label is deeper than the
-  data can show, so on gnomAD the attainable node is the label.
+  7 vs 7 discordant men, Holm p = 1). With whole-genome data the label is rarely deeper
+  than the data can show: 20 of 1,199 men on gnomAD's 1000 Genomes men and 5 of 545 HGDP
+  men, so there the attainable node is nearly always the label.
 
 ### Reproducing the concordance results
 
 The tables are rendered from `results/<dataset>/summary.json`, which records the yallHap
 version, git commit, tree and SNP database hashes, arguments, exclusions and per-man calls
-(`calls.tsv`). The 2.0 runs used reference bundle 2026.10.
+(`calls.tsv`). The 2.0 runs used reference bundle 2026.10, with its YBrowse files of
+2026-10-28. The bundle lists those by checksum only, and YBrowse serves only its current
+file, so they can't be fetched again: `yallhap download --bundle 2026.10` today gets the
+same tree, ISOGG lists and chains, but whatever SNP file YBrowse serves that day, and the
+calls can differ. Each page names the YBrowse file it was scored with and its sha256. The 2.2.0 tables were
+scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
+can't be fetched again either (its sha256 is in the CHANGELOG).
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
@@ -162,7 +169,7 @@ versions of the record (v4 and before) are withdrawn.
 ### Option 2: Re-run from the original sources
 
 ```bash
-# Reference files, pinned
+# Tree, ISOGG lists and chains pinned; the YBrowse SNP file is today's (see above)
 yallhap download --data-dir data/ --bundle 2026.10
 
 # 1000 Genomes Phase 3 chrY (GRCh37)
@@ -308,12 +315,13 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 
 | Mode | Use case | AD required | 1000 Genomes on lineage | AADR exact, attainable node | AADR other lineage |
 |------|----------|-------------|---:|---:|---:|
-| Heuristic | General use | No | 99.9% | 32.1% | 0.8% |
-| Heuristic, ancient | Ancient DNA | No | 99.9% | 22.3% | 0.6% |
-| Bayesian | General use | Optional | 99.7% | 69.8% | 2.7% |
-| Bayesian, ancient | Ancient DNA | Optional | 99.7% | 62.2% | 4.1% |
+| Heuristic | General use | No | 99.9% | 44.7% | 1.3% |
+| Heuristic, ancient | Ancient DNA | No | 99.9% | 44.3% | 1.1% |
+| Bayesian | General use | Optional | 99.9% | 69.7% | 2.6% |
+| Bayesian, ancient | Ancient DNA | Optional | 99.9% | 65.5% | 2.7% |
 
-On modern genomes the two engines agree with the labels equally well. On ancient DNA the
+On modern genomes the two engines stay on the labels' lineage equally often; on gnomAD's
+1000 Genomes men the heuristic matches the label exactly more often. On ancient DNA the
 Bayesian engine calls much closer to what the data supports, and leaves the label's
 lineage somewhat more often.
 

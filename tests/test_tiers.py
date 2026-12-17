@@ -515,10 +515,27 @@ def test_no_test_calls_xfail_imperatively() -> None:
 
 
 def test_xfail_strict_is_on() -> None:
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python 3.10
-        import tomli as tomllib
+    import tomllib
 
     config = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert config["tool"]["pytest"]["ini_options"]["xfail_strict"] is True
+
+
+def test_subprocesses_measure_coverage_with_the_repo_config(tmp_path: Path) -> None:
+    """
+    A subprocess a test starts, in any directory, reads this repo's coverage config.
+
+    Under --cov, pytest-cov (before version 7) starts coverage in subprocesses, and hands them its
+    --cov-config file only if that exists; the default (.coveragerc) doesn't, so each
+    searched its own working directory. One started in a temporary directory measured
+    lines without branches, and combining that with the branch data failed the run
+    (DataError). conftest.py points COVERAGE_RCFILE at pyproject.toml for them.
+    """
+    done = subprocess.run(
+        [sys.executable, "-c", "import coverage; print(coverage.Coverage().config.branch)"],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        timeout=60,
+    )
+    assert done.stdout.strip() == "True", done.stderr

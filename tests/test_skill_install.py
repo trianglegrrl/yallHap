@@ -6,14 +6,9 @@ yallHap's code for a usage error, including an output path that can't be written
 
 from __future__ import annotations
 
-import sys
+import tomllib
 from importlib import resources
 from pathlib import Path
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 import pytest
 from click.testing import CliRunner, Result

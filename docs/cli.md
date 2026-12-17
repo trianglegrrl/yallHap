@@ -113,9 +113,10 @@ Usage: yallhap bundle create [OPTIONS]
 
   Write a manifest for the reference files in the data directory.
 
-  The manifest lists each file with its sha256, size and source. Upload the files and the manifest
-  to each mirror; 'yallhap download --bundle <manifest>' then fetches and verifies the same snapshot
-  anywhere.
+  The manifest lists each file with its sha256, size and source. Upload the mirrored files and the
+  manifest to each mirror; 'yallhap download --bundle <manifest>' then fetches and verifies the
+  tree, ISOGG lists and chains anywhere. YBrowse's SNP files are listed by checksum only and fetched
+  from YBrowse, which serves only its current file.
 
 Options:
   --data-dir DIRECTORY  Directory of files from 'yallhap download' (ISOGG list, liftover chains)
@@ -238,8 +239,9 @@ Usage: yallhap download [OPTIONS]
 
   Skips files that already exist unless --force is specified.
 
-  With --bundle, fetches exactly the files a reference bundle lists and checks each one's sha256, so
-  results can be reproduced on another machine.
+  With --bundle, fetches the tree, ISOGG lists and chains a reference bundle pins and checks each
+  one's sha256. The bundle lists YBrowse's SNP files by checksum only, so they are whatever YBrowse
+  serves that day; when they no longer match, results name no bundle.
 
 Options:
   -o, --data-dir, --output-dir DIRECTORY

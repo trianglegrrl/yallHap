@@ -10,12 +10,15 @@ named non-validation figures in OTHER_FIGURES.
 from __future__ import annotations
 
 import csv
+import hashlib
 import importlib.util
+import io
 import json
 import re
 from pathlib import Path
 
 import pytest
+from conftest import read_git_object
 
 REPO = Path(__file__).parent.parent
 RESULTS = REPO / "results"
@@ -47,6 +50,15 @@ METRICS = {
     "attainable": ("summary_attainable.json", lambda r: r["rates"]["exact"]),
     "on_lineage": ("summary.json", lambda r: r["all"]["rates"]["on_lineage"]),
     "other_lineage": ("summary.json", lambda r: r["all"]["rates"]["incompatible"]),
+    "no_call": ("summary.json", lambda r: r["all"]["rates"]["no_call"]),
+}
+#: AADR's 2.0.0 figures, quoted as "from ... to" the current ones; test_2_0_figures_are_the_release's
+AADR_2_0 = {
+    ("heuristic", "exact"): "22.3%",
+    ("heuristic", "other_lineage"): "0.8%",
+    ("heuristic", "no_call"): "0.2%",
+    ("heuristic_ancient", "other_lineage"): "0.6%",
+    ("heuristic_ancient", "no_call"): "0.4%",
 }
 #: (document, the table's header line, the column holding the key, columns -> (metric, dataset))
 #: A column's dataset of None means the row's own.
@@ -176,7 +188,8 @@ def _by_density(dataset: str, config: str) -> dict[str, float]:
 
 def _range(values) -> str:
     values = list(values)
-    return f"{_pct(min(values))[:-1]}-{_pct(max(values))}"
+    low, high = min(values), max(values)
+    return _pct(low) if _pct(low) == _pct(high) else f"{_pct(low)[:-1]}-{_pct(high)}"
 
 
 def _quoted_rows() -> list[tuple[str, str, str, str]]:
@@ -219,6 +232,7 @@ def _quoted_prose() -> list[tuple[str, str]]:
     low = ("0%-1%", "1%-4%")
     high = [b for b in heuristic if b not in low]
     sparse = _range(heuristic[b] for b in low)
+    dense = _range(heuristic[b] for b in high)
     edge = low[-1].split("-")[1]  # the share of sites below which the figures apply
     both = _range([*bayes.values(), *ancient.values()])
     on_lineage = [_rate("1kg_phase3", c, "on_lineage") for c in ("heuristic", "bayes_uniform")]
@@ -240,10 +254,33 @@ def _quoted_prose() -> list[tuple[str, str]]:
         f"{_pct(_rate(aadr, 'heuristic', 'attainable'))} for the heuristic. It left the label's "
         f"lineage for {_pct(_rate(aadr, 'bayes_uniform', 'other_lineage'))} of men, against "
         f"{_pct(_rate(aadr, 'heuristic', 'other_lineage'))}",
-        f"({sparse} of those men on AADR); the Bayesian engine leaves it at every share ({both})",
-        f"mostly when fewer than about {edge} of chrY sites are called",
+        f"({sparse} of those men on AADR, against {dense} above); the Bayesian engine leaves it at "
+        f"every share ({both})",
+        f"more often when fewer than about {edge} of chrY sites are called",
     ]
-    assert max(heuristic[b] for b in high) < 0.01  # "under 1% above"
+    assert min(heuristic[b] for b in low) > max(heuristic[b] for b in high)  # "more often"
+
+    def change(config: str, metric: str) -> str:
+        return f"{AADR_2_0[config, metric]} to {_pct(_rate(aadr, config, metric))}"
+
+    def worse(config: str) -> str:
+        return (
+            f"({change(config, 'other_lineage')}) and gives no call ({change(config, 'no_call')})"
+        )
+
+    def deeper(dataset: str) -> str:
+        """Men whose label is deeper than the data can show, of those scored."""
+        n = _json(dataset, "summary.json")["n_samples"]
+        return (
+            f"{_json(dataset, 'summary_attainable.json')['label_deeper_than_attainable']} of {n:,}"
+        )
+
+    def differ_from_uniform(dataset: str, config: str) -> int:
+        rows = (RESULTS / dataset / "calls.tsv").read_text().splitlines()
+        header = rows[0].split("\t")
+        col, ref = header.index(f"{config}.relation"), header.index("bayes_uniform.relation")
+        cells = [r.split("\t") for r in rows[1:]]
+        return sum(c[col] != c[ref] for c in cells)
 
     def attainable(config: str) -> str:
         return _pct(_rate(aadr, config, "attainable"))
@@ -276,14 +313,14 @@ def _quoted_prose() -> list[tuple[str, str]]:
             f"{ahead('gnomad_v312_1kg', 'bayes_uniform')} Bayesian)",
         ),
         ("docs/validation/README.md", f"for {_range(hgdp).replace('-', '% to ')} of them"),
-        ("README.md", f"mostly when under about {edge} of chrY sites are called"),
+        ("README.md", f"more often when under about {edge} of chrY sites are called"),
         ("README.md", guide[1]),
         ("docs/guide.md", guide[2]),
         ("docs/guide.md", guide[1]),
         ("docs/guide.md", guide[0]),
         (
             "src/yallhap/skill/references/ancient-dna.md",
-            f"mostly when under about {edge} of chrY sites are called ({sparse} of those men, under 1% above)",
+            f"more often when under about {edge} of chrY sites are called ({sparse} of those men, against {dense} above)",
         ),
         (
             "src/yallhap/skill/references/ancient-dna.md",
@@ -310,6 +347,37 @@ def _quoted_prose() -> list[tuple[str, str]]:
             f"against {level('1kg_phase3', 'heuristic_ancient', 'ancestor')}% on the Phase 3",
         ),
         ("VALIDATION_TESTING.md", f"for {_range(hgdp).replace('-', '% to ')} of men"),
+        (
+            "README.md",
+            f"reaches exact matches more often on AADR ({change('heuristic', 'exact')}), and also "
+            f"leaves the label's lineage {worse('heuristic')} more often; heuristic `--ancient` "
+            f"went from {change('heuristic_ancient', 'other_lineage')} and "
+            f"{change('heuristic_ancient', 'no_call')}",
+        ),
+        (
+            "docs/guide.md",
+            f"left it more often ({change('heuristic', 'other_lineage')}) and given no call more "
+            f"often ({change('heuristic', 'no_call')}), while its exact matches rose "
+            f"({change('heuristic', 'exact')}); heuristic `--ancient` went from "
+            f"{change('heuristic_ancient', 'other_lineage')} and {change('heuristic_ancient', 'no_call')}",
+        ),
+        (
+            "docs/validation/README.md",
+            f"exact matches rose ({change('heuristic', 'exact')}) but it leaves the label's lineage "
+            f"more often ({change('heuristic', 'other_lineage')}) and gives no call more often "
+            f"({change('heuristic', 'no_call')}); heuristic `--ancient` went from "
+            f"{change('heuristic_ancient', 'other_lineage')} and {change('heuristic_ancient', 'no_call')}",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            f"{deeper('gnomad_v312_1kg')} men on gnomAD's 1000 Genomes men and "
+            f"{deeper('gnomad_v312_hgdp')} HGDP men",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            "uniform prior's relation to the label for all but "
+            f"{differ_from_uniform('gnomad_v312_1kg', 'bayes_ancient')} men",
+        ),
     ]
 
 
@@ -487,15 +555,13 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
     branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
     men, full = batch["men"], batch["full_coverage_men"]
-    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
 
     def per_build(scenario: str, config: str, relation: str) -> list[int]:
         return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
 
     anc_off = per_build("non_udg", "Bayesian, ancient", "incompatible")
-    assert len(set(anc_off)) == 1
     m3 = (
-        f"it puts {anc_off[0]} of {men} men on another lineage on each build and is exact for "
+        f"it puts {_span(anc_off)} of {men} men on another lineage and is exact for "
         f"{_span(per_build('non_udg', 'Bayesian, ancient', 'exact'))}; of the rest, "
         f"{_span(per_build('non_udg', 'Bayesian, ancient', 'ancestor'))} are called above the "
         f"true node and {_span(per_build('non_udg', 'Bayesian, ancient', 'descendant'))} below "
@@ -503,16 +569,12 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"{_span(per_build('non_udg', 'Bayesian', 'incompatible'))} of {men} on another lineage)"
     )
     plain_full = per_build("modern_full", "Bayesian", "exact")
-    assert len(set(plain_full)) == 1
     floor = (
         f"is exact for {_three(per_build('modern_full', 'Bayesian, ancient', 'exact'))} of "
         f"{full} simulated men (GRCh37, GRCh38, T2T) against {plain_full[0]} for plain mode"
     )
     heur_full = per_build("modern_full", "Heuristic, ancient", "exact")
-    assert heur_full == per_build("modern_full", "Heuristic", "exact")
-    heur_off = per_build("non_udg", "Heuristic, ancient", "incompatible")
     heur_exact = per_build("non_udg", "Heuristic, ancient", "exact")
-    assert set(heur_off) == {0} and len(set(heur_exact)) == 1
     plain_off = _span(per_build("non_udg", "Heuristic", "incompatible"))
     plain_exact = _span(per_build("non_udg", "Heuristic", "exact"))
     h1b = (
@@ -521,7 +583,7 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     )
     h1b_sparse = (
         f"At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: "
-        f"{plain_off} of {men}) and is exact for {heur_exact[0]} of {men} (plain: {plain_exact})"
+        f"{plain_off} of {men}) and is exact for {_span(heur_exact)} of {men} (plain: {plain_exact})"
     )
     alone = branch["runs"]["0f786a1"]["cells"]["full|e0.001"]
     b6c_alone = (
@@ -529,21 +591,13 @@ def _regeneration_sentences() -> dict[str, list[str]]:
         f"{sum(alone['r0.05'].values())} men against {alone['heuristic']['exact']}"
     )
 
-    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
-    wrong = [
-        (k, v["incompatible_at"]["0.99"])
-        for k, v in grid["cells"].items()
-        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
-    ]
-    assert len(wrong) == 1, wrong
-    key, cell = wrong[0]
-    assert key.endswith("_gq99|Bayesian")
+    # The claims these sentences rest on are test_the_regeneration_claims_hold's; when one
+    # fails, the sentences are built from "?" so they fail too, and collection still works
+    wrong = _confident_wrong_cells(grid)
+    key, cell = wrong[0] if wrong else ("?|f0_e0_d0_gq99|?", _UNKNOWN)
     f, e, d, _ = key.split("|")[1].split("_")
-    pooled = {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
-    assert {g["incompatible"] for c, g in pooled.items() if c != "grch38|pooled_gq99|Bayesian"} == {
-        0
-    }
-    plain = pooled["grch38|pooled_gq99|Bayesian"]
+    pooled = _pooled(grid)
+    plain = pooled.get("grch38|pooled_gq99|Bayesian", _UNKNOWN)
     plain_wrong, plain_n = plain["incompatible"], plain["n"]
     share = f"{100 * float(f[1:]):g}% of sites"
     grid_cl = (
@@ -565,13 +619,41 @@ def _regeneration_sentences() -> dict[str, list[str]]:
     h1b_tasks = (
         f"heuristic `--ancient` at full coverage is exact for {_three(heur_full)} of {full} men "
         f"(GRCh37, GRCh38, T2T), as many as the plain heuristic; at 10% of sites with 15% damage "
-        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {heur_exact[0]} "
+        f"it puts 0 of {men} off lineage (plain {plain_off}) and is exact for {_span(heur_exact)} "
         f"(plain {plain_exact})"
     )
     return {
         "CHANGELOG.md": [m3, floor, h1b, h1b_sparse, b6c_alone, grid_cl, g2_cl, *_gate_rule()[0]],
         "docs/review/2026-12-11/TASKS-2.2.md": [h1b_tasks, grid_tasks, *_gate_rule()[1]],
     }
+
+
+_UNKNOWN = {"incompatible": "?", "n": "?"}
+
+
+def _confident_wrong_cells(grid: dict) -> list[tuple[str, dict]]:
+    return [
+        (k, v["incompatible_at"]["0.99"])
+        for k, v in grid["cells"].items()
+        if "|Bayesian" in k and v["incompatible_at"]["0.99"]["incompatible"]
+    ]
+
+
+def _pooled(grid: dict) -> dict[str, dict]:
+    return {g["cell"]: g for g in grid["gates"] if g["name"] == "pooled_incompatible_at_0.99"}
+
+
+def _seed_runs() -> dict[str, dict]:
+    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
+    return {"7": seven, **others}
+
+
+def _wrong_at_seed(run: dict) -> tuple[list[dict], list[dict]]:
+    gates = run["gates"]
+    cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
+    pools = [g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]]
+    return cells, pools
 
 
 def _sim_tier():
@@ -600,22 +682,9 @@ def _gate_rule() -> tuple[list[str], list[str]]:
     def fails_from(alpha: float, n: int = 800) -> int:
         return next(k for k in range(n + 1) if st.binomial_tail(k, n, limit) < alpha)
 
-    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
-    others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
-    runs = {"7": seven, **others}
-    assert all(run["passed"] for run in runs.values())
-
-    def wrong(seed: str) -> tuple[list[dict], list[dict]]:
-        gates = runs[seed]["gates"]
-        cells = [g for g in gates if g["name"] == "incompatible_at_0.99" and g["incompatible"]]
-        pools = [
-            g for g in gates if g["name"] == "pooled_incompatible_at_0.99" and g["incompatible"]
-        ]
-        return cells, pools
-
-    (c7, p7), (c11, p11), (c13, _) = wrong("7"), wrong("11"), wrong("13")
-    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
-    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
+    runs = _seed_runs()
+    seven = runs["7"]
+    p7, p11 = (_wrong_at_seed(runs[s])[1] or [_UNKNOWN] for s in ("7", "11"))
     cells = sum(1 for g in seven["gates"] if g["name"] == "incompatible_at_0.99")
     tasks = [
         f"seed 7 and seed 11 each had one such cell of {cells} ({p7[0]['incompatible']} of "
@@ -635,3 +704,313 @@ def _gate_rule() -> tuple[list[str], list[str]]:
 )
 def test_regeneration_figures_are_the_json_values(name, sentence) -> None:
     assert sentence in _flat(name)
+
+
+def test_the_regeneration_claims_hold() -> None:
+    """What the regenerated sentences say beyond their figures: "21 gates, all passed", "as
+    many as the plain heuristic", "no man on another lineage", "one call", "none with
+    `--ancient` or without GQ", and the seeds behind Decision 21."""
+    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
+
+    def per_build(scenario: str, config: str, relation: str) -> list[int]:
+        return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
+
+    assert len(set(per_build("modern_full", "Bayesian", "exact"))) == 1
+    heuristic_full = per_build("modern_full", "Heuristic", "exact")
+    assert per_build("modern_full", "Heuristic, ancient", "exact") == heuristic_full
+    assert set(per_build("non_udg", "Heuristic, ancient", "incompatible")) == {0}
+
+    runs = _seed_runs()
+    grid = runs["7"]
+    assert grid["passed"] and all(g["passed"] for g in grid["gates"])
+    wrong = _confident_wrong_cells(grid)
+    assert len(wrong) == 1 and wrong[0][0].endswith("_gq99|Bayesian"), wrong
+    others = {c: g for c, g in _pooled(grid).items() if c != "grch38|pooled_gq99|Bayesian"}
+    assert {g["incompatible"] for g in others.values()} == {0}
+
+    assert all(run["passed"] for run in runs.values())
+    (c7, p7), (c11, p11), (c13, _) = (_wrong_at_seed(runs[s]) for s in ("7", "11", "13"))
+    assert len(c7) == len(c11) == len(p7) == len(p11) == 1 and not c13
+    assert c7[0]["incompatible"] == c11[0]["incompatible"] == 1
+
+
+# docs/validation/simulation.md holds simulate_calls.py's tables; the guide, the skill and
+# the CHANGELOG quote counts from them, so each quoted sentence is built from those tables
+SIM_COLUMNS = ("exact", "ancestor", "descendant", "incompatible", "no_call")
+
+
+def _simulation_tables() -> dict[str, dict[str, dict[str, int]]]:
+    tables: dict[str, dict[str, dict[str, int]]] = {}
+    scenario = None
+    for line in _text("docs/validation/simulation.md").splitlines():
+        if line.startswith("## "):
+            scenario = line[3:].split(":")[0]
+            tables[scenario] = {}
+        elif scenario and line.startswith("| ") and line.split("|")[2].strip().isdigit():
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            tables[scenario][cells[0]] = dict(zip(SIM_COLUMNS, map(int, cells[1:]), strict=True))
+    return tables
+
+
+def _simulation_sentences() -> dict[str, list[str]]:
+    t = _simulation_tables()
+
+    def off(scenario: str, config: str) -> int:
+        return t[scenario][config]["incompatible"]
+
+    def exact(scenario: str, config: str) -> int:
+        return t[scenario][config]["exact"]
+
+    b, ba, h, ha = "Bayesian", "Bayesian, ancient", "Heuristic", "Heuristic, ancient"
+    most_exact = max(exact(s, ha) for s in t)
+    guide_rows = [
+        f"| 15% (untreated) | `--bayesian` | {exact('adna_nonudg', b)} | {off('adna_nonudg', b)} |",
+        f"| | `--ancient --bayesian` | {exact('adna_nonudg', ba)} | {off('adna_nonudg', ba)} |",
+        f"| | `--ancient` (heuristic) | {exact('adna_nonudg', ha)} | {off('adna_nonudg', ha)} |",
+        f"| 2% (UDG-treated) | `--bayesian` | {exact('adna_udg', b)} | {off('adna_udg', b)} |",
+        f"| | `--ancient --bayesian` | {exact('adna_udg', ba)} | {off('adna_udg', ba)} |",
+        f"| | `--ancient` (heuristic) | {exact('adna_udg', ha)} | {off('adna_udg', ha)} |",
+    ]
+    heuristic = (
+        "Heuristic `--ancient` put no man on another lineage in any condition; the plain "
+        f"heuristic put {off('adna_nonudg', h)} there at 15% damage"
+    )
+    return {
+        "docs/validation/simulation.md": [
+            f"calls from {off('adna_nonudg', b)} men to 0 at 15% damage, and at 2% damage put "
+            f"{off('adna_udg', ba)} man there against none. With 2% of sites called it cut them "
+            f"from {off('adna_sparse', b)} to {off('adna_sparse', ba)}, and cut exact calls from "
+            f"{exact('adna_sparse', b)} to {exact('adna_sparse', ba)}",
+            heuristic,
+        ],
+        "docs/guide.md": [
+            *guide_rows,
+            f"`--ancient` cut wrong-lineage calls from {off('adna_nonudg', b)} men to 0",
+            f"it put {off('adna_udg', ba)} man on another lineage against none",
+            f"it cut them from {off('adna_sparse', b)} men to {off('adna_sparse', ba)} with "
+            f"`--bayesian`, and exact calls fell from {exact('adna_sparse', b)} to "
+            f"{exact('adna_sparse', ba)}",
+            heuristic,
+            f"At 15% damage `--ancient --bayesian` put none there either, and was exact for "
+            f"{exact('adna_nonudg', ba)} men against the heuristic's {exact('adna_nonudg', ha)}",
+        ],
+        "src/yallhap/skill/SKILL.md": [
+            f"put no man on another lineage, against {off('adna_nonudg', b)} for `--bayesian` "
+            f"alone; with 2% of sites called, {off('adna_sparse', ba)} against "
+            f"{off('adna_sparse', b)}",
+            f"with 2% damage `--ancient` put {off('adna_udg', ba)} of 80 men on another lineage, "
+            "against none without it",
+            f"reached the exact node for at most {most_exact} of 80",
+        ],
+        "src/yallhap/skill/references/ancient-dna.md": [
+            f"this put no man on another lineage, against {off('adna_nonudg', b)} for "
+            f"`--bayesian` alone. With only 2% of sites called it put {off('adna_sparse', ba)} "
+            f"there, against {off('adna_sparse', b)}",
+            f"`--ancient` put {off('adna_udg', ba)} of 80 men on another lineage, against none "
+            f"without it, and reached the exact node less often ({exact('adna_udg', ba)} "
+            f"against {exact('adna_udg', b)})",
+            f"reached the exact node for at most {most_exact} of 80",
+        ],
+        "CHANGELOG.md": [
+            f"wrong-lineage calls from {off('adna_nonudg', b)} of 80 men to 0 in that run; with "
+            f"2% of sites called, from {off('adna_sparse', b)} to {off('adna_sparse', ba)}; with "
+            f"2% damage it put {off('adna_udg', ba)} man there against none",
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "sentence"), [(n, s) for n, ss in _simulation_sentences().items() for s in ss]
+)
+def test_simulation_figures_are_the_tables_values(name, sentence) -> None:
+    assert sentence in _flat(name)
+
+
+def test_the_simulation_wordings_hold_for_the_tables() -> None:
+    """The quoted sentences say "80 men", "none" and "no man" where the tables do."""
+    t = _simulation_tables()
+    assert set(t) == {"adna_udg", "adna_nonudg", "adna_sparse"}
+    assert {sum(row.values()) for rows in t.values() for row in rows.values()} == {80}
+    off = {s: {c: row["incompatible"] for c, row in rows.items()} for s, rows in t.items()}
+    assert off["adna_udg"]["Bayesian"] == 0 and off["adna_nonudg"]["Bayesian, ancient"] == 0
+    assert all(rows["Heuristic, ancient"] == 0 for rows in off.values())
+
+
+# C5's summary before G11 (results/downsample_agreement/summary.json at 5b62c71)
+C5_BEFORE_G11 = "987a961c03347ed2ead61abcc288e4adb5204096"
+
+
+def _c5_major_clade(summary: dict, engine: str) -> str:
+    return f"{100 * summary['results'][engine]['1000']['same_major_clade']['value']:.1f}%"
+
+
+def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
+    """The C5 page and G11's CHANGELOG entry compare the run before G11 (from its blob in
+    the history) with the committed run after it."""
+    before_raw = read_git_object(C5_BEFORE_G11)
+    before = json.loads(before_raw)
+    after = json.loads((RESULTS / "downsample_agreement" / "summary.json").read_text())
+    assert before["commit"].startswith("21a178b") and before["men"] == after["men"]
+    assert before["results"]["bayesian"] == after["results"]["bayesian"]
+    old, new = _c5_major_clade(before, "heuristic"), _c5_major_clade(after, "heuristic")
+    page = (
+        f"On the same {after['men']:,} men its heuristic reached the major clade of the man's "
+        f"own full-coverage call at 1,000 sites in {old} of draws, against this run's {new}. "
+        f"Its Bayesian numbers are this run's, to the last digit. Its summary is git blob "
+        f"`{C5_BEFORE_G11}`."
+    )
+    assert page in _flat("docs/validation/downsample_agreement.md")
+    above = {
+        arm: f"{100 * before['results']['heuristic'][arm]['above_major_clade']['value']:.1f}%"
+        for arm in ("300", "1000")
+    }
+    changelog = (
+        f"{above['1000']} of the heuristic's draws stopped on the man's lineage above his major "
+        f"clade, against {above['300']} at 300, and "
+        f"{old} reached the major clade of the man's own full-coverage call, against "
+        f"{_c5_major_clade(before, 'bayesian')} for the Bayesian engine (C5's summary before "
+        f"this change, git blob `{C5_BEFORE_G11[:12]}`). Re-run on the same men after it, "
+        f"{new} reach it"
+    )
+    assert changelog in _flat("CHANGELOG.md")
+
+
+def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:
+    return {
+        (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r
+        for r in csv.DictReader(io.StringIO(text), delimiter="\t")
+    }
+
+
+def test_the_golden_change_record_is_every_change_from_the_previous_golden() -> None:
+    """golden_ybrowse_2026-12-14.json lists each golden call that differs from the golden
+    before it, with that golden's call, and no other."""
+    record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
+    named = record["previous_golden"]
+    raw = read_git_object(named["git_blob"])
+    assert hashlib.sha256(raw).hexdigest() == named["sha256"]
+    previous = raw.decode()
+    old = _golden_rows(previous)
+    new = _golden_rows((RESULTS / "sim_tier_golden.tsv").read_text())
+    assert set(old) == set(new) and len(new) == record["golden_calls"]
+    differ = {
+        k: (old[k]["called"], old[k]["relation"], new[k]["called"], new[k]["relation"])
+        for k in new
+        if (old[k]["called"], old[k]["relation"]) != (new[k]["called"], new[k]["relation"])
+    }
+    listed = {
+        (c["build"], c["scenario"], str(c["man"]), c["target"], c["config"]): (
+            c["old_call"],
+            c["old_relation"],
+            c["new_call"],
+            c["new_relation"],
+        )
+        for c in record["changes"]
+    }
+    assert listed == differ
+
+
+def _golden_change_sentence() -> str:
+    """CHANGELOG's account of the golden calls YBrowse's 2026-12-14 file moved."""
+    record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
+    changes = record["changes"]
+    with (RESULTS / "sim_tier_golden.tsv").open(newline="") as f:
+        golden = {
+            (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r
+            for r in csv.DictReader(f, delimiter="\t")
+        }
+    assert len(golden) == record["golden_calls"]
+    for c in changes:  # the record's new calls are the committed golden's
+        row = golden[(c["build"], c["scenario"], str(c["man"]), c["target"], c["config"])]
+        assert (row["called"], row["relation"]) == (c["new_call"], c["new_relation"])
+    deeper = [c for c in changes if c["old_relation"] == c["new_relation"] == "ancestor"]
+    up = [c for c in changes if (c["old_relation"], c["new_relation"]) == ("exact", "ancestor")]
+    off = [c for c in changes if c["new_relation"] == "incompatible"]
+    assert len(deeper) + len(up) + len(off) == len(changes) and len(up) == 1
+    assert (up[0]["scenario"], up[0]["config"]) == ("udg", "Bayesian, ancient")
+    assert {(c["scenario"], c["config"]) for c in off} == {
+        ("non_udg", "Bayesian"),
+        ("non_udg", "Bayesian, ancient"),
+    }
+    assert len({c["man"] for c in off}) == 1 and {c["old_call"] for c in off} == {
+        off[0]["old_call"]
+    }
+    names = {"grch37": "GRCh37", "grch38": "GRCh38", "t2t": "T2T"}
+    builds = " and ".join(names[b] for b in BUILD_ORDER if b in {c["build"] for c in changes})
+    return (
+        f"{len(changes)} of the simulation tier's {record['golden_calls']:,} golden calls change "
+        f"(`results/sim_tier_golden.tsv`), all on {builds}: "
+        f"{len(deeper)} stay above the true node at another depth; one exact call "
+        f"({names[up[0]['build']]}, UDG-treated, man {up[0]['man']}, `--ancient --bayesian`, "
+        f"{up[0]['old_call']}) becomes {up[0]['new_call']} above it; and "
+        f"{names[off[0]['build']]}'s non-UDG man {off[0]['man']} ({off[0]['target']}) leaves his "
+        f"lineage under both Bayesian configurations, {off[0]['old_call']} becoming "
+        f"{off[0]['new_call']}"
+    )
+
+
+def test_the_golden_changes_are_the_records() -> None:
+    assert _golden_change_sentence() in _flat("CHANGELOG.md")
+
+
+def _g11_cost_sentence() -> str:
+    """G11's B6c costs: the release record's run (ac0384b) against the last before G11."""
+    runs = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())["runs"]
+    before, after = runs["659c3ad"]["cells"], runs["ac0384b"]["cells"]
+
+    def off(cells: dict, cell: str, rule: str) -> int:
+        return cells[cell][rule].get("incompatible", 0)
+
+    def pairs(rule: str, cells: list[str]) -> list[tuple[int, int]]:
+        return [(off(before, c, rule), off(after, c, rule)) for c in cells]
+
+    def more(p: list[tuple[int, int]]) -> str:
+        rises = [b - a for a, b in p]
+        return f"{min(rises)} to {max(rises)} more"
+
+    high = ["f10|e0.05", "f2|e0.05", "f10|e0.1", "f2|e0.1"]
+    ancient, plain = pairs("r0.05", high), pairs("heuristic", high)
+    (low,) = pairs("heuristic", ["f10|e0.01"])
+    (udg,) = pairs("heuristic", ["non_udg"])
+    # G11's prototype ran the same rule on YBrowse's earlier file
+    prototype = json.loads(
+        (RESULTS / "simulation" / "g11_prototype" / "b6c_final.json").read_text()
+    )
+    from_file = udg[1] - prototype["non_udg"]["heuristic"].get("incompatible", 0)
+    men = sum(after["f10|e0.05"]["heuristic"].values())
+    udg_men = sum(after["non_udg"]["heuristic"].values())
+    a = [f"{x} to {y}" for x, y in ancient]
+    return (
+        f"heuristic `--ancient` puts {more(ancient)} of {men} there (10% of sites at 0.05: "
+        f"{a[0]}; 2% at 0.05: {a[1]}; 10% at 0.10: {a[2]}; 2% at 0.10: {a[3]}) and the plain "
+        f"heuristic {more(plain)} ({', '.join(f'{x} to {y}' for x, y in plain)}), and also "
+        f"{low[1] - low[0]} more at 10% of sites and error 0.01 ({low[0]} to {low[1]}) and "
+        f"{udg[1] - udg[0]} more of {udg_men} in the damaged non-UDG cell ({udg[0]} to {udg[1]}, "
+        f"{from_file} of them from the newer YBrowse file)"
+    )
+
+
+def test_g11s_costs_are_the_release_records() -> None:
+    assert _g11_cost_sentence() in _flat("CHANGELOG.md")
+
+
+def test_the_seed_runs_have_no_ece_gate() -> None:
+    """Seeds 11 and 13 ran with --no-grid-baseline: ECE at another seed has no baseline."""
+    record = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())
+    assert "--no-grid-baseline" in record["tool"]
+    assert "no ECE gate" in record["description"]
+    for seed, run in record["seeds"].items():
+        assert run["grid_baseline"] is None, seed
+        assert not [g for g in run["gates"] if g["name"] == "ece_not_regressed"], seed
+        names = {g["name"] for g in run["gates"]}
+        assert names == {"incompatible_at_0.99", "pooled_incompatible_at_0.99"}, seed
+
+
+def test_2_0_figures_are_the_release_s() -> None:
+    """The "from" figures quoted in the docs are what the v2.0.0 results recorded."""
+    raw = read_git_object("v2.0.0:results/aadr_v66p1/summary.json")
+    rates = json.loads(raw)["results"]
+    keys = {"exact": "exact", "other_lineage": "incompatible", "no_call": "no_call"}
+    for (config, metric), quoted in AADR_2_0.items():
+        assert _pct(rates[config]["all"]["rates"][keys[metric]]) == quoted

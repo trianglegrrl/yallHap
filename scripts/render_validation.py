@@ -71,12 +71,39 @@ def _bin_order(name: str) -> float:
     return float(name.split("%")[0])
 
 
+def reference_lines(ref: dict) -> list[str]:
+    """
+    The bundle, tree and YBrowse files a run read, from its summary's "reference".
+
+    YBrowse serves only its current SNP file, and a bundle lists it by checksum only, so a
+    page says which file it used and that it can't be fetched again.
+    """
+    bundle = ref.get("bundle") or "none"
+    lines = [f"- Reference bundle: {bundle} (tree sha256 `{str(ref.get('tree_sha256'))[:12]}`)"]
+    files = ref.get("files")
+    if files is None:  # summaries before V4 name only the checksums
+        files = {n: {"sha256": h} for n, h in ref.get("snp_db_sha256", {}).items() if h}
+    snps = {n: f for n, f in files.items() if n.startswith("ybrowse_snps_")}
+    for name, entry in snps.items():
+        day = str(entry["downloaded"])[:10] if entry.get("downloaded") else None
+        when = f"fetched {day}" if day else "download date not recorded"
+        lines.append(f"- YBrowse SNP file `{name}`: sha256 `{entry['sha256']}`, {when}")
+    if snps:
+        lines.append(
+            f"- YBrowse serves only its current SNP file, so {'these' if len(snps) > 1 else 'this one'} "
+            "can't be fetched again; "
+            f"`yallhap download{' --bundle ' + ref['bundle'] if ref.get('bundle') else ''}` "
+            "fetches whatever YBrowse serves that day"
+        )
+    return lines
+
+
 def render(summary: dict) -> str:
     lines = [f"# Concordance: {summary['dataset']}", ""]
     ref = summary["reference"]
     lines += [
         f"- Labels: {summary['label_source']}",
-        f"- Reference bundle: {ref.get('bundle')} (tree sha256 `{str(ref.get('tree_sha256'))[:12]}`)",
+        *reference_lines(ref),
         f"- yallHap {summary['yallhap_version']}, commit `{str(summary['git_sha'])[:12]}`, "
         f"run {summary['created']} in {summary['runtime_seconds']:,} s",
         f"- Men scored: {summary['n_samples']:,}; excluded: "

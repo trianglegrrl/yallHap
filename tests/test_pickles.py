@@ -239,3 +239,16 @@ def test_a_state_missing_a_field_takes_its_default() -> None:
 
     assert (restored.haplogroup, restored.aliases) == ("", [])
     assert restored.name == "L21"
+
+
+@pytest.mark.parametrize("cls", [SNP, Variant, Node])
+def test_each_class_pickles_with_slotted_state(cls) -> None:
+    """
+    @dataclass gives a frozen slotted class pickle methods of its own where the class
+    body defines none, over inherited ones (Variant is frozen since K13). Every class
+    must keep SlottedState's.
+    """
+    from yallhap._slotted import SlottedState
+
+    assert cls.__getstate__ is SlottedState.__getstate__
+    assert cls.__setstate__ is SlottedState.__setstate__

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,6 +15,8 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_ca
 
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.heuristic import WALK_MIN_SUBTREE_DERIVED
+from yallhap.tree import Tree
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "downsample_agreement.py"
 spec = importlib.util.spec_from_file_location("downsample_agreement", SCRIPT)
@@ -218,6 +223,7 @@ def test_run_writes_the_summary_calls_and_a_table_that_checks(men_vcf, tmp_path:
     assert summary["snp_database"] == {
         "file": "snps_grch38.csv",
         "sha256": file_sha256(Path(SNPS)),
+        "downloaded": None,
         "recorded_by": "run",
     }
     header = (out / "calls.tsv").read_text().splitlines()[0]
@@ -388,19 +394,35 @@ def test_the_backbone_note_is_generated_from_the_results() -> None:
         }
     }
     note = da.backbone_note(summary)
-    assert note.startswith("At 300 to 1,000 sites the heuristic often stops on the backbone")
-    assert note.endswith(
-        "The Bayesian engine has no such tier; it too stops above the major clade at 10 to "
-        "300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% "
-        "of its calls do."
+    assert note == (
+        "At 300 to 1,000 sites the heuristic often stops on the backbone. From "
+        "the branch its tiers choose, it walks down (G11) into a child only when exactly one "
+        "child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in "
+        "`src/yallhap/heuristic.py`), and stops where none does or more than one does. "
+        "The Bayesian engine also stops above the major clade at 10 to 300 sites (up to "
+        "48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do."
     )
+
+
+def test_the_backbone_note_states_the_walks_threshold_from_the_heuristic() -> None:
+    summary = {"results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})}}
+    assert f"holds {WALK_MIN_SUBTREE_DERIVED} or more derived calls" in da.backbone_note(summary)
+    assert "shuts out" not in da.backbone_note(summary)  # what G11 removed
 
 
 def test_the_job_pins_its_reference_bundle() -> None:
     job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
     assert "BUNDLE=${BUNDLE:-2026.10}" in job
     assert 'yallhap download --bundle "$BUNDLE" --data-dir data' in job
-    assert "--provenance data/BUNDLE.json" in job
+    assert '--provenance "$bundle"' in job
+
+
+def test_the_job_can_use_an_existing_data_directory_instead() -> None:
+    """V4: the private copy of YBrowse's 2026-12-14 files, which no bundle download can give."""
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text()
+    assert 'if [ -n "${DATA:-}" ]; then' in job
+    # BUNDLE.json is provenance only when the data directory has one
+    assert 'bundle=data/BUNDLE.json; [ -f "$bundle" ] || bundle=' in job
 
 
 def site_alleles_positions() -> set[int]:
@@ -423,9 +445,14 @@ def test_the_committed_page_is_generated_from_the_committed_results() -> None:
     )
 
 
+def _bundle(tree: str, snps: str) -> dict:
+    files = {"yfull_tree.json": {"sha256": tree}, "ybrowse_snps_grch38.csv": {"sha256": snps}}
+    return {"bundle": "2026.10", "files": files}
+
+
 def test_the_page_names_a_recorded_bundle_tree_and_snp_database() -> None:
     summary = {
-        "provenance": {"BUNDLE": {"bundle": "2026.10"}},
+        "provenance": {"BUNDLE": _bundle(tree="ab", snps="cd")},
         "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
         "snp_database": {"file": "ybrowse_snps_grch38.csv", "sha256": "cd", "recorded_by": "run"},
     }
@@ -434,3 +461,190 @@ def test_the_page_names_a_recorded_bundle_tree_and_snp_database() -> None:
         "- Tree: YFull 14.06.0, sha256 `ab`.",
         "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`.",
     ]
+
+
+def test_the_snp_record_takes_its_download_date_from_the_manifest_beside_it(
+    tmp_path: Path,
+) -> None:
+    snps = tmp_path / "ybrowse_snps_grch38.csv"
+    shutil.copy(SNPS, snps)
+    (tmp_path / "MANIFEST.json").write_text(
+        json.dumps(
+            {snps.name: {"sha256": file_sha256(snps), "downloaded": "2026-12-14T14:05:39+00:00"}}
+        )
+    )
+    assert da.snp_record(snps)["downloaded"] == "2026-12-14T14:05:39+00:00"
+    (tmp_path / "MANIFEST.json").write_text(
+        json.dumps({snps.name: {"sha256": "0" * 64, "downloaded": "2026-12-14T14:05:39+00:00"}})
+    )
+    assert da.snp_record(snps)["downloaded"] is None
+
+
+def test_the_page_says_when_the_ybrowse_file_was_fetched_and_that_it_is_gone() -> None:
+    summary = {
+        "provenance": {},
+        "snp_database": {
+            "file": "ybrowse_snps_grch38.csv",
+            "sha256": "cd",
+            "downloaded": "2026-12-14T14:05:39+00:00",
+            "recorded_by": "run",
+        },
+    }
+    lines = da._reference_lines(summary)
+    assert "- SNP database: `ybrowse_snps_grch38.csv`, sha256 `cd`, fetched 2026-12-14." in lines
+    assert any("can't be fetched again" in line for line in lines)
+
+
+def test_the_data_block_puts_the_files_where_the_job_reads_them(tmp_path: Path) -> None:
+    """The checkout already has data/ (data/.gitkeep): the files must land in it, not below."""
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text().splitlines()
+    start = job.index('if [ -n "${DATA:-}" ]; then')
+    block = "\n".join(job[start : job.index("fi", start) + 1])
+    kept = tmp_path / "kept"
+    (kept / "liftover").mkdir(parents=True)
+    (kept / "yfull_tree.json").write_text("{}")
+    (kept / "liftover" / "a.chain").write_text("")
+    checkout = tmp_path / "checkout"
+    (checkout / "data").mkdir(parents=True)
+    (checkout / "data" / ".gitkeep").write_text("")
+    subprocess.run(
+        ["bash", "-c", "set -euo pipefail\n" + block],
+        cwd=checkout,
+        env={**os.environ, "DATA": str(kept)},
+        check=True,
+    )
+    assert (checkout / "data" / "yfull_tree.json").read_text() == "{}"
+    assert (checkout / "data" / "liftover" / "a.chain").exists()
+
+
+def test_the_page_names_the_bundle_only_when_the_files_read_are_its() -> None:
+    """A BUNDLE.json beside other YBrowse files must not make the page name the bundle."""
+    summary = {
+        "provenance": {"BUNDLE": _bundle(tree="ab", snps="old")},
+        "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
+        "snp_database": {"file": "ybrowse_snps_grch38.csv", "sha256": "cd", "recorded_by": "run"},
+    }
+    lines = da._reference_lines(summary)
+    assert "- Reference bundle 2026.10." not in lines
+    assert lines[0] == "- Reference bundle: none; the files read are not all bundle 2026.10's."
+
+
+def test_the_fetch_sentence_names_the_runs_bundle_or_none() -> None:
+    snps = {
+        "file": "ybrowse_snps_grch38.csv",
+        "sha256": "cd",
+        "downloaded": "2026-12-14T14:05:39+00:00",
+        "recorded_by": "run",
+    }
+    plain = da._reference_lines({"provenance": {}, "snp_database": snps})
+    assert any("`yallhap download` fetches whatever YBrowse serves" in x for x in plain)
+    summary = {
+        "provenance": {"BUNDLE": {**_bundle(tree="ab", snps="cd"), "bundle": "2027.01"}},
+        "tree": {"release": "14.06.0", "sha256": "ab", "recorded_by": "run"},
+        "snp_database": snps,
+    }
+    named = da._reference_lines(summary)
+    assert any("`yallhap download --bundle 2027.01` fetches" in x for x in named)
+
+
+def _run_data_block(checkout: Path, data: str) -> subprocess.CompletedProcess:
+    job = (SCRIPT.parent / "downsample_agreement.sh").read_text().splitlines()
+    start = job.index('if [ -n "${DATA:-}" ]; then')
+    block = "\n".join(job[start : job.index("fi", start) + 1])
+    (checkout / "data").mkdir(parents=True, exist_ok=True)
+    return subprocess.run(
+        ["bash", "-c", "set -euo pipefail\n" + block],
+        cwd=checkout,
+        env={**os.environ, "DATA": data},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_a_relative_data_directory_is_linked_by_its_absolute_path(tmp_path: Path) -> None:
+    (tmp_path / "kept").mkdir()
+    (tmp_path / "kept" / "yfull_tree.json").write_text("{}")
+    checkout = tmp_path / "checkout"
+    result = _run_data_block(checkout, "../kept")
+    assert result.returncode == 0, result.stderr
+    link = checkout / "data" / "yfull_tree.json"
+    assert link.read_text() == "{}" and Path(os.readlink(link)).is_absolute()
+
+
+@pytest.mark.parametrize("files", [[], ["other.csv"]])
+def test_a_data_directory_without_a_tree_stops_the_job(tmp_path: Path, files) -> None:
+    kept = tmp_path / "kept"
+    kept.mkdir()
+    for name in files:
+        (kept / name).write_text("")
+    checkout = tmp_path / "checkout"
+    result = _run_data_block(checkout, str(kept))
+    assert result.returncode != 0
+    assert "yfull_tree.json" in result.stderr
+    assert not any((checkout / "data").iterdir())
+
+
+def test_the_usage_header_names_data() -> None:
+    head = (SCRIPT.parent / "downsample_agreement.sh").read_text().split("set -euo")[0]
+    assert "DATA=" in head
+
+
+def test_stops_above_the_major_clade_are_judged_on_the_tree() -> None:
+    tree = Tree.from_json(TREE)
+    rows = [
+        {"engine": "heuristic", "arm": "300", "truth": t, "call": c}
+        for t, c in [
+            ("F1", "F"),  # F1 is in F: the man's own clade, not a stop above it
+            ("F3", "CT"),  # a dashless truth stopped on the backbone
+            ("G", "F"),  # F is above G's clade
+            ("E", "F"),  # off the lineage
+            ("E", "D"),  # off the lineage
+            ("R", "P-P337"),  # a SNP-named stop above R
+            ("R", "NA"),  # no call
+        ]
+    ] + [{"engine": "bayesian", "arm": "300", "truth": "F3", "call": "CT"}]
+    stops = da.stops_above_major_clade(tree, rows)
+    assert stops == {
+        "heuristic": {"300": {"CT": 1, "F": 1, "P-P337": 1}},
+        "bayesian": {"300": {"CT": 1}},
+    }
+
+
+def test_the_backbone_note_names_the_commonest_stops_from_the_summary() -> None:
+    summary = {
+        "results": {"heuristic": _above({"300": 0.3}), "bayesian": _above({"300": 0.0})},
+        "stops_above_major_clade": {
+            "heuristic": {"300": {"CT": 3, "F": 2, "P-P337": 2, "BT": 1}},
+            "bayesian": {"300": {"DE": 9}},
+        },
+    }
+    assert da.backbone_note(summary).startswith(
+        "At 300 sites the heuristic often stops on the backbone, most often at CT (3 draws), "
+        "F (2) and P-P337 (2). From"
+    )
+
+
+def test_a_run_records_its_stops_above_the_major_clade(men_vcf, tmp_path: Path) -> None:
+    summary = json.loads((_run_summary(men_vcf, tmp_path) / "summary.json").read_text())
+    stops = summary["stops_above_major_clade"]
+    assert set(stops) == set(da.ENGINES)
+    for engine, by_arm in stops.items():
+        for arm, counts in by_arm.items():
+            result = summary["results"][engine][arm]
+            assert sum(counts.values()) <= result["trials"]
+            assert (sum(counts.values()) == 0) == ((result["above_major_clade"]["value"] or 0) == 0)
+
+
+def test_rescore_adds_the_stops_and_keeps_every_value(men_vcf, tmp_path: Path) -> None:
+    out = _run_summary(men_vcf, tmp_path)
+    path = out / "summary.json"
+    before = json.loads(path.read_text())
+    stops = before.pop("stops_above_major_clade")
+    path.write_text(json.dumps(before, indent=2) + "\n")
+
+    result = _rescore(out)
+
+    assert result.exit_code == 0, result.output
+    after = json.loads(path.read_text())
+    assert after.pop("stops_above_major_clade") == stops
+    assert after == before

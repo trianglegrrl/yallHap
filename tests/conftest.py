@@ -17,6 +17,16 @@ import pytest
 # Path to test fixtures
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
+# Under --cov, pytest-cov (before version 7) starts coverage in every subprocess a test
+# starts, and passes it the --cov-config file only if that exists; the default
+# (.coveragerc) doesn't, so a subprocess searched its own working directory for a
+# config. One started elsewhere measured without branches, and combining its data with
+# the branch data failed the run. Coverage reads COVERAGE_RCFILE before searching;
+# subprocesses inherit it.
+os.environ.setdefault(
+    "COVERAGE_RCFILE", str(Path(__file__).resolve().parent.parent / "pyproject.toml")
+)
+
 # A process a test leaves running keeps the run's stdout open, so `pytest | grep` never
 # ends, though pytest has. These guards fail the test (or the session) that left one, and
 # stop it. pgrep is slow on macOS, so per test it runs only after a test that called
@@ -216,3 +226,33 @@ def require_data(name: str) -> Path:
     if not path.is_file():
         pytest.fail(f"{path} is missing: {TEST_DATA_ENV} must hold {name}", pytrace=False)
     return path
+
+
+# Tests that read a file from the checkout's history (an earlier record, by commit or blob
+# id) skip where it isn't held: an sdist, a git archive tree, a shallow clone. With this
+# set to 1 (the full-clone test job), the skip is a failure instead.
+REQUIRE_GIT_HISTORY = "YALLHAP_REQUIRE_GIT_HISTORY"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def read_git_object(spec: str, cwd: Path = _REPO_ROOT) -> bytes:
+    """The bytes of a git object (`<blob id>` or `<commit>:<path>`) in the checkout's history.
+
+    Skips, with the reason, when git is missing or the object isn't held; fails instead
+    when YALLHAP_REQUIRE_GIT_HISTORY=1.
+    """
+    reason = None
+    if shutil.which("git") is None:
+        reason = "git is not installed"
+    elif (
+        subprocess.run(["git", "cat-file", "-e", spec], cwd=cwd, capture_output=True).returncode
+        != 0
+    ):
+        reason = f"{spec} is not in this tree's git history (an sdist, archive or shallow clone)"
+    if reason is not None:
+        if os.environ.get(REQUIRE_GIT_HISTORY) == "1":
+            pytest.fail(f"{reason}, and {REQUIRE_GIT_HISTORY}=1 requires it")
+        pytest.skip(reason)
+    return subprocess.run(
+        ["git", "cat-file", "-p", spec], cwd=cwd, capture_output=True, check=True
+    ).stdout

@@ -334,8 +334,8 @@ def test_readme_quotes_the_published_call_for_hg00096() -> None:
         zip(header, next(r for r in rows if r.startswith("HG00096\t")).split("\t"), strict=True)
     )
 
-    assert f"For HG00096 the heuristic calls {row['heuristic.call']}, one level below" in README
-    assert (row["heuristic.relation"], row["heuristic.depth_difference"]) == ("descendant", "1")
+    assert f"For HG00096 the heuristic calls {row['heuristic.call']}, six levels below" in README
+    assert (row["heuristic.relation"], row["heuristic.depth_difference"]) == ("descendant", "6")
 
 
 # Every doc a person or agent reads commands from; docs/cli.md is --help itself

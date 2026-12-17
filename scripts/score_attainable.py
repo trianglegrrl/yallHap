@@ -15,8 +15,10 @@ counts every usable site. This re-scores the calls in calls.tsv (from
 scripts/validate_concordance.py) against that node and writes
 summary_attainable.json beside it.
 
-Each group of configurations sharing depth and quality filters reads the VCF
-once, and holds every man's calls in memory while it is scored.
+The men are scored in chunks by a pool of --workers processes that share one
+load of the reference data where the platform allows (validate_concordance's
+worker_pool). Each chunk reads the VCF once for every configuration
+(yallhap.classifier.read_batches), and holds only its own men's calls.
 
 Example:
     python scripts/score_attainable.py results/aadr_v66p1 \\
@@ -29,13 +31,15 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import os
 from collections import Counter
+from functools import cache
 from pathlib import Path
 from types import ModuleType
 
 import click
 
-from yallhap.classifier import HaplogroupClassifier
+from yallhap.classifier import HaplogroupClassifier, read_batches
 from yallhap.evaluation import attainable_node, score_against_attainable, summarize
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
@@ -45,6 +49,7 @@ SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38
 FILTERS = ("min_depth", "min_quality")
 
 
+@cache
 def _validate_concordance() -> ModuleType:
     """scripts/validate_concordance.py, whose config_options are the CLI's (C7)."""
     path = Path(__file__).with_name("validate_concordance.py")
@@ -126,15 +131,70 @@ def median_gap(gap: Counter[int]) -> int | None:
     return short[len(short) // 2] if short else None
 
 
+# Per process: the tree and each configuration's classifier (_init_worker)
+_STATE: dict[str, object] = {}
+
+
+def _init_worker(bundle: str, reference: str, options: dict[str, dict[str, object]]) -> None:
+    """Load the tree and SNP database once and build each configuration's classifier."""
+    tree = Tree.from_json(Path(bundle) / "yfull_tree.json")
+    db = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
+    _STATE["tree"] = tree
+    _STATE["groups"] = list(filter_groups(options).values())
+    _STATE["classifiers"] = {
+        config: config_classifier(tree, db, reference, own) for config, own in options.items()
+    }
+
+
+def _attainable(vcf: str, samples: list[str], labels: list[str]) -> dict[str, list[str]]:
+    """Each configuration's attainable node for one chunk of men, reading the VCF once."""
+    tree: Tree = _STATE["tree"]  # type: ignore[assignment]
+    classifiers: dict[str, HaplogroupClassifier] = _STATE["classifiers"]  # type: ignore[assignment]
+    groups: list[list[str]] = _STATE["groups"]  # type: ignore[assignment]
+    readers = [classifiers[group[0]] for group in groups]
+    attainable: dict[str, list[str]] = {}
+    for group, sample_variants in zip(groups, read_batches(readers, vcf, samples), strict=True):
+        for config in group:
+            clf = classifiers[config]
+            attainable[config] = [
+                attainable_from_counts(tree, label, counted_nodes(clf, sample_variants[s]))
+                for s, label in zip(samples, labels, strict=True)
+            ]
+    return attainable
+
+
+def _attainable_chunk(
+    vcf: str, samples: list[str], labels: list[str]
+) -> tuple[dict[str, list[str]], int, float]:
+    """_attainable in a worker, with the worker's pid and peak RSS."""
+    concordance = _validate_concordance()
+    return _attainable(vcf, samples, labels), os.getpid(), concordance.peak_rss_gb()
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--reference", type=click.Choice(sorted(SNP_FILES)), default="grch37")
-def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
+@click.option(
+    "--workers",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Processes scoring chunks of men; 1 scores them in this process",
+)
+@click.option(
+    "--chunk",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Men per chunk; each chunk reads the VCF once [default: two chunks a worker]",
+)
+def main(
+    results: Path, vcf: Path, bundle: Path, reference: str, workers: int, chunk: int | None
+) -> None:
     """Re-score RESULTS/calls.tsv against each man's attainable node."""
+    concordance = _validate_concordance()
     tree = Tree.from_json(bundle / "yfull_tree.json")
-    db = SNPDatabase.from_ybrowse_gff_csv(bundle / SNP_FILES[reference])
 
     with open(results / "calls.tsv", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
@@ -147,16 +207,31 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
     )
     options = config_filters(recorded, configs)
 
-    attainable: dict[str, list[str]] = {}
-    for group in filter_groups(options).values():
-        classifiers = {c: config_classifier(tree, db, reference, options[c]) for c in group}
-        sample_variants = classifiers[group[0]].read_batch(vcf, samples)
-        for config, clf in classifiers.items():
-            attainable[config] = [
-                attainable_from_counts(tree, label, counted_nodes(clf, sample_variants[s]))
-                for s, label in zip(samples, labels, strict=True)
+    attainable: dict[str, list[str]] = {c: [] for c in configs}
+    parts: list[tuple[list[str], list[str]]] = []
+    start = 0
+    for part in concordance.chunks_of(samples, workers, chunk):
+        parts.append((part, labels[start : start + len(part)]))
+        start += len(part)
+    init = (str(bundle), reference, options)
+    worker_rss: dict[int, float] = {}
+    if workers == 1:
+        _init_worker(*init)
+        outcomes = [_attainable(str(vcf), part, part_labels) for part, part_labels in parts]
+    else:
+        with concordance.worker_pool(workers, _init_worker, init) as pool:
+            futures = [
+                pool.submit(_attainable_chunk, str(vcf), part, part_labels)
+                for part, part_labels in parts
             ]
-        del sample_variants
+            outcomes = []
+            for future in futures:
+                outcome, pid, rss = future.result()
+                worker_rss[pid] = max(rss, worker_rss.get(pid, 0.0))
+                outcomes.append(outcome)
+    for outcome in outcomes:
+        for config in configs:
+            attainable[config].extend(outcome[config])
     # The label-vs-attainable gap is reported for the configuration with no site restriction
     reference_config = next((c for c in configs if not options[c].get("ancient_mode")), configs[0])
     gap = Counter(
@@ -181,6 +256,7 @@ def main(results: Path, vcf: Path, bundle: Path, reference: str) -> None:
             for c in configs
         },
     }
+    summary["peak_rss_gb"] = concordance.memory_record(worker_rss)
     out = results / "summary_attainable.json"
     out.write_text(json.dumps(summary, indent=2) + "\n")
     click.echo(f"Wrote {out}", err=True)

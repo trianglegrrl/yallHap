@@ -55,6 +55,9 @@ removed in 3.0 (Decision 22):
 
 ### Removed
 
+- Python 3.10 is no longer supported (end of life October 2026); 2.2.0 needs Python 3.11 or
+  later (Decision 29). The minimum-pins CI cell is now 3.11, and the nightly matrix runs
+  3.11-3.14.
 - `docker/`: a Dockerfile that was never built and had drifted from the package. The README
   points at the biocontainer; until the bioconda recipe merges there is no published 2.x
   container (L5).
@@ -80,6 +83,10 @@ removed in 3.0 (Decision 22):
   Every public name defined in `yallhap.classifier` and `yallhap.cli` is still importable
   from them, and the private helpers moved with their commands. Behaviour and output
   are unchanged.
+- `Variant` is frozen (K13): `read_batch` and `classify_batch` give the men with the same
+  call at a site one shared `Variant`, so setting a field now raises
+  `dataclasses.FrozenInstanceError`; use `dataclasses.replace` for a changed copy. A
+  `Variant` is now hashable, and pickles from earlier versions still load.
 - Results pickled by 2.2 name `yallhap.call`, where `HaplogroupCall`, `SNPStats` and
   `QCScores` now live, so they don't load in 2.1 or earlier. Results pickled by earlier
   versions, which name `yallhap.classifier`, still load in 2.2.
@@ -133,7 +140,7 @@ removed in 3.0 (Decision 22):
 
 - Python 3.13 and 3.14 are declared and tested: pysam 0.24 publishes wheels for both (0.23 only for
   3.13; the declared `pysam>=0.22.0` floor has neither, so those versions resolve to a newer
-  pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.10-3.14 (L10).
+  pysam). The fast lane's newest cell is now 3.14 and the nightly matrix runs 3.11-3.14 (L10).
 
 - `yallhap download --bundle 2026.10` checks the downloaded manifest against a sha256 kept in the
   code and refuses a replaced file (E7).
@@ -154,9 +161,9 @@ removed in 3.0 (Decision 22):
   sites). In 2.1, on the K6b simulation (250 men per build, 10% of sites, 15% damage),
   `--ancient --bayesian` put 4.0-4.8% of men on another lineage (2% damage: 0.8-1.6%;
   plain `--bayesian` at 15% damage: 20-22%) and was exact for 41-45. In 2.2
-  (`results/sim_tier_batch.json`, seed 7) it puts 1 of 250 men on another lineage on each
-  build and is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4
-  below it (plain `--bayesian` at 15% damage: 12-17 of 250 on another lineage). The --seed
+  (`results/sim_tier_batch.json`, seed 7) it puts 1-2 of 250 men on another lineage and
+  is exact for 42-48; of the rest, 197-205 are called above the true node and 2-4 below it
+  (plain `--bayesian` at 15% damage: 13-17 of 250 on another lineage). The --seed
   fix also changed each simulated man's noise, so these are new draws. `alternatives` are
   the most probable regions other than the call (M3).
 - `--ancient` floors a Bayesian site's error at 0.01, as 2.1 did at 0.05. With the call
@@ -182,7 +189,7 @@ removed in 3.0 (Decision 22):
   In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
   confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
   damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
-  GQ 99 cell that is 1 of 848 such calls, and none with `--ancient` or without GQ. The
+  GQ 99 cell that is 1 of 849 such calls, and none with `--ancient` or without GQ. The
   grid's gate is now pooled: each Bayesian configuration (plain or `--ancient`, with or
   without GQ) fails when a one-sided binomial test rejects "at most 1% of its calls at
   posterior >= 0.99 on another lineage" at P < 0.05, and a cell fails only with at least 2
@@ -194,22 +201,24 @@ removed in 3.0 (Decision 22):
   out the branches below it. Once such a branch had 3 derived calls it was "fully
   supported" alone, and no candidate below it with 1 or 2 derived calls could be the
   call, so more sites could give a shallower call. On gnomAD men down-sampled to 1,000
-  sites, 62% of heuristic calls stopped on the backbone, against 43% at 300 (C5's
-  review), and 36.5% reached the major clade of the man's own full-coverage call,
-  against 97.7% for the Bayesian engine (`docs/validation/downsample_agreement.md`, run
-  before this change). From the tiers' choice the call now walks down into the one child
+  sites, 63.4% of the heuristic's draws stopped on the man's lineage above his major clade,
+  against 45.3% at 300, and 36.5% reached the major clade of the man's own full-coverage call,
+  against 97.7% for the Bayesian engine (C5's summary before this change, git blob
+  `987a961c0334`). Re-run on the same men after it, 90.4% reach it
+  (`docs/validation/downsample_agreement.md`). From the tiers' choice the call now walks down into the one child
   whose subtree holds 2 or more derived calls, through branches that have no more
   ancestral calls than derived, and stops when no child or more than one does. It never stops on a single-site branch, so `stopped_above` means what it did, and
   G2's floor applies to the call it ends on. On simulated men down-sampled from a cohort's
   sites, at an error rate of 0.002, heuristic calls at 1,000 sites reach the major clade
   of the man's own full-coverage call for 89.2% of men instead of 27.0% (`--ancient`:
   70.8% instead of 16.1%), with no more calls on another lineage (0.0%, and 0.2% for
-  `--ancient`). The costs, in men put on another lineage: in the B6c sweep at error rates
+  `--ancient`). The costs, in men put on another lineage: in the B6c sweep
+  (`results/simulation/b6c_branch_sweep.json`, run ac0384b against 659c3ad) at error rates
   of 0.05 to 0.10, heuristic `--ancient` puts 1 to 4 more of 200 there (10% of sites at
   0.05: 3 to 5; 2% at 0.05: 0 to 4; 10% at 0.10: 4 to 5; 2% at 0.10: 2 to 6) and the plain
   heuristic 2 to 5 more (6 to 9, 0 to 2, 18 to 21, 5 to 10), and also 1 more at 10% of
-  sites and error 0.01 (0 to 1) and 4 more of 250 in the damaged non-UDG cell (9 to
-  13). In the full-tree simulation tier, summed over the three builds, the plain heuristic on damaged non-UDG data puts 22
+  sites and error 0.01 (0 to 1) and 5 more of 250 in the damaged non-UDG cell (9 to
+  14, 1 of them from the newer YBrowse file). In the full-tree simulation tier, summed over the three builds, the plain heuristic on damaged non-UDG data puts 22
   of 750 men there instead of 16 (`--ancient` none either way), and on UDG-treated data 2
   instead of 1, plain and `--ancient`. Full-coverage calls are unchanged in that tier. Of
   its golden calls 619 change, every one deeper on the lineage of the old call; 2 of them
@@ -248,8 +257,8 @@ removed in 3.0 (Decision 22):
   only the sample rule acts there), heuristic `--ancient` at full coverage is exact for as
   many men as the plain heuristic on each build (81, 71 and 69 of 100); with B6c's rule
   alone it was exact for 62 of 120 men against 84 (`results/simulation/b6c_branch_sweep.json`).
-  At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 4-6
-  of 250) and is exact for 11 of 250 (plain: 20-22). **Calls change** for
+  At 10% of sites with 15% damage it puts no man on another lineage (plain heuristic: 6-9
+  of 250) and is exact for 23-31 of 250 (plain: 30-37). **Calls change** for
   heuristic `--ancient`, most on BAM input and deep VCFs. Bayesian calls are unchanged (H1b).
 - The heuristic's QC ratios are stricter. QC3 looks only at ancestors inside the call's
   major clade, found on the tree (the nearest node at or above the call that is B to T or
@@ -261,8 +270,8 @@ removed in 3.0 (Decision 22):
   derived calls are at least its ancestral ones; one derived call was enough before. QC1
   picks among candidates and QC3 feeds the support score, so **calls can change** for the
   heuristic, plain and `--ancient`. Measured on popmix-fast at 531aaa2 with this change,
-  the K6b batch (seed 7) matches the committed `results/sim_tier_batch.json` in every cell
-  and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
+  the K6b batch (seed 7) matches `results/sim_tier_batch.json` as committed then (058d234)
+  in every cell and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
   gates (`results/simulation/m2_batch_check.json`). Heuristic grid cells move a few calls
   and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
   unchanged (M2).
@@ -322,16 +331,17 @@ removed in 3.0 (Decision 22):
 - Ancient-DNA advice: `--ancient --bayesian` unless the libraries are UDG-treated, then
   `--bayesian --min-depth 1`. In a simulation on the real tree (`scripts/simulate_calls.py`,
   `docs/validation/simulation.md`), with 10% of sites called and 15% damage, `--ancient` cut
-  wrong-lineage calls from 16 of 80 men to 6 in that run; with 2% damage, or with 2% of
-  sites called, it changed little and called shallower. The AADR
+  wrong-lineage calls from 4 of 80 men to 0 in that run; with 2% of sites called, from 4 to
+  1; with 2% damage it put 1 man there against none. It called shallower in every
+  condition. The AADR
   benchmark can't settle the question: it scores every configuration against nodes that can
   depend on sites `--ancient` sets aside, and its labels come from a tool that doesn't filter
   damage.
 - `scripts/score_attainable.py` scored a call on a sister branch of the label, below the
   deepest node the data can show, as a descendant of that node, so it hid lineage
   departures. Such a call now stays off the lineage. The docs quote lineage departures
-  scored against the label (AADR: Bayesian 2.7%, heuristic 0.8%), and
-  `summary_attainable.json` is re-scored at the next validation run.
+  scored against the label (AADR, as of the 2.2.0 re-run: Bayesian 2.6%, heuristic 1.3%), and
+  `summary_attainable.json` was re-scored by that re-run.
 - `--help` says exit 10 is a file needed while running (such as the T2T chains), and how
   `batch --threads`'s worker processes get the reference data (see the entry on the
   faster load and shared workers).
@@ -418,6 +428,100 @@ removed in 3.0 (Decision 22):
   `MANIFEST.json` isn't checked: re-run `yallhap download --t2t` in its directory instead. `bundle create` refuses a chain
   that isn't the published one. If UCSC ever republishes `hg38ToHg19.over.chain.gz`,
   downloads fail with a sha256 message until the pin is updated.
+
+### Validation
+
+- The 2.2.0 figures come from YBrowse's SNP file of 2026-12-14 (GRCh38, sha256
+  `8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`, with the GRCh37 and
+  T2T files lifted from it) and YFull 14.06.0. YBrowse serves only its current file, so
+  neither this file nor bundle 2026.10's of 2026-10-28 can be fetched again; each record
+  names the files it read. Against YBrowse's file of 2026-12-11, 9 of the simulation tier's
+  2,400 golden calls change (`results/sim_tier_golden.tsv`), all on GRCh37 and T2T: 6 stay
+  above the true node at another depth; one exact call (T2T, UDG-treated, man 45,
+  `--ancient --bayesian`, R-Y177023) becomes R-L151 above it; and GRCh37's non-UDG man 11
+  (R-FT225319) leaves his lineage under both Bayesian configurations, R-FT163872 becoming
+  R-Y258183. The same code on the 2026-12-11 file reproduces every golden call.
+- The four published validations (`results/`, `docs/validation/`) are re-run with 2.2.0, at
+  `bc8cb59` tagged `v2.2.0` locally (C8, C4b; Decision 14), on YBrowse's file of 2026-12-14
+  and YFull 14.06.0. The exact 2026-12-14 YBrowse file can't be fetched again (YBrowse
+  serves only its current file; the GRCh38 file's sha256 is
+  `8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`, the GRCh37 file
+  lifted from it `607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6`). They
+  are tables of agreement with another tool's labels, not accuracy. The same men are scored
+  as before (10,993, 1,201, 1,199 and 545). Of the (man, configuration) pairs in the 7
+  configurations, the call or its relation to the label changed for 21,527 in AADR, 1,424
+  in 1000 Genomes, 1,875 in gnomAD-1000 Genomes and 925 in gnomAD-HGDP. In AADR 13,012 of
+  them are an ancestor call at another node, 4,062 went from ancestor to exact, 1,276 from
+  ancestor to descendant, 1,118 from exact to descendant and 359 from another lineage to an
+  ancestor, and 357 of those 359 are Bayesian configurations. In the two gnomAD files the
+  commonest change is ancestor to descendant (1,144 and 546); in 1000 Genomes it is
+  descendant to another descendant (546), then ancestor to descendant (355). The heuristic
+  got worse on AADR in the rates that cost agreement while its exact matches rose (AADR,
+  2.0.0 to 2.2.0):
+
+  | Configuration | Exact | On the label's lineage | Another lineage | No call |
+  |---|---|---|---|---|
+  | Heuristic | 22.3% to 28.5% | 99.0% to 98.1% | 0.8% to 1.3% | 0.2% to 0.7% |
+  | Heuristic, ancient | 15.6% to 26.9% | 99.0% to 97.2% | 0.6% to 1.1% | 0.4% to 1.7% |
+  | Heuristic, ancient, transversions only | 11.8% to 17.6% | 98.6% to 96.2% | 0.7% to 0.7% | 0.7% to 3.1% |
+  | Bayesian, uniform prior | 36.5% to 36.5% | 97.1% to 97.2% | 2.7% to 2.6% | 0.2% to 0.3% |
+  | Bayesian, ancient | 31.9% to 34.1% | 95.6% to 97.0% | 4.1% to 2.7% | 0.2% to 0.3% |
+  | Bayesian, ancient, transversions only | 23.1% to 24.9% | 96.2% to 97.3% | 3.2% to 1.8% | 0.7% to 0.9% |
+
+  The new wrong-lineage calls come mostly from G11, the new no-calls from the evidence
+  floor (A14b, G2), and the Bayesian `--ancient` configurations improved. The ones that
+  cost agreement:
+  - **AADR, new no-calls: 506 pairs (317 men).** None went the other way. 422 come from
+    the evidence floor on the called path (A14b, G2, `dd0e863`), 78 from its review
+    (`c7a686e`), 5 from backing a Bayesian call off until 0.9 of the posterior is on its
+    lineage (M3), 1 from M2. By configuration: heuristic `--ancient` transversions only 268,
+    heuristic `--ancient` 149, heuristic 51, Bayesian `--ancient` transversions only 23,
+    Bayesian `--ancient` 7, Bayesian uniform prior 4, edge-length prior 4. All were on the
+    label's lineage before (ancestor 232, exact 140, descendant 75) except 59 that were
+    off it. Many were backbone calls (F, CT, BT) that are now no call.
+  - **AADR, newly on another lineage than the label's: 178 pairs (94 men), all ancestor
+    calls before.** 158 come from G11, which lets the heuristic walk past single-site
+    branches (`cc7efa3`). 18 appear between the replayed commits `95f27fb` and `6840b31`
+    (M4); M4's damage-site rule can't act on AADR, which has no GQ, and the only change in
+    that span that affects data without GQ is the lower `--ancient` Bayesian error floor
+    of M3 (`f109718`), so that is the likely cause; the replay did not separate it. 2 appear
+    between `0f786a1` and `99014df`, a span that holds H1b's own rule (`b0bff9d`). By configuration: heuristic 66, heuristic
+    `--ancient` 65, heuristic `--ancient` transversions only 29, Bayesian `--ancient` 11,
+    Bayesian `--ancient` transversions only 7. Examples: R-M269 to R-L51 or R-P312; BT to
+    J. Counts come from replaying the 401 men with changed calls at 15 milestone commits
+    (2026.10 bundle) and taking the first replayed commit from which each call stays as it
+    is now, so each hash ends a span of commits, not a single change. Counting instead the
+    first commit that changed the call gives 136 for G11, 15 for the M4 span, 18 for the H1b
+    span and 9 for `dd0e863`.
+  - **Other datasets:** no new no-call. One pair in each gnomAD file is newly on another
+    lineage (heuristic `--ancient`, DE to E-CTS6794: NA19904 and HGDP00929), and 1,000
+    Genomes has none; 8 pairs in 1,000 Genomes and 2 in gnomAD-1000 Genomes went from
+    another lineage to on it.
+  - **Heuristic walk, noisy data.** G11's rule (`walk:2`, Decision 25) walks down into the one
+    child whose subtree holds 2 or more derived calls, and stops when no child or more than
+    one does. Two derived calls against one are enough: it needs no margin over a sibling
+    subtree, so a few scattered single derived calls on noisy data can lead it down the
+    wrong subtree. AADR I2656.AG (label R-L2,
+    call density 0.33) is called R-Z253, off the label's lineage, by the heuristic and the
+    heuristic `--ancient`, while the Bayesian engine calls R-L2 (exact; uniform prior) or
+    R-P312 (ancestor; edge-length prior and both `--ancient`). MX299.AG (label G-Z6484, call
+    density 0.02) is called IJK, off the lineage, by the heuristic `--ancient`
+    transversions only, while the Bayesian engine calls G-Z6484 (exact; both priors) or
+    G-Y238 (ancestor; `--ancient`) and P-P226 (off the lineage; `--ancient` transversions
+    only). 2.2.0 keeps the rule (Decision 28); a margin rule (G11b) comes after 2.2.
+  The full lists are not committed: they are `results/<name>/calls.tsv` against its previous version.
+
+### Known limitations
+
+- A gVCF whose records carry a `<NON_REF>` or `<*>` alternate, as GATK HaplotypeCaller `-ERC`
+  writes it, gets no call (haplogroup `NA`, no sites tested), because yallHap drops every
+  record whose alternate is not a single base. 2.0.0 does the same. For a GATK gVCF, genotype
+  it first with GATK GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then
+  classify the result. Without that option, sites where the sample matches the reference are
+  left out, and yallHap counts them as missing. Those dropped sites can be derived evidence
+  as well as ancestral: GRCh38's chrY is mostly from an R1b man, so for an R1b man the derived
+  part is the bigger loss. This comes from the code and a simulated gVCF; GATK's own
+  output has not been run through yallHap. 2.2.1 will fix it.
 
 ## 2.0.0 (2026-12-02)
 

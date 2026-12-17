@@ -36,7 +36,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -306,7 +306,7 @@ def run_tier(
 ) -> dict[str, object]:
     """Verify the data, run pytest and the steps, and return the summary."""
     started = time.monotonic()
-    started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    started_at = datetime.now(UTC).isoformat(timespec="seconds")
     hashes, problems = verify_data(data_dir, manifest, steps)
     pytest_result: dict[str, object] | None = None
     release_result: dict[str, object] | None = None

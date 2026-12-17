@@ -237,17 +237,17 @@ class TestMain:
         with pytest.raises(AssertionError, match="min_depth"):
             self._run(tmp_path, {"mystery": {}}, ["mystery"])
 
-    def test_each_filter_group_is_read_once(self, tmp_path: Path, monkeypatch) -> None:
-        from yallhap.classifier import HaplogroupClassifier
+    def test_one_read_serves_every_filter_group(self, tmp_path: Path, monkeypatch) -> None:
+        from yallhap import classifier
 
         reads = []
-        original = HaplogroupClassifier.read_batch
+        original = classifier.read_batches
 
-        def counting(self, vcf, samples):
-            reads.append((self.min_depth, self.min_quality))
-            return original(self, vcf, samples)
+        def counting(classifiers, vcf, samples):
+            reads.append(sorted((c.min_depth, c.min_quality) for c in classifiers))
+            return original(classifiers, vcf, samples)
 
-        monkeypatch.setattr(HaplogroupClassifier, "read_batch", counting)
+        monkeypatch.setattr(classifier, "read_batches", counting)
         configs = {
             "heuristic": {},
             "bayes_uniform": {"bayesian": True},
@@ -256,7 +256,7 @@ class TestMain:
         }
         self._run(tmp_path, configs, list(configs))
 
-        assert sorted(reads) == [(1, 0), (10, 20)]
+        assert reads == [[(1, 0), (10, 20)]]
 
     def test_the_gap_is_reported_for_a_config_without_site_restrictions(
         self, tmp_path: Path

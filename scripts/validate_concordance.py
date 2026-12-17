@@ -41,14 +41,20 @@ Examples:
 from __future__ import annotations
 
 import csv
+import gc
 import gzip
 import json
+import multiprocessing as mp
+import os
 import platform
+import resource
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timezone
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
@@ -57,7 +63,8 @@ import numpy as np
 
 import yallhap
 from yallhap import __version__
-from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier
+from yallhap.checksum import file_sha256
+from yallhap.classifier import SUPPORT_SCORE, HaplogroupClassifier, read_batches
 from yallhap.config import DEFAULTS
 from yallhap.evaluation import ON_LINEAGE, LabelResolver, Outcome, score, summarize
 from yallhap.snps import SNPDatabase
@@ -121,33 +128,104 @@ def filter_groups() -> dict[tuple[int, int], list[str]]:
 
 
 def _init_worker(bundle: str, reference: str) -> None:
-    _WORKER["tree"] = Tree.from_json(Path(bundle) / "yfull_tree.json")
-    _WORKER["db"] = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
-    _WORKER["reference"] = reference
-    _WORKER["classifiers"] = {}
+    """Load the tree and SNP database once and build every configuration's classifier."""
+    tree = Tree.from_json(Path(bundle) / "yfull_tree.json")
+    db = SNPDatabase.from_ybrowse_gff_csv(Path(bundle) / SNP_FILES[reference])
+    _WORKER["classifiers"] = {
+        config: HaplogroupClassifier(tree, db, reference=reference, **options)  # type: ignore[arg-type]
+        for config, options in config_options().items()
+    }
 
 
 def _classifier(config: str) -> HaplogroupClassifier:
     classifiers: dict[str, HaplogroupClassifier] = _WORKER["classifiers"]  # type: ignore[assignment]
-    if config not in classifiers:
-        classifiers[config] = HaplogroupClassifier(
-            _WORKER["tree"],  # type: ignore[arg-type]
-            _WORKER["db"],  # type: ignore[arg-type]
-            reference=_WORKER["reference"],  # type: ignore[arg-type]
-            **config_options()[config],  # type: ignore[arg-type]
-        )
     return classifiers[config]
+
+
+@contextmanager
+def worker_pool(
+    workers: int, initializer: Callable[..., None], initargs: tuple[object, ...]
+) -> Iterator[ProcessPoolExecutor]:
+    """
+    A pool whose workers share one load of the reference data, where they can.
+
+    On Linux the parent runs `initializer` and forks the workers, which share its
+    tree, SNP database and classifiers copy-on-write (gc.freeze keeps the workers'
+    collections from writing to, and so copying, those pages): one load, not one a
+    worker, and memory for many more workers. Elsewhere (macOS, where forking a
+    process with system libraries' threads is unsafe, and Windows) each worker runs
+    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving; on an
+    error the chunks not yet started are cancelled.
+    """
+    if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
+        initializer(*initargs)
+        gc.freeze()
+        try:
+            yield from _cancelling(ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")))
+        finally:
+            gc.unfreeze()
+    else:
+        yield from _cancelling(
+            ProcessPoolExecutor(workers, initializer=initializer, initargs=initargs)
+        )
+
+
+def _cancelling(pool: ProcessPoolExecutor) -> Iterator[ProcessPoolExecutor]:
+    """Yield the pool, then shut it down; on an error, cancel the chunks not yet started."""
+    try:
+        yield pool
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    pool.shutdown(wait=True)
+
+
+def peak_rss_gb() -> float:
+    """This process's peak resident set so far, in GB (shared pages included)."""
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    divisor = 1024**3 if sys.platform == "darwin" else 1024**2  # bytes on macOS, KiB on Linux
+    return round(peak / divisor, 2)
+
+
+def memory_record(workers: dict[int, float]) -> dict[str, object]:
+    """peak_rss_gb for a summary: the parent's, and each worker's (by its last report), largest first."""
+    return {
+        "parent": peak_rss_gb(),
+        "workers": sorted(workers.values(), reverse=True),
+        "note": "per process; shared copy-on-write pages count in each, so don't add them up",
+    }
+
+
+def _classify_chunk(
+    vcf: str, samples: list[str]
+) -> tuple[dict[str, list[dict[str, object]]], int, float]:
+    """_classify in a worker, with the worker's pid and peak RSS."""
+    return _classify(vcf, samples), os.getpid(), peak_rss_gb()
+
+
+def chunks_of(samples: list[str], workers: int, chunk: int | None) -> list[list[str]]:
+    """
+    The men in chunks for the workers: `chunk` men each, or by default two chunks a worker.
+
+    Each chunk reads the VCF once, so fewer chunks mean fewer passes over it; two a
+    worker evens out chunks that take longer than others.
+    """
+    size = chunk or max(1, -(-len(samples) // (2 * workers)))
+    return [samples[i : i + size] for i in range(0, len(samples), size)]
 
 
 def _classify(vcf: str, samples: list[str]) -> dict[str, list[dict[str, object]]]:
     """Every configuration's calls for one chunk of men, reading the VCF once.
 
     Reading and converting the genotypes is most of the cost on a dense VCF, so
-    configurations with the same depth and quality filters share one read.
+    one pass serves every configuration: each record is converted once, and each
+    group of configurations with the same depth and quality filters gets the
+    calls that pass them (read_batches).
     """
+    groups = list(filter_groups().values())
+    readers = [_classifier(configs[0]) for configs in groups]
     results: dict[str, list[dict[str, object]]] = {}
-    for configs in filter_groups().values():
-        variants = _classifier(configs[0]).read_batch(vcf, samples)
+    for configs, variants in zip(groups, read_batches(readers, vcf, samples), strict=True):
         for config in configs:
             classifier = _classifier(config)
             calls = [classifier.classify_variants(variants[s], s) for s in samples]
@@ -192,6 +270,15 @@ def read_labels(path: Path) -> dict[str, dict[str, str]]:
             if len(parts) >= 2 and not line.startswith("#"):
                 rows[parts[0]] = {"label": parts[1], "manual": "", "date_bp": "", "data_type": ""}
     return rows
+
+
+def vcf_samples(vcf: Path) -> list[str]:
+    """The sample names on the VCF's #CHROM line, as call_density reads them."""
+    with gzip.open(vcf, "rt") as f:
+        for line in f:
+            if line.startswith("#CHROM"):
+                return line.rstrip("\n").split("\t")[9:]
+    return []
 
 
 def call_density(vcf: Path) -> dict[str, float]:
@@ -267,8 +354,13 @@ def release_state(repo: Path, version: str, allow_dirty: bool) -> dict[str, obje
 )
 @click.option("--bundle", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-@click.option("--workers", type=int, default=12, show_default=True)
-@click.option("--chunk", type=int, default=500, show_default=True)
+@click.option("--workers", type=click.IntRange(min=1), default=12, show_default=True)
+@click.option(
+    "--chunk",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Men per chunk; each chunk reads the VCF once [default: two chunks a worker]",
+)
 @click.option("--limit", type=int, default=None, help="Classify only the first N men (testing)")
 @click.option(
     "--allow-dirty",
@@ -284,7 +376,7 @@ def main(
     bundle: Path,
     out: Path,
     workers: int,
-    chunk: int,
+    chunk: int | None,
     limit: int | None,
     allow_dirty: bool,
 ) -> None:
@@ -297,12 +389,12 @@ def main(
     tree = Tree.from_json(bundle / "yfull_tree.json")
     resolver = LabelResolver(tree)
     men = read_anno(anno) if anno else read_labels(labels)  # type: ignore[arg-type]
-    density = call_density(vcf)
+    in_vcf = set(vcf_samples(vcf))
 
     exclusions = {"not_in_vcf": 0, "no_label": 0, "manual_override": 0, "label_unmapped": 0}
     truth: dict[str, str] = {}
     for sample, row in men.items():
-        if sample not in density:
+        if sample not in in_vcf:
             exclusions["not_in_vcf"] += 1
         elif row["label"] in ("", ".."):
             exclusions["no_label"] += 1
@@ -316,12 +408,16 @@ def main(
     click.echo(f"{len(samples)} men to classify; excluded {exclusions}", err=True)
 
     calls: dict[str, dict[str, dict[str, object]]] = {c: {} for c in CONFIGS}
-    chunks = [samples[i : i + chunk] for i in range(0, len(samples), chunk)]
-    init = (str(bundle), reference)
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=init) as pool:
-        futures = [pool.submit(_classify, str(vcf), part) for part in chunks]
+    chunks = chunks_of(samples, workers, chunk)
+    with worker_pool(workers, _init_worker, (str(bundle), reference)) as pool:
+        futures = [pool.submit(_classify_chunk, str(vcf), part) for part in chunks]
+        # The parent's own pass, while the workers classify
+        density = call_density(vcf)
+        worker_rss: dict[int, float] = {}
         for done, future in enumerate(futures, 1):
-            for config, results in future.result().items():
+            chunk_calls, pid, rss = future.result()
+            worker_rss[pid] = max(rss, worker_rss.get(pid, 0.0))
+            for config, results in chunk_calls.items():
                 calls[config].update({r["sample"]: r for r in results})  # type: ignore[misc]
             click.echo(f"  {done}/{len(futures)} chunks", err=True)
 
@@ -343,8 +439,9 @@ def main(
         "git_sha": state["commit"],
         "dirty": state["dirty"],
         "python": platform.python_version(),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "runtime_seconds": round(time.time() - started),
+        "peak_rss_gb": memory_record(worker_rss),
         "args": sys.argv[1:],
         "reference": _reference(bundle),
         "configs": config_options(),
@@ -361,14 +458,49 @@ def main(
 
 
 def _reference(bundle: Path) -> dict[str, object]:
-    manifest_path = bundle / "BUNDLE.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    files = manifest.get("files", {})
+    """
+    The tree and SNP files in `bundle`, checksummed from the files themselves.
+
+    YBrowse serves only its current SNP file, so `download --bundle` can fetch a file other
+    than the one the bundle names: the bundle is named only when every file here is the
+    bundle's. The download time and source of each file come from MANIFEST.json, and only
+    when its sha256 is the file's.
+
+    "downloaded" and "source" are the file's upstream record in MANIFEST.json: when and
+    from where it was first fetched from upstream (or lifted, for "liftover:..."). For a
+    file taken from a bundle's mirror that is the bundle's record, not this machine's
+    fetch; for a YBrowse file, which no bundle mirrors, it is this download's.
+    """
+    claimed = _read_json(bundle / "BUNDLE.json")
+    downloaded = _read_json(bundle / "MANIFEST.json")
+    files: dict[str, dict[str, object]] = {}
+    for name in ("yfull_tree.json", *SNP_FILES.values()):
+        path = bundle / name
+        if not path.is_file():
+            continue
+        sha256 = file_sha256(path)
+        recorded = downloaded.get(name, {})
+        vouched = recorded.get("sha256") == sha256
+        files[name] = {
+            "sha256": sha256,
+            "size": path.stat().st_size,
+            "downloaded": recorded.get("downloaded") if vouched else None,
+            "source": recorded.get("url") if vouched else None,
+        }
+    listed = claimed.get("files", {})
+    matches = bool(files) and all(
+        listed.get(name, {}).get("sha256") == entry["sha256"] for name, entry in files.items()
+    )
     return {
-        "bundle": manifest.get("bundle"),
+        "bundle": claimed.get("bundle") if matches else None,
         "tree_sha256": files.get("yfull_tree.json", {}).get("sha256"),
         "snp_db_sha256": {name: files.get(name, {}).get("sha256") for name in SNP_FILES.values()},
+        "files": files,
     }
+
+
+def _read_json(path: Path) -> dict:
+    return cast(dict, json.loads(path.read_text())) if path.is_file() else {}
 
 
 def _by_bin(
