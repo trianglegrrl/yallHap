@@ -472,6 +472,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (80.3%), cli.py 412/613 (67.2%), bayesian.py 308/377 (81.7%), scoring.py 128/164 (78.0%); 13 mutants left out
   as suspicious. Those flip between runs, so they count as killed in a run and as possible survivors in the
   baseline; any other new survivor in a function fails.
+  Re-taken at V4 (2026-12-17, 4fcb948, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
+  453/519 (87.3%), call.py 78/91 (85.7%), classifier.py 469/572 (82.0%), cli.py 160/237 (67.5%), cli_batch.py
+  108/155 (69.7%), cli_classify.py 45/76 (59.2%), cli_common.py 119/193 (61.7%), heuristic.py 667/726 (91.9%),
+  report.py 87/96 (90.6%), scoring.py 161/181 (89.0%); 8 mutants left out as suspicious. Two mutants of
+  `cli_classify._estimate_contamination` (45, 55) ended suspicious in the full run, over the 2% cap for that
+  module; run again alone, 45 survived and 55 was killed, and those results are in the baseline.
 - [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
@@ -521,9 +527,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   equals `yallhap batch` on the same inputs. `scripts/check_pipeline_pins.py` (and its fast tests) checks the
   Nextflow module, manifest and conda env pin the package version. Snakemake was run locally; Nextflow was run
   locally only with `-stub` (Docker `nextflow/nextflow`, amd64), so its real run is first exercised by CI.
-  Still to do: the full-reference runs on the VM (single and multi-sample VCF, BAM, T2T, ~5 min, against the
-  PR's wheel, `snakemake`/`nextflow` fed the real tree and SNP database); at release, after the bioconda
-  build, that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
+  Full-reference runs done at V4 (2026-12-17, 4fcb948, popmix-fast, Snakemake 9.27.2, Nextflow 25.04.7, Temurin 21,
+  the 2026-12-14 data): `scripts/pipeline_fullref.py` writes simulated inputs from the real tree (single-sample
+  VCF, a three-sample VCF read at its second sample, a VCF with no tree site, and on GRCh38 a simulated 30x BAM),
+  runs `yallhap classify` on each, then both workflows on GRCh38 and T2T, and compares every column of the
+  merged TSV with `yallhap classify`'s (rows as a set: Nextflow sorts by file name). All equal; the no-call
+  sample is NA; each workflow takes about 40 s a build. Still to do at release, after the bioconda
+  build: that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
   run of each workflow with `-profile docker`/`--use-conda`.
 - [x] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
