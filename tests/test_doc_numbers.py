@@ -50,6 +50,15 @@ METRICS = {
     "attainable": ("summary_attainable.json", lambda r: r["rates"]["exact"]),
     "on_lineage": ("summary.json", lambda r: r["all"]["rates"]["on_lineage"]),
     "other_lineage": ("summary.json", lambda r: r["all"]["rates"]["incompatible"]),
+    "no_call": ("summary.json", lambda r: r["all"]["rates"]["no_call"]),
+}
+#: AADR's 2.0.0 figures, quoted as "from ... to" the current ones; test_2_0_figures_are_the_release's
+AADR_2_0 = {
+    ("heuristic", "exact"): "22.3%",
+    ("heuristic", "other_lineage"): "0.8%",
+    ("heuristic", "no_call"): "0.2%",
+    ("heuristic_ancient", "other_lineage"): "0.6%",
+    ("heuristic_ancient", "no_call"): "0.4%",
 }
 #: (document, the table's header line, the column holding the key, columns -> (metric, dataset))
 #: A column's dataset of None means the row's own.
@@ -251,6 +260,28 @@ def _quoted_prose() -> list[tuple[str, str]]:
     ]
     assert min(heuristic[b] for b in low) > max(heuristic[b] for b in high)  # "more often"
 
+    def change(config: str, metric: str) -> str:
+        return f"{AADR_2_0[config, metric]} to {_pct(_rate(aadr, config, metric))}"
+
+    def worse(config: str) -> str:
+        return (
+            f"({change(config, 'other_lineage')}) and gives no call ({change(config, 'no_call')})"
+        )
+
+    def deeper(dataset: str) -> str:
+        """Men whose label is deeper than the data can show, of those scored."""
+        n = _json(dataset, "summary.json")["n_samples"]
+        return (
+            f"{_json(dataset, 'summary_attainable.json')['label_deeper_than_attainable']} of {n:,}"
+        )
+
+    def differ_from_uniform(dataset: str, config: str) -> int:
+        rows = (RESULTS / dataset / "calls.tsv").read_text().splitlines()
+        header = rows[0].split("\t")
+        col, ref = header.index(f"{config}.relation"), header.index("bayes_uniform.relation")
+        cells = [r.split("\t") for r in rows[1:]]
+        return sum(c[col] != c[ref] for c in cells)
+
     def attainable(config: str) -> str:
         return _pct(_rate(aadr, config, "attainable"))
 
@@ -316,6 +347,34 @@ def _quoted_prose() -> list[tuple[str, str]]:
             f"against {level('1kg_phase3', 'heuristic_ancient', 'ancestor')}% on the Phase 3",
         ),
         ("VALIDATION_TESTING.md", f"for {_range(hgdp).replace('-', '% to ')} of men"),
+        (
+            "README.md",
+            f"reaches exact matches more often on AADR ({change('heuristic', 'exact')}), and also "
+            f"leaves the label's lineage {worse('heuristic')} more often",
+        ),
+        (
+            "docs/guide.md",
+            f"left it more often ({change('heuristic', 'other_lineage')}) and given no call more "
+            f"often ({change('heuristic', 'no_call')}), while its exact matches rose "
+            f"({change('heuristic', 'exact')})",
+        ),
+        (
+            "docs/validation/README.md",
+            f"exact matches rose ({change('heuristic', 'exact')}) but it leaves the label's lineage "
+            f"more often ({change('heuristic', 'other_lineage')}) and gives no call more often "
+            f"({change('heuristic', 'no_call')}); heuristic `--ancient` went from "
+            f"{change('heuristic_ancient', 'other_lineage')} and {change('heuristic_ancient', 'no_call')}",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            f"{deeper('gnomad_v312_1kg')} men on gnomAD's 1000 Genomes men and "
+            f"{deeper('gnomad_v312_hgdp')} HGDP men",
+        ),
+        (
+            "VALIDATION_TESTING.md",
+            "uniform prior's relation to the label for all but "
+            f"{differ_from_uniform('gnomad_v312_1kg', 'bayes_ancient')} men",
+        ),
     ]
 
 
@@ -943,3 +1002,12 @@ def test_the_seed_runs_have_no_ece_gate() -> None:
         assert not [g for g in run["gates"] if g["name"] == "ece_not_regressed"], seed
         names = {g["name"] for g in run["gates"]}
         assert names == {"incompatible_at_0.99", "pooled_incompatible_at_0.99"}, seed
+
+
+def test_2_0_figures_are_the_release_s() -> None:
+    """The "from" figures quoted in the docs are what the v2.0.0 results recorded."""
+    raw = read_git_object("v2.0.0:results/aadr_v66p1/summary.json")
+    rates = json.loads(raw)["results"]
+    keys = {"exact": "exact", "other_lineage": "incompatible", "no_call": "no_call"}
+    for (config, metric), quoted in AADR_2_0.items():
+        assert _pct(rates[config]["all"]["rates"][keys[metric]]) == quoted

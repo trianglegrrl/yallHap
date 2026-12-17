@@ -32,6 +32,9 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   lineage more often (2.6% of men against 1.3%, scored against the label). `--ancient`
   lowers how often both reach it, to 65.5% and 44.3%, but that node can depend on sites
   `--ancient` sets aside on purpose, so this doesn't show whether `--ancient` helps.
+  Compared with 2.0.0, the heuristic's exact matches rose (22.3% to 28.5%) but it leaves
+  the label's lineage more often (0.8% to 1.3%) and gives no call more often (0.2% to
+  0.7%); heuristic `--ancient` went from 0.6% to 1.1% and 0.4% to 1.7%.
   [simulation.md](simulation.md) tests that on simulated damage.
 - **gnomAD, ~30x.** On high-coverage genomes of the same 1000 Genomes men, both engines
   stay on yhaplo's lineage for all but one man and call deeper than yhaplo more often

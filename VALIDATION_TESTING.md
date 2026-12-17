@@ -42,18 +42,19 @@ Summary (from the tables linked above):
 - On AADR the Bayesian engine reaches the attainable node far more often than the
   heuristic, which stops a median of 2 to 3 levels short, but leaves the label's
   lineage more often (p < 10^-9 for both differences).
-- The edge-length prior gives the same calls as the uniform prior (AADR exact: 46 vs 46
-  discordant men, p = 1).
+- The edge-length prior matches the labels as often as the uniform prior (AADR exact: 46
+  vs 46 discordant men, p = 1).
 - On gnomAD's ~30x genomes of the same 1000 Genomes men, both engines stay on yhaplo's
   lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
   heuristic, 90% Bayesian); the heuristic matches the label exactly more often than the
   Bayesian engine (exact: 25 vs 60 discordant men, Holm p = 0.002). Heuristic ancient mode stops above the label for 4%
   of these men, against 6% on the Phase 3 genotypes; Bayesian ancient mode has the
-  uniform prior's relation to the label for all but one man.
+  uniform prior's relation to the label for all but 14 men.
 - On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
   on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
-  7 vs 7 discordant men, Holm p = 1). With whole-genome data no label is deeper than the
-  data can show, so on gnomAD the attainable node is the label.
+  7 vs 7 discordant men, Holm p = 1). With whole-genome data the label is rarely deeper
+  than the data can show: 20 of 1,199 men on gnomAD's 1000 Genomes men and 5 of 545 HGDP
+  men, so there the attainable node is nearly always the label.
 
 ### Reproducing the concordance results
 
@@ -63,7 +64,9 @@ version, git commit, tree and SNP database hashes, arguments, exclusions and per
 2026-10-28. The bundle lists those by checksum only, and YBrowse serves only its current
 file, so they can't be fetched again: `yallhap download --bundle 2026.10` today gets the
 same tree, ISOGG lists and chains, but whatever SNP file YBrowse serves that day, and the
-calls can differ. Each page names the YBrowse file it was scored with and its sha256.
+calls can differ. Each page names the YBrowse file it was scored with and its sha256. The 2.2.0 tables were
+scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
+can't be fetched again either (its sha256 is in the CHANGELOG).
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
@@ -317,7 +320,8 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 | Bayesian | General use | Optional | 99.9% | 69.7% | 2.6% |
 | Bayesian, ancient | Ancient DNA | Optional | 99.9% | 65.5% | 2.7% |
 
-On modern genomes the two engines agree with the labels equally well. On ancient DNA the
+On modern genomes the two engines stay on the labels' lineage equally often; on gnomAD's
+1000 Genomes men the heuristic matches the label exactly more often. On ancient DNA the
 Bayesian engine calls much closer to what the data supports, and leaves the label's
 lineage somewhat more often.
 
