@@ -477,25 +477,29 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (80.3%), cli.py 412/613 (67.2%), bayesian.py 308/377 (81.7%), scoring.py 128/164 (78.0%); 13 mutants left out
   as suspicious. Those flip between runs, so they count as killed in a run and as possible survivors in the
   baseline; any other new survivor in a function fails.
-  Re-taken at V4 (2026-12-17, 788d002, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
+  Re-taken at V4 (2026-12-17, 8e4065d, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
   464/520 (89.2%), call.py 78/91 (85.7%), classifier.py 472/572 (82.5%), cli.py 163/240 (67.9%), cli_batch.py
-  128/155 (82.6%), cli_classify.py 45/76 (59.2%), cli_common.py 120/194 (61.9%), heuristic.py 670/729 (91.9%),
+  125/155 (80.6%), cli_classify.py 45/76 (59.2%), cli_common.py 120/194 (61.9%), heuristic.py 670/729 (91.9%),
   report.py 87/96 (90.6%), scoring.py 161/181 (89.0%). Checked against the baseline from before the K13 and F3 code
   (f980b6e), no module's kill rate is lower. An earlier retake at 4fcb948 was committed with seven of eight FAIL lines
   against that baseline unreported (kill rates of bayesian.py and cli_batch.py down, and 37 new survivors in
   `_path_log_likelihoods` 11, `read_batches` 6, `_classify_in_pool` 15, `_forks` 4 and `_pool_context` 1); those 37
   are now handled by tests (`tests/test_bayesian_path_sums.py`, `tests/test_batch_pool.py`, and additions to
-  `tests/test_batch_equivalence.py`): 33 killed, 4 left, each equivalent:
+  `tests/test_batch_equivalence.py`): 30 killed, 7 left, each equivalent:
   - `_path_log_likelihoods` mutant 5 (`parent = None if node.parent_name is None and False else nearest.get(...)`):
     for the root `nearest.get(None)` is None as well, so the result is the same.
   - `read_batches` mutants 30, 33 and 34 (`strict=None`, no `strict`, `strict=False` on `zip(classifiers, out)`):
     `out` has one entry per classifier by construction, so `strict` never has anything to refuse.
-  Mutants that end suspicious flip between runs (timeouts under load). Every one that did, in the full run at 788d002
-  (5) and in the earlier run at 4fcb948 (8, which that baseline left out), was run alone and is counted as it
-  ended: the 8 from 4fcb948 were all killed; of the 5 at 788d002, `classifier.classify` 24,
-  `bayesian.compute_coalescent_prior` 1, `cli_common._prepare_t2t_database` 43 survived and are in the baseline, and
-  `cli._fetch_unmirrored` 15 and `_prepare_t2t_database` 1 were killed. No mutant is left out of the baseline.
-  `cli_classify._estimate_contamination` 45 survives (alone) and 55 is killed, as in the earlier retake.
+  - `_classify_in_pool` mutants 26, 29 and 30 (the same `strict` changes on `zip(vcf_files, futures)`): `futures`
+    has one entry per vcf file.
+  The retake at 788d002 (commit 52cd896) counted 33 killed and 4 left, and 128/155 for cli_batch.py. That was wrong:
+  mutmut freezes the garbage collector before it forks, `tests/test_batch_pool.py` asserted that nothing was frozen,
+  and so the test failed on unmutated code and all 40 mutants of `_classify_in_pool` counted as killed. The fixture
+  now unfreezes first.
+  Mutants that end suspicious flip between runs (timeouts under load). Every one that did was run alone and is
+  counted as it ended: the 8 left out at 4fcb948 were all killed; the 5 left out at 788d002 and the 10 left out at
+  8e4065d, with `cli_classify._estimate_contamination` 45 (survives) and 55 (killed), are in the baseline as they
+  ended. No mutant is left out of the baseline.
 - [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the

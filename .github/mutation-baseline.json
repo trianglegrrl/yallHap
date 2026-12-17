@@ -59,10 +59,11 @@
   },
   "cli_batch.py": {
     "excluded_by_function": {},
-    "killed": 128,
+    "killed": 125,
     "source_sha256": "d53ceb99aec7b8dc4a72cce24d5423ba2d69a71cc60d96b7f6a631614052171c",
     "survivors_by_function": {
       "yallhap.cli_batch.x__classify_file": 9,
+      "yallhap.cli_batch.x__classify_in_pool": 3,
       "yallhap.cli_batch.x__echo_outcome": 10,
       "yallhap.cli_batch.x__init_worker": 1,
       "yallhap.cli_batch.x__write_batch_tsv": 7
