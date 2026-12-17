@@ -154,8 +154,8 @@ def worker_pool(
     collections from writing to, and so copying, those pages): one load, not one a
     worker, and memory for many more workers. Elsewhere (macOS, where forking a
     process with system libraries' threads is unsafe, and Windows) each worker runs
-    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving; on an error the chunks
-    not yet started are cancelled.
+    `initializer` itself. The pool is shut down, and the GC unfrozen, on leaving; on an
+    error the chunks not yet started are cancelled.
     """
     if sys.platform != "darwin" and "fork" in mp.get_all_start_methods():
         initializer(*initargs)

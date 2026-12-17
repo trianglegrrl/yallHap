@@ -167,6 +167,17 @@ def test_worker_pool_cancels_waiting_chunks_when_its_body_fails(path) -> None:
     assert sum(f.cancelled() for f in futures) >= 15
 
 
+def test_worker_pool_keeps_queued_chunks_on_a_normal_exit(path) -> None:
+    """Leaving the body without waiting still runs every chunk it queued."""
+    import time
+
+    mod, _ = path
+    with mod.worker_pool(1, len, ((),)) as pool:
+        futures = [pool.submit(time.sleep, 0.01) for _ in range(8)]
+    assert not any(f.cancelled() for f in futures)
+    assert all(f.done() and f.exception() is None for f in futures)
+
+
 def test_validate_concordance_refuses_zero_workers(inputs, tmp_path) -> None:
     from click.testing import CliRunner
 
