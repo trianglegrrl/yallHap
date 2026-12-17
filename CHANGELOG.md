@@ -441,6 +441,55 @@ removed in 3.0 (Decision 22):
   `--ancient --bayesian`, R-Y177023) becomes R-L151 above it; and GRCh37's non-UDG man 11
   (R-FT225319) leaves his lineage under both Bayesian configurations, R-FT163872 becoming
   R-Y258183. The same code on the 2026-12-11 file reproduces every golden call.
+- The four published validations (`results/`, `docs/validation/`) are re-run with 2.2.0, at
+  `bc8cb59` tagged `v2.2.0` locally (C8, C4b; Decision 14), on YBrowse's file of 2026-12-14
+  and YFull 14.06.0. The exact 2026-12-14 YBrowse file can't be fetched again (YBrowse
+  serves only its current file; the GRCh38 file's sha256 is
+  `8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92`, the GRCh37 file
+  lifted from it `607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6`). They
+  are tables of agreement with another tool's labels, not accuracy. The same men are scored
+  as before (10,993, 1,201, 1,199 and 545). Of the (man, configuration) pairs in the 7
+  configurations, the call or its relation to the label changed for 21,527 in AADR, 1,424
+  in 1000 Genomes, 1,875 in gnomAD-1000 Genomes and 925 in gnomAD-HGDP. In AADR 13,012 of
+  them are an ancestor call at another node, 4,062 went from ancestor to exact, 1,276 from
+  ancestor to descendant, 1,118 from exact to descendant and 359 from another lineage to an
+  ancestor; in the three other files the commonest change is ancestor to descendant (355,
+  1,144 and 546). The ones that cost agreement:
+  - **AADR, new no-calls: 506 pairs (317 men).** None went the other way. 422 come from
+    the evidence floor on the called path (A14b, G2, `dd0e863`), 78 from its review
+    (`c7a686e`), 5 from backing a Bayesian call off until 0.9 of the posterior is on its
+    lineage (M3), 1 from M2. By configuration: heuristic `--ancient` transversions only 268,
+    heuristic `--ancient` 149, heuristic 51, Bayesian `--ancient` transversions only 23,
+    Bayesian `--ancient` 7, Bayesian uniform prior 4, edge-length prior 4. All were on the
+    label's lineage before (ancestor 232, exact 140, descendant 75) except 59 that were
+    off it. Many were backbone calls (F, CT, BT) that are now no call.
+  - **AADR, newly on another lineage than the label's: 178 pairs (94 men), all ancestor
+    calls before.** 158 come from G11, which lets the heuristic walk past single-site
+    branches (`cc7efa3`), 18 from M4's damage-site rule (`6840b31`), 2 from H1b's choice of
+    branches for its damage estimate (`99014df`). By configuration: heuristic 66, heuristic
+    `--ancient` 65, heuristic `--ancient` transversions only 29, Bayesian `--ancient` 11,
+    Bayesian `--ancient` transversions only 7. Examples: R-M269 to R-L51 or R-P312; BT to
+    J. Counts come from replaying the 401 men with changed calls at the commits in between
+    (2026.10 bundle) and taking the commit from which each call stays as it is now.
+  - **Other datasets:** no new no-call. One pair in each gnomAD file is newly on another
+    lineage (heuristic `--ancient`, DE to E-CTS6794: NA19904 and HGDP00929), and 1,000
+    Genomes has none; 8 pairs in 1,000 Genomes and 2 in gnomAD-1000 Genomes went from
+    another lineage to on it.
+  - **Heuristic walk, noisy data.** G11's rule (`walk:2`, Decision 25) stops the walk at a
+    call no shallower than the deepest node a subtree with 2 or more derived calls
+    supports. It needs no margin over a sibling subtree, so a few scattered single derived
+    calls on noisy data can lead it down the wrong subtree. AADR I2656.AG (label R-L2,
+    call density 0.33) is called R-Z253, off the label's lineage, by the heuristic and the
+    heuristic `--ancient`, while the Bayesian engine calls R-L2 (exact; uniform prior) or
+    R-P312 (ancestor; edge-length prior and both `--ancient`). MX299.AG (label G-Z6484, call
+    density 0.02) is called IJK, off the lineage, by the heuristic `--ancient`
+    transversions only, while the Bayesian engine calls G-Z6484 (exact; both priors) or
+    G-Y238 (ancestor; `--ancient`) and P-P226 (off the lineage; `--ancient` transversions
+    only). 2.2.0 keeps the rule (Decision 28); a margin rule (G11b) comes after 2.2.
+  The tables' totals changed as follows (exact, on the label's lineage, no call; AADR,
+  heuristic: 2,454 to 3,130 exact, 10,882 to 10,779 on lineage, 25 to 76 no call;
+  Bayesian uniform prior: 4,015 to 4,013, 10,672 to 10,683, 24 to 28). The full lists are
+  not committed: they are `results/<name>/calls.tsv` against its previous version.
 
 ## 2.0.0 (2026-12-02)
 
