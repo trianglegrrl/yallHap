@@ -273,6 +273,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    noisy data (AADR I2656.AG, MX299.AG); a margin rule, G11b, comes after 2.2.**
 29. **Python versions** (K5, L10). **Decided 2026-12-16: 2.2.0 supports Python 3.11 to 3.14; 3.10 is end of
    life.** This replaces the 3.10 part of Decision 7: the oldest supported Python is 3.11.
+30. **gVCF `<NON_REF>` sites** (V4, K11). **Decided 2026-12-17: 2.2.0 documents the gap and 2.2.1 fixes it; no
+   source change in 2.2.0.** A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller
+   `-ERC` writes it, gets no call, in 2.0.0 and in 2.2.0. The CHANGELOG (known limitations), the README and the
+   guide say so and tell the user to genotype the gVCF first (GATK GenotypeGVCFs); they do not claim that GATK's
+   output was tested, because only a simulated gVCF was.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -503,7 +508,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
   check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
   the new baseline (every metric within 6%) and the full-tree simulation gates (854 s). It exits 1 because no
-  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11 and the re-run below).
+  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11). At d87e248 with that test: exit 0, 2,287 s, 5 passed, 1 xfailed.
   The other release-only items were run by hand for V4: the C8 and C4b re-run at bc8cb59 (results 8215644,
   CHANGELOG 4fcb948; Decision 14), the C5 down-sampling at fa790da on the 2026-12-14 data (7a94750, 307f51b), and
   the reproducible build (two wheel builds at 4fcb948 give the same sha256, `29e89757bd7d...`; `release.yml`
@@ -541,10 +546,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   simulated 30x BAM over the span of the 409,951 tree sites (87 MB, built in 43 s) classified in 61.3 s wall
   at 2,305 MB peak RSS; a simulated gVCF (4.6 MB, built in 1.4 s; a record at every tree site and reference
   blocks of at most 1,000 bp between them) in 33.7 s at 2,163 MB. Both call R-A24487 for a man of R-BY18291.
-  `tests/test_release_whole_chry.py` (release tier) asserts that call, 150 s and 3,500 MB for the BAM, 90 s and
-  3,500 MB for the gVCF. Found while building it: a gVCF as GATK writes it, with `<NON_REF>` as an alternate at
-  every site, gets no call (`Variant.is_snp` drops a record whose alternate is not one base); a strict-xfail
-  test records that. See the later item **gVCF `<NON_REF>` sites**.
+  `tests/test_release_whole_chry.py` (release tier) asserts, for each, the deepest callable node on the man's
+  path (R-A24487: R-BY18291 has one SNP position, so the single-site floor stops at its parent, which has two),
+  at least 2,100 derived path sites and none ancestral (measured on both: 2,169 tested, 2,159 derived, 10
+  missing), and 150 s for the BAM, 50 s for the gVCF, 2,700 MB for both; the limits are coarse, since start-up is 27 s and
+  2.0 GB of every run. Found while building it: a gVCF with `<NON_REF>` as an alternate at its sites gets no call
+  (`Variant.is_snp` drops a record whose alternate is not one base); a plain test records that (NA, no site
+  tested). See Decision 30 and the later item **gVCF `<NON_REF>` sites**.
 - [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
@@ -816,13 +824,16 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - **Coverage in subprocesses** (K4): a subprocess a test starts outside the repo root adds no coverage, because
   the coverage source path is relative; and pytest-cov 7 collects nothing from subprocesses unless
   `pyproject.toml` sets `patch = ["subprocess"]` under `[tool.coverage.run]`.
-- **gVCF `<NON_REF>` sites** (V4, found by K11's whole-chrY test): `classify` and `batch` drop every record
-  whose alternate list holds `<NON_REF>` (or any symbolic or multi-base alternate) because `Variant.is_snp` needs
-  every alternate to be one base, so a GATK gVCF, which writes `T,<NON_REF>` at a variant site and `<NON_REF>` at
-  a reference one, gives no call (`tests/test_release_whole_chry.py::test_gatk_style_gvcf_is_called`, strict
-  xfail). A gVCF whose site records carry the derived allele only is called. Fix: ignore `<NON_REF>` and `<*>`
-  when judging whether a record is a SNP, and read GT/AD against the real alternates. Not in 2.2.0 unless the
-  owner decides otherwise; the CHANGELOG does not yet mention it.
+- **gVCF `<NON_REF>` sites** (V4, found by K11's whole-chrY test; Decision 30: document in 2.2.0, fix in 2.2.1):
+  `classify` and `batch` drop every record whose alternate list holds `<NON_REF>` (or any symbolic or multi-base
+  alternate) because `Variant.is_snp` needs every alternate to be one base, so a gVCF with `<NON_REF>` at its
+  sites gives no call (`tests/test_release_whole_chry.py::test_gvcf_with_non_ref_alternates_gets_no_call_until_2_2_1`,
+  which 2.2.1 flips to the same check as the plain gVCF). A gVCF whose site records carry the derived allele only
+  is called. Fix: ignore `<NON_REF>` and `<*>` when judging whether a record is a SNP, and read GT/AD against the
+  real alternates. Also for 2.2.1: GATK's usual gVCF folds reference sites into `END=` blocks, and yallHap reads
+  only a block's first position, so ancestral calls inside a block would still be ignored after the `is_snp` fix;
+  handle blocks, or document the limit. The simulated file here has one record per tree site plus blocks between
+  sites, not a GATK file; GATK's own output has not been run.
 - **K14** Validation harness CPU per man, after K13 _(Decision 27)_: K13 brought the C8 re-run from ~8 h to
   55.5 min (popmix-fast, 40 workers, outputs byte-identical). The cost left is CPU per man. Classify
   (`validate_concordance.py`, all 7 configurations): AADR 3.9 s (42,391 CPU-s for 10,993 men), 1kG 4.3 s

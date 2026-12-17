@@ -62,6 +62,14 @@ To classify every sample in one pass, use `classify_batch()` from the
 [Python API](python-api.md). It loads the reference data once, where a `classify` per
 sample loads it every time.
 
+### gVCF input
+
+A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller `-ERC` writes
+it, gets no call (`NA`, no sites tested): yallHap drops every record whose alternate is not
+a single base, as 2.0.0 did. Genotype it first with GATK GenotypeGVCFs and classify the
+result. This is from the code and a simulated gVCF; GATK's own output has not been run
+through yallHap. 2.2.1 will fix it.
+
 ### BAM input
 
 Give `classify` an indexed BAM in place of a VCF. yallHap counts the reads at the tree's

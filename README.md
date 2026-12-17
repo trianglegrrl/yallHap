@@ -102,6 +102,10 @@ data. The heuristic leaves the label's lineage more often when under about 4% of
 are called (2.9-5.6% of those men on AADR, against 0.6-1.9% above); the Bayesian engine
 leaves it at every share (1.8-5.0%).
 
+A gVCF with `<NON_REF>` alternates, as GATK HaplotypeCaller `-ERC` writes it, gets no call:
+yallHap drops records whose alternate is not one base. Genotype it first with GATK
+GenotypeGVCFs (not tested by us; 2.2.1 will fix this).
+
 ## Documentation
 
 - [The guide](https://github.com/trianglegrrl/yallHap/blob/main/docs/guide.md): reference data, VCF and BAM input, reference builds,
