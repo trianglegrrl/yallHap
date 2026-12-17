@@ -525,7 +525,7 @@ def test_subprocesses_measure_coverage_with_the_repo_config(tmp_path: Path) -> N
     """
     A subprocess a test starts, in any directory, reads this repo's coverage config.
 
-    Under --cov, pytest-cov starts coverage in subprocesses, and hands them its
+    Under --cov, pytest-cov (before version 7) starts coverage in subprocesses, and hands them its
     --cov-config file only if that exists; the default (.coveragerc) doesn't, so each
     searched its own working directory. One started in a temporary directory measured
     lines without branches, and combining that with the branch data failed the run
