@@ -485,7 +485,7 @@ removed in 3.0 (Decision 22):
     (M4); M4's damage-site rule can't act on AADR, which has no GQ, and the only change in
     that span that affects data without GQ is the lower `--ancient` Bayesian error floor
     of M3 (`f109718`), so that is the likely cause; the replay did not separate it. 2 appear
-    between `659c3ad` and `99014df`, a span that holds H1b's own rule (`b0bff9d`). By configuration: heuristic 66, heuristic
+    between `0f786a1` and `99014df`, a span that holds H1b's own rule (`b0bff9d`). By configuration: heuristic 66, heuristic
     `--ancient` 65, heuristic `--ancient` transversions only 29, Bayesian `--ancient` 11,
     Bayesian `--ancient` transversions only 7. Examples: R-M269 to R-L51 or R-P312; BT to
     J. Counts come from replaying the 401 men with changed calls at 15 milestone commits

@@ -350,13 +350,16 @@ def _quoted_prose() -> list[tuple[str, str]]:
         (
             "README.md",
             f"reaches exact matches more often on AADR ({change('heuristic', 'exact')}), and also "
-            f"leaves the label's lineage {worse('heuristic')} more often",
+            f"leaves the label's lineage {worse('heuristic')} more often; heuristic `--ancient` "
+            f"went from {change('heuristic_ancient', 'other_lineage')} and "
+            f"{change('heuristic_ancient', 'no_call')}",
         ),
         (
             "docs/guide.md",
             f"left it more often ({change('heuristic', 'other_lineage')}) and given no call more "
             f"often ({change('heuristic', 'no_call')}), while its exact matches rose "
-            f"({change('heuristic', 'exact')})",
+            f"({change('heuristic', 'exact')}); heuristic `--ancient` went from "
+            f"{change('heuristic_ancient', 'other_lineage')} and {change('heuristic_ancient', 'no_call')}",
         ),
         (
             "docs/validation/README.md",

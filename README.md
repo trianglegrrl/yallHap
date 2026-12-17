@@ -88,7 +88,10 @@ deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches
 deepest node the data can show far more often, but leaves the label's lineage more often,
 and `--ancient` lowers how often both engines reach it. Since 2.0.0 the heuristic reaches
 exact matches more often on AADR (22.3% to 28.5%), and also leaves the label's lineage
-(0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often. For 4,219 of the
+(0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often; heuristic `--ancient` went from
+0.6% to 1.1% and 0.4% to 1.7%. G11's walk down the tree causes most of the new
+wrong-lineage calls and the evidence floor (G2) the new no-calls; the CHANGELOG has the
+figures. For 4,219 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
 full tables with 95% intervals and paired tests, and
