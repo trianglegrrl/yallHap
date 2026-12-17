@@ -24,6 +24,7 @@ from minitree import (
 )
 
 from yallhap.classifier import HaplogroupClassifier, read_batches
+from yallhap.errors import InputError
 
 SAMPLES = [f"M{i}" for i in range(len(VARIED_TARGETS))]
 
@@ -118,6 +119,40 @@ def test_read_batches_refuses_classifiers_on_different_sites(tree, snp_db, varie
 
     with pytest.raises(ValueError, match="one tree, SNP database and reference"):
         read_batches([grch38, grch37], varied_vcf, SAMPLES)
+
+
+@pytest.mark.parametrize("differs", ["tree", "snp_db", "reference"])
+def test_read_batches_refuses_when_any_one_of_the_three_differs(
+    tree, snp_db, varied_vcf, differs
+) -> None:
+    first = HaplogroupClassifier(tree, snp_db, reference="grch38")
+    other = HaplogroupClassifier(
+        load_tree() if differs == "tree" else tree,
+        load_snp_db("grch38") if differs == "snp_db" else snp_db,
+        reference="grch38",
+    )
+    if differs == "reference":  # no minitree database serves two builds, so relabel one
+        other.reference = "grch37"
+
+    with pytest.raises(
+        ValueError,
+        match=r"^read_batches needs classifiers on one tree, SNP database and reference$",
+    ):
+        read_batches([first, other], varied_vcf, SAMPLES)
+
+
+def test_read_batches_names_the_vcf_whose_build_is_wrong(tree, snp_db, tmp_path) -> None:
+    clf = HaplogroupClassifier(tree, snp_db, reference="grch38")
+    grch37_length = 59373566
+    vcf = write_vcf(
+        tmp_path / "other_build.vcf",
+        site_alleles(clf),
+        {"S1": true_calls(clf, VARIED_TARGETS[0])},
+        contig_length=grch37_length,
+    )
+
+    with pytest.raises(InputError, match=rf"^VCF {vcf} has a .*GRCh37.* chrY"):
+        read_batches([clf], vcf, ["S1"])
 
 
 def test_shared_variants_are_read_only(tree, snp_db, varied_vcf) -> None:
