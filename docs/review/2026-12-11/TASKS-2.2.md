@@ -490,8 +490,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
   check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
   the new baseline (every metric within 5%) and the full-tree simulation gates (854 s). It exits 1 because no
-  test is marked `release`: the release-only items (C8 and C5 re-runs, the reproducible build, the 30x BAM and
-  gVCF run, the biocontainer runs) are run by hand, and no `release` test exists yet.
+  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11 and the re-run below).
+  The other release-only items were run by hand for V4: the C8 and C4b re-run at bc8cb59 (results 8215644,
+  CHANGELOG 4fcb948; Decision 14), the C5 down-sampling at fa790da on the 2026-12-14 data (7a94750, 307f51b), and
+  the reproducible build (two wheel builds at 4fcb948 give the same sha256, `29e89757bd7d...`; `release.yml`
+  checks it again at the tag). The biocontainer runs are post-release (L9).
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
@@ -519,6 +522,14 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (heuristic) and 408 s and 4.2 GB (Bayesian; the 2.1.0 record had 361 s and 15.9 GB, 680 s and 16.0 GB, from
   before K13), BAM 5.6 s at 30x over 2 Mb, all-sites 2 Mb 2.5 s. `results/perf/popmix-fast-c3-highcpu-44.json`
   is now this record.
+  Whole-chrY inputs at V4 (2026-12-17, 4fcb948, popmix-fast; `/usr/bin/time -v` on `yallhap classify`): a
+  simulated 30x BAM over the span of the 409,951 tree sites (87 MB, built in 43 s) classified in 61.3 s wall
+  at 2,305 MB peak RSS; a simulated gVCF (4.6 MB, built in 1.4 s; a record at every tree site and reference
+  blocks of at most 1,000 bp between them) in 33.7 s at 2,163 MB. Both call R-A24487 for a man of R-BY18291.
+  `tests/test_release_whole_chry.py` (release tier) asserts that call, 150 s and 3,500 MB for the BAM, 90 s and
+  3,500 MB for the gVCF. Found while building it: a gVCF as GATK writes it, with `<NON_REF>` as an alternate at
+  every site, gets no call (`Variant.is_snp` drops a record whose alternate is not one base); a strict-xfail
+  test records that. See the later item **gVCF `<NON_REF>` sites**.
 - [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
@@ -537,9 +548,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   VCF, a three-sample VCF read at its second sample, a VCF with no tree site, and on GRCh38 a simulated 30x BAM),
   runs `yallhap classify` on each, then both workflows on GRCh38 and T2T, and compares every column of the
   merged TSV with `yallhap classify`'s (rows as a set: Nextflow sorts by file name). All equal; the no-call
-  sample is NA; each workflow takes about 40 s a build. Still to do at release, after the bioconda
-  build: that `quay.io/biocontainers/yallhap:<version>--*` and `bioconda::yallhap=<version>` exist, and one
-  run of each workflow with `-profile docker`/`--use-conda`.
+  sample is NA; each workflow takes about 40 s a build. **Post-release** (needs the bioconda merge, so
+  not part of the 2.2.0 gate): that `quay.io/biocontainers/yallhap:<version>--*` and
+  `bioconda::yallhap=<version>` exist, and one run of each workflow with `-profile docker`/`--use-conda`.
 - [x] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
   `release.yml:29-33,47`; `publish` needs only `build`; no branch protection or required reviewer.
   Fix: `SOURCE_DATE_EPOCH` from the commit; publish `needs:` CI via `workflow_call`; SHA-pin
@@ -788,6 +799,13 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 - **Coverage in subprocesses** (K4): a subprocess a test starts outside the repo root adds no coverage, because
   the coverage source path is relative; and pytest-cov 7 collects nothing from subprocesses unless
   `pyproject.toml` sets `patch = ["subprocess"]` under `[tool.coverage.run]`.
+- **gVCF `<NON_REF>` sites** (V4, found by K11's whole-chrY test): `classify` and `batch` drop every record
+  whose alternate list holds `<NON_REF>` (or any symbolic or multi-base alternate) because `Variant.is_snp` needs
+  every alternate to be one base, so a GATK gVCF, which writes `T,<NON_REF>` at a variant site and `<NON_REF>` at
+  a reference one, gives no call (`tests/test_release_whole_chry.py::test_gatk_style_gvcf_is_called`, strict
+  xfail). A gVCF whose site records carry the derived allele only is called. Fix: ignore `<NON_REF>` and `<*>`
+  when judging whether a record is a SNP, and read GT/AD against the real alternates. Not in 2.2.0 unless the
+  owner decides otherwise; the CHANGELOG does not yet mention it.
 - **K14** Validation harness CPU per man, after K13 _(Decision 27)_: K13 brought the C8 re-run from ~8 h to
   55.5 min (popmix-fast, 40 workers, outputs byte-identical). The cost left is CPU per man. Classify
   (`validate_concordance.py`, all 7 configurations): AADR 3.9 s (42,391 CPU-s for 10,993 men), 1kG 4.3 s
