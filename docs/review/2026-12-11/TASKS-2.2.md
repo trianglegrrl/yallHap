@@ -495,14 +495,19 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   engines), `classify_batch` 1,000 x 83k, BAM s/Mb at 30x, all-sites 2 Mb peak RSS; fail on >25% regression
   (fast guards; VM record).
   Deviation: the batch metric is `classify_batch` of 100 samples, not 1,000, over the sites the baseline records
-  (`inputs.tree_sites` 409,950 in `results/perf/popmix-fast-c3-highcpu-44.json`). The baseline's note gives
+  (`inputs.tree_sites` in `results/perf/popmix-fast-c3-highcpu-44.json`, 409,951 on the 2026-12-14 data). The baseline's note gives
   the reason: 100 samples already peak at about 16 GB RSS (F2), so 1,000 cannot fit the VM's 30 GB budget. The
   gate refuses to compare a run whose inputs or machine type differ from the baseline's.
   Review fixes (2026-12-13): with `--baseline` the run fails when a metric failed, timed out or was killed,
   when a baseline metric is missing from the run, or on an unknown `--only` name; a metric new in the run is
   listed, not failed. A run with other inputs or another machine type is not compared unless
   `--allow-mismatch` is given, which prints the differences. The count guards fail on an empty result, and the
-  strict xfail twins only count an AssertionError. The baseline is still to be re-taken on a quiet VM at V4.
+  strict xfail twins only count an AssertionError. Re-taken at V4 (2026-12-17, 4fcb948, popmix-fast, 2026-12-14
+  data, 1-min load 0.7 at start, nothing else running): startup 27.4 s and 2.0 GB (grch38), persample variant-only
+  heuristic 0.06 s and Bayesian 0.19 s, all-sites 6.9 s and 7.0 s, `classify_batch` of 100 men 154 s and 4.1 GB
+  (heuristic) and 408 s and 4.2 GB (Bayesian; the 2.1.0 record had 361 s and 15.9 GB, 680 s and 16.0 GB, from
+  before K13), BAM 5.6 s at 30x over 2 Mb, all-sites 2 Mb 2.5 s. `results/perf/popmix-fast-c3-highcpu-44.json`
+  is now this record.
 - [x] **L9** Run the Nextflow and Snakemake workflows _(SR-5, SR-14, AI-14, AI slow 4; P1; verified)_
   `tests/test_pipelines.py` only greps them; `yallhap.nf` and `envs/yallhap.yaml` pin a 2.1.0 image and package
   that don't exist yet. Fix: `nextflow run -stub` and `snakemake -n` with pinned versions when `pipelines/**`
