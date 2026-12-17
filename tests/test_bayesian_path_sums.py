@@ -25,13 +25,14 @@ def tree():
     return tree
 
 
-def test_path_sums_equal_compute_path_likelihood_for_every_node(tree) -> None:
+@pytest.mark.parametrize("offset", [0, 1, 2], ids=["root scored", "root zero", "root unscored"])
+def test_path_sums_equal_compute_path_likelihood_for_every_node(tree, offset) -> None:
     bayes = BayesianClassifier(tree, load_snp_db("grch38"))
     # Nonzero, exactly 1.0, zero and absent branches, down every path of the tree
     values = [-2.5, 0.0, None, -0.125, 1.0, None, 0.0, -7.0]
     branches = {}
     for i, node in enumerate(tree.iter_depth_first()):
-        value = values[i % len(values)]
+        value = values[(i + offset) % len(values)]
         if value is not None:
             branches[node.name] = _branch(node.name, value)
     branches["OFF1"] = _branch("OFF1", -3.0)

@@ -67,7 +67,8 @@ sample loads it every time.
 A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller `-ERC` writes
 it, gets no call (`NA`, no sites tested): yallHap drops every record whose alternate is not
 a single base, as 2.0.0 did. Genotype it first with GATK GenotypeGVCFs and classify the
-result. This is from the code and a simulated gVCF; GATK's own output has not been run
+result; its `--include-non-variant-sites` (`-all-sites`) option keeps non-variant loci,
+which gives yallHap ancestral calls to weigh. This is from the code and a simulated gVCF; GATK's own output has not been run
 through yallHap. 2.2.1 will fix it.
 
 ### BAM input
@@ -372,8 +373,8 @@ genotype calls it reached the deepest node the data can show for 69.7% of men, a
 44.7% for the heuristic. It left the label's lineage for 2.6% of men, against 1.3%. Since 2.0 the heuristic has
 left it more often (0.8% to 1.3%) and given no call more often (0.2% to 0.7%), while its
 exact matches rose (22.3% to 28.5%); heuristic `--ancient` went from 0.6% to 1.1% and
-0.4% to 1.7%. G11's walk down the tree causes most of the new wrong-lineage calls and the
-evidence floor (G2) the new no-calls; the CHANGELOG has the figures. For
+0.4% to 1.7%. the walk down the tree causes most of the new wrong-lineage calls and the
+evidence floor the new no-calls; the CHANGELOG has the figures. For
 ancient samples, add `--ancient` unless the libraries are UDG-treated. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).
 

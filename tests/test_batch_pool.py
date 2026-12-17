@@ -51,6 +51,7 @@ class _Pool:
 
 @pytest.fixture
 def pool(monkeypatch):
+    gc.unfreeze()  # mutmut freezes the collector before it forks; these tests count freezes
     _Pool.made = []
     monkeypatch.setattr(cli_batch, "ProcessPoolExecutor", _Pool)
     monkeypatch.setattr(cli_batch, "_pool_context", lambda: CONTEXT)
@@ -73,7 +74,9 @@ def test_shared_classifier_pool_forks_with_it_and_cleans_up(pool, monkeypatch) -
     outcomes = cli_batch._classify_in_pool(files, 3, shared, INITARGS)  # type: ignore[arg-type]
 
     (made,) = pool.made
-    assert made["kwargs"] == {"max_workers": 3, "mp_context": CONTEXT}
+    assert made["kwargs"]["max_workers"] == 3
+    assert made["kwargs"]["mp_context"] is CONTEXT
+    assert "initializer" not in made["kwargs"]
     assert made["worker_classifier"] is shared
     assert made["frozen"]
     assert outcomes[0] == "called a.vcf" and outcomes[2] == "called c.vcf"
@@ -88,12 +91,10 @@ def test_without_a_shared_classifier_each_worker_loads_its_own(pool, monkeypatch
     outcomes = cli_batch._classify_in_pool((Path("a.vcf"),), 2, None, INITARGS)
 
     (made,) = pool.made
-    assert made["kwargs"] == {
-        "max_workers": 2,
-        "mp_context": CONTEXT,
-        "initializer": cli_batch._init_worker,
-        "initargs": INITARGS,
-    }
+    assert made["kwargs"]["max_workers"] == 2
+    assert made["kwargs"]["mp_context"] is CONTEXT
+    assert made["kwargs"]["initializer"] is cli_batch._init_worker
+    assert made["kwargs"]["initargs"] == INITARGS
     assert made["worker_classifier"] is None
     assert not made["frozen"]
     assert outcomes == ["called a.vcf"]

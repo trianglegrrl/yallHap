@@ -481,7 +481,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   464/520 (89.2%), call.py 78/91 (85.7%), classifier.py 472/572 (82.5%), cli.py 163/240 (67.9%), cli_batch.py
   128/155 (82.6%), cli_classify.py 45/76 (59.2%), cli_common.py 120/194 (61.9%), heuristic.py 670/729 (91.9%),
   report.py 87/96 (90.6%), scoring.py 161/181 (89.0%). Checked against the baseline from before the K13 and F3 code
-  (f980b6e), no module's kill rate is lower. An earlier retake at 4fcb948 was committed with eight FAIL lines
+  (f980b6e), no module's kill rate is lower. An earlier retake at 4fcb948 was committed with seven of eight FAIL lines
   against that baseline unreported (kill rates of bayesian.py and cli_batch.py down, and 37 new survivors in
   `_path_log_likelihoods` 11, `read_batches` 6, `_classify_in_pool` 15, `_forks` 4 and `_pool_context` 1); those 37
   are now handled by tests (`tests/test_bayesian_path_sums.py`, `tests/test_batch_pool.py`, and additions to

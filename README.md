@@ -89,8 +89,8 @@ deepest node the data can show far more often, but leaves the label's lineage mo
 and `--ancient` lowers how often both engines reach it. Since 2.0.0 the heuristic reaches
 exact matches more often on AADR (22.3% to 28.5%), and also leaves the label's lineage
 (0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often; heuristic `--ancient` went from
-0.6% to 1.1% and 0.4% to 1.7%. G11's walk down the tree causes most of the new
-wrong-lineage calls and the evidence floor (G2) the new no-calls; the CHANGELOG has the
+0.6% to 1.1% and 0.4% to 1.7%. the walk down the tree causes most of the new
+wrong-lineage calls and the evidence floor the new no-calls; the CHANGELOG has the
 figures. For 4,219 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
@@ -104,7 +104,8 @@ leaves it at every share (1.8-5.0%).
 
 A gVCF with `<NON_REF>` alternates, as GATK HaplotypeCaller `-ERC` writes it, gets no call:
 yallHap drops records whose alternate is not one base. Genotype it first with GATK
-GenotypeGVCFs (not tested by us; 2.2.1 will fix this).
+GenotypeGVCFs, with `--include-non-variant-sites` to keep ancestral calls (we have not
+tested GATK's output; 2.2.1 will fix this).
 
 ## Documentation
 

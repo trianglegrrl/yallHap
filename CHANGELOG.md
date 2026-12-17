@@ -516,7 +516,8 @@ removed in 3.0 (Decision 22):
 - A gVCF whose records carry a `<NON_REF>` alternate, as GATK HaplotypeCaller `-ERC` writes it,
   gets no call (haplogroup `NA`, no sites tested), because yallHap drops every record whose
   alternate is not a single base. 2.0.0 does the same. Genotype the gVCF first with GATK
-  GenotypeGVCFs and classify the result. This comes from the code and a simulated gVCF; GATK's
+  GenotypeGVCFs and classify the result; its `--include-non-variant-sites` (`-all-sites`)
+  option keeps non-variant loci, which gives yallHap ancestral calls to weigh. This comes from the code and a simulated gVCF; GATK's
   own output has not been run through yallHap. 2.2.1 will fix it.
 
 ## 2.0.0 (2026-12-02)
