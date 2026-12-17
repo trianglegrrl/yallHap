@@ -472,12 +472,25 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (80.3%), cli.py 412/613 (67.2%), bayesian.py 308/377 (81.7%), scoring.py 128/164 (78.0%); 13 mutants left out
   as suspicious. Those flip between runs, so they count as killed in a run and as possible survivors in the
   baseline; any other new survivor in a function fails.
-  Re-taken at V4 (2026-12-17, 4fcb948, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
-  453/519 (87.3%), call.py 78/91 (85.7%), classifier.py 469/572 (82.0%), cli.py 160/237 (67.5%), cli_batch.py
-  108/155 (69.7%), cli_classify.py 45/76 (59.2%), cli_common.py 119/193 (61.7%), heuristic.py 667/726 (91.9%),
-  report.py 87/96 (90.6%), scoring.py 161/181 (89.0%); 8 mutants left out as suspicious. Two mutants of
-  `cli_classify._estimate_contamination` (45, 55) ended suspicious in the full run, over the 2% cap for that
-  module; run again alone, 45 survived and 55 was killed, and those results are in the baseline.
+  Re-taken at V4 (2026-12-17, 788d002, popmix-fast, 40 workers, 16 min; `.github/mutation-baseline.json`): bayesian.py
+  464/520 (89.2%), call.py 78/91 (85.7%), classifier.py 472/572 (82.5%), cli.py 163/240 (67.9%), cli_batch.py
+  128/155 (82.6%), cli_classify.py 45/76 (59.2%), cli_common.py 120/194 (61.9%), heuristic.py 670/729 (91.9%),
+  report.py 87/96 (90.6%), scoring.py 161/181 (89.0%). Checked against the baseline from before the K13 and F3 code
+  (f980b6e), no module's kill rate is lower. An earlier retake at 4fcb948 was committed with eight FAIL lines
+  against that baseline unreported (kill rates of bayesian.py and cli_batch.py down, and 37 new survivors in
+  `_path_log_likelihoods` 11, `read_batches` 6, `_classify_in_pool` 15, `_forks` 4 and `_pool_context` 1); those 37
+  are now handled by tests (`tests/test_bayesian_path_sums.py`, `tests/test_batch_pool.py`, and additions to
+  `tests/test_batch_equivalence.py`): 33 killed, 4 left, each equivalent:
+  - `_path_log_likelihoods` mutant 5 (`parent = None if node.parent_name is None and False else nearest.get(...)`):
+    for the root `nearest.get(None)` is None as well, so the result is the same.
+  - `read_batches` mutants 30, 33 and 34 (`strict=None`, no `strict`, `strict=False` on `zip(classifiers, out)`):
+    `out` has one entry per classifier by construction, so `strict` never has anything to refuse.
+  Mutants that end suspicious flip between runs (timeouts under load). Every one that did, in the full run at 788d002
+  (5) and in the earlier run at 4fcb948 (8, which that baseline left out), was run alone and is counted as it
+  ended: the 8 from 4fcb948 were all killed; of the 5 at 788d002, `classifier.classify` 24,
+  `bayesian.compute_coalescent_prior` 1, `cli_common._prepare_t2t_database` 43 survived and are in the baseline, and
+  `cli._fetch_unmirrored` 15 and `_prepare_t2t_database` 1 were killed. No mutant is left out of the baseline.
+  `cli_classify._estimate_contamination` 45 survives (alone) and 55 is killed, as in the earlier retake.
 - [x] **K9** Test tiers that fail, not skip, when data is missing _(AI-15, SR-17, PG slow; P1; verified)_
   `pyproject.toml:130-133` declares `slow`/`integration` but only dead tests use them. Fix: markers for VM and
   release tiers driven by `YALLHAP_TEST_DATA`; a missing file fails; one VM entry script that downloads the
@@ -549,8 +562,10 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   the 2026-12-14 data): `scripts/pipeline_fullref.py` writes simulated inputs from the real tree (single-sample
   VCF, a three-sample VCF read at its second sample, a VCF with no tree site, and on GRCh38 a simulated 30x BAM),
   runs `yallhap classify` on each, then both workflows on GRCh38 and T2T, and compares every column of the
-  merged TSV with `yallhap classify`'s (rows as a set: Nextflow sorts by file name). All equal; the no-call
-  sample is NA; each workflow takes about 40 s a build. **Post-release** (needs the bioconda merge, so
+  merged TSV with `yallhap classify`'s (sorted rows, sample name included: Nextflow sorts by file name). All
+  equal; the no-call sample is NA; each workflow takes about 40 s a build. Run again at 788d002 after the
+  comparison began to keep the sample name (and the script began to refuse a non-empty `--work`): equal on both
+  builds, same calls as the first run, snakemake and nextflow 38.4 s and 38.5 s on GRCh38, 36.6 s and 36.6 s on T2T. **Post-release** (needs the bioconda merge, so
   not part of the 2.2.0 gate): that `quay.io/biocontainers/yallhap:<version>--*` and
   `bioconda::yallhap=<version>` exist, and one run of each workflow with `-profile docker`/`--use-conda`.
 - [x] **L7** Release workflow checks what it publishes _(SR-12, SR-13, SR-5; P1; verified)_
