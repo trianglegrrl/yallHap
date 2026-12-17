@@ -69,8 +69,8 @@ A gVCF whose records carry a `<NON_REF>` or `<*>` alternate, as GATK HaplotypeCa
 alternate is not a single base, as 2.0.0 did. For a GATK gVCF, genotype it first with GATK
 GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then classify the result.
 Without that option, sites where the sample matches the reference are left out, and yallHap
-counts them as missing; on GRCh38, whose chrY is mostly from an R1b man, those can be
-derived sites. This is from the code and a simulated gVCF; GATK's own output has not been
+counts them as missing. Those dropped sites can be derived evidence as well as ancestral:
+GRCh38's chrY is mostly from an R1b man, so for an R1b man the derived part is the bigger loss. This is from the code and a simulated gVCF; GATK's own output has not been
 run through yallHap. 2.2.1 will fix it.
 
 ### BAM input
@@ -375,7 +375,7 @@ genotype calls it reached the deepest node the data can show for 69.7% of men, a
 44.7% for the heuristic. It left the label's lineage for 2.6% of men, against 1.3%. Since 2.0 the heuristic has
 left it more often (0.8% to 1.3%) and given no call more often (0.2% to 0.7%), while its
 exact matches rose (22.3% to 28.5%); heuristic `--ancient` went from 0.6% to 1.1% and
-0.4% to 1.7%. the walk down the tree causes most of the new wrong-lineage calls and the
+0.4% to 1.7%. The walk down the tree causes most of the new wrong-lineage calls and the
 evidence floor the new no-calls; the CHANGELOG has the figures. For
 ancient samples, add `--ancient` unless the libraries are UDG-treated. See
 [Ancient DNA](#ancient-dna) and [the validation](validation/README.md).

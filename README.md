@@ -67,7 +67,8 @@ A gVCF with `<NON_REF>` or `<*>` alternates, as GATK HaplotypeCaller `-ERC` writ
 no call: yallHap drops records whose alternate is not one base. For a GATK gVCF, genotype it
 first with GATK GenotypeGVCFs and `--include-non-variant-sites`, then classify the result;
 without that option, sites where the sample matches the reference are left out and counted
-as missing, and on GRCh38 those can be derived sites. We have not tested GATK's output;
+as missing. Those sites can be derived evidence as well as ancestral, and on GRCh38 (mostly an
+R1b man) the derived part is the bigger loss for R1b men. We have not tested GATK's output;
 2.2.1 will fix this.
 
 ## How much to trust it
@@ -96,7 +97,7 @@ deepest node the data can show far more often, but leaves the label's lineage mo
 and `--ancient` lowers how often both engines reach it. Since 2.0.0 the heuristic reaches
 exact matches more often on AADR (22.3% to 28.5%), and also leaves the label's lineage
 (0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often; heuristic `--ancient` went from
-0.6% to 1.1% and 0.4% to 1.7%. the walk down the tree causes most of the new
+0.6% to 1.1% and 0.4% to 1.7%. The walk down the tree causes most of the new
 wrong-lineage calls and the evidence floor the new no-calls; the CHANGELOG has the
 figures. For 4,219 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the

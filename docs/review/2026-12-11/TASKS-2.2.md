@@ -278,7 +278,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    `-ERC` writes it, gets no call, in 2.0.0 and in 2.2.0. The CHANGELOG (known limitations), the README and the
    guide say so and tell the user to genotype a GATK gVCF first with GATK GenotypeGVCFs and `--include-non-variant-sites`
    (`-all-sites`; without it, sites where the sample matches the reference are left out and counted as missing,
-   which on GRCh38's mostly R1b chrY can be derived sites); they do not claim that GATK's output was tested,
+   which can be derived evidence as well as ancestral, the derived part being the bigger loss for R1b men on GRCh38's mostly R1b chrY); they do not claim that GATK's output was tested,
    because only a simulated gVCF was. `<*>` alternates (DeepVariant, bcftools) are dropped the same way.
 
 ## 2.2 gate: wrong results and silent failures
@@ -514,7 +514,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
   check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
   the new baseline (every metric within 6%) and the full-tree simulation gates (854 s). It exits 1 because no
-  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11). At d87e248 with that test: exit 0, 2,287 s, 5 passed, 1 xfailed.
+  test is marked `release`. Resolved at V4 by `tests/test_release_whole_chry.py` (see K11). At d87e248 with that test: exit 0, 2,287 s, 5 passed, 1 xfailed. Final run at 1b27f86: exit 0 (pytest 456.7 s, perf-record 943.3 s, full-tree-simulation 863.8 s); the commit after it changes docs only, and its pytest step was run again.
   The other release-only items were run by hand for V4: the C8 and C4b re-run at bc8cb59 (results 8215644,
   CHANGELOG 4fcb948; Decision 14), the C5 down-sampling at fa790da on the 2026-12-14 data (7a94750, 307f51b), and
   the reproducible build (two wheel builds at 4fcb948 give the same sha256, `29e89757bd7d...`; `release.yml`
