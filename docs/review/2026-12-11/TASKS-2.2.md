@@ -99,9 +99,9 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    uses `macos-latest` (Apple silicon), so the queue is not an old-runner problem.
 7. **Python versions on every push** (K5). AI: full 3.10-3.14 matrix. SR: two cells, 3.10 at minimum pins and
    3.14 latest. **Agreed: two cells per
-   push, the oldest supported Python at minimum pins and the newest declared one (3.12 today) at latest; the
-   full matrix nightly. `pyproject.toml` declares only 3.10-3.12: supporting 3.13/3.14 is a separate task
-   (L10), gated on pysam wheels.**
+   push, the oldest supported Python at minimum pins and the newest declared one at latest; the
+   full matrix nightly. Supporting 3.13/3.14 was a separate task (L10), gated on pysam wheels.** _The 3.10
+   part is replaced by Decision 29: the oldest supported Python is 3.11, the newest 3.14._
 8. **Coverage floor** (K4). TASKS K4 said 80, SR 85, AI 88 (today 89% with branches). **Agreed: an 85 floor on
    one Linux cell (a 1-point margin would fail on deletions of tested dead code, and 2.2 deletes a lot), plus
    a check on changed-line coverage. Mutation testing is the stronger gate.**
@@ -264,6 +264,15 @@ Agreed with the owner on 2026-12-11, with the amendments below.
    and GQ 20, or 1 and 0 with `--ancient`. **Decided 2026-12-13: the constructor adopts the CLI defaults.** Every
    script and test whose committed results or pinned values came from the old defaults passes them explicitly,
    so no committed figure or golden call changes.
+25. **walk:2 is G11's rule** (G11). **Decided 2026-12-14: its test asks for a call no shallower than the deepest
+   node a subtree with 2 or more derived calls supports.**
+26. **Re-baseline the calibration grid** (K6b). **Decided 2026-12-14: on YBrowse's file of 2026-12-14.** 4 of 436
+   checks failed because of the data, not the code.
+27. **Batch reading** (K13). **Decided 2026-12-15: fix batch reading in 2.2.**
+28. **walk:2 on noisy data** (G11, G11b). **Decided 2026-12-15: keep walk:2 for 2.2.0 and document its weakness on
+   noisy data (AADR I2656.AG, MX299.AG); a margin rule, G11b, comes after 2.2.**
+29. **Python versions** (K5, L10). **Decided 2026-12-16: 2.2.0 supports Python 3.11 to 3.14; 3.10 is end of
+   life.** This replaces the 3.10 part of Decision 7: the oldest supported Python is 3.11.
 
 ## 2.2 gate: wrong results and silent failures
 
@@ -753,6 +762,12 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   (~11 GB); do after F1 and F9.
 - **F4** Per-sample work proportional to the tree _(PD-7)_: 0.02-1.8 s per sample is fine alone; matters for
   1,000-sample Bayesian batches (~30 min).
+- **G11b** A margin rule for walk:2 _(Decision 28)_: walk:2 needs no margin over a sibling subtree, so scattered
+  single derived calls on noisy data can mislead it (AADR I2656.AG, MX299.AG). 2.2.0 documents this; the rule
+  that closes it comes after 2.2.
+- **Coverage in subprocesses** (K4): a subprocess a test starts outside the repo root adds no coverage, because
+  the coverage source path is relative; and pytest-cov 7 collects nothing from subprocesses unless
+  `pyproject.toml` sets `patch = ["subprocess"]` under `[tool.coverage.run]`.
 - **K14** Validation harness CPU per man, after K13 _(Decision 27)_: K13 brought the C8 re-run from ~8 h to
   55.5 min (popmix-fast, 40 workers, outputs byte-identical). The cost left is CPU per man. Classify
   (`validate_concordance.py`, all 7 configurations): AADR 3.9 s (42,391 CPU-s for 10,993 men), 1kG 4.3 s
@@ -816,7 +831,7 @@ Today: 662 passed, 9 skipped, 7.4-8.2 s serial, 3.8 s at `-n 4`; CI jobs run 40-
 | Tier | Item | Cost | Task |
 |---|---|---|---|
 | Every push, Linux, < 3 min wall | `lint`: black, ruff, mypy, shellcheck, pinned tools | ~30 s | K5 |
-| | `test` x2 (3.10 min pins, 3.12 latest); macOS 3.12, not required on PRs, `-n auto -W error`, coverage gate on one | ~45 s each | K5, K4 |
+| | `test` x2 (3.11 min pins, 3.14 latest); macOS 3.12, not required on PRs, `-n auto -W error`, coverage gate on one | ~45 s each | K5, K4 |
 | | `dist`: build, `twine check`, wheel runs `classify` and `batch`, sdist tests | ~60 s | L7 |
 | | `pipelines-dry`, only when `pipelines/**` changes | ~60 s | L9 |
 | | New fast tests, all in `test` (target < 15 s serial total): option matrix ~1.5-3 s, simulation slice ~3 s, determinism ~2 s, threads-2 setup error ~2 s, BAM = VCF ~0.5 s, min-evidence ~0.5 s, filter boundaries ~0.3 s, drift ~0.3 s, golden ~0.2 s, plus chain direction, HTTP resume, ISOGG nesting, damage-rescale, `-o` guard, high-coverage `--ancient` | ~+15 s serial | K2, K6, M1b, B5b, A11b, A14b, G2, K7, K10, K8, A1b, B3b, A9b, A8b, B8, B6b |
@@ -826,7 +841,7 @@ Today: 662 passed, 9 skipped, 7.4-8.2 s serial, 3.8 s at `-n 4`; CI jobs run 40-
 | | Full-tree ISOGG nesting count with a falling ceiling | < 1 min | A9b |
 | | Pipelines end to end against the PR's wheel | ~5 min | L9 |
 | | Performance record vs baseline (startup, RSS, per-sample, batch, BAM) | ~5 min | K11 |
-| Nightly | macOS 3.12 job; full Python 3.10-3.12 matrix | GitHub | K5 |
+| Nightly | macOS 3.12 job; full Python 3.11-3.14 matrix | GitHub | K5 |
 | | Mutation run on `classifier.py`, `bayesian.py`, `scoring.py`, CLI wiring | ~30-60 min (GitHub) | K4 |
 | VM, when a batch touches `bayesian.py`, `scoring.py` or the filters; and at release | Calibration grid, reliability bins and ECE | ~30-40 min | K6b |
 | Weekly | Live `download --t2t` from upstream, classify the golden subset | ~5 min | K9 |
