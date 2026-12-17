@@ -9,14 +9,17 @@ without requiring pre-called VCF files.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
 import pysam
 
-from yallhap.vcf import Variant
+from yallhap.bgzf import require_complete
+from yallhap.config import DEFAULTS
+from yallhap.errors import InputError, parsing
+from yallhap.vcf import Y_CONTIG_NAMES, Variant
 
 
 @dataclass
@@ -51,6 +54,10 @@ class PileupResult:
         alt_depth = self.allele_counts.get(alt.upper(), 0)
         return (ref_depth, alt_depth)
 
+    def get_allele_depths(self, alleles: Sequence[str]) -> tuple[int, ...]:
+        """Reads showing each of `alleles`, in order."""
+        return tuple(self.allele_counts.get(a.upper(), 0) for a in alleles)
+
 
 class BAMReader:
     """
@@ -62,15 +69,12 @@ class BAMReader:
     may miss low-coverage positions.
     """
 
-    # Possible Y chromosome names
-    Y_CHROMS = {"Y", "chrY", "y", "chry", "24"}
-
     def __init__(
         self,
         path: Path | str,
         reference_path: Path | str | None = None,
-        min_base_quality: int = 20,
-        min_mapping_quality: int = 20,
+        min_base_quality: int = DEFAULTS.min_base_quality,
+        min_mapping_quality: int = DEFAULTS.min_mapping_quality,
     ):
         """
         Initialize BAM reader.
@@ -90,10 +94,12 @@ class BAMReader:
         self._sample: str | None = None
 
     def __enter__(self) -> BAMReader:
-        self._bam = pysam.AlignmentFile(str(self.path), "rb")
+        require_complete(self.path)
+        with parsing():
+            self._bam = pysam.AlignmentFile(str(self.path), "rb")
         if not self._bam.has_index():
             self._bam.close()
-            raise ValueError(
+            raise InputError(
                 f"{self.path} has no index (.bai). Index it: samtools index {self.path}"
             )
         self._detect_y_chrom()
@@ -115,12 +121,24 @@ class BAMReader:
             raise RuntimeError("BAM not opened")
 
         references = set(self._bam.references)
-        for name in self.Y_CHROMS:
-            if name in references:
-                self._y_chrom = name
-                return
+        present = [name for name in Y_CONTIG_NAMES if name in references]
+        if not present:
+            raise InputError(f"No Y chromosome found in BAM. References: {sorted(references)}")
 
-        raise ValueError(f"No Y chromosome found in BAM. References: {references}")
+        if len(present) == 1:
+            self._y_chrom = present[0]
+            return
+
+        # Probe with a fetch: some indexes (CRAI, some BAIs) carry no read counts
+        with_reads = [name for name in present if next(self._bam.fetch(name), None) is not None]
+        if len(with_reads) > 1:
+            names = ", ".join(repr(n) for n in with_reads)
+            raise InputError(
+                f"{self.path} has reads on more than one Y contig ({names}); "
+                "it is unclear which is the Y chromosome. Remove the duplicate contig "
+                "(e.g. realign to one reference) and try again."
+            )
+        self._y_chrom = with_reads[0] if with_reads else present[0]
 
     def _detect_sample(self) -> None:
         """Detect sample name from BAM read groups."""
@@ -336,7 +354,7 @@ class BAMReader:
 
     def get_variants_at_snp_positions(
         self,
-        snp_positions: dict[int, tuple[str, str]],
+        snp_positions: Mapping[int, Sequence[str]],
     ) -> dict[int, Variant]:
         """
         Get Variants for a set of SNP positions.
@@ -346,10 +364,14 @@ class BAMReader:
         with the Bayesian classifier.
 
         Args:
-            snp_positions: Dict of position -> (ref, alt) for each SNP
+            snp_positions: Position -> the alleles to read there, ancestral
+                first: (ref, alt), or (ref, alt1, alt2, ...) where tree SNPs
+                at one position have different derived alleles
 
         Returns:
-            Dict of position -> Variant for positions with coverage
+            Dict of position -> Variant for positions with coverage; its
+            called allele is the one most reads show, and each SNP is then
+            scored against its own alleles
         """
         if not snp_positions:
             return {}
@@ -358,21 +380,21 @@ class BAMReader:
         positions = set(snp_positions.keys())
 
         for pileup in self.pileup_at_positions(positions):
-            ref, alt = snp_positions[pileup.position]
-            ref_depth, alt_depth = pileup.get_allele_depth(ref, alt)
-            genotype = call_haploid_genotype(ref_depth, alt_depth)
+            alleles = tuple(snp_positions[pileup.position])
+            depths = pileup.get_allele_depths(alleles)
+            genotype = call_haploid_allele(depths)
             if genotype is None:
                 continue
 
             variants[pileup.position] = Variant(
                 chrom="Y",
                 position=pileup.position,
-                ref=ref,
-                alt=(alt,),
+                ref=alleles[0],
+                alt=alleles[1:],
                 genotype=genotype,
-                depth=ref_depth + alt_depth,
+                depth=sum(depths),
                 quality=None,
-                allele_depth=(ref_depth, alt_depth),
+                allele_depth=depths,
             )
 
         return variants
@@ -388,23 +410,36 @@ def call_haploid_genotype(ref_depth: int, alt_depth: int) -> int | None:
     Returns:
         0 (ref), 1 (alt), or None (no call)
     """
-    if ref_depth == alt_depth:
+    return call_haploid_allele((ref_depth, alt_depth))
+
+
+def call_haploid_allele(depths: Sequence[int]) -> int | None:
+    """
+    Call a haploid genotype from the reads showing each expected allele.
+
+    Returns:
+        The index of the allele most reads show, or None when no read shows
+        any of them or two alleles tie for the most
+    """
+    top = max(depths, default=0)
+    if top == 0 or list(depths).count(top) > 1:
         return None
-    return 1 if alt_depth > ref_depth else 0
+    return list(depths).index(top)
 
 
 def read_bam_variants(
     bam_path: Path | str,
-    snp_positions: dict[int, tuple[str, str]],
-    min_base_quality: int = 20,
-    min_mapping_quality: int = 20,
+    snp_positions: Mapping[int, Sequence[str]],
+    min_base_quality: int = DEFAULTS.min_base_quality,
+    min_mapping_quality: int = DEFAULTS.min_mapping_quality,
 ) -> tuple[str, dict[int, Variant]]:
     """
     Convenience function to read variants from BAM at SNP positions.
 
     Args:
         bam_path: Path to BAM file
-        snp_positions: Dict of position -> (ref, alt)
+        snp_positions: Position -> alleles to read, ancestral first (see
+            BAMReader.get_variants_at_snp_positions)
         min_base_quality: Minimum base quality
         min_mapping_quality: Minimum mapping quality
 

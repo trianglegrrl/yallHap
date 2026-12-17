@@ -10,6 +10,7 @@ size and sha256, in MANIFEST.json in the download directory.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -17,14 +18,15 @@ import sys
 import time
 import zipfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
 import requests
 
-from yallhap.bundle import BUNDLE_FILE, resolve_source, validate_manifest
+from yallhap.bundle import BUNDLE_FILE, PUBLISHED_SHA256, resolve_source, validate_manifest
 from yallhap.checksum import file_sha256
+from yallhap.errors import InputError
 from yallhap.tree import release_path
 
 RETRIES = 3
@@ -90,16 +92,90 @@ def fetch(
     )
 
 
+def _meta_path(part: Path) -> Path:
+    return part.with_name(part.name + ".meta")
+
+
+def _discard(part: Path) -> None:
+    part.unlink(missing_ok=True)
+    _meta_path(part).unlink(missing_ok=True)
+
+
+def discard_partial(dest: Path) -> None:
+    """Delete the partial download of `dest` and the validator stored beside it."""
+    _discard(dest.with_name(dest.name + ".part"))
+
+
+def _read_meta(part: Path) -> dict[str, object]:
+    try:
+        meta = json.loads(_meta_path(part).read_text())
+    except (OSError, ValueError):
+        return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def _content_range_total(header: str | None) -> int | None:
+    """The total in a Content-Range such as 'bytes 5-9/10' or 'bytes */10'."""
+    match = re.fullmatch(r"bytes\s+(?:\d+-\d+|\*)/(\d+)", (header or "").strip())
+    return int(match.group(1)) if match else None
+
+
+def _validator(response: requests.Response) -> str | None:
+    """What identifies this version of the file for If-Range: a strong ETag, else Last-Modified."""
+    etag = response.headers.get("ETag")
+    if etag and not etag.startswith("W/"):
+        return etag
+    return response.headers.get("Last-Modified")
+
+
 def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) -> None:
-    """One attempt: append to `part` from where it stopped, then check it is complete."""
+    """
+    One attempt: append to `part` from where it stopped, then check it is complete.
+
+    A partial file is resumed only if the server vouches that it is the same file:
+    the strong ETag or Last-Modified stored beside it goes out as If-Range, and
+    the response must be a 206 whose total matches the stored one. Anything else
+    (no stored validator or total, a 200, a different total) starts over from zero.
+    Bytes are requested unencoded, since Range counts encoded bytes.
+    """
     have = part.stat().st_size if part.exists() else 0
-    headers = {"Range": f"bytes={have}-"} if have else {}
+    meta = _read_meta(part)
+    validator = meta.get("validator")
+    if have and not (isinstance(validator, str) and isinstance(meta.get("total"), int)):
+        have = 0  # nothing says what this partial file is a part of
+    headers = {"Accept-Encoding": "identity"}
+    if have and isinstance(validator, str):
+        headers.update({"Range": f"bytes={have}-", "If-Range": validator})
     response = requests.get(url, stream=True, timeout=timeout, headers=headers)
     try:
+        if have and response.status_code == 416:
+            if (
+                _content_range_total(response.headers.get("Content-Range"))
+                == have
+                == meta.get("total")
+            ):
+                _meta_path(part).unlink(missing_ok=True)
+                return  # the partial file is the whole file
+            response.close()
+            _discard(part)  # it doesn't fit the server's file: start over
+            return _fetch_once(url, part, label, timeout, progress)
         response.raise_for_status()
-        if have and response.status_code != 206:
-            have = 0  # server ignored the range: start over
+        total = _content_range_total(response.headers.get("Content-Range"))
+        if have and (response.status_code != 206 or total != meta.get("total")):
+            # the file changed, or the server ignored the range: start over
+            response.close()
+            _discard(part)
+            return _fetch_once(url, part, label, timeout, progress)
         expected = _expected_size(response, have)
+        if not have:
+            _meta_path(part).write_text(
+                json.dumps(
+                    {
+                        "validator": _validator(response),
+                        "total": expected,
+                    }
+                )
+            )
 
         with open(part, "ab" if have else "wb") as f:
             chunks = (c for c in response.iter_content(chunk_size=CHUNK_SIZE) if c)
@@ -122,6 +198,7 @@ def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) 
         raise OSError(f"{label}: server returned an empty file")
     if expected is not None and size != expected:
         raise OSError(f"{label}: transfer truncated at {size:,} of {expected:,} bytes")
+    _meta_path(part).unlink(missing_ok=True)
 
 
 def _expected_size(response: requests.Response, have: int) -> int | None:
@@ -153,7 +230,7 @@ def fetch_yfull_tree(release: str, dest: Path, progress: bool = True) -> FetchRe
     suffix, where Tree.from_json reads it.
     """
     if not YFULL_RELEASE.fullmatch(release):
-        raise ValueError(f"{release!r} is not a YFull release number such as 14.06.0")
+        raise InputError(f"{release!r} is not a YFull release number such as 14.06.0")
     url = f"{YFULL_BASE_URL}/ytree/tree_{release}.zip"
     archive_path = dest.with_name(f"tree_{release}.zip")
     fetch(url, archive_path, f"YFull tree {release}", progress=progress)
@@ -190,10 +267,12 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
         The manifest
 
     Raises:
-        ValueError: If the manifest is invalid
+        ValueError: If the manifest is invalid, or a published one doesn't match its pinned sha256
         OSError: If a file can't be fetched from any mirror or fails its checksum
     """
-    manifest = validate_manifest(_load_manifest(resolve_source(source)))
+    manifest = validate_manifest(
+        _load_manifest(resolve_source(source), PUBLISHED_SHA256.get(source))
+    )
     for rel, entry in manifest["files"].items():
         if entry.get("mirrored") is False:
             continue
@@ -210,13 +289,21 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
     return manifest
 
 
-def _load_manifest(source: str) -> object:
+def _load_manifest(source: str, expected_sha256: str | None) -> object:
+    """Read a manifest; a published one must match the sha256 pinned for it."""
     if source.startswith("https://"):
         response = requests.get(source, timeout=60)
         response.raise_for_status()
+        if expected_sha256 is not None:
+            actual = hashlib.sha256(response.content).hexdigest()
+            if actual != expected_sha256:
+                raise InputError(
+                    f"the manifest at {source} has sha256 {actual[:12]}..., but yallhap pins "
+                    f"{expected_sha256[:12]}... for it; it was not used"
+                )
         return json.loads(response.text)
     if "://" in source:
-        raise ValueError(f"bundle manifest must be a file or an https:// URL, not {source}")
+        raise InputError(f"bundle manifest must be a file or an https:// URL, not {source}")
     return json.loads(Path(source).read_text())
 
 
@@ -253,7 +340,7 @@ def record(directory: Path, results: list[FetchResult]) -> Path:
     manifest: dict[str, dict[str, object]] = {}
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = datetime.now(UTC).isoformat(timespec="seconds")
     for result in results:
         entry: dict[str, object] = {
             "url": result.url,

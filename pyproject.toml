@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 authors = [
     {name = "Alaina Hardie"}
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -20,16 +20,17 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 keywords = ["bioinformatics", "genetics", "Y-chromosome", "haplogroup", "phylogenetics"]
 
 dependencies = [
     "pysam>=0.22.0",
-    "click>=8.0.0",
+    "click>=8.2.0",
     "requests>=2.28.0",
     "pyliftover>=0.4",
 ]
@@ -44,12 +45,12 @@ dev = [
     "numpy>=1.24.0",
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
-    "pytest-xdist>=3.0.0",
+    "pytest-xdist>=3.0.2",
+    "pytest-timeout>=2.1.0",
     "black>=23.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",
     "types-requests>=2.28.0",
-    "tomli>=2.0.0; python_version < \"3.11\"",
 ]
 
 [project.scripts]
@@ -74,7 +75,7 @@ version = {attr = "yallhap.__version__"}
 
 [tool.black]
 line-length = 100
-target-version = ["py310", "py311", "py312"]
+target-version = ["py311", "py312", "py313", "py314"]
 include = '\.pyi?$'
 exclude = '''
 /(
@@ -87,7 +88,7 @@ exclude = '''
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [
@@ -110,13 +111,14 @@ ignore = [
 known-first-party = ["yallhap"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 check_untyped_defs = true
 strict_optional = true
+strict_equality = true
 
 [[tool.mypy.overrides]]
 module = ["pysam.*", "pyliftover.*"]
@@ -126,10 +128,15 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
-addopts = "-v --tb=short"
+addopts = "--tb=short -m 'not vm and not release'"
+filterwarnings = ["error"]
+# Seconds a test may run before it fails; the VM and release tiers get longer (conftest)
+timeout = 300
+# An xfail that passes is an error, so a fixed bug or a stale marker cannot stay hidden
+xfail_strict = true
 markers = [
-    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
-    "integration: marks tests as integration tests",
+    "vm: needs the full reference data (YALLHAP_TEST_DATA); run by scripts/vm_tier.py, not by pytest",
+    "release: needs the full reference data and the release-only inputs; run with scripts/vm_tier.py --release",
 ]
 
 [tool.coverage.run]
@@ -143,3 +150,49 @@ exclude_lines = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
 ]
+
+# Nightly mutation run (.github/workflows/mutation.yml, scripts/check_mutation.py)
+[tool.mutmut]
+source_paths = [
+    "src/yallhap/classifier.py",
+    "src/yallhap/call.py",
+    "src/yallhap/heuristic.py",
+    "src/yallhap/bayesian.py",
+    "src/yallhap/scoring.py",
+    "src/yallhap/cli.py",
+    "src/yallhap/cli_common.py",
+    "src/yallhap/cli_classify.py",
+    "src/yallhap/cli_batch.py",
+    "src/yallhap/report.py",
+]
+# Not config.py or errors.py: mutmut makes no mutants of a method on a dataclass or of
+# a decorated function (parsing() is a @contextmanager), and check_mutation.py fails a
+# module with no mutants
+also_copy = [
+    "src/yallhap/",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "README.md",
+    "REFERENCE_DATA.md",
+    "TASKS.md",
+    "VALIDATION_TESTING.md",
+    "ZENODO_MANIFEST.md",
+    "docs/",
+    "scripts/",
+    "pipelines/",
+    "evals/",
+    "results/",
+    "reference/",
+]
+# The ignored files check repository metadata (docs, packaging, the Zenodo
+# bundle, the mutation baseline), which a mutant of the mutated modules cannot affect,
+# and the size of the source, which mutmut's rewritten copy would fail
+pytest_add_cli_args = [
+    "-p", "no:cacheprovider",
+    "--ignore=tests/test_code_size.py",
+    "--ignore=tests/test_docs.py",
+    "--ignore=tests/test_packaging.py",
+    "--ignore=tests/test_zenodo.py",
+    "--ignore=tests/test_check_mutation.py",
+]
+pytest_add_cli_args_test_selection = ["tests/"]

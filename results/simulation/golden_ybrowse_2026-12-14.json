@@ -1,0 +1,111 @@
+{
+ "description": "The sim_tier golden calls (results/sim_tier_golden.tsv) that changed when the golden was regenerated on YBrowse's SNP file of 2026-12-14 (10dc011) instead of the file of 2026-12-11. The same code on the 2026-12-11 file reproduces every old call. IDs and calls only.",
+ "previous_golden": {
+  "git_blob": "075431e3a07e40bb023cdd8ab1965f5f1a2bf246",
+  "sha256": "b77a8f8455ed73286b11d6170c027953c5bcc1d3f6b457044e853b4498c82ede",
+  "spec": "10dc011^:results/sim_tier_golden.tsv",
+  "note": "spec is information only: a rebase or squash changes 10dc011; the blob id and sha256 don't."
+ },
+ "golden_calls": 2400,
+ "changes": [
+  {
+   "build": "grch37",
+   "scenario": "non_udg",
+   "man": 11,
+   "target": "R-FT225319",
+   "config": "Bayesian",
+   "old_call": "R-FT163872",
+   "old_relation": "ancestor",
+   "new_call": "R-Y258183",
+   "new_relation": "incompatible"
+  },
+  {
+   "build": "grch37",
+   "scenario": "non_udg",
+   "man": 11,
+   "target": "R-FT225319",
+   "config": "Bayesian, ancient",
+   "old_call": "R-FT163872",
+   "old_relation": "ancestor",
+   "new_call": "R-Y258183",
+   "new_relation": "incompatible"
+  },
+  {
+   "build": "grch37",
+   "scenario": "non_udg",
+   "man": 11,
+   "target": "R-FT225319",
+   "config": "Heuristic",
+   "old_call": "R-Z2103",
+   "old_relation": "ancestor",
+   "new_call": "R-FT163872",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "grch37",
+   "scenario": "non_udg",
+   "man": 11,
+   "target": "R-FT225319",
+   "config": "Heuristic, ancient",
+   "old_call": "R-Y85496",
+   "old_relation": "ancestor",
+   "new_call": "R-FT161980",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "t2t",
+   "scenario": "sparse_2pct",
+   "man": 6,
+   "target": "R-PF7590",
+   "config": "Bayesian",
+   "old_call": "R-PF7592",
+   "old_relation": "ancestor",
+   "new_call": "R-M269",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "t2t",
+   "scenario": "sparse_2pct",
+   "man": 6,
+   "target": "R-PF7590",
+   "config": "Heuristic",
+   "old_call": "R-Z2116",
+   "old_relation": "ancestor",
+   "new_call": "R-A626",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "t2t",
+   "scenario": "udg",
+   "man": 12,
+   "target": "J-BY178009",
+   "config": "Heuristic, ancient",
+   "old_call": "J-Y62442",
+   "old_relation": "ancestor",
+   "new_call": "J-Y63463",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "t2t",
+   "scenario": "udg",
+   "man": 18,
+   "target": "J-FT112756",
+   "config": "Heuristic, ancient",
+   "old_call": "J-Z1884",
+   "old_relation": "ancestor",
+   "new_call": "J-S21237",
+   "new_relation": "ancestor"
+  },
+  {
+   "build": "t2t",
+   "scenario": "udg",
+   "man": 45,
+   "target": "R-Y177023",
+   "config": "Bayesian, ancient",
+   "old_call": "R-Y177023",
+   "old_relation": "exact",
+   "new_call": "R-L151",
+   "new_relation": "ancestor"
+  }
+ ]
+}

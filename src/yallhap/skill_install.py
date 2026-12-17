@@ -21,10 +21,7 @@ import click
 from yallhap import __version__
 
 if TYPE_CHECKING:
-    if sys.version_info >= (3, 11):
-        from importlib.resources.abc import Traversable
-    else:
-        from importlib.abc import Traversable
+    from importlib.resources.abc import Traversable
 
 #: Where Claude Code looks for a personal skill named yallhap
 SKILL_DEST = "~/.claude/skills/yallhap"

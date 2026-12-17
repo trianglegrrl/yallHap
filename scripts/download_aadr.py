@@ -22,7 +22,8 @@ import sys
 from pathlib import Path
 
 import click
-import requests
+
+from yallhap.download import fetch, is_present
 
 # AADR v54.1 (December 2023) - latest release
 # https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/FFIDCW
@@ -57,34 +58,18 @@ AADR_FILES = {
 
 
 def download_file(url: str, output_path: Path, label: str) -> bool:
-    """Download a file with progress indication."""
+    """Download a file with progress indication, resuming and retrying on failure."""
     click.echo(f"Downloading {label}...", err=True)
     click.echo(f"  URL: {url}", err=True)
 
     try:
-        response = requests.get(url, stream=True, timeout=300)
-        response.raise_for_status()
-
-        total_size = response.headers.get("content-length")
-        total_bytes = int(total_size) if total_size else None
-
-        with open(output_path, "wb") as f:
-            downloaded = 0
-            for chunk in response.iter_content(chunk_size=8192):
-                if chunk:
-                    f.write(chunk)
-                    downloaded += len(chunk)
-                    if total_bytes:
-                        pct = (downloaded / total_bytes) * 100
-                        mb = downloaded / (1024 * 1024)
-                        click.echo(f"\r  {pct:.1f}% ({mb:.1f} MB)", nl=False, err=True)
-
-        click.echo(f"\n  Saved to {output_path}", err=True)
-        return True
-
-    except requests.RequestException as e:
+        fetch(url, output_path, label)
+    except OSError as e:
         click.echo(f"\n  Error: {e}", err=True)
         return False
+
+    click.echo(f"  Saved to {output_path}", err=True)
+    return True
 
 
 def extract_y_haplogroups(anno_path: Path, output_path: Path) -> int:
@@ -199,7 +184,7 @@ def main(output_dir: Path, full: bool, force: bool) -> None:
         file_info = AADR_FILES[file_key]
         output_path = output_dir / file_info["filename"]
 
-        if output_path.exists() and not force:
+        if is_present(output_path) and not force:
             click.echo(f"Skipping {file_info['filename']} (exists)", err=True)
             continue
 

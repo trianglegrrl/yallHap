@@ -6,9 +6,11 @@
 
 ```json
 {
-  "yallhap_version": "2.0.0",
+  "yallhap_version": "2.2.0",
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
+  "call_status": "ok",
+  "stopped_above": null,
   "confidence": 0.97,
   "confidence_type": "support_score",
   "reference": "grch38",
@@ -41,7 +43,9 @@
   "path": ["ROOT (Y-Chromosome \"Adam\")", "A0-T", "A1", "...", "R-L21"],
   "defining_snps": ["L21", "M529", "S145, L459"],
   "alternative_calls": [],
-  "max_tolerance": 3
+  "branch_p_value": 0.001,
+  "branch_error_rate": 0.05,
+  "min_path_derived": 3
 }
 ```
 
@@ -51,7 +55,9 @@ The values are illustrative, and the checksums are shortened.
 |-------|---------|
 | `yallhap_version` | The yallHap version that made the call |
 | `sample` | The sample's name |
-| `haplogroup` | The call, as a YFull node name, or `NA` when no branch had a derived call |
+| `haplogroup` | The call, as a YFull node name, or `NA` (see `call_status`) |
+| `call_status` | `ok` for a call. For `NA`: `low_evidence` when there were derived calls but too few (fewer than `--min-path-derived` on the chosen call's path; its counts stay in `snp_stats` and the candidates in `alternative_calls`) or too inconsistent to place the sample, `no_call` when no tree site was derived |
+| `stopped_above` | The heuristic's single-site floor: the deepest branch below the call that has one SNP, derived in this sample, with no ancestral call on the branches between, which the heuristic does not call (see [The single-site floor](#the-single-site-floor)). `null` when there is none, and always `null` for Bayesian calls and no-calls. JSON only: the TSV has no column for it |
 | `confidence`, `confidence_type` | See [Confidence and quality scores](#confidence-and-quality-scores) |
 | `reference` | The build given with `-r` |
 | `tree_version`, `reference_data` | See [Reproducibility](#reproducibility) |
@@ -60,7 +66,8 @@ The values are illustrative, and the checksums are shortened.
 | `path` | Nodes from the root to the call |
 | `defining_snps` | The called node's SNPs, as the tree names them |
 | `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
-| `max_tolerance` | The `--max-tolerance` in force (it affects heuristic ancient mode only) |
+| `branch_p_value`, `branch_error_rate` | The `--branch-p-value` and `--branch-error-rate` in force (they affect heuristic ancient mode only) |
+| `min_path_derived` | The `--min-path-derived` in force |
 
 Bayesian results add `posterior`, and `credible_set_95`, the smallest set of haplogroups
 holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_status`
@@ -68,7 +75,29 @@ holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_statu
 `--estimate-contamination` adds `contamination_rate`, its 95% interval
 (`contamination_ci_low`, `contamination_ci_high`), and the `contamination_sites` and
 `contamination_reads` it rests on; it is a lower bound, because a contaminant of the same
-lineage is invisible.
+lineage is invisible. The `contamination_deep_*` columns (`rate`, `ci_low`, `ci_high`, `sites`)
+repeat the estimate over the deepest five branches of the called path alone: sites near the
+root are derived in most contaminants too and dilute the whole-path figure, so the deep one
+is the less biased when it has enough sites. With `--ancient` both use transversions only,
+since damage makes ancestral reads at transitions.
+
+## The single-site floor
+
+The heuristic does not call a branch defined by a single SNP: one derived call there could
+be an error. The branch it calls has two or more sites, and two or more derived calls on it
+or in its subtree. The one exception is a sample in which no candidate has two derived calls
+on a consistent path (backbone 0.7 or more): the heuristic then falls back to its best
+remaining candidate, which can be a one-site branch, and the evidence floor
+(`--min-path-derived`) decides whether that call stands. About one of every seven branches in the YFull tree has one site. A sample derived at such a branch is called at
+the branch above it, which is on the right lineage but less deep, and `stopped_above`
+names the single-site branch it stopped short of. That branch is a descendant of the call
+with no ancestral call on any branch between them; the branches between may be untested,
+so it is the deepest candidate, not a proven placement. A single derived call on another
+lineage, behind a branch the sample is ancestral at, is never named. Of several such
+branches the deepest is named, ties by name. The floor trades terminal branches
+for fewer wrong lineages: in the simulation behind it, dropping the floor put 16 of 150
+samples on the wrong lineage at an ancient-DNA error rate. For terminal branches, use `--bayesian`, which
+has no such floor (its `stopped_above` is always `null`).
 
 ## Reproducibility
 
@@ -89,8 +118,8 @@ Example: `"YFull 14.06.0 (117967 SNPs, hash: 98c6d8e0)"`
 `classify --format tsv` writes one header line and one row:
 
 ```
-sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing
-SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89
+sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing
+SAMPLE1	R-L21	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89
 ```
 
 Bayesian calls have `NA` in `qc1`-`qc3` and two more columns, `posterior` and
@@ -100,13 +129,13 @@ their fields as further columns.
 `batch` writes the same call columns between `input`, `status` and `error`:
 
 ```
-input	status	sample	haplogroup	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
-s1.vcf.gz	ok	SAMPLE1	R-L21	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
-s2.vcf.gz	no_call	SAMPLE2	NA	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
-s3.vcf.gz	error														s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
+input	status	sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
+s1.vcf.gz	ok	SAMPLE1	R-L21	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
+s2.vcf.gz	low_evidence	SAMPLE2	NA	low_evidence	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
+s3.vcf.gz	error															s3.vcf.gz has no index (.tbi or .csi). Compress it with bgzip if needed, then index it: tabix -p vcf s3.vcf.gz
 ```
 
-`status` is `ok`, `no_call` (classified as `NA`) or `error`. `batch` has no `posterior`
+`status` is the row's `call_status` (`ok`, `low_evidence` or `no_call`), or `error`. `batch` has no `posterior`
 or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterior and
 `confidence_type` is `posterior`. Use `classify` for the credible set.
 
@@ -115,11 +144,11 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 | Code | Meaning |
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
-| 1 | `classify`: no call (`NA`). `batch`: at least one file failed (a no-call there is a row with status `no_call`, not a failure) |
-| 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written |
+| 1 | `classify`: no call (`NA`). `batch`: at least one file failed (an `NA` there is a row with status `low_evidence` or `no_call`, not a failure) |
+| 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written or is a file the command reads (an input, its index, the tree or a database) |
 | 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
-| 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
-| 99 | Internal error; rerun as `yallhap --debug <command> ...` for the traceback |
+| 11 | Invalid input: a truncated, unindexed or malformed VCF or BAM, a sample the VCF doesn't have, the wrong build, or an unusable SNP database, tree, bundle or liftover chain |
+| 99 | Internal error: any error not listed above, including a `ValueError` that isn't about the input; rerun as `yallhap --debug <command> ...` for the traceback |
 | 130 | Interrupted (Ctrl-C) |
 
 ## Confidence and quality scores
@@ -131,9 +160,37 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
   measures how consistent the calls on the path are, **not** the probability that the call
   is right: a sample with a handful of called sites can score 1.0. Read it with
   `snp_stats`, which shows how much evidence there was.
-- **`posterior`** (`--bayesian`). The posterior probability of the called haplogroup
-  given the calls, the error and damage rates and the prior. It has not been calibrated
-  against known truth, and can be over-confident for sparse, noisy samples.
+- **`posterior`** (`--bayesian`). The posterior probability that the sample is the called
+  haplogroup or one below it, given the calls, the error and damage rates and the prior.
+  It has not been calibrated against known truth, and can be over-confident for sparse,
+  noisy samples.
+
+What the posterior is. The engine gives each haplogroup X a region: X plus the branches
+below it that no tested site in the sample separates from it. The most probable region is
+not always the call. When the posterior is split between sibling lineages (one or two
+damaged or erroneous derived calls can make a large sibling clade the single most probable
+region), the call backs off from the most probable region to the nearest ancestor with a
+region of its own (an observed node, or the root) that has at least 0.9 of the posterior
+on its lineage: in its subtree or on its ancestors. An unobserved intermediate is never
+called: on the K6b simulation, allowing it only moved calls from an ancestor of the true
+node to another lineage. The
+`posterior` reported is the called node's clade posterior: the sum over every region in
+its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are
+not clade posteriors, and the most probable region can be an alternative of a call above it.
+
+How the error enters. A site's log-likelihood ratio uses `--error-rate` (default 0.001;
+with `--ancient`, at least 0.01), or the error its genotype quality (GQ) gives,
+10^(-GQ/10), when that is larger: GQ 20 is an error of 0.01, and a call at GQ 3 or below (an
+error of 0.5 or worse) counts as no evidence. GQ never makes a site count for more than
+a call without GQ: the ratio is scaled by a weight that only allelic depth (AD) sets.
+Without AD, which is the case for most AADR and 1000 Genomes files, each site's ratio is
+halved, so the default `--error-rate` 0.001 acts like an error rate near 0.03. With AD
+the ratio is scaled by about 0.7 at full read support (the square root of 0.5), which acts
+like an error rate near 0.008; BAM calls carry the read counts as AD. No site's weight
+falls below 0.1. In a simulation of 200 men with one site in 200 called, a deamination rate of 0.05 and an error rate of one in 500 (a wrong lineage is a call that is neither the true branch nor above or below it), plain
+`--bayesian` put 6 of 200 men on the wrong lineage with or without GQ 99 (11 at an error rate of one in a hundred); with `--ancient`, 1 and 6 (at one in 500 and one in a hundred). `--ancient`
+floors the error at 0.01 and also models deamination damage (rate `--damage-rate`, default 0.1). AD enters only as a weight on a
+site's evidence, not as read counts.
 
 | Score | Name | Description |
 |-------|------|-------------|

@@ -9,199 +9,95 @@ posteriors over the tree.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import get_args
 
-from yallhap import __version__
-from yallhap.ancient import DamageRescaleMode, apply_damage_rescale
+from yallhap._deprecation import warn_deprecated
+from yallhap.ancient import DamageRescaleMode
 from yallhap.bundle import bundle_of
+
+# The result types and the heuristic engine live in yallhap.call and
+# yallhap.heuristic; their names are still importable from here
+from yallhap.call import CALL_LOW_EVIDENCE as CALL_LOW_EVIDENCE
+from yallhap.call import CALL_NO_CALL as CALL_NO_CALL
+from yallhap.call import CALL_OK as CALL_OK
+from yallhap.call import POSTERIOR as POSTERIOR
+from yallhap.call import SUPPORT_SCORE as SUPPORT_SCORE
+from yallhap.call import HaplogroupCall as HaplogroupCall
+from yallhap.call import QCScores as QCScores
+from yallhap.call import SNPStats as SNPStats
+from yallhap.config import DEFAULTS
+from yallhap.errors import InputError
+from yallhap.heuristic import A_MAJOR_CLADES as A_MAJOR_CLADES
+from yallhap.heuristic import BRANCH_MIN_DERIVED as BRANCH_MIN_DERIVED
+from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RATIO
+from yallhap.heuristic import BRANCH_SUPPORT_K as BRANCH_SUPPORT_K
+from yallhap.heuristic import _HeuristicEngine
+from yallhap.heuristic import is_major_clade as is_major_clade
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
     SNPDatabase,
     check_chry_length,
     consistent_sites,
+    snps_by_name,
 )
-from yallhap.tree import Tree
+from yallhap.tolerance import BRANCH_ERROR_RATE
+from yallhap.tree import Node, Tree
 from yallhap.vcf import Variant, VCFReader
 
-# Derived calls a branch needs before it can be called on its own evidence; a
-# branch with fewer SNPs needs all of them. Placeholder until the C1 re-run sets it.
-BRANCH_SUPPORT_K = 3
-# A branch is never called on fewer derived calls than this: one stray call
-# (sequencing error, damage) would otherwise move a sample onto any 1-SNP branch
-BRANCH_MIN_DERIVED = 2
-# Share of called SNPs on the branch that must be derived (so any ancestral call
-# rejects a branch with fewer than 10 called SNPs)
-BRANCH_MIN_DERIVED_RATIO = 0.9
+# Fewest derived calls on the path from the root to a called haplogroup, by engine.
+# From the full-tree simulation (200 men, 0.1% of sites called, 1% error): a floor
+# of 3 turns 108 of the heuristic's 173 off-lineage calls into NA at the cost of 15
+# on-lineage ones, but costs the Bayesian engine 113 on-lineage calls to avoid 10
+# off-lineage ones (its calls are ~88% on lineage at any floor). The Bayesian engine
+# keeps its own guard: a call on the root is NA. Above 0.5% of sites called the
+# floor changes almost nothing.
+DEFAULT_MIN_PATH_DERIVED = 3
+# Heuristic --ancient: a branch is contradicted below this chance (see yallhap.tolerance)
+DEFAULT_BRANCH_P_VALUE = DEFAULTS.branch_p_value
+DEFAULT_MIN_PATH_DERIVED_BAYESIAN = 1
 
 
-# What HaplogroupCall.confidence is: the heuristic's support score (a geometric
-# mean of consistency ratios, not a probability) or the Bayesian posterior
-SUPPORT_SCORE = "support_score"
-POSTERIOR = "posterior"
+def default_min_path_derived(bayesian: bool) -> int:
+    """The evidence floor an engine uses when none is given."""
+    return DEFAULT_MIN_PATH_DERIVED_BAYESIAN if bayesian else DEFAULT_MIN_PATH_DERIVED
+
+
 # "coalescent" is the old name of the edge-length prior
 PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
 
-@dataclass
-class SNPStats:
-    """
-    Counts of the tree's sites behind a call, the same in both engines.
-
-    informative_tested, derived, ancestral, missing: sites of the called
-        haplogroup's own branch
-    path_tested, path_derived, path_ancestral, path_missing: sites of every
-        branch from the root down to the called haplogroup, its own included
-    filtered_damage: calls on that path the ancient-mode damage filter set
-        aside (heuristic engine only; they are counted as missing)
-    """
-
-    informative_tested: int = 0
-    derived: int = 0
-    ancestral: int = 0
-    missing: int = 0
-    filtered_damage: int = 0
-    path_tested: int = 0
-    path_derived: int = 0
-    path_ancestral: int = 0
-    path_missing: int = 0
-
-    @property
-    def total_called(self) -> int:
-        return self.derived + self.ancestral
-
-
-@dataclass
-class QCScores:
-    """
-    The heuristic engine's consistency ratios; None when they don't apply
-    (Bayesian calls and no-calls).
-
-    qc1_backbone: share of called branches on the path with a derived call
-    qc2_terminal: share of the called branch's called sites that are derived
-    qc3_path: share of called ancestors in the same major haplogroup that are
-        mostly derived
-    """
-
-    qc1_backbone: float | None = None
-    qc2_terminal: float | None = None
-    qc3_path: float | None = None
-
-
-@dataclass
-class HaplogroupCall:
-    """
-    Result of haplogroup classification.
-
-    Attributes:
-        sample: Sample identifier
-        haplogroup: Called haplogroup name
-        confidence: Confidence in the call [0-1]: see confidence_type
-        confidence_type: "support_score" (heuristic: the geometric mean of the
-            three QC ratios, not a probability) or "posterior" (Bayesian)
-        qc_scores: The heuristic's consistency ratios
-        path: Path from root to called haplogroup
-        defining_snps: SNPs that define the called haplogroup
-        alternatives: Other candidates, with their posterior (Bayesian) or the
-            share of their called sites that are derived (heuristic)
-        snp_stats: Site counts for the called branch and the called path
-        reference: Reference genome used
-        tree_version: Version of phylogenetic tree used
-        posterior: True Bayesian posterior probability (when using --bayesian)
-        credible_set_95: 95% credible set of haplogroups (when using --bayesian)
-        log_likelihood: Log-likelihood of best path (when using --bayesian)
-        reference_data: Which reference files produced the call (release, sha256s)
-    """
-
-    sample: str
-    haplogroup: str
-    confidence: float
-    confidence_type: str = SUPPORT_SCORE
-    qc_scores: QCScores = field(default_factory=QCScores)
-    path: list[str] = field(default_factory=list)
-    defining_snps: list[str] = field(default_factory=list)
-    alternatives: list[tuple[str, float]] = field(default_factory=list)
-    snp_stats: SNPStats = field(default_factory=SNPStats)
-    reference: str = ""
-    tree_version: str = ""
-    posterior: float | None = None
-    credible_set_95: list[str] = field(default_factory=list)
-    log_likelihood: float | None = None
-    reference_data: dict[str, object] = field(default_factory=dict)
-
-    def to_dict(self) -> dict:
-        """Convert to dictionary for JSON output."""
-        alternative_score = "posterior" if self.confidence_type == POSTERIOR else "derived_ratio"
-        result = {
-            "yallhap_version": __version__,
-            "sample": self.sample,
-            "haplogroup": self.haplogroup,
-            "confidence": self.confidence,
-            "confidence_type": self.confidence_type,
-            "reference": self.reference,
-            "tree_version": self.tree_version,
-            "reference_data": self.reference_data,
-            "snp_stats": {
-                "informative_tested": self.snp_stats.informative_tested,
-                "derived": self.snp_stats.derived,
-                "ancestral": self.snp_stats.ancestral,
-                "missing": self.snp_stats.missing,
-                "path_tested": self.snp_stats.path_tested,
-                "path_derived": self.snp_stats.path_derived,
-                "path_ancestral": self.snp_stats.path_ancestral,
-                "path_missing": self.snp_stats.path_missing,
-                "filtered_damage": self.snp_stats.filtered_damage,
-            },
-            "quality_scores": {
-                "qc1_backbone": self.qc_scores.qc1_backbone,
-                "qc2_terminal": self.qc_scores.qc2_terminal,
-                "qc3_path": self.qc_scores.qc3_path,
-            },
-            "path": self.path,
-            "defining_snps": self.defining_snps,
-            "alternative_calls": [
-                {"haplogroup": hg, alternative_score: score} for hg, score in self.alternatives
-            ],
-        }
-
-        # Bayesian results always carry both fields, a no-call as null and []
-        if self.posterior is not None or self.confidence_type == POSTERIOR:
-            result["posterior"] = self.posterior
-        if self.credible_set_95 or self.confidence_type == POSTERIOR:
-            result["credible_set_95"] = self.credible_set_95
-        if self.log_likelihood is not None:
-            result["log_likelihood"] = self.log_likelihood
-
-        return result
-
-
-class HaplogroupClassifier:
+class HaplogroupClassifier(_HeuristicEngine):
     """
     Classifier for Y-chromosome haplogroups.
 
-    Uses a likelihood-based approach with tree traversal to find
-    the most probable haplogroup assignment. Optionally uses full
-    Bayesian inference with allelic depth support.
+    The default engine counts derived and ancestral calls on each branch and
+    picks the deepest well-supported haplogroup (`_find_best_haplogroup`). With
+    `bayesian=True` it computes posteriors over the tree instead, using allelic
+    depths when the input has them.
+
+    The heuristic engine's methods come from a private base, `yallhap.heuristic._HeuristicEngine`.
     """
 
     def __init__(
         self,
         tree: Tree,
         snp_db: SNPDatabase,
-        reference: ReferenceGenome = "grch38",
-        min_depth: int = 1,
-        min_quality: int = 20,
+        reference: ReferenceGenome = DEFAULTS.reference,
+        min_depth: int | None = None,
+        min_quality: int | None = None,
         ancient_mode: bool = False,
         transversions_only: bool = False,
-        damage_rescale: DamageRescaleMode = "none",
+        damage_rescale: DamageRescaleMode = DEFAULTS.damage_rescale,
         bayesian: bool = False,
-        error_rate: float = 0.001,
-        damage_rate: float = 0.1,
-        prior_type: str = "uniform",
-        max_tolerance: int = 3,
+        error_rate: float = DEFAULTS.error_rate,
+        damage_rate: float = DEFAULTS.damage_rate,
+        prior_type: str = DEFAULTS.prior_type,
+        branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
+        branch_error_rate: float = BRANCH_ERROR_RATE,
+        min_path_derived: int | None = None,
     ):
         """
         Initialize classifier.
@@ -210,8 +106,8 @@ class HaplogroupClassifier:
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use variant
-            min_quality: Minimum genotype quality to use variant
+            min_depth: Minimum read depth to use variant (default 10; 1 with ancient_mode)
+            min_quality: Minimum genotype quality to use variant (default 20; 0 with ancient_mode)
             ancient_mode: Enable ancient DNA damage filtering (C>T, G>A)
             transversions_only: Only use transversions (strictest ancient mode)
             damage_rescale: Quality score rescaling for potentially damaged variants
@@ -219,9 +115,19 @@ class HaplogroupClassifier:
             error_rate: Sequencing error rate for Bayesian mode
             damage_rate: Ancient DNA damage rate for Bayesian mode
             prior_type: Prior type for Bayesian mode ("uniform" or "edge-length")
-            max_tolerance: In ancient mode, the most ancestral calls allowed on
-                the path from the root to a called haplogroup
+            branch_p_value: In heuristic ancient mode, a branch of the path from
+                the root to a haplogroup is contradicted when the chance of its
+                ancestral calls at branch_error_rate is below this; every
+                haplogroup below a contradicted branch is dropped
+            branch_error_rate: The error rate that test assumes (default 0.05)
+            min_path_derived: Fewest derived calls on the path from the root to
+                a called haplogroup; with fewer the result is NA, low_evidence.
+                None: 3 for the heuristic, 1 for the Bayesian engine
         """
+        if min_path_derived is None:
+            min_path_derived = default_min_path_derived(bayesian)
+        if min_path_derived < 1:
+            raise InputError(f"min_path_derived must be at least 1, not {min_path_derived}")
         self.tree = tree
         self.snp_db = snp_db
         # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
@@ -229,8 +135,9 @@ class HaplogroupClassifier:
             [(tree.source_path, tree.sha256), (snp_db.source_path, snp_db.source_sha256)]
         )
         self.reference = reference
-        self.min_depth = min_depth
-        self.min_quality = min_quality
+        default_depth, default_quality = DEFAULTS.filters(ancient_mode)
+        self.min_depth = default_depth if min_depth is None else min_depth
+        self.min_quality = default_quality if min_quality is None else min_quality
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
         self.damage_rescale = damage_rescale
@@ -238,7 +145,9 @@ class HaplogroupClassifier:
         self.error_rate = error_rate
         self.damage_rate = damage_rate
         self.prior_type = prior_type
-        self.max_tolerance = max_tolerance
+        self.branch_p_value = branch_p_value
+        self.branch_error_rate = branch_error_rate
+        self.min_path_derived = min_path_derived
 
         # Build position -> haplogroup mapping
         self._build_position_index()
@@ -256,6 +165,7 @@ class HaplogroupClassifier:
                 reference=reference,
                 prior_type=prior_type,  # type: ignore
                 site_filter=self._site_usable,
+                snp_names=self._snp_name_to_snp,
             )
 
     def _build_position_index(self) -> None:
@@ -263,29 +173,12 @@ class HaplogroupClassifier:
         Build indices for SNP lookups.
 
         Creates:
-        - _snp_name_to_pos: Maps SNP name → position
-        - _snp_name_to_snp: Maps SNP name → SNP object (for correct allele lookup)
+        - _snp_name_to_snp: each name the tree lists -> its SNP (snps_by_name),
+          which the Bayesian engine shares
         - _node_to_snp_info: Maps tree node → list of (position, snp_name) tuples
         """
-        self._snp_name_to_pos: dict[str, int] = {}
-        self._snp_name_to_snp: dict[str, SNP] = {}
+        self._snp_name_to_snp = snps_by_name(self.snp_db, self.tree.snp_names(), self.reference)
         self._node_to_snp_info: dict[str, list[tuple[int, str]]] = {}
-        # Keep _node_to_positions for backwards compatibility
-        self._node_to_positions: dict[str, list[int]] = {}
-        # Keep _pos_to_snp for backwards compatibility (used by Bayesian classifier)
-        self._pos_to_snp: dict[int, SNP] = {}
-
-        # Build SNP name → position and SNP name → SNP indices
-        for snp in self.snp_db:
-            pos = snp.get_position(self.reference)
-            if pos is not None:
-                # Index by primary name and aliases
-                self._snp_name_to_pos[snp.name] = pos
-                self._snp_name_to_snp[snp.name] = snp
-                self._pos_to_snp[pos] = snp  # May overwrite, but kept for compat
-                for alias in snp.aliases:
-                    self._snp_name_to_pos[alias] = pos
-                    self._snp_name_to_snp[alias] = snp
 
         # Build node → (position, snp_name) index from tree, one entry per site:
         # synonymous names (e.g. L21/M529/S145) are one observation, not three,
@@ -304,7 +197,6 @@ class HaplogroupClassifier:
                 self.polarity_conflicts[node.name] = conflicts
             if sites:
                 self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
-                self._node_to_positions[node.name] = [pos for pos, _, _ in sites]
 
         # Position -> (node, SNP) for every tree site, so scoring a sample
         # visits only the positions it has calls at, not the whole tree
@@ -316,7 +208,7 @@ class HaplogroupClassifier:
                 )
 
         if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
-            raise ValueError(
+            raise InputError(
                 f"No tree SNP has a {self.reference} position in the SNP database, so "
                 f"nothing can be called. Check that -r matches the database (YBrowse "
                 f"hg38 CSVs are grch38, hg19 CSVs grch37; t2t lifts from grch38)."
@@ -326,7 +218,7 @@ class HaplogroupClassifier:
         self,
         vcf_path: Path | str,
         samples: list[str],
-        threads: int = 1,
+        threads: int | None = None,
         progress_callback: Callable[[], None] | None = None,
     ) -> list[HaplogroupCall]:
         """
@@ -339,35 +231,26 @@ class HaplogroupClassifier:
         Args:
             vcf_path: Path to VCF file
             samples: List of sample names to classify
-            threads: Number of parallel threads for classification (default: 1)
+            threads: Deprecated in 2.2, removed in 3.0 (Decision 13). Any value passed
+                warns; samples are classified one after another whatever it is.
             progress_callback: Optional callback invoked after each sample is classified
 
         Returns:
             List of HaplogroupCall results, one per sample (in input order)
         """
+        if threads is not None:
+            # Classifying holds the GIL: 4 threads took 46.95 s against 39.9 s for 1 (F5)
+            warn_deprecated(
+                "HaplogroupClassifier.classify_batch(threads=)",
+                "it runs one sample after another whatever its value",
+            )
         sample_variants = self.read_batch(vcf_path, samples)
-
-        def classify_one(sample_name: str) -> HaplogroupCall:
-            return self._classify_variants(sample_variants[sample_name], sample_name)
-
-        if threads <= 1:
-            results = []
-            for s in samples:
-                results.append(classify_one(s))
-                if progress_callback:
-                    progress_callback()
-            return results
-
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-
-        results_dict: dict[str, HaplogroupCall] = {}
-        with ThreadPoolExecutor(max_workers=threads) as executor:
-            futures = {executor.submit(classify_one, s): s for s in samples}
-            for future in as_completed(futures):
-                results_dict[futures[future]] = future.result()
-                if progress_callback:
-                    progress_callback()
-        return [results_dict[s] for s in samples]
+        results = []
+        for s in samples:
+            results.append(self._classify_variants(sample_variants[s], s))
+            if progress_callback:
+                progress_callback()
+        return results
 
     def read_batch(self, vcf_path: Path | str, samples: list[str]) -> dict[str, dict[int, Variant]]:
         """
@@ -375,15 +258,10 @@ class HaplogroupClassifier:
 
         Classifiers that share depth and quality filters can classify the same
         batch with classify_variants, so a VCF is read once for many engines.
+        Samples with the same call at a site share one Variant (treat them as
+        read-only), and each distinct call is converted and filtered once.
         """
-        sample_variants: dict[str, dict[int, Variant]] = {s: {} for s in samples}
-        with VCFReader(vcf_path) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            for by_sample in reader.iter_sample_variants(samples):
-                for name, variant in by_sample.items():
-                    if self._passes_filters(variant):
-                        sample_variants[name][variant.position] = variant
-        return sample_variants
+        return read_batches([self], vcf_path, samples)[0]
 
     def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:
         """Classify one sample's variants as read by read_batch."""
@@ -417,21 +295,13 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        variants: dict[int, Variant] = {}
-        with VCFReader(vcf_path, sample) as reader:
-            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            actual_sample = reader.sample
-            for variant in reader.iter_variants():
-                if self._passes_filters(variant):
-                    variants[variant.position] = variant
-
-        return self._classify_variants(variants, actual_sample)
+        return self._classify_variants(*self._read_vcf_variants(vcf_path, sample))
 
     def classify_from_bam(
         self,
         bam_path: Path | str,
-        min_base_quality: int = 20,
-        min_mapping_quality: int = 20,
+        min_base_quality: int = DEFAULTS.min_base_quality,
+        min_mapping_quality: int = DEFAULTS.min_mapping_quality,
     ) -> HaplogroupCall:
         """
         Classify a sample's Y-chromosome haplogroup directly from BAM file.
@@ -449,18 +319,16 @@ class HaplogroupClassifier:
         Returns:
             HaplogroupCall with classification result
         """
-        variants, sample_name = self.read_bam_variants(
-            bam_path, min_base_quality, min_mapping_quality
+        return self._classify_bam_variants(
+            *self.read_bam_variants(bam_path, min_base_quality, min_mapping_quality)
         )
 
-        # Apply depth filter (BAM variants already passed quality filter)
-        filtered_variants: dict[int, Variant] = {}
-        for pos, variant in variants.items():
-            if variant.depth is not None and variant.depth < self.min_depth:
-                continue
-            filtered_variants[pos] = variant
-
-        return self._classify_variants(filtered_variants, sample_name)
+    def _classify_bam_variants(
+        self, variants: dict[int, Variant], sample_name: str
+    ) -> HaplogroupCall:
+        """Classify a pileup from read_bam_variants, keeping the sites with min_depth reads."""
+        kept = {p: v for p, v in variants.items() if v.depth is None or v.depth >= self.min_depth}
+        return self._classify_variants(kept, sample_name)
 
     def read_bam_variants(
         self,
@@ -471,19 +339,15 @@ class HaplogroupClassifier:
         """
         Pile up a BAM at the tree's sites, before the depth filter.
 
-        Each site is read for the alleles of the SNP the tree index uses there,
-        so a Variant's ref is the ancestral and its alt the derived allele.
+        Each site is read for every allele the tree's SNPs there use, so a
+        position shared by SNPs with different derived alleles (C>A and C>T)
+        gives one Variant whose alts are all of them; each SNP is then scored
+        against its own alleles, as with a multi-allelic VCF record.
 
         Returns:
             (position -> Variant, sample name from the BAM read groups)
         """
         from yallhap.bam import BAMReader
-
-        snp_positions: dict[int, tuple[str, str]] = {}
-        for snp_info in self._node_to_snp_info.values():
-            for pos, snp_name in snp_info:
-                snp = self._snp_name_to_snp[snp_name]
-                snp_positions.setdefault(pos, (snp.ancestral, snp.derived))
 
         with BAMReader(
             bam_path,
@@ -491,7 +355,19 @@ class HaplogroupClassifier:
             min_mapping_quality=min_mapping_quality,
         ) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
-            return reader.get_variants_at_snp_positions(snp_positions), reader.sample
+            return reader.get_variants_at_snp_positions(self._bam_alleles()), reader.sample
+
+    def _bam_alleles(self) -> dict[int, list[str]]:
+        """Position -> every allele the tree's SNPs there use, upper case, first SNP's ancestral first."""
+        positions: dict[int, list[str]] = {}
+        for snp_info in self._node_to_snp_info.values():
+            for pos, snp_name in snp_info:
+                snp = self._snp_name_to_snp[snp_name]
+                alleles = positions.setdefault(pos, [])
+                for allele in (snp.ancestral.upper(), snp.derived.upper()):
+                    if allele not in alleles:
+                        alleles.append(allele)
+        return positions
 
     def lineage_sites(self, haplogroup: str) -> list[tuple[int, SNP]]:
         """
@@ -515,7 +391,27 @@ class HaplogroupClassifier:
             return self._classify_bayesian(variants, sample_name)
 
         haplogroup_scores = self._score_haplogroups(variants)
-        best_hg, confidence, qc_scores, _ = self._find_best_haplogroup(haplogroup_scores, variants)
+        best_hg, confidence, qc_scores = self._find_best_haplogroup(haplogroup_scores)
+        if best_hg == "NA":
+            return self._no_call(
+                sample_name,
+                SUPPORT_SCORE,
+                self._na_status(haplogroup_scores),
+                alternatives=self._get_alternatives(haplogroup_scores, "NA"),
+            )
+        # Fewer derived calls on the chosen path than the floor: one or two stray
+        # calls (an error, a contaminant read) don't place a sample. The choice
+        # itself is not changed: dropping shallow candidates instead hands the call
+        # to a deeper one whose path is the same backbone plus one stray call.
+        # The rejected call's counts and the candidates stay in the result.
+        if self._below_floor(best_hg, haplogroup_scores):
+            return self._no_call(
+                sample_name,
+                SUPPORT_SCORE,
+                CALL_LOW_EVIDENCE,
+                alternatives=self._get_alternatives(haplogroup_scores, "NA"),
+                snp_stats=self._snp_stats(best_hg, haplogroup_scores),
+            )
 
         path = self.tree.path_from_root(best_hg) if best_hg in self.tree else []
         defining_snps: list[str] = []
@@ -534,7 +430,43 @@ class HaplogroupClassifier:
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
+            stopped_above=self._stopped_above(best_hg, haplogroup_scores),
         )
+
+    def _stopped_above(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> str | None:
+        """
+        The deepest single-site branch below a call whose one site is derived.
+
+        The heuristic does not call a branch with one site (BRANCH_MIN_DERIVED; only
+        its fallback can, when no candidate has 2 derived calls with backbone 0.7 or
+        more), so a sample derived there is called at the branch above. The search goes down from
+        the call through branches with no ancestral call, so a branch the sample
+        contradicts on the way (a stray call on another lineage) is never named; the
+        result is a descendant of the call that no ancestral call separates from it.
+        Of several such branches the deepest wins, ties in depth go to the first by
+        name. The cost is the size of the reachable subtree, not of the whole tree.
+        """
+        best: Node | None = None
+        stack = [self.tree.get(haplogroup)]
+        while stack:
+            node = stack.pop()
+            for child_name in node.children_names:
+                child = self.tree.get(child_name)
+                counts = scores.get(child.name)  # no entry: a branch with no sites
+                if counts is None:
+                    stack.append(child)
+                    continue
+                if counts["ancestral"]:
+                    continue
+                single_derived = (
+                    len(self._node_to_snp_info.get(child.name, ())) == 1 and counts["derived"] == 1
+                )
+                if single_derived and (
+                    best is None or (-child.depth, child.name) < (-best.depth, best.name)
+                ):
+                    best = child
+                stack.append(child)
+        return None if best is None else best.name
 
     def _classify_bayesian(
         self,
@@ -569,10 +501,24 @@ class HaplogroupClassifier:
             variants, is_ancient=self.ancient_mode
         )
         if not posteriors:
-            return self._no_call(sample_name, POSTERIOR)
+            return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
 
-        # Get best haplogroup and credible set
-        best_hg, best_prob = posteriors[0]
+        # The call backs off from the most probable node until the posterior puts
+        # MIN_LINEAGE_POSTERIOR on its lineage; its confidence is its clade's mass.
+        # The root holds the prior mass of every branch the data doesn't reach,
+        # so a root call says only that the sample is a man; a call with fewer
+        # derived calls on its path than the floor places him no better. (A tree
+        # with no SNP names has no sites to count, so only the root rule applies.)
+        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors)
+        if best_hg == self.tree.root.name or self._below_floor(best_hg, scores):
+            return self._no_call(
+                sample_name,
+                POSTERIOR,
+                CALL_LOW_EVIDENCE,
+                alternatives=posteriors[:5],
+                snp_stats=self._snp_stats(best_hg, scores),
+            )
+
         credible_set = self._bayesian_classifier.get_credible_set(posteriors, threshold=0.95)
 
         # Build path
@@ -583,8 +529,8 @@ class HaplogroupClassifier:
         if best_hg in self.tree:
             defining_snps = list(self.tree.get(best_hg).snps)
 
-        # Get alternatives (top 5)
-        alternatives = posteriors[1:6]
+        # The five most probable other regions
+        alternatives = [(hg, p) for hg, p in posteriors if hg != best_hg][:5]
 
         # The same branch and path counts as the heuristic reports, without its
         # ancient damage filter: this engine models damage in the likelihood
@@ -604,16 +550,52 @@ class HaplogroupClassifier:
             reference_data=self.reference_data,
             posterior=best_prob,
             credible_set_95=credible_set,
-            log_likelihood=None,  # Could add if needed
         )
 
-    def _no_call(self, sample_name: str, confidence_type: str) -> HaplogroupCall:
-        """The result for a sample the engine has nothing to call from."""
+    def _below_floor(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
+        """Fewer than min_path_derived derived calls on the path to a haplogroup.
+
+        A tree with no SNP names has no sites to count, so the floor doesn't apply.
+        """
+        return (
+            bool(self._sites_at_pos)
+            and self._snp_stats(haplogroup, scores).path_derived < self.min_path_derived
+        )
+
+    @staticmethod
+    def _na_status(scores: dict[str, dict[str, int]]) -> str:
+        """Why a result is NA: no derived call at all, or too little to place the sample.
+
+        Calls heuristic ancient mode set aside as possible damage count as derived
+        here: the sample had them, they just weren't trusted.
+        """
+        has_derived = any(
+            counts.get("derived", 0) + counts.get("damage", 0) for counts in scores.values()
+        )
+        return CALL_LOW_EVIDENCE if has_derived else CALL_NO_CALL
+
+    def _no_call(
+        self,
+        sample_name: str,
+        confidence_type: str,
+        status: str = CALL_NO_CALL,
+        alternatives: list[tuple[str, float]] | None = None,
+        snp_stats: SNPStats | None = None,
+    ) -> HaplogroupCall:
+        """
+        The result for a sample the engine cannot place (see HaplogroupCall.call_status).
+
+        A low_evidence result keeps the evidence: the rejected call's counts in
+        snp_stats and the candidates in alternative_calls.
+        """
         return HaplogroupCall(
             sample=sample_name,
             haplogroup="NA",
             confidence=0.0,
             confidence_type=confidence_type,
+            call_status=status,
+            alternatives=alternatives or [],
+            snp_stats=snp_stats or SNPStats(),
             reference=self.reference,
             tree_version=self.tree.version_string,
             reference_data=self.reference_data,
@@ -627,334 +609,55 @@ class HaplogroupClassifier:
             return False
         return variant.is_snp
 
-    def _read_variants(self, vcf_path: Path | str, sample: str | None) -> dict[int, Variant]:
-        """Read filtered Y-chromosome variants for one sample, indexed by position."""
+    def _read_vcf_variants(
+        self, vcf_path: Path | str, sample: str | None = None
+    ) -> tuple[dict[int, Variant], str]:
+        """
+        One sample's chrY calls at the tree's sites that pass the filters, by position.
+
+        classify_variants on them gives classify()'s call. Returns (variants, the
+        sample's name: `sample`, or the VCF's first).
+        """
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            return {v.position: v for v in reader.iter_variants() if self._passes_filters(v)}
+            variants = {
+                v.position: v
+                for v in reader.iter_variants(self._sites_at_pos)
+                if self._passes_filters(v)
+            }
+            return variants, reader.sample
 
-    def _score_haplogroups(
-        self, variants: dict[int, Variant], damage_filter: bool | None = None
-    ) -> dict[str, dict[str, int]]:
-        """
-        Count each branch's derived, ancestral and missing sites for a sample.
 
-        Every tree site starts as missing; only the positions the sample has
-        calls at are visited, each moving its sites to derived or ancestral.
-        Sites are matched to SNPs by name, so several SNPs can share a position.
+def read_batches(
+    classifiers: Sequence[HaplogroupClassifier], vcf_path: Path | str, samples: list[str]
+) -> list[dict[str, dict[int, Variant]]]:
+    """
+    One read of a VCF for several classifiers: each gets what its read_batch would give.
 
-        With damage_filter (by default, in ancient mode), a call deamination
-        could have produced stays missing and is counted under "damage". The
-        Bayesian engine's counts turn it off: it models damage in its likelihood.
-
-        Returns {haplogroup: {"derived": n, "ancestral": n, "missing": n, "damage": n}}
-        """
-        if damage_filter is None:
-            damage_filter = self.ancient_mode
-        scores = {
-            node_name: {"derived": 0, "ancestral": 0, "missing": len(snp_info), "damage": 0}
-            for node_name, snp_info in self._node_to_snp_info.items()
-        }
-
-        for pos, variant in variants.items():
-            sites = self._sites_at_pos.get(pos)
-            called = variant.called_allele
-            if sites is None or called is None:
-                continue
-            for node_name, snp in sites:
-                if not self._site_usable(snp, variant):
-                    continue
-                if called not in (snp.derived, snp.ancestral):
-                    # Discordant genotype - neither ancestral nor derived
-                    continue
-                # Ancient DNA filter: a call that deamination (C>T, G>A) could
-                # have produced from the other allele is treated as missing
-                if damage_filter and self._is_damage_like(snp, called):
-                    scores[node_name]["damage"] += 1
-                    continue
-                kind = "derived" if called == snp.derived else "ancestral"
-                counts = scores[node_name]
-                counts[kind] += 1
-                counts["missing"] -= 1
-
-        return scores
-
-    def _snp_stats(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> SNPStats:
-        """Site counts for a called haplogroup's own branch and for its whole path."""
-        if haplogroup not in self.tree:
-            return SNPStats()
-        empty = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
-        branch = scores.get(haplogroup, empty)
-        on_path = [scores.get(name, empty) for name in self.tree.path_to_root(haplogroup)]
-        path = {key: sum(counts[key] for counts in on_path) for key in empty}
-        return SNPStats(
-            informative_tested=branch["derived"] + branch["ancestral"] + branch["missing"],
-            derived=branch["derived"],
-            ancestral=branch["ancestral"],
-            missing=branch["missing"],
-            filtered_damage=path["damage"],
-            path_tested=path["derived"] + path["ancestral"] + path["missing"],
-            path_derived=path["derived"],
-            path_ancestral=path["ancestral"],
-            path_missing=path["missing"],
-        )
-
-    def _site_usable(self, snp: SNP, variant: Variant) -> bool:
-        """
-        Decide whether an observed site may be used as evidence, in either engine.
-
-        Applies --transversions-only and --damage-rescale. The ancient-mode
-        damage filter stays heuristic-only: the Bayesian engine models damage
-        in its likelihood instead.
-        """
-        from yallhap.ancient import is_transversion
-
-        if self.transversions_only and not is_transversion(snp.ancestral, snp.derived):
-            return False
-        called = variant.called_allele
-        if self.damage_rescale != "none" and variant.quality is not None and called:
-            rescaled = apply_damage_rescale(
-                variant.quality, snp.ancestral, called, mode=self.damage_rescale
+    The classifiers must share a tree, SNP database and reference (so the same sites);
+    their depth and quality filters may differ. Each record is converted once and each
+    distinct call filtered once per classifier, so the cost of a second filter setting
+    is a dictionary entry per kept call, not a second pass over the VCF.
+    """
+    if not classifiers:
+        return []
+    first = classifiers[0]
+    for other in classifiers[1:]:
+        same = (other.tree is first.tree, other.snp_db is first.snp_db)
+        if not all(same) or other.reference != first.reference:
+            raise ValueError(
+                "read_batches needs classifiers on one tree, SNP database and reference"
             )
-            if rescaled < self.min_quality:
-                return False
-        return True
-
-    def _is_damage_like(self, snp: SNP, called: str) -> bool:
-        """
-        Check if a call could be deamination of the site's other allele.
-
-        C>T (G>A on the other strand) can fake a derived T/A at a C>T or G>A
-        SNP, and fake an ancestral T/A at a T>C or A>G SNP.
-        """
-        other = snp.ancestral if called == snp.derived else snp.derived
-        return (other, called) in {("C", "T"), ("G", "A")}
-
-    def _find_best_haplogroup(
-        self,
-        haplogroup_scores: dict[str, dict[str, int]],
-        _variants: dict[int, Variant],  # Reserved for future QC calculations
-    ) -> tuple[str, float, QCScores, SNPStats]:
-        """
-        Find the best haplogroup assignment.
-
-        Strategy:
-        1. Evaluate all haplogroups that have derived calls
-        2. Score each by: derived ratio, path consistency, and specificity
-        3. Pick the most specific haplogroup with high confidence
-
-        Returns (haplogroup, confidence, qc_scores, snp_stats)
-        """
-        # Find all candidate haplogroups with derived calls
-        candidates: list[tuple[str, float, QCScores, SNPStats]] = []
-
-        for hg, scores in haplogroup_scores.items():
-            if hg not in self.tree:
-                continue
-
-            # Must have at least some derived calls
-            if scores["derived"] == 0:
-                continue
-
-            total = scores["derived"] + scores["ancestral"]
-            if total == 0:
-                continue
-
-            # Calculate QC2: terminal marker consistency (derived ratio)
-            qc2 = scores["derived"] / total
-
-            # Calculate QC3: path consistency
-            qc3 = self._calculate_path_score(hg, haplogroup_scores)
-
-            # Calculate QC1: backbone consistency
-            qc1 = self._calculate_backbone_score(hg, haplogroup_scores)
-
-            # Combined confidence (geometric mean)
-            confidence = (qc1 * qc2 * qc3) ** (1 / 3) if qc1 > 0 and qc2 > 0 and qc3 > 0 else 0
-
-            if confidence > 0:
-                qc = QCScores(qc1_backbone=qc1, qc2_terminal=qc2, qc3_path=qc3)
-                stats = SNPStats(
-                    informative_tested=total + scores["missing"],
-                    derived=scores["derived"],
-                    ancestral=scores["ancestral"],
-                    missing=scores["missing"],
-                )
-                candidates.append((hg, confidence, qc, stats))
-
-        # Ancient mode tolerates a few contradicting (ancestral) calls on the path,
-        # from damage or low coverage, but no more than max_tolerance in total
-        if self.ancient_mode:
-            candidates = [
-                c
-                for c in candidates
-                if self._path_ancestral(c[0], haplogroup_scores) <= self.max_tolerance
-            ]
-
-        if not candidates:
-            return "NA", 0.0, QCScores(), SNPStats()
-
-        # Strategy: Balance specificity (depth) with evidence AND path consistency.
-        # A haplogroup with ancestral calls in its path shouldn't be picked over
-        # one with a clean path, even if the former is deeper.
-        #
-        # Key insight: We want the DEEPEST haplogroup that has GOOD path consistency.
-        # Path consistency (backbone score) filters out wrong lineages.
-
-        # Filter: Balance backbone score (path consistency) with evidence
-        # Try progressively looser thresholds until we find good candidates
-
-        def filter_candidates(cands: list, min_backbone: float, min_derived: int) -> list:
-            return [
-                c
-                for c in cands
-                if (c[2].qc1_backbone or 0.0) >= min_backbone and c[3].derived >= min_derived
-            ]
-
-        # A branch is fully supported when it has as many derived calls as it can
-        # offer (up to BRANCH_SUPPORT_K) and is consistent; short branches therefore
-        # need every called SNP derived. Fall back to the count tiers when none is.
-        def branch_supported(c: tuple[str, float, QCScores, SNPStats]) -> bool:
-            n_positions = len(self._node_to_snp_info.get(c[0], ()))
-            needed = max(BRANCH_MIN_DERIVED, min(BRANCH_SUPPORT_K, n_positions))
-            return (
-                (c[2].qc1_backbone or 0.0) >= 0.9
-                and c[3].derived >= needed
-                and (c[2].qc2_terminal or 0.0) >= BRANCH_MIN_DERIVED_RATIO
-            )
-
-        # Try strict thresholds first, then relax
-        selected = (
-            [c for c in candidates if branch_supported(c)]
-            or filter_candidates(candidates, 0.9, 5)
-            or filter_candidates(candidates, 0.9, 3)
-            or filter_candidates(candidates, 0.8, 3)
-            or filter_candidates(candidates, 0.8, 2)
-            or filter_candidates(candidates, 0.7, 2)
-            or [c for c in candidates if c[1] >= 0.5]
-            or candidates
-        )
-
-        # Strategy: Pick the deepest haplogroup that has good evidence AND
-        # whose ancestors also have good evidence.
-        #
-        # We score each candidate by checking if its parent haplogroups have derived calls.
-        # A deep haplogroup with no evidence in its parents is likely a false positive.
-
-        def score_lineage_support(hg: str) -> int:
-            """Count how many ancestors have derived calls."""
-            path = list(self.tree.path_to_root(hg))
-            support = 0
-            for ancestor in path[1:]:  # Skip the haplogroup itself
-                if ancestor in haplogroup_scores and haplogroup_scores[ancestor]["derived"] >= 3:
-                    support += 1
-            return support
-
-        # Add lineage support to selection criteria
-        selected.sort(
-            key=lambda c: (
-                score_lineage_support(c[0]),  # lineage support - PRIMARY
-                self.tree.get(c[0]).depth,  # depth - SECONDARY
-                c[3].derived,  # derived count - TERTIARY
-            ),
-            reverse=True,
-        )
-
-        # Return the best candidate
-        best_hg, best_confidence, best_qc, best_stats = selected[0]
-        return best_hg, best_confidence, best_qc, best_stats
-
-    def _path_ancestral(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> int:
-        """Ancestral calls on the branches from the root down to a haplogroup."""
-        return sum(
-            scores.get(name, {}).get("ancestral", 0) for name in self.tree.path_to_root(haplogroup)
-        )
-
-    def _calculate_path_score(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> float:
-        """Calculate QC3: within-haplogroup path consistency."""
-        path = self.tree.path_to_root(haplogroup)
-        if len(path) <= 1:
-            return 1.0
-
-        matching = 0
-        total = 0
-
-        # Check each ancestor (skip self)
-        for ancestor in path[1:]:
-            if ancestor not in scores:
-                continue
-
-            # Only check ancestors in same major haplogroup
-            major = haplogroup[0] if haplogroup else ""
-            if major and major in ancestor:
-                ancestor_scores = scores[ancestor]
-                derived = ancestor_scores["derived"]
-                ancestral = ancestor_scores["ancestral"]
-
-                if derived + ancestral > 0:
-                    # Ancestor should be derived
-                    if derived >= ancestral:
-                        matching += 1
-                    total += 1
-
-        return matching / total if total > 0 else 1.0
-
-    def _calculate_backbone_score(
-        self, haplogroup: str, scores: dict[str, dict[str, int]]
-    ) -> float:
-        """Calculate QC1: backbone consistency."""
-        # Simplified backbone check - verify major haplogroup markers
-        # In full implementation, this would check intermediate markers
-        # like A0-T, BT, CT, CF, etc.
-
-        # For now, return a simplified score based on path depth
-        path = self.tree.path_to_root(haplogroup)
-
-        matching = 0
-        total = 0
-
-        for node_name in path:
-            if node_name not in scores:
-                continue
-
-            node_scores = scores[node_name]
-            derived = node_scores["derived"]
-            ancestral = node_scores["ancestral"]
-
-            if derived + ancestral > 0:
-                total += 1
-                if derived > 0:
-                    matching += 1
-
-        return matching / total if total > 0 else 0.5
-
-    def _get_alternatives(
-        self, scores: dict[str, dict[str, int]], best_hg: str
-    ) -> list[tuple[str, float]]:
-        """
-        Other branches most of whose called sites are derived, with that share.
-
-        The call's own ancestors are left out: they are part of the call, not
-        alternatives to it.
-        """
-        on_path = set(self.tree.path_to_root(best_hg)) if best_hg in self.tree else {best_hg}
-        alternatives: list[tuple[str, float]] = []
-
-        for hg, hg_scores in scores.items():
-            if hg in on_path:
-                continue
-
-            total = hg_scores["derived"] + hg_scores["ancestral"]
-            if total == 0:
-                continue
-
-            derived_ratio = hg_scores["derived"] / total
-            if derived_ratio > 0.5:  # Only include reasonable alternatives
-                alternatives.append((hg, round(derived_ratio, 3)))
-
-        alternatives.sort(key=lambda x: x[1], reverse=True)
-
-        return alternatives[:5]  # Return top 5 alternatives
+    out: list[dict[str, dict[int, Variant]]] = [{s: {} for s in samples} for _ in classifiers]
+    with VCFReader(vcf_path) as reader:
+        check_chry_length(reader.y_contig_length, first.reference, f"VCF {vcf_path}")
+        for groups in reader.iter_sample_calls(samples, first._sites_at_pos):
+            for variant, names in groups:
+                for clf, sample_variants in zip(classifiers, out, strict=True):
+                    if clf._passes_filters(variant):
+                        for name in names:
+                            sample_variants[name][variant.position] = variant
+    return out
 
 
 def classify(
@@ -962,18 +665,20 @@ def classify(
     tree: Tree | Path | str,
     snp_db: SNPDatabase | Path | str,
     *,
-    reference: ReferenceGenome = "grch38",
+    reference: ReferenceGenome = DEFAULTS.reference,
     sample: str | None = None,
     ancient: bool = False,
     transversions_only: bool = False,
-    damage_rescale: DamageRescaleMode = "none",
+    damage_rescale: DamageRescaleMode = DEFAULTS.damage_rescale,
     min_depth: int | None = None,
     min_quality: int | None = None,
     bayesian: bool = False,
-    prior: str = "uniform",
-    error_rate: float = 0.001,
-    damage_rate: float = 0.1,
-    max_tolerance: int = 3,
+    prior: str = DEFAULTS.prior_type,
+    error_rate: float = DEFAULTS.error_rate,
+    damage_rate: float = DEFAULTS.damage_rate,
+    branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
+    branch_error_rate: float = BRANCH_ERROR_RATE,
+    min_path_derived: int | None = None,
 ) -> HaplogroupCall:
     """
     Classify one sample from a VCF or BAM, with the defaults of `yallhap classify`.
@@ -998,8 +703,13 @@ def classify(
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine
         damage_rate: Damage rate for the Bayesian engine
-        max_tolerance: Most ancestral calls allowed on the called path in
-            heuristic ancient mode
+        branch_p_value: In heuristic ancient mode, a branch of the called path
+            is contradicted when the chance of its ancestral calls at
+            branch_error_rate is below this (default 0.001)
+        branch_error_rate: The error rate that test assumes (default 0.05)
+        min_path_derived: Fewest derived calls on the path to a called
+            haplogroup; with fewer the result is NA, low_evidence. None: 3 for
+            the heuristic, 1 for the Bayesian engine
 
     Returns:
         HaplogroupCall with classification result
@@ -1010,11 +720,7 @@ def classify(
         ("prior", prior, PRIOR_TYPES),
     ):
         if value not in allowed:
-            raise ValueError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
-    if min_depth is None:
-        min_depth = 1 if ancient else 10
-    if min_quality is None:
-        min_quality = 0 if ancient else 20
+            raise InputError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
 
     classifier = HaplogroupClassifier(
         tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),
@@ -1029,7 +735,9 @@ def classify(
         prior_type=prior,
         error_rate=error_rate,
         damage_rate=damage_rate,
-        max_tolerance=max_tolerance,
+        branch_p_value=branch_p_value,
+        branch_error_rate=branch_error_rate,
+        min_path_derived=min_path_derived,
     )
 
     if Path(input_path).suffix.lower() == ".bam":

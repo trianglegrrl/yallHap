@@ -35,12 +35,12 @@ Usage: yallhap batch [OPTIONS] [VCF_FILES]...
   Batch classify multiple VCF files.
 
   Writes one TSV with a row per input file, in input order. Each file's first sample is classified.
-  The status column is ok, no_call or error; a file that fails is recorded in its row and the others
-  still run.
+  The status column is the call's call_status (ok, low_evidence or no_call) or error; a file that
+  fails is recorded in its row and the others still run.
 
 Options:
-  -t, --tree PATH                 Path to YFull tree JSON file  [required]
-  -s, --snp-db PATH               Path to SNP database CSV file  [required]
+  -t, --tree FILE                 Path to YFull tree JSON file  [required]
+  -s, --snp-db FILE               Path to SNP database CSV file  [required]
   -r, --reference [grch37|grch38|t2t]
                                   Reference genome [default: grch38]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
@@ -54,16 +54,29 @@ Options:
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
-  --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
-  --damage-rate FLOAT             Ancient DNA damage rate for Bayesian mode [default: 0.1]
-  --min-depth INTEGER             Minimum read depth [default: 10; 1 with --ancient]
-  --min-quality INTEGER           Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+  --error-rate FLOAT RANGE        Sequencing error rate for Bayesian mode [default: 0.001]
+                                  [0.0<x<0.5]
+  --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
+                                  [0.0<=x<0.5]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+                                  [x>=0]
   -o, --output PATH               Output TSV file  [required]
-  --threads INTEGER               Number of worker processes, each with its own copy of the
-                                  reference data [default: 1]
-  --max-tolerance INTEGER         Maximum ancestral calls on the called path in heuristic ancient
-                                  mode; the Bayesian engine weighs contradictions in its likelihood
-                                  instead [default: 3]
+  --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
+                                  the main process loaded; on macOS and Windows each loads its own
+                                  [default: 1]  [x>=1]
+  --min-path-derived INTEGER RANGE
+                                  Fewest derived calls on the path from the root to a called
+                                  haplogroup; with fewer the result is NA with call_status
+                                  low_evidence [default: 3; 1 with --bayesian]  [x>=1]
+  --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
+                                  path has so many ancestral calls that, at --branch-error-rate,
+                                  their chance is below this; the Bayesian engine weighs
+                                  contradictions in its likelihood instead  [default: 0.001;
+                                  0.0<=x<=1.0]
+  --branch-error-rate FLOAT RANGE
+                                  The error rate --branch-p-value assumes; raise it for data noisier
+                                  than 0.05  [default: 0.05; 0.0<x<1.0]
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
   -h, --help                      Show this message and exit.
@@ -73,7 +86,8 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+    11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+         wrong build or sample
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```
@@ -99,9 +113,10 @@ Usage: yallhap bundle create [OPTIONS]
 
   Write a manifest for the reference files in the data directory.
 
-  The manifest lists each file with its sha256, size and source. Upload the files and the manifest
-  to each mirror; 'yallhap download --bundle <manifest>' then fetches and verifies the same snapshot
-  anywhere.
+  The manifest lists each file with its sha256, size and source. Upload the mirrored files and the
+  manifest to each mirror; 'yallhap download --bundle <manifest>' then fetches and verifies the
+  tree, ISOGG lists and chains anywhere. YBrowse's SNP files are listed by checksum only and fetched
+  from YBrowse, which serves only its current file.
 
 Options:
   --data-dir DIRECTORY  Directory of files from 'yallhap download' (ISOGG list, liftover chains)
@@ -125,15 +140,18 @@ Usage: yallhap classify [OPTIONS] INPUT_FILE
   Use the SNP database (-s) and reference (-r) that match the input's build.
 
 Options:
-  -t, --tree PATH                 Path to YFull tree JSON file  [required]
-  -s, --snp-db PATH               Path to SNP database CSV file  [required]
+  -t, --tree FILE                 Path to YFull tree JSON file  [required]
+  -s, --snp-db FILE               Path to SNP database CSV file  [required]
   -r, --reference [grch37|grch38|t2t]
                                   Reference genome [default: grch38]
   --sample TEXT                   Sample name for multi-sample VCF [default: first sample]; ignored
                                   for BAM input
-  --min-base-quality INTEGER      Minimum base quality for BAM pileup (BAM input only) [default: 20]
-  --min-mapping-quality INTEGER   Minimum mapping quality for BAM pileup (BAM input only) [default:
-                                  20]
+  --min-base-quality INTEGER RANGE
+                                  Minimum base quality for BAM pileup (BAM input only) [default: 20]
+                                  [x>=0]
+  --min-mapping-quality INTEGER RANGE
+                                  Minimum mapping quality for BAM pileup (BAM input only) [default:
+                                  20]  [x>=0]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
                                   have produced (C>T, G>A); the Bayesian engine models damage in its
                                   likelihood
@@ -142,24 +160,38 @@ Options:
   --damage-rescale [none|moderate|aggressive]
                                   Rescale quality scores for potentially damaged variants [default:
                                   none]
-  --min-depth INTEGER             Minimum read depth [default: 10; 1 with --ancient]
-  --min-quality INTEGER           Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+                                  [x>=0]
   --bayesian                      Use the Bayesian engine: posteriors over the tree, using allelic
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch
                                   length [default: uniform]
-  --error-rate FLOAT              Sequencing error rate for Bayesian mode [default: 0.001]
-  --damage-rate FLOAT             Ancient DNA damage rate for Bayesian mode [default: 0.1]
+  --error-rate FLOAT RANGE        Sequencing error rate for Bayesian mode [default: 0.001]
+                                  [0.0<x<0.5]
+  --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
+                                  [0.0<=x<0.5]
   --estimate-contamination        Estimate contamination by another man's DNA from ancestral reads
-                                  at the called lineage's sites, with a 95% interval (VCF needs AD;
-                                  a lower bound, since a same-lineage contaminant is invisible)
-  --max-tolerance INTEGER         Maximum ancestral calls on the called path in heuristic ancient
-                                  mode; the Bayesian engine weighs contradictions in its likelihood
-                                  instead [default: 3]
+                                  at the called lineage's sites, with a 95% interval, and again over
+                                  its deepest branches alone (VCF needs AD; a lower bound, since a
+                                  same-lineage contaminant is invisible). With --ancient it uses
+                                  transversions only
+  --min-path-derived INTEGER RANGE
+                                  Fewest derived calls on the path from the root to a called
+                                  haplogroup; with fewer the result is NA with call_status
+                                  low_evidence [default: 3; 1 with --bayesian]  [x>=1]
+  --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
+                                  path has so many ancestral calls that, at --branch-error-rate,
+                                  their chance is below this; the Bayesian engine weighs
+                                  contradictions in its likelihood instead  [default: 0.001;
+                                  0.0<=x<=1.0]
+  --branch-error-rate FLOAT RANGE
+                                  The error rate --branch-p-value assumes; raise it for data noisier
+                                  than 0.05  [default: 0.05; 0.0<x<1.0]
   --isogg                         Include ISOGG haplogroup name in output
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
-  --isogg-db PATH                 Path to ISOGG SNP database file (pathPhynder format); implies
+  --isogg-db FILE                 Path to ISOGG SNP database file (pathPhynder format); implies
                                   --isogg
   -o, --output PATH               Output file [default: stdout]
   --format [json|tsv]             Output format [default: json]
@@ -172,7 +204,8 @@ Options:
     1    classify: no call (NA); batch: at least one file failed
     2    usage error, including a path that doesn't exist or can't be written
     10   a file needed while running is missing (e.g. the T2T chains)
-    11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
+    11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+         wrong build or sample
     99   internal error (rerun with --debug for the traceback)
     130  interrupted (Ctrl-C)
 ```
@@ -206,8 +239,9 @@ Usage: yallhap download [OPTIONS]
 
   Skips files that already exist unless --force is specified.
 
-  With --bundle, fetches exactly the files a reference bundle lists and checks each one's sha256, so
-  results can be reproduced on another machine.
+  With --bundle, fetches the tree, ISOGG lists and chains a reference bundle pins and checks each
+  one's sha256. The bundle lists YBrowse's SNP files by checksum only, so they are whatever YBrowse
+  serves that day; when they no longer match, results name no bundle.
 
 Options:
   -o, --data-dir, --output-dir DIRECTORY
@@ -219,7 +253,8 @@ Options:
   --bundle BUNDLE                 Fetch and verify a reference bundle instead of the current
                                   upstream files: a published name such as 2026.10, or a manifest
                                   file or https:// URL
-  -f, --force                     Force re-download even if files exist
+  -f, --force                     Force re-download even if files exist; discards partial downloads.
+                                  Not used with --bundle
   -h, --help                      Show this message and exit.
 ```
 

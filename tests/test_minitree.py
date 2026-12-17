@@ -10,9 +10,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
+from minitree import (
+    MINITREE_DIR,
+    load_snp_db,
+    load_tree,
+    site_alleles,
+    true_calls,
+    write_bam,
+    write_vcf,
+)
 
 from yallhap.classifier import HaplogroupClassifier
+from yallhap.liftover import CHRY_LENGTH
 
 
 @pytest.fixture(scope="module")
@@ -58,6 +67,49 @@ class TestBatchMatchesClassify:
         single = [clf.classify(vcf, t) for t in targets]
 
         assert [c.to_dict() for c in batch] == [c.to_dict() for c in single]
+
+    def test_threads_change_neither_calls_nor_order(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db)
+        targets = ["R-L21", "E-M2", "I-FTB22815", "R-P312"]
+        samples = {t: true_calls(clf, t) for t in targets}
+        vcf = write_vcf(tmp_path / "multi.vcf.gz", site_alleles(clf), samples)
+        order = ["R-P312", "R-L21", "I-FTB22815", "E-M2"]
+
+        serial = clf.classify_batch(vcf, order)
+        with pytest.deprecated_call():  # F5: threads= is deprecated and runs serially
+            parallel = clf.classify_batch(vcf, order, threads=4)
+
+        assert [c.sample for c in parallel] == order
+        assert [c.to_dict() for c in parallel] == [c.to_dict() for c in serial]
+        assert {c.sample: c.haplogroup for c in parallel} == {t: t for t in targets}
+
+    def test_read_batch_then_classify_variants_matches_classify_batch(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db)
+        targets = ["R-L21", "E-M2"]
+        samples = {t: true_calls(clf, t) for t in targets}
+        vcf = write_vcf(tmp_path / "multi.vcf.gz", site_alleles(clf), samples)
+
+        variants = clf.read_batch(vcf, targets)
+        calls = [clf.classify_variants(variants[t], t) for t in targets]
+
+        assert [c.to_dict() for c in calls] == [
+            c.to_dict() for c in clf.classify_batch(vcf, targets)
+        ]
+        assert [c.haplogroup for c in calls] == targets
+
+    def test_unknown_sample_is_an_error_and_no_samples_is_empty(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = _classifier(tree, snp_db)
+        vcf = write_vcf(
+            tmp_path / "one.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, "R-L21")}
+        )
+
+        with pytest.raises(ValueError, match="Sample INVALID not found"):
+            clf.classify_batch(vcf, ["INVALID"])
+        assert clf.classify_batch(vcf, []) == []
 
     def test_batch_applies_depth_filter(self, tree, snp_db, tmp_path: Path) -> None:
         clf = HaplogroupClassifier(tree, snp_db, reference="grch38", min_depth=10)
@@ -255,9 +307,11 @@ def test_bayesian_ties_go_to_the_shallower_then_first_name() -> None:
         for pos in (100, 200)
     }
 
-    best, _, _ = BayesianClassifier(tree, db, reference="grch38").classify(variants)
+    classifier = BayesianClassifier(tree, db, reference="grch38")
 
-    assert best == "A"
+    assert [hg for hg, _ in classifier.compute_posteriors(variants)][:2] == ["A", "B"]
+    # Split evenly between two lineages, the call backs off to their parent (M3)
+    assert classifier.classify(variants)[0] == tree.root.name
 
 
 YBROWSE_HEADER = (
@@ -355,7 +409,7 @@ class TestMalformedAndConflictingSNPs:
 
 
 class TestMaxTolerance:
-    """Task B6: in ancient mode, --max-tolerance limits contradicting calls on the path."""
+    """B6, B6c: in ancient mode, --branch-p-value limits contradicting calls on the path."""
 
     def _vcf(self, clf, tmp_path: Path) -> Path:
         calls = true_calls(clf, "R-L21")
@@ -364,22 +418,42 @@ class TestMaxTolerance:
             calls[pos] = 0
         return write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
 
-    def test_call_changes_with_tolerance(self, tree, snp_db, tmp_path: Path) -> None:
-        loose = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=3)
-        strict = _classifier(tree, snp_db, ancient_mode=True, max_tolerance=1)
+    def test_call_changes_with_the_threshold(self, tree, snp_db, tmp_path: Path) -> None:
+        loose = _classifier(tree, snp_db, ancient_mode=True, branch_p_value=0.001)
+        strict = _classifier(tree, snp_db, ancient_mode=True, branch_p_value=1.0)
         vcf = self._vcf(loose, tmp_path)
 
         assert loose.classify(vcf).haplogroup == "R-L21"
         strict_call = strict.classify(vcf).haplogroup
-        assert strict_call in tree.path_to_root("R-M269")[1:]
+        assert strict_call == "R-P297"  # the parent of R-M269
 
-    def test_cli_passes_tolerance_to_both_commands(self) -> None:
-        from click.testing import CliRunner
+    def test_scattered_flips_at_full_coverage_keep_the_call(self, tree, snp_db, tmp_path) -> None:
+        # B6b: one ancestral read on each of five path branches is five in total, but
+        # no branch has more than one; more data must not give a shallower call
+        clf = _classifier(tree, snp_db, ancient_mode=True)
+        calls = true_calls(clf, "R-L21")
 
-        from yallhap import cli
+        def flippable(node: str) -> int | None:
+            # a site whose ancestral call ancient mode counts (not damage-like)
+            for pos, name in clf._node_to_snp_info.get(node, ()):
+                snp = clf._snp_name_to_snp[name]
+                if not clf._is_damage_like(snp, snp.ancestral):
+                    return pos
+            return None
 
-        for command in ("classify", "batch"):
-            assert "--max-tolerance" in CliRunner().invoke(cli.main, [command, "--help"]).output
+        sites = [
+            pos
+            for node in tree.path_to_root("R-L21")
+            if len(clf._node_to_snp_info.get(node, ())) >= 3 and (pos := flippable(node))
+        ][:5]
+        assert len(sites) == 5
+        for pos in sites:
+            calls[pos] = 0
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+        scores = clf._score_haplogroups(clf._read_vcf_variants(vcf)[0])
+        assert clf._snp_stats("R-L21", scores).path_ancestral == 5
+
+        assert clf.classify(vcf).haplogroup == "R-L21"
 
 
 def _deaminate(clf, calls: dict) -> dict:
@@ -419,8 +493,8 @@ class TestDamageCanFakeAncestral:
     ) -> None:
         clf = _classifier(tree, snp_db, ancient_mode=True)
         damaged = _deaminate(clf, true_calls(clf, "R-L21"))
-        variants = clf._read_variants(
-            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged}), None
+        variants, _ = clf._read_vcf_variants(
+            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
         )
 
         scores = clf._score_haplogroups(variants)
@@ -434,12 +508,16 @@ class TestDamageCanFakeAncestral:
         damaged = _deaminate(clf, true_calls(clf, "R-L21"))
         vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": damaged})
 
-        assert clf.classify(vcf).haplogroup in tree.path_to_root("R-L21")
+        assert clf.classify(vcf).haplogroup == "R-L21"
 
 
 def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
     """Reference scoring: visit every indexed tree site, as the engine first did."""
+    from yallhap.damage_evidence import damage_rate_is_low, read_support, reads_vouch
+
     scores = {}
+    set_aside: dict[str, int] = {}
+    exposed: dict[str, int] = {}
     for node, snp_info in clf._node_to_snp_info.items():
         counts = scores[node] = {"derived": 0, "ancestral": 0, "missing": 0, "damage": 0}
         for pos, name in snp_info:
@@ -452,15 +530,35 @@ def _score_every_site(clf, variants) -> dict[str, dict[str, int]]:
                 or called not in (snp.derived, snp.ancestral)
             ):
                 counts["missing"] += 1
-            elif clf.ancient_mode and clf._is_damage_like(snp, called):
-                counts["missing"] += 1
-                counts["damage"] += 1
-            elif called == snp.derived:
+                continue
+            reads = read_support(snp, variant)
+            if clf.ancient_mode and clf._is_damage_like(snp, called):
+                vouched = called == snp.derived and reads is not None and reads_vouch(*reads)
+                if not vouched:
+                    counts["missing"] += 1
+                    counts["damage"] += 1
+                    if called == snp.derived and reads is None:
+                        set_aside[node] = set_aside.get(node, 0) + 1
+                    continue
+            if called == snp.derived:
                 counts["derived"] += 1
-            elif called == snp.ancestral:
-                counts["ancestral"] += 1
             else:
-                counts["missing"] += 1
+                counts["ancestral"] += 1
+                if clf.ancient_mode and reads is None and clf._is_damage_like(snp, snp.derived):
+                    exposed[node] = exposed.get(node, 0) + 1
+    # The sample's damage-like rate, on branches with an ancestral call that is not
+    # itself a trial and no counted derived call
+    hits = trials = 0
+    for node, counts in scores.items():
+        if counts["derived"] == 0 and counts["ancestral"] - exposed.get(node, 0) >= 1:
+            hits += set_aside.get(node, 0)
+            trials += set_aside.get(node, 0) + exposed.get(node, 0)
+    if not (set_aside and damage_rate_is_low(hits, trials)):
+        return scores
+    for node, n in set_aside.items():
+        scores[node]["derived"] += n
+        scores[node]["missing"] -= n
+        scores[node]["damage"] -= n
     return scores
 
 
@@ -485,8 +583,8 @@ class TestScoringVisitsOnlyCalledSites:
             for i, (pos, c) in enumerate(sorted(calls.items()))
             if i % 3 != 2
         }
-        variants = clf._read_variants(
-            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse}), None
+        variants, _ = clf._read_vcf_variants(
+            write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse})
         )
 
         assert clf._score_haplogroups(variants) == _score_every_site(clf, variants)
@@ -507,7 +605,7 @@ def _sparse_variants(clf, tmp_path: Path) -> dict:
     calls = sorted(_deaminate(clf, true_calls(clf, "R-L21")).items())
     sparse = {pos: (c if i % 3 == 0 else None) for i, (pos, c) in enumerate(calls) if i % 3 != 2}
     vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": sparse})
-    return clf._read_variants(vcf, None)
+    return clf._read_vcf_variants(vcf)[0]
 
 
 BAYES_MODES = [
@@ -544,3 +642,227 @@ class TestBayesianVisitsOnlyCalledSites:
         }
 
         assert bayes._compute_all_branch_likelihoods(variants, ancient) == expected
+
+
+class TestMinimumEvidence:
+    """A14b, G2: one or two derived calls are not a call; every result says why it is NA."""
+
+    LEAF = "R-L21"
+
+    def _sparse(self, clf, tmp_path: Path, n_derived: int, quality: int | None) -> Path:
+        # only the leaf's own sites are called, and only n of them, derived
+        positions = [pos for pos, _ in clf._node_to_snp_info[self.LEAF]][:n_derived]
+        calls = dict.fromkeys(positions, 1)
+        return write_vcf(
+            tmp_path / f"s{n_derived}{quality}.vcf.gz",
+            site_alleles(clf),
+            {"S1": calls},
+            quality=quality,
+        )
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    @pytest.mark.parametrize("n_derived", [1, 2])
+    @pytest.mark.parametrize("quality", [None, 99])
+    def test_one_or_two_sites_are_low_evidence_not_a_call(
+        self, tree, snp_db, tmp_path: Path, bayesian, n_derived, quality
+    ) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian, min_path_derived=3)
+
+        call = clf.classify(self._sparse(clf, tmp_path, n_derived, quality))
+
+        assert call.haplogroup == "NA"
+        assert call.call_status == "low_evidence"
+
+    @pytest.mark.parametrize("bayesian, floor", [(False, 3), (True, 1)])
+    def test_the_default_floor_depends_on_the_engine(self, tree, snp_db, bayesian, floor) -> None:
+        # From the full-tree sweep: at 0.1% of sites called and 1% error a floor of
+        # 3 turns 108 of the heuristic's 173 off-lineage calls into NA for 15 good
+        # ones, but costs the Bayesian engine 113 good calls for 10 wrong ones
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=bayesian)
+
+        assert clf.min_path_derived == floor
+
+    def test_a_bayesian_call_from_one_site_with_gq_stands_by_default(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # Chosen, not accidental (TASKS-2.2 Decision 1): a higher Bayesian floor removes
+        # good and bad calls alike; the overconfidence is Decision 2's to fix
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=True, min_depth=1)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 1, 99))
+
+        assert (call.haplogroup, call.call_status) == (self.LEAF, "ok")
+
+    def test_a_bayesian_call_from_two_sites_stands_by_default(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        clf = HaplogroupClassifier(tree, snp_db, reference="grch38", bayesian=True, min_depth=1)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 2, 99))
+
+        assert call.call_status == "ok"
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_low_evidence_keeps_the_evidence(self, tree, snp_db, tmp_path: Path, bayesian) -> None:
+        # G2 review: a low_evidence NA says what it saw, unlike an empty sample
+        clf = _classifier(tree, snp_db, bayesian=bayesian, min_path_derived=3)
+
+        call = clf.classify(self._sparse(clf, tmp_path, 2, 99))
+
+        assert call.call_status == "low_evidence"
+        assert call.snp_stats.path_derived == 2
+        assert self.LEAF in [name for name, _ in call.alternatives]
+
+    def test_damage_set_aside_is_low_evidence_not_no_call(
+        self, tree, snp_db, tmp_path: Path
+    ) -> None:
+        # G2 review: heuristic --ancient counts damage-like derived calls as damage;
+        # the sample still had derived calls, so it is low_evidence as in Bayesian
+        clf = _classifier(tree, snp_db, ancient_mode=True, min_path_derived=3)
+        damage_like = [
+            pos
+            for pos, name in (site for node in clf._node_to_snp_info.values() for site in node)
+            if clf._is_damage_like(clf._snp_name_to_snp[name], clf._snp_name_to_snp[name].derived)
+        ][:2]
+        assert len(damage_like) == 2
+        vcf = write_vcf(
+            tmp_path / "d.vcf.gz", site_alleles(clf), {"S1": dict.fromkeys(damage_like, 1)}
+        )
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == ("NA", "low_evidence")
+
+    def test_a_bayesian_root_call_is_low_evidence(
+        self, tree, snp_db, tmp_path, monkeypatch
+    ) -> None:
+        # On the full tree one or two derived calls put ~0.99 of the posterior on the
+        # root (the mass of every branch the data doesn't reach); the minitree is too
+        # small for that, so the posterior is stubbed
+        clf = _classifier(tree, snp_db, bayesian=True, min_path_derived=1)
+        root = tree.root.name
+        monkeypatch.setattr(
+            clf._bayesian_classifier,
+            "compute_posteriors",
+            lambda *_a, **_k: [(root, 0.99), (self.LEAF, 0.01)],
+        )
+
+        call = clf.classify(self._sparse(clf, tmp_path, 1, 99))
+
+        assert (call.haplogroup, call.call_status) == ("NA", "low_evidence")
+
+    def test_enough_evidence_is_ok(self, tree, snp_db, tmp_path: Path) -> None:
+        clf = _classifier(tree, snp_db, min_path_derived=3)
+        vcf = write_vcf(
+            tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": true_calls(clf, self.LEAF)}
+        )
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == (self.LEAF, "ok")
+        assert call.to_dict()["call_status"] == "ok"
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_no_derived_call_is_no_call(self, tree, snp_db, tmp_path: Path, bayesian) -> None:
+        clf = _classifier(tree, snp_db, bayesian=bayesian)
+        calls = dict.fromkeys(list(site_alleles(clf))[:20], 0)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        call = clf.classify(vcf)
+
+        assert (call.haplogroup, call.call_status) == ("NA", "no_call")
+
+    def test_exactly_the_floor_plus_a_stray_call_is_ok(self, tree, snp_db, tmp_path) -> None:
+        # three derived calls on the R-M269 path (the floor exactly: guards `<` in
+        # _below_floor) and one stray derived call on E-M2's branch
+        clf = _classifier(tree, snp_db, min_path_derived=3)
+        r_sites = [
+            pos
+            for node in tree.path_to_root("R-M269")
+            for pos, _ in clf._node_to_snp_info.get(node, ())
+        ]
+        calls = dict.fromkeys(r_sites[:3], 1)
+        calls[clf._node_to_snp_info["E-M2"][0][0]] = 1
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": calls})
+
+        call = clf.classify(vcf)
+
+        assert call.haplogroup == "R-M269"
+        assert call.call_status == "ok"
+
+
+class TestDamageRescaleBothDirections:
+    """A8b: --damage-rescale penalises a damage-like call whichever allele it is."""
+
+    @staticmethod
+    def _site(anc: str, der: str, called: str, gq: int = 30):
+        from yallhap.snps import SNP
+        from yallhap.vcf import Variant
+
+        snp = SNP(name="S", position_grch38=100, ancestral=anc, derived=der)
+        genotype = 0 if called == anc else 1
+        return snp, Variant(
+            chrom="Y", position=100, ref=anc, alt=(der,), genotype=genotype, quality=gq
+        )
+
+    @pytest.mark.parametrize(
+        "anc, der, called, usable",
+        [
+            ("T", "C", "T", False),  # a derived C deaminated reads as the ancestral T
+            ("A", "G", "A", False),  # the same on the other strand
+            ("C", "T", "T", False),  # a damage-like derived T, penalised before too
+            ("T", "C", "C", False),  # a derived C at T>C: 25% off as before (18.75 < 20)
+            ("A", "T", "A", True),  # transversion: never penalised
+            ("C", "T", "C", True),  # an ancestral C can't be damage: no penalty
+            ("G", "A", "G", True),  # nor an ancestral G
+        ],
+    )
+    def test_damage_like_calls_fall_below_min_quality(
+        self, tree, snp_db, anc, der, called, usable
+    ) -> None:
+        clf = _classifier(tree, snp_db, damage_rescale="moderate", min_quality=20)
+
+        # GQ 25: a 25% penalty leaves 18.75 (dropped), a 50% one 12.5, none 25
+        assert clf._site_usable(*self._site(anc, der, called, gq=25)) is usable
+
+
+class TestISOGGLabelsNest:
+    """Task A9b: every mapped label fits under its parent's mapped label."""
+
+    def test_label_fits_under_parent_label(self, tree, mapper) -> None:
+        from yallhap.isogg import _fits_under
+
+        bad = {}
+        for node in tree.iter_depth_first():
+            label = mapper.to_isogg(node.name)
+            parent = mapper.to_isogg(node.parent_name) if node.parent_name else None
+            if label is not None and not _fits_under(label, parent, node.name):
+                bad[node.name] = (parent, label)
+        assert bad == {}
+
+    def test_approximate_parent_does_not_force_sibling_label(self, mapper) -> None:
+        """E-V38 is E1b1a1~; its child M329 is E1b1a2a~, not its sibling's label."""
+        assert mapper.to_isogg("E-V38") == "E1b1a1~"
+        assert mapper.to_isogg("E-M329") == "E1b1a2a~"
+
+
+def test_grch37_bam_with_a_bare_y_contig_is_called_and_named_from_the_read_group(
+    tree, tmp_path: Path
+) -> None:
+    """A GRCh37 BAM names chrY "Y"; its sample name is the @RG SM, not the file name."""
+    clf = HaplogroupClassifier(
+        tree, load_snp_db("grch37"), reference="grch37", min_depth=1, min_quality=0
+    )
+    bam = write_bam(
+        tmp_path / "file_name.bam",
+        site_alleles(clf),
+        true_calls(clf, "R-L21"),
+        sample="NA12345",
+        contig="Y",
+        contig_length=CHRY_LENGTH["grch37"],
+    )
+
+    call = clf.classify_from_bam(bam)
+
+    assert call.haplogroup == "R-L21"
+    assert call.sample == "NA12345"

@@ -1,7 +1,7 @@
 # yallHap
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/trianglegrrl/yallHap/blob/main/LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 
 yallHap calls Y-chromosome haplogroups on the YFull tree (about 70,000 haplogroups) from
 a VCF or a BAM. It handles modern and ancient DNA, on GRCh37, GRCh38 or T2T-CHM13v2,
@@ -56,12 +56,20 @@ yallhap classify HG00096.chrY.vcf.gz \
     --output result.json
 ```
 
-For HG00096 the heuristic calls R-S733, one level below yhaplo's label for him.
+For HG00096 the heuristic calls R-CTS5356, six levels below yhaplo's label for him.
 `result.json` gives the call, a `confidence` and its `confidence_type`, the counts of
 derived, ancestral and missing sites behind the call, and the reference files used.
 A `support_score` measures how consistent the calls are, not the chance the call is
 right, so read it with the site counts. [docs/output.md](https://github.com/trianglegrrl/yallHap/blob/main/docs/output.md) explains
 every field.
+
+A gVCF with `<NON_REF>` or `<*>` alternates, as GATK HaplotypeCaller `-ERC` writes it, gets
+no call: yallHap drops records whose alternate is not one base. For a GATK gVCF, genotype it
+first with GATK GenotypeGVCFs and `--include-non-variant-sites`, then classify the result;
+without that option, sites where the sample matches the reference are left out and counted
+as missing. Those sites can be derived evidence as well as ancestral, and on GRCh38 (mostly an
+R1b man) the derived part is the bigger loss for R1b men. We have not tested GATK's output;
+2.2.1 will fix this.
 
 ## How much to trust it
 
@@ -72,30 +80,35 @@ lineage counts as on the label's lineage.
 
 | Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---:|---|---:|---:|---:|---:|
-| 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
-| | | Bayesian | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
-| | | Bayesian | 36.5% | 69.8% | 97.1% | 2.7% |
-| | | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| | | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
-| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
-| | | Bayesian | 9.0% | 9.0% | 99.9% | 0.1% |
+| 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
+| | | Bayesian | 13.3% | 13.3% | 99.9% | 0.1% |
+| AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
+| | | Bayesian | 36.5% | 69.7% | 97.2% | 2.6% |
+| | | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
+| | | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
+| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
+| | | Bayesian | 8.8% | 9.3% | 99.9% | 0.1% |
 | gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| | | Bayesian | 3.1% | 3.1% | 99.4% | 0.6% |
+| | | Bayesian | 2.9% | 3.1% | 99.4% | 0.6% |
 
 Both engines stay on the labels' lineage for nearly every modern sample, and usually call
 deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches the
 deepest node the data can show far more often, but leaves the label's lineage more often,
-and `--ancient` lowers how often both engines reach it. For 4,218 of the
+and `--ancient` lowers how often both engines reach it. Since 2.0.0 the heuristic reaches
+exact matches more often on AADR (22.3% to 28.5%), and also leaves the label's lineage
+(0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often; heuristic `--ancient` went from
+0.6% to 1.1% and 0.4% to 1.7%. The walk down the tree causes most of the new
+wrong-lineage calls and the evidence floor the new no-calls; the CHANGELOG has the
+figures. For 4,219 of the
 AADR men, the 1240K sites cannot reach the label; "attainable node" scores against the
 deepest node each man's data can show. [docs/validation/](https://github.com/trianglegrrl/yallHap/tree/main/docs/validation/) has the
 full tables with 95% intervals and paired tests, and
 [VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md) has the commands that produce them.
 
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
-data. The heuristic leaves the label's lineage mostly when under about 4% of chrY sites are
-called (2.5-5.6% of those men on AADR); the Bayesian engine leaves it at every share
-(1.8-7.5%).
+data. The heuristic leaves the label's lineage more often when under about 4% of chrY sites
+are called (2.9-5.6% of those men on AADR, against 0.6-1.9% above); the Bayesian engine
+leaves it at every share (1.8-5.0%).
 
 ## Documentation
 
@@ -128,6 +141,10 @@ pip install -e ".[dev]"
 pytest tests/
 ```
 
+`pytest` runs the fast tier only. Tests that need the full reference data carry the `vm` or
+`release` marker and are left out; see "Test tiers" in
+[VALIDATION_TESTING.md](https://github.com/trianglegrrl/yallHap/blob/main/VALIDATION_TESTING.md).
+
 CI also runs `black`, `ruff` and `mypy`. After changing a command or option, regenerate
 `docs/cli.md` with `python scripts/render_cli_reference.py`.
 
@@ -140,7 +157,7 @@ the `tree_version` and reference bundle your results name:
 @software{yallhap,
   author = {Hardie, Alaina},
   title = {yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference},
-  version = {2.1.0},
+  version = {2.2.0},
   year = {2026},
   url = {https://github.com/trianglegrrl/yallhap}
 }

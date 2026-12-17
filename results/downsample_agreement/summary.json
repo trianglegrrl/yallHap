@@ -1,0 +1,814 @@
+{
+  "measure": "agreement of a down-sampled call with the same man's full-coverage call, by the same engine; not accuracy against an independent truth",
+  "yallhap_version": "2.2.0",
+  "commit": "fa790da",
+  "dirty": false,
+  "from_archive": true,
+  "python": "3.12.3",
+  "created": "2026-12-14T20:18:09+00:00",
+  "runtime_seconds": 1126,
+  "args": [
+    "run",
+    "--vcf",
+    "work/men.vcf.gz",
+    "--tree",
+    "data/yfull_tree.json",
+    "--snps",
+    "data/ybrowse_snps_grch38.csv",
+    "--sites-1240k",
+    "work/1240k_grch38.txt",
+    "--seed",
+    "20261213",
+    "--workers",
+    "24",
+    "--provenance",
+    "/home/alaina/yallhap/v4b/download/download.json",
+    "--provenance",
+    "work/lift_1240k.json",
+    "--provenance",
+    "work/men.json",
+    "--out",
+    "results/downsample_agreement"
+  ],
+  "seed": 20261213,
+  "site_counts": [
+    10,
+    30,
+    100,
+    300,
+    1000
+  ],
+  "replicates": 3,
+  "engines": {
+    "heuristic": {},
+    "bayesian": {
+      "bayesian": true
+    }
+  },
+  "interval": "95% percentile bootstrap over men, 2000 resamples, seed 20261213",
+  "provenance": {
+    "download": {
+      "vcf_url": "https://gnomad-public-us-east-1.s3.amazonaws.com/release/3.1.2/vcf/genomes/gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz",
+      "vcf_bytes": 9043196841,
+      "vcf_expected_bytes": 9043196841,
+      "vcf_s3_etag": "fe5cb4058377c14b4322ca07eb698908-270",
+      "vcf_multipart_etag_32MiB": "fe5cb4058377c14b4322ca07eb698908-270",
+      "vcf_sha256": "c12f77c711410dde1b08179fb70aab1c431d758adff215e0c1f2d1aad9069880",
+      "tbi_bytes": 17198,
+      "tbi_sha256": "ef52556228d1d3af6417eb4166e25239320da8c509b353ee97401cc7b96b3495",
+      "chain_url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz",
+      "chain_bytes": 227698,
+      "chain_sha256": "5c0598e500ceb5a78c73086929e8ef993aec309bcafb595139b53d440b125a1d",
+      "vcf_size_ok": true,
+      "vcf_etag_ok": true
+    },
+    "lift_1240k": {
+      "chrY_sites": 32670,
+      "lifted": 32658,
+      "unmapped": 12,
+      "multiple": 0,
+      "other_contig": 0,
+      "distinct_lifted_positions": 32658,
+      "on_tree_sites": 21516
+    },
+    "men": {
+      "records": 109081,
+      "samples": 4151,
+      "threshold": 0.5,
+      "men": 2220,
+      "not_men": 1931,
+      "called_fraction_histogram": {
+        "0.0-0.1": 1931,
+        "0.1-0.2": 0,
+        "0.2-0.3": 0,
+        "0.3-0.4": 0,
+        "0.4-0.5": 0,
+        "0.5-0.6": 1,
+        "0.6-0.7": 2,
+        "0.7-0.8": 1,
+        "0.8-0.9": 140,
+        "0.9-1.0": 2076
+      }
+    }
+  },
+  "men": 2220,
+  "tree": {
+    "release": "14.06.0",
+    "sha256": "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d",
+    "recorded_by": "run"
+  },
+  "snp_database": {
+    "file": "ybrowse_snps_grch38.csv",
+    "sha256": "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92",
+    "downloaded": "2026-12-14T14:05:39+00:00",
+    "recorded_by": "run"
+  },
+  "results": {
+    "heuristic": {
+      "10": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 10.0,
+        "exact": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "same_major_clade": {
+          "value": 0.0006006006006006006,
+          "low": 0.00015015015015015014,
+          "high": 0.0012012012012012011
+        },
+        "on_lineage": {
+          "value": 0.0006006006006006006,
+          "low": 0.00015015015015015014,
+          "high": 0.0012012012012012011
+        },
+        "above_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "off_lineage": {
+          "value": 0.00015015015015015014,
+          "low": 0.0,
+          "high": 0.00045045045045045046
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.9992492492492491,
+          "low": 0.9984984984984986,
+          "high": 0.9998498498498498
+        }
+      },
+      "30": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 30.0,
+        "exact": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "same_major_clade": {
+          "value": 0.006906906906906906,
+          "low": 0.004954954954954955,
+          "high": 0.009009009009009009
+        },
+        "on_lineage": {
+          "value": 0.010810810810810811,
+          "low": 0.008408408408408407,
+          "high": 0.013213213213213212
+        },
+        "above_major_clade": {
+          "value": 0.003903903903903904,
+          "low": 0.0025525525525525524,
+          "high": 0.005405405405405406
+        },
+        "off_lineage": {
+          "value": 0.00015015015015015014,
+          "low": 0.0,
+          "high": 0.0004542042042041837
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.989039039039039,
+          "low": 0.9864864864864865,
+          "high": 0.9914414414414414
+        }
+      },
+      "100": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 100.0,
+        "exact": {
+          "value": 0.004804804804804804,
+          "low": 0.0033033033033033027,
+          "high": 0.006456456456456456
+        },
+        "same_major_clade": {
+          "value": 0.12027027027027028,
+          "low": 0.1126126126126126,
+          "high": 0.12792792792792793
+        },
+        "on_lineage": {
+          "value": 0.2039039039039039,
+          "low": 0.19444444444444442,
+          "high": 0.21366366366366366
+        },
+        "above_major_clade": {
+          "value": 0.08468468468468468,
+          "low": 0.07822822822822822,
+          "high": 0.09189189189189188
+        },
+        "off_lineage": {
+          "value": 0.006306306306306306,
+          "low": 0.004504504504504504,
+          "high": 0.008258258258258258
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0010510510510510509,
+          "low": 0.0003003003003003003,
+          "high": 0.001951951951951952
+        },
+        "no_call": {
+          "value": 0.7897897897897898,
+          "low": 0.7798798798798798,
+          "high": 0.7993993993993993
+        }
+      },
+      "300": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 300.0,
+        "exact": {
+          "value": 0.017417417417417418,
+          "low": 0.014114114114114113,
+          "high": 0.020724474474474452
+        },
+        "same_major_clade": {
+          "value": 0.506006006006006,
+          "low": 0.4935435435435436,
+          "high": 0.5183220720720719
+        },
+        "on_lineage": {
+          "value": 0.8480480480480481,
+          "low": 0.8394894894894894,
+          "high": 0.8567567567567568
+        },
+        "above_major_clade": {
+          "value": 0.34309309309309305,
+          "low": 0.33153153153153153,
+          "high": 0.35525900900900903
+        },
+        "off_lineage": {
+          "value": 0.009309309309309309,
+          "low": 0.007203453453453453,
+          "high": 0.01171171171171171
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0010510510510510509,
+          "low": 0.0003003003003003003,
+          "high": 0.0018018018018018018
+        },
+        "no_call": {
+          "value": 0.14264264264264262,
+          "low": 0.13393393393393394,
+          "high": 0.1512049549549549
+        }
+      },
+      "1000": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 1000.0,
+        "exact": {
+          "value": 0.026726726726726723,
+          "low": 0.02192192192192192,
+          "high": 0.03168168168168168
+        },
+        "same_major_clade": {
+          "value": 0.9039039039039038,
+          "low": 0.8966929429429429,
+          "high": 0.9112612612612613
+        },
+        "on_lineage": {
+          "value": 1.0,
+          "low": 1.0,
+          "high": 1.0
+        },
+        "above_major_clade": {
+          "value": 0.09609609609609608,
+          "low": 0.08873873873873873,
+          "high": 0.10330705705705703
+        },
+        "off_lineage": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      "1240K": {
+        "men": 2220,
+        "trials": 2220,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 18270.0,
+        "exact": {
+          "value": 0.21711711711711712,
+          "low": 0.2009009009009009,
+          "high": 0.23513513513513515
+        },
+        "same_major_clade": {
+          "value": 1.0,
+          "low": 1.0,
+          "high": 1.0
+        },
+        "on_lineage": {
+          "value": 1.0,
+          "low": 1.0,
+          "high": 1.0
+        },
+        "above_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "off_lineage": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      }
+    },
+    "bayesian": {
+      "10": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 10.0,
+        "exact": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "same_major_clade": {
+          "value": 0.035885885885885885,
+          "low": 0.03138138138138138,
+          "high": 0.04054054054054054
+        },
+        "on_lineage": {
+          "value": 0.1481981981981982,
+          "low": 0.13948573573573572,
+          "high": 0.1572072072072072
+        },
+        "above_major_clade": {
+          "value": 0.1123123123123123,
+          "low": 0.1045045045045045,
+          "high": 0.12027027027027028
+        },
+        "off_lineage": {
+          "value": 0.0007507507507507506,
+          "low": 0.00015015015015015014,
+          "high": 0.0015015015015015013
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.851051051051051,
+          "low": 0.8420420420420421,
+          "high": 0.8596133633633634
+        }
+      },
+      "30": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 30.0,
+        "exact": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "same_major_clade": {
+          "value": 0.10195195195195195,
+          "low": 0.09444444444444444,
+          "high": 0.1096096096096096
+        },
+        "on_lineage": {
+          "value": 0.38033033033033037,
+          "low": 0.3683145645645645,
+          "high": 0.3921921921921922
+        },
+        "above_major_clade": {
+          "value": 0.27837837837837837,
+          "low": 0.2669669669669669,
+          "high": 0.28934309309309303
+        },
+        "off_lineage": {
+          "value": 0.0028528528528528525,
+          "low": 0.0016516516516516516,
+          "high": 0.0042042042042042035
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "no_call": {
+          "value": 0.6168168168168168,
+          "low": 0.604954954954955,
+          "high": 0.6286786786786787
+        }
+      },
+      "100": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 100.0,
+        "exact": {
+          "value": 0.0024024024024024023,
+          "low": 0.0012012012012012011,
+          "high": 0.0037537537537537533
+        },
+        "same_major_clade": {
+          "value": 0.30465465465465463,
+          "low": 0.292789039039039,
+          "high": 0.3160660660660661
+        },
+        "on_lineage": {
+          "value": 0.7855855855855856,
+          "low": 0.7756756756756756,
+          "high": 0.7953453453453454
+        },
+        "above_major_clade": {
+          "value": 0.481981981981982,
+          "low": 0.4698198198198198,
+          "high": 0.4939939939939939
+        },
+        "off_lineage": {
+          "value": 0.007507507507507507,
+          "low": 0.005555555555555555,
+          "high": 0.009763513513513492
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0010510510510510509,
+          "low": 0.0003003003003003003,
+          "high": 0.001951951951951952
+        },
+        "no_call": {
+          "value": 0.2069069069069069,
+          "low": 0.19684684684684683,
+          "high": 0.21666666666666667
+        }
+      },
+      "300": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 300.0,
+        "exact": {
+          "value": 0.014714714714714716,
+          "low": 0.011411411411411412,
+          "high": 0.018318318318318316
+        },
+        "same_major_clade": {
+          "value": 0.6995495495495495,
+          "low": 0.6872372372372372,
+          "high": 0.7105142642642643
+        },
+        "on_lineage": {
+          "value": 0.985885885885886,
+          "low": 0.9830330330330331,
+          "high": 0.9885885885885886
+        },
+        "above_major_clade": {
+          "value": 0.2903903903903904,
+          "low": 0.2794294294294294,
+          "high": 0.302256006006006
+        },
+        "off_lineage": {
+          "value": 0.007057057057057056,
+          "low": 0.005255255255255255,
+          "high": 0.009009009009009009
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.004054054054054054,
+          "low": 0.002702702702702703,
+          "high": 0.005555555555555555
+        },
+        "no_call": {
+          "value": 0.007057057057057057,
+          "low": 0.005105105105105105,
+          "high": 0.009009009009009009
+        }
+      },
+      "1000": {
+        "men": 2220,
+        "trials": 6660,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 1000.0,
+        "exact": {
+          "value": 0.0692192192192192,
+          "low": 0.06171171171171171,
+          "high": 0.07702702702702703
+        },
+        "same_major_clade": {
+          "value": 0.9771771771771772,
+          "low": 0.9734234234234235,
+          "high": 0.9807807807807807
+        },
+        "on_lineage": {
+          "value": 0.9965465465465464,
+          "low": 0.994894894894895,
+          "high": 0.997897897897898
+        },
+        "above_major_clade": {
+          "value": 0.02267267267267267,
+          "low": 0.01921921921921922,
+          "high": 0.026276276276276274
+        },
+        "off_lineage": {
+          "value": 0.003453453453453453,
+          "low": 0.0021021021021021017,
+          "high": 0.005105105105105105
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0033033033033033027,
+          "low": 0.001951951951951952,
+          "high": 0.004954954954954954
+        },
+        "no_call": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      "1240K": {
+        "men": 2220,
+        "trials": 2220,
+        "truth_no_call": 0,
+        "too_few_sites": 0,
+        "median_sites": 18270.0,
+        "exact": {
+          "value": 0.23873873873873874,
+          "low": 0.22072072072072071,
+          "high": 0.2563175675675675
+        },
+        "same_major_clade": {
+          "value": 1.0,
+          "low": 1.0,
+          "high": 1.0
+        },
+        "on_lineage": {
+          "value": 0.9981981981981982,
+          "low": 0.9963963963963964,
+          "high": 0.9995495495495496
+        },
+        "above_major_clade": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "off_lineage": {
+          "value": 0.0018018018018018018,
+          "low": 0.00045045045045045046,
+          "high": 0.0036036036036036037
+        },
+        "off_lineage_in_major_clade": {
+          "value": 0.0018018018018018018,
+          "low": 0.00045045045045045046,
+          "high": 0.0036036036036036037
+        },
+        "no_call": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      }
+    }
+  },
+  "stops_above_major_clade": {
+    "heuristic": {
+      "10": {},
+      "30": {
+        "A1b": 1,
+        "BT": 5,
+        "CT": 9,
+        "F": 8,
+        "NO": 1,
+        "P-P226": 1,
+        "P-P337": 1
+      },
+      "100": {
+        "A1": 8,
+        "A1b": 3,
+        "BT": 126,
+        "CF": 4,
+        "CT": 194,
+        "DE": 8,
+        "F": 132,
+        "HIJK": 1,
+        "IJ": 4,
+        "IJK": 5,
+        "K": 12,
+        "K-M2335": 2,
+        "K2b": 1,
+        "LT": 1,
+        "NO": 10,
+        "P-M1254": 13,
+        "P-P226": 16,
+        "P-P284": 1,
+        "P-P337": 23
+      },
+      "300": {
+        "A1": 11,
+        "A1b": 12,
+        "BT": 362,
+        "CF": 11,
+        "CT": 756,
+        "DE": 34,
+        "F": 630,
+        "GHIJK": 1,
+        "HIJK": 1,
+        "IJ": 15,
+        "IJK": 17,
+        "K": 66,
+        "K-M2308": 5,
+        "K-M2335": 4,
+        "K2b": 17,
+        "K2b1": 1,
+        "LT": 5,
+        "NO": 63,
+        "P-M1254": 48,
+        "P-P226": 70,
+        "P-P284": 14,
+        "P-P337": 139,
+        "P-V1651": 3
+      },
+      "1000": {
+        "BT": 11,
+        "CT": 89,
+        "DE": 8,
+        "F": 180,
+        "IJ": 12,
+        "IJK": 8,
+        "K": 32,
+        "K-M2308": 2,
+        "K-M2335": 1,
+        "K2b": 6,
+        "K2b1": 1,
+        "LT": 7,
+        "NO": 45,
+        "P-M1254": 36,
+        "P-P226": 89,
+        "P-P284": 8,
+        "P-P337": 104,
+        "P-V1651": 1
+      },
+      "1240K": {}
+    },
+    "bayesian": {
+      "10": {
+        "A0-T": 12,
+        "A1": 105,
+        "A1b": 32,
+        "BT": 261,
+        "CF": 4,
+        "CT": 182,
+        "DE": 5,
+        "F": 101,
+        "GHIJK": 1,
+        "HIJK": 1,
+        "IJ": 2,
+        "IJK": 1,
+        "K": 5,
+        "K-M2335": 1,
+        "NO": 5,
+        "P-M1254": 1,
+        "P-P226": 15,
+        "P-P337": 14
+      },
+      "30": {
+        "A0-T": 28,
+        "A1": 288,
+        "A1b": 76,
+        "BT": 617,
+        "CF": 2,
+        "CT": 470,
+        "DE": 21,
+        "F": 213,
+        "GHIJK": 3,
+        "IJ": 4,
+        "IJK": 4,
+        "K": 24,
+        "K-M2335": 3,
+        "K2": 3,
+        "K2b": 6,
+        "LT": 1,
+        "NO": 17,
+        "P-M1254": 10,
+        "P-P226": 24,
+        "P-P284": 5,
+        "P-P337": 33,
+        "P-V1651": 2
+      },
+      "100": {
+        "A0-T": 30,
+        "A1": 297,
+        "A1b": 97,
+        "BT": 886,
+        "CF": 10,
+        "CT": 937,
+        "DE": 42,
+        "F": 554,
+        "GHIJK": 3,
+        "HIJK": 7,
+        "IJ": 20,
+        "IJK": 17,
+        "K": 57,
+        "K-M2308": 2,
+        "K-M2335": 7,
+        "K2": 1,
+        "K2b": 2,
+        "LT": 5,
+        "NO": 41,
+        "P": 2,
+        "P-M1254": 44,
+        "P-P226": 48,
+        "P-P284": 6,
+        "P-P337": 93,
+        "P-V1651": 2
+      },
+      "300": {
+        "A0-T": 6,
+        "A1": 54,
+        "A1b": 22,
+        "BT": 288,
+        "CF": 12,
+        "CT": 507,
+        "DE": 23,
+        "F": 542,
+        "GHIJK": 1,
+        "HIJK": 3,
+        "IJ": 19,
+        "IJK": 12,
+        "K": 65,
+        "K-M2308": 2,
+        "K-M2335": 3,
+        "K2b": 9,
+        "LT": 5,
+        "NO": 68,
+        "P": 4,
+        "P-M1254": 49,
+        "P-P226": 88,
+        "P-P284": 11,
+        "P-P337": 140,
+        "P-V1651": 1
+      },
+      "1000": {
+        "CF": 1,
+        "CT": 9,
+        "DE": 1,
+        "F": 39,
+        "IJ": 1,
+        "IJK": 1,
+        "K": 6,
+        "K-M2335": 1,
+        "K2b": 2,
+        "LT": 1,
+        "NO": 12,
+        "P-M1254": 8,
+        "P-P226": 32,
+        "P-P284": 2,
+        "P-P337": 35
+      },
+      "1240K": {}
+    }
+  }
+}

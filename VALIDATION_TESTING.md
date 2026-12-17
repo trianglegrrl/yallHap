@@ -26,42 +26,47 @@ Summary (from the tables linked above):
 
 | Dataset | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---|---:|---:|---:|---:|
-| 1000 Genomes | Heuristic | 14.2% | 14.2% | 99.9% | 0.1% |
-| 1000 Genomes | Bayesian, uniform prior | 13.2% | 13.2% | 99.7% | 0.3% |
-| AADR | Heuristic | 22.3% | 32.1% | 99.0% | 0.8% |
-| AADR | Heuristic, ancient | 15.6% | 22.3% | 99.0% | 0.6% |
-| AADR | Bayesian, uniform prior | 36.5% | 69.8% | 97.1% | 2.7% |
-| AADR | Bayesian, ancient | 31.9% | 62.2% | 95.6% | 4.1% |
-| gnomAD, 1000 Genomes men | Heuristic | 11.1% | 11.1% | 99.9% | 0.1% |
-| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 9.0% | 9.0% | 99.9% | 0.1% |
+| 1000 Genomes | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
+| 1000 Genomes | Bayesian, uniform prior | 13.3% | 13.3% | 99.9% | 0.1% |
+| AADR | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
+| AADR | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
+| AADR | Bayesian, uniform prior | 36.5% | 69.7% | 97.2% | 2.6% |
+| AADR | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
+| gnomAD, 1000 Genomes men | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
+| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 8.8% | 9.3% | 99.9% | 0.1% |
 | gnomAD, HGDP men | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| gnomAD, HGDP men | Bayesian, uniform prior | 3.1% | 3.1% | 99.4% | 0.6% |
+| gnomAD, HGDP men | Bayesian, uniform prior | 2.9% | 3.1% | 99.4% | 0.6% |
 
 - On 1000 Genomes the engines don't differ significantly; both usually call deeper than
-  yhaplo (74% of men heuristic, 86% Bayesian).
+  yhaplo (79% of men heuristic, 86% Bayesian).
 - On AADR the Bayesian engine reaches the attainable node far more often than the
-  heuristic, which stops a median of 4 to 6 levels short, but leaves the label's
-  lineage more often (p < 10^-20 for both differences).
-- The edge-length prior gives the same calls as the uniform prior (AADR exact: 46 vs 47
-  discordant men, p = 1).
+  heuristic, which stops a median of 2 to 3 levels short, but leaves the label's
+  lineage more often (p < 10^-9 for both differences).
+- The edge-length prior matches the labels as often as the uniform prior (AADR exact: 46
+  vs 46 discordant men, p = 1).
 - On gnomAD's ~30x genomes of the same 1000 Genomes men, both engines stay on yhaplo's
   lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
-  heuristic, 91% Bayesian); the engines don't differ significantly (exact: 31 vs 56
-  discordant men, Holm p = 0.097). Heuristic ancient mode stops above the label for 72%
-  of these men, against 25% on the Phase 3 genotypes; Bayesian ancient mode gives the
-  uniform prior's calls.
+  heuristic, 90% Bayesian); the heuristic matches the label exactly more often than the
+  Bayesian engine (exact: 25 vs 60 discordant men, Holm p = 0.002). Heuristic ancient mode stops above the label for 4%
+  of these men, against 6% on the Phase 3 genotypes; Bayesian ancient mode has the
+  uniform prior's relation to the label for all but 14 men.
 - On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
   on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
-  8 vs 7 discordant men, Holm p = 1). With whole-genome data no label is deeper than the
-  data can show, so on gnomAD the attainable node is the label.
-- The ISOGG comparison below predates these runs and has not been re-run with the
-  current code.
+  7 vs 7 discordant men, Holm p = 1). With whole-genome data the label is rarely deeper
+  than the data can show: 20 of 1,199 men on gnomAD's 1000 Genomes men and 5 of 545 HGDP
+  men, so there the attainable node is nearly always the label.
 
 ### Reproducing the concordance results
 
 The tables are rendered from `results/<dataset>/summary.json`, which records the yallHap
 version, git commit, tree and SNP database hashes, arguments, exclusions and per-man calls
-(`calls.tsv`). The 2.0 runs used reference bundle 2026.10.
+(`calls.tsv`). The 2.0 runs used reference bundle 2026.10, with its YBrowse files of
+2026-10-28. The bundle lists those by checksum only, and YBrowse serves only its current
+file, so they can't be fetched again: `yallhap download --bundle 2026.10` today gets the
+same tree, ISOGG lists and chains, but whatever SNP file YBrowse serves that day, and the
+calls can differ. Each page names the YBrowse file it was scored with and its sha256. The 2.2.0 tables were
+scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
+can't be fetched again either (its sha256 is in the CHANGELOG).
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
@@ -132,13 +137,10 @@ python scripts/score_attainable.py results/gnomad_v312_hgdp \
     --vcf gnomad_v312_hgdp.chrY.vcf.gz --bundle bundle-2026.10 --reference grch38
 
 # Tables
-python scripts/render_validation.py results/aadr_v66p1/summary.json \
-    --attainable results/aadr_v66p1/summary_attainable.json > docs/validation/aadr_v66p1.md
-python scripts/render_validation.py results/1kg_phase3/summary.json \
-    --attainable results/1kg_phase3/summary_attainable.json > docs/validation/1kg_phase3.md
-for D in gnomad_v312_1kg gnomad_v312_hgdp; do
+for D in aadr_v66p1 1kg_phase3 gnomad_v312_1kg gnomad_v312_hgdp; do
     python scripts/render_validation.py results/$D/summary.json \
-        --attainable results/$D/summary_attainable.json > docs/validation/$D.md
+        --attainable results/$D/summary_attainable.json \
+        --calls results/$D/calls.tsv > docs/validation/$D.md
 done
 ```
 
@@ -167,7 +169,7 @@ versions of the record (v4 and before) are withdrawn.
 ### Option 2: Re-run from the original sources
 
 ```bash
-# Reference files, pinned
+# Tree, ISOGG lists and chains pinned; the YBrowse SNP file is today's (see above)
 yallhap download --data-dir data/ --bundle 2026.10
 
 # 1000 Genomes Phase 3 chrY (GRCh37)
@@ -182,6 +184,39 @@ python scripts/download_gnomad_highcov.py
 ```
 
 Then follow [Reproducing the concordance results](#reproducing-the-concordance-results).
+
+## Test tiers
+
+| Tier | Run with | Needs |
+|---|---|---|
+| fast (every push) | `pytest` | nothing; `-m "not vm and not release"` is in the default options |
+| `vm` (per merge batch) | `python scripts/vm_tier.py --data DIR --out summary.json` | the full reference data in `DIR` |
+| `release` | the same with `--release` | the data and the release-only inputs; no test is marked `release` yet, so `--release` fails until they are added at V4 |
+
+A `vm` or `release` test reads its files through `require_data("yfull_tree.json")` in
+`tests/conftest.py`, from the directory named by `YALLHAP_TEST_DATA`. If the variable is
+unset or the file is missing the test **fails**; it never skips. Nothing in the fast tier
+reads that variable.
+
+`scripts/vm_tier.py` is the one entry point:
+
+1. It checks every file in `DIR` against the sha256 in `DIR/BUNDLE.json` (else
+   `DIR/MANIFEST.json`, or `--manifest FILE`) and the chain checksums pinned in the package,
+   and stops on a mismatch or a missing file. `--bundle 2026.10` first fetches that
+   published bundle into `DIR`; without it an existing `DIR` is reused.
+2. It runs `pytest -m vm` (`-m "vm or release"` with `--release`) with `YALLHAP_TEST_DATA`
+   set, then each command registered in `STEPS` at the top of the script. A skipped `vm` or
+   `release` test fails the run (a strict `xfail` does not), and `--release` fails when no
+   test is marked `release`. The first step is the full-tree ISOGG nesting count with a
+   ceiling per count, which only ever goes down. Other tasks add their steps by appending a
+   `Step(name, argv, inputs)` to `STEPS`. `inputs` names every data file the step reads,
+   and the manifest must list each one, so it is sha-checked in step 1. Steps write under
+   `--work` (default: the summary's name with `-work`, beside it), never into the committed
+   `results/`, and see `YALLHAP_COMMIT` set to the recorded commit.
+3. It writes `--out`: the git commit (`--commit` when run from a `git archive`), package
+   version, each data file's sha256, each step's status and duration, the pytest counts,
+   and the performance record the `perf-record` step wrote. The exit code is non-zero if
+   any of it failed. Commit the summary so drift shows in review.
 
 ## Prerequisites
 
@@ -235,60 +270,8 @@ are withdrawn.
 `scripts/6_ancient_comparison.sh` run yallHap, Yleaf and pathPhynder on the 9 ancient
 samples. Their paths default to the machine they were written on; set `BASE_DIR`,
 `VCF_DIR`, `OUTPUT_DIR`, `TREE`, `SNP_DB` and the like in the environment to override
-them. The findings below come from the earlier `gather_validation_and_comparative_data.py`
-run and have not been repeated with the current code.
-
-**Key findings from tool comparison:**
-- yhaplo misclassifies Kennewick Man (calls CT instead of Q)
-- Yleaf correctly classifies all 9 samples with QC 1.0, matching ground truth exactly for 2/9 samples (VK287, VK292)
-  - **Note:** Initial macOS testing returned "NA" for all samples due to a known multiprocessing bug ([GitHub issue #34](https://github.com/genid/Yleaf/issues/34)). Results require applying a workaround on macOS/Windows.
-- pathPhynder achieves deepest resolution but requires BAM input and is slower
-- yallHap Bayesian mode matches ground truth in 4/9 samples vs 1/9 for heuristic
-
-## ISOGG Validation
-
-The ISOGG nomenclature mapping was validated on AADR samples with published ISOGG haplogroup annotations.
-
-### Validation Results (6,750 samples with ≥4% variant density)
-
-| Metric | Count | Percentage |
-|--------|-------|------------|
-| Exact match | 1,358 | 20.1% |
-| Prefix match | 5,143 | 76.2% |
-| Major clade match | 101 | 1.5% |
-| Mismatch | 148 | 2.2% |
-| **Compatible (exact + prefix)** | **6,501** | **96.3%** |
-
-**Match Type Definitions:**
-- **Exact match**: Normalized ISOGG strings are identical
-- **Prefix match**: One is a prefix of the other (e.g., R1b vs R1b1a1b1a1a)
-- **Major clade match**: Same first letter but different subclades (e.g., R1a vs R1b)
-- **Mismatch**: Different major clades (e.g., I2 vs R1b)
-
-### Mismatch Analysis
-
-The 148 mismatches (2.2%) fall into two main categories:
-
-1. **Ancestral stops not captured by string prefix matching** (~45 samples):
-   - H→F (17): F is ancestral to GHIJK; phylogenetically correct
-   - Q→P (16): P is ancestral to QR; phylogenetically correct
-   - R→P (12): P is ancestral to R; phylogenetically correct
-
-2. **Cross-clade conflicts** (~100 samples):
-   - I→O (10), I→R (7), S→R (6), R→I (5), Q→R (5), etc.
-   - These likely reflect ground truth errors, low-confidence calls, or ISOGG database gaps
-
-**Key Insight**: Many "mismatches" are phylogenetically correct because ISOGG string matching doesn't recognize that F is ancestral to H, or P is ancestral to Q/R.
-
-### Running ISOGG Validation
-
-```bash
-# Full validation with ≥4% density filter (default)
-python scripts/validate_isogg.py --threads 12
-
-# Without density filter (includes low-coverage samples)
-python scripts/validate_isogg.py --no-density-filter --threads 12
-```
+them. No comparison of the tools' calls is published: an earlier one is withdrawn (see the
+CHANGELOG).
 
 ## ISOGG Output
 
@@ -332,24 +315,22 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 
 | Mode | Use case | AD required | 1000 Genomes on lineage | AADR exact, attainable node | AADR other lineage |
 |------|----------|-------------|---:|---:|---:|
-| Heuristic | General use | No | 99.9% | 32.1% | 0.8% |
-| Heuristic, ancient | Ancient DNA | No | 99.9% | 22.3% | 0.6% |
-| Bayesian | General use | Optional | 99.7% | 69.8% | 2.7% |
-| Bayesian, ancient | Ancient DNA | Optional | 99.7% | 62.2% | 4.1% |
+| Heuristic | General use | No | 99.9% | 44.7% | 1.3% |
+| Heuristic, ancient | Ancient DNA | No | 99.9% | 44.3% | 1.1% |
+| Bayesian | General use | Optional | 99.9% | 69.7% | 2.6% |
+| Bayesian, ancient | Ancient DNA | Optional | 99.9% | 65.5% | 2.7% |
 
-On modern genomes the two engines agree with the labels equally well. On ancient DNA the
+On modern genomes the two engines stay on the labels' lineage equally often; on gnomAD's
+1000 Genomes men the heuristic matches the label exactly more often. On ancient DNA the
 Bayesian engine calls much closer to what the data supports, and leaves the label's
 lineage somewhat more often.
 
-### Variant Density Metric
+### Call Density Metric
 
-Variant density is calculated as:
-
-```
-variant_density = (called_variants / total_variants_in_VCF) × 100%
-```
-
-This is computed directly from the chrY VCF and cached in `data/ancient/aadr_variant_density.json` for efficiency. It provides a more reliable stratification metric than coverage metadata, which is only available for a subset of AADR samples.
+Call density is the share of the VCF's sites at which a sample has a call, computed from
+the chrY VCF by `call_density` in `scripts/validate_concordance.py` on every run (nothing is
+cached). It stratifies the validation tables, and is a more reliable stratifier than
+coverage metadata, which exists for only a subset of AADR samples.
 
 ## Validation Scripts Reference
 

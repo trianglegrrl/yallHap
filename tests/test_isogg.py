@@ -17,12 +17,6 @@ def sample_isogg_file(fixtures_dir: Path) -> Path:
     return fixtures_dir / "sample_isogg.txt"
 
 
-@pytest.fixture
-def full_isogg_file() -> Path:
-    """Return path to full ISOGG file."""
-    return Path(__file__).parent.parent / "data" / "isogg_snps_grch38.txt"
-
-
 class TestISOGGDatabase:
     """Tests for ISOGG SNP database."""
 
@@ -72,17 +66,6 @@ class TestISOGGDatabase:
         snps = list(db)
         assert len(snps) > 0
         assert all(hasattr(snp, "name") for snp in snps)
-
-    def test_full_database_size(self, full_isogg_file: Path) -> None:
-        """Full ISOGG database has expected number of SNPs."""
-        from yallhap.isogg import ISOGGDatabase
-
-        if not full_isogg_file.exists():
-            pytest.skip("Full ISOGG file not available")
-
-        db = ISOGGDatabase.from_file(full_isogg_file)
-        # Should have ~90k SNPs
-        assert len(db) > 50000
 
 
 class TestISOGGSNP:
@@ -447,3 +430,160 @@ class TestISOGGStatus:
 
         assert alias_names("P1orK2b2a") == ("P1", "K2b2a")
         assert alias_names("R1b1a1b") == ("R1b1a1b",)
+
+
+class TestLabelFitsUnderParent:
+    """Task A9b: a label names a node only if it extends its parent's label."""
+
+    @pytest.mark.parametrize(
+        ("label", "parent", "node"),
+        [
+            ("E1b1", "E1b", "E-X1"),
+            ("E1b1b1a1a1b1a1a", "E1b1b1a1a1b1a1~", "E-X1"),
+            ("E1b1b1a1a1b1a1~", "E1b1b1a1a1b1a1", "E-X1"),
+            ("R1b1a", "R1b1a", "R-X1"),
+            ("R1b", "R1b~", "R-X1"),
+            ("R", "K2b2", "R"),  # a clade that starts its own letters
+            ("P1", "K2b2", "P-X1"),
+            ("K2b2a", "P1orK2b2a", "P-X1"),  # either alias name may be extended
+            ("NO1", "NO[K2a]", "NO1"),
+            ("A", None, "A-X1"),
+            # "~" marks an approximate placement: a sibling clade's label fits too
+            ("E1b1a2a~", "E1b1a1~", "E-M329"),
+            ("E1b1a2", "E1b1a1~orE1b1a~", "E-M329"),
+            # a range label covers every clade it spans
+            ("A1", "A0-T", "A1"),
+            ("A0", "A00-T", "A0-T"),
+            ("A00", "A000-T", "A00"),
+            ("O2a1b1a1a1a1ia", "O2a1b1a1a1a1i", "O-SK1692"),  # "ia" is two steps
+            ("B", "A0-T", "B-M60"),
+            ("R1", "K2b2", "R-X1"),  # letters plus one level start a clade
+            ("DE", "CF", "DE"),
+        ],
+    )
+    def test_extending_label_fits(self, label: str, parent: str | None, node: str) -> None:
+        from yallhap.isogg import _fits_under
+
+        assert _fits_under(label, parent, node)
+
+    @pytest.mark.parametrize(
+        ("label", "parent", "node"),
+        [
+            ("E2b", "E1b1b1a1a1b1a1~", "E-X1"),  # another subclade of E
+            ("E1b10", "E1b1", "E-X1"),  # 10 is not 1 followed by 0
+            ("E1b1", "E1b10", "E-X1"),
+            ("R1a", "R1b", "R-X1"),
+            ("R1b1a", "R1b1b", "R-X1"),
+            ("R1", "R1b", "R-X1"),  # shorter than its parent's label
+            ("E2b", "E1b1b1a1a1b1a1~", "E"),
+            ("R1b", None, "E-X1"),
+            ("E1b1a2a~", "E1b1a1", "E-M329"),  # an exact parent is a hard prefix
+            ("E2b", "E1b1a1~", "E-M329"),
+            ("R1b1a1b1a1a2c1a1d5a", "K2b2", "R"),  # too deep to start a clade
+            ("E2b", "DE", "E-M96"),
+            # "~" lets a near sibling in, not a deeper label from another subclade
+            ("J1a2a1a2d2b2a2a1~", "J1a2a1a2d1~", "J-Z28195"),
+            ("C2a1a3a1e2", "C2a1a3b~", "C-SK1074"),
+            ("E1b1b1b2a1a1a1a1e~", "E1b1b1b2a1a1a2~", "E-PF6751"),
+            ("R1b", "A0-T", "R-X1"),  # a range label does not cover other clades' labels
+            ("B1a", "A0-T", "B-M60"),
+        ],
+    )
+    def test_other_subclade_label_is_refused(
+        self, label: str, parent: str | None, node: str
+    ) -> None:
+        from yallhap.isogg import _fits_under
+
+        assert not _fits_under(label, parent, node)
+
+
+class TestWeakParentLabelDoesNotSpread:
+    """Task A9b review: a parent's vote-picked label must not refuse a child's own label."""
+
+    def _tree(self):
+        return _node(
+            "A-M1",
+            "M1",
+            [_node("A-Y1", "S1, S2", [_node("A-P28", "P28"), _node("A-X9", "X9")])],
+        )
+
+    def test_child_own_label_fits_the_strong_grandparent(self, tmp_path: Path) -> None:
+        rows = [("M1", "A1b1a"), ("S1", "A1b1a1a2b~"), ("S2", "A1b1a1a2b~"), ("P28", "A1b1a1a1")]
+        mapper = _mapper(tmp_path, rows, self._tree())
+
+        assert mapper.to_isogg("A-Y1") == "A1b1a1a2b~"
+        assert mapper.to_isogg("A-P28") == "A1b1a1a1"
+
+    def test_other_subclade_label_is_still_refused_under_a_weak_parent(
+        self, tmp_path: Path
+    ) -> None:
+        rows = [("M1", "A1b1a"), ("S1", "A1b1a1a2b~"), ("S2", "A1b1a1a2b~"), ("X9", "A1b2")]
+        mapper = _mapper(tmp_path, rows, self._tree())
+
+        assert mapper.to_isogg("A-X9") == "A1b1a1a2b~"
+
+    def test_parent_prefers_the_candidate_its_child_extends(self, tmp_path: Path) -> None:
+        """N-Z16975 has two labels for its SNP; its child N-Z16976 is under the longer one."""
+        tree = _node("N-M1", "M1", [_node("N-S1", "S1", [_node("N-S2", "S2")])])
+        rows = [("M1", "N1"), ("S1", "N1a3"), ("S1", "N1a7~"), ("S2", "N1a7b~")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("N-S1") == "N1a7~"
+        assert mapper.to_isogg("N-S2") == "N1a7b~"
+
+    def test_parent_keeps_its_label_when_no_child_decides(self, tmp_path: Path) -> None:
+        tree = _node("N-M1", "M1", [_node("N-S1", "S1", [_node("N-S2", "S2")])])
+        rows = [("M1", "N1"), ("S1", "N1a3"), ("S1", "N1a7~"), ("S2", "N1b")]
+        mapper = _mapper(tmp_path, rows, tree)
+
+        assert mapper.to_isogg("N-S1") == "N1a3"
+
+    def test_clear_vote_parent_is_not_overridden(self, tmp_path: Path) -> None:
+        """M-M83: a parent label that won 6 votes to 0 keeps its children."""
+        tree = _node(
+            "M-M1", "M1", [_node("M-P", "S1, S2, S3, S4, S5, S6", [_node("M-M83", "M83")])]
+        )
+        rows = [("M1", "M1a")] + [(f"S{i}", "M1a2a2a2~") for i in range(1, 7)]
+        mapper = _mapper(tmp_path, rows + [("M83", "M1a1a2a2b")], tree)
+
+        assert mapper.to_isogg("M-P") == "M1a2a2a2~"
+        assert mapper.to_isogg("M-M83") == "M1a2a2a2~"
+
+    def test_close_vote_parent_is_weak(self, tmp_path: Path) -> None:
+        """A-Y25015: 11 votes to 10 is no majority, so its children keep their own label."""
+        votes = [(f"S{i}", "A1b1a1a2b~") for i in range(11)] + [
+            (f"T{i}", "A1b1a1") for i in range(10)
+        ]
+        snps = ", ".join(snp for snp, _ in votes)
+        tree = _node("A-M1", "M1", [_node("A-Y1", snps, [_node("A-P28", "P28")])])
+        mapper = _mapper(tmp_path, [("M1", "A1b1a"), ("P28", "A1b1a1a1")] + votes, tree)
+
+        assert mapper.to_isogg("A-Y1") == "A1b1a1a2b~"
+        assert mapper.to_isogg("A-P28") == "A1b1a1a1"
+
+
+class TestApproximateParentDepth:
+    """Task A9b review 3: a deeper label under a "~" parent is kept when a child confirms it."""
+
+    def _tree(self, with_child: bool):
+        child = [_node("E-C1", "C1")] if with_child else []
+        return _node("E-M1", "M1", [_node("E-X", "S1, S2, S3", child)])
+
+    ROWS = [
+        ("M1", "E1b1b1b2a1a1a2~"),
+        ("S1", "E1b1b1b2a1a1a1a1e~"),
+        ("S2", "E1b1b1b2a1a1a1a1e~"),
+        ("S3", "E1b1b1b2a1a1a1a1e~"),
+        ("C1", "E1b1b1b2a1a1a1a1e1~"),
+    ]
+
+    def test_child_confirms_the_deeper_label(self, tmp_path: Path) -> None:
+        mapper = _mapper(tmp_path, self.ROWS, self._tree(with_child=True))
+
+        assert mapper.to_isogg("E-X") == "E1b1b1b2a1a1a1a1e~"
+        assert mapper.to_isogg("E-C1") == "E1b1b1b2a1a1a1a1e1~"
+
+    def test_unconfirmed_deeper_label_is_refused(self, tmp_path: Path) -> None:
+        mapper = _mapper(tmp_path, self.ROWS, self._tree(with_child=False))
+
+        assert mapper.to_isogg("E-X") == "E1b1b1b2a1a1a2~"

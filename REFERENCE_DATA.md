@@ -206,7 +206,7 @@ Lifted rows carry `source` = `liftover:hg38ToHg19`. Loading a GRCh37 file withou
 
 ### Reference bundles
 
-The upstream files change (YBrowse daily, YFull monthly), so a result is reproducible only from the exact files that made it. A reference bundle pins them: a manifest listing each file with its sha256, size and source.
+The upstream files change (YBrowse daily, YFull monthly), so a result is reproducible only from the exact files that made it. A reference bundle is a manifest listing each file with its sha256, size and source: it pins the tree, ISOGG lists and chains, and lists YBrowse's SNP files by checksum only, so those are whatever YBrowse serves that day.
 
 ```bash
 # Snapshot a data directory (after 'yallhap download')
@@ -225,6 +225,8 @@ Published bundles:
 All versions: concept DOI [10.5281/zenodo.23737213](https://doi.org/10.5281/zenodo.23737213).
 
 YBrowse states no licence, so the bundle lists its SNP file and the GRCh37 and T2T files lifted from it by sha256 but doesn't mirror them (`"mirrored": false`). `download --bundle` fetches the mirrored files (YFull tree, ISOGG lists, chains), then takes the YBrowse file from YBrowse and rebuilds the lifted ones. If YBrowse has changed since the bundle was made, it says so, and results made with the new files record their own sha256 but no bundle name. Keeping a copy of the YBrowse file you used is the only way to reproduce a result exactly.
+
+The validation scripts record each file a run read: its sha256 and size, and the `downloaded` time and `source` from `MANIFEST.json`. Those two are the file's upstream record, when and from where it was first fetched (or `liftover:...` for a lifted file): for a file from a bundle's mirror they are the bundle's record, not that machine's download; for a YBrowse file they are the download that fetched it.
 
 `bundle create` refuses a file that changed since it was downloaded, and a GRCh37 file lifted from a different GRCh38 file than the one beside it. `download --bundle` deletes any file whose checksum doesn't match. The manifest is kept as `BUNDLE.json`, and every result made from those files carries `"bundle": "2026.10"` in `reference_data`. Classification refuses a file in a bundle directory that no longer matches the manifest, and a tree and SNP database from two different bundles.
 

@@ -25,6 +25,11 @@ extension, a BAM. It has no BAM base or mapping quality options; both stay at 20
 Unlike the command line, the Python API doesn't lift positions at run time: for
 `reference="t2t"`, load `ybrowse_snps_t2t.csv` from `yallhap download --t2t`.
 
+An input yallHap can't use (a truncated, unindexed or malformed VCF or BAM, a sample the
+VCF doesn't have, the wrong build, an unusable tree, SNP database or bundle) raises
+`yallhap.errors.InputError`, a `ValueError`, with a message saying what is wrong. The
+command line exits 11 for it and 99 for any other error.
+
 ## Many samples
 
 Loading the tree and SNP database takes far longer than a classification. Load them once
@@ -54,8 +59,10 @@ result = classifier.classify_from_bam(
 
 `classify()` reads VCFs; for a BAM, call `classify_from_bam()`.
 
-`HaplogroupClassifier` has its own defaults: `min_depth=1`, and no relaxed filters in
-ancient mode. Pass the filters you want, as above.
+`HaplogroupClassifier` filters as the command line does: by default `min_depth=10` and
+`min_quality=20`, or 1 and 0 with `ancient_mode=True`. Every entry point takes these from
+`yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
+`min_quality=20`, also in ancient mode; pass those to reproduce older results.
 
 ## Every sample of one VCF
 

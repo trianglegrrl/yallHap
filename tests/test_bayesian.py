@@ -10,9 +10,12 @@ TDD tests for:
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from yallhap.bayesian import (
+    ANCIENT_MIN_ERROR_RATE,
     BayesianClassifier,
     BranchLikelihood,
     compute_branch_likelihood,
@@ -923,3 +926,275 @@ class TestBayesianBranchLikelihoodRatios:
         # Path to A-a includes ROOT + A + A-a
         # With derived matches, should be positive
         assert path_ll > 0
+
+
+class TestLineageCall:
+    """M3: the call backs off until the posterior puts MIN_LINEAGE_POSTERIOR on its lineage.
+
+    The most probable region can be a sibling clade holding under half the mass (two
+    sibling leaves with one derived call each, say); calling it is a coin toss between
+    lineages, while their parent is on the lineage either way.
+
+    Each call below has no GQ and no AD, so each site's ratio is halved:
+    u = 0.4995 x ln 999 = 3.4501. With the uniform prior over the seven nodes:
+
+        A-a, A-b   exp(2u) = 992.6 each   -> 0.4912 each
+        A          exp(u)  =  31.5        -> 0.0156
+        ROOT       4 (ROOT, B, B-a, B-b)  -> 0.0020
+
+    The argmax A-a has 0.4912 + 0.0156 + 0.0020 = 0.509 on its lineage (itself and
+    its ancestors), under 0.9, so the call is A, whose subtree holds 0.9980.
+    """
+
+    @staticmethod
+    def _variants(*sites: tuple[int, str, str]) -> dict[int, Variant]:
+        return {
+            pos: Variant(chrom="Y", position=pos, ref=ref, alt=(alt,), genotype=1, depth=30)
+            for pos, ref, alt in sites
+        }
+
+    TIED = ((1000, "C", "T"), (2000, "G", "A"), (3000, "A", "G"))
+
+    def test_split_between_sibling_leaves_calls_their_parent(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        classifier = BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db)
+
+        best, posterior, _ = classifier.classify(self._variants(*self.TIED))
+
+        assert best == "A"
+        assert posterior == pytest.approx(1 - 4 / (4 + 31.5 + 2 * 992.6), abs=1e-3)
+
+    def test_a_clear_leaf_is_not_backed_off(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        classifier = BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db)
+
+        best, _, _ = classifier.classify(self._variants(*self.TIED[:2]))
+
+        assert best == "A-a"
+
+    def test_haplogroup_classifier_reports_the_backed_off_call(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        from yallhap.classifier import HaplogroupClassifier
+
+        clf = HaplogroupClassifier(simple_tree, simple_snp_db, bayesian=True, min_depth=1)
+
+        call = clf.classify_variants(self._variants(*self.TIED), "s")
+
+        assert call.haplogroup == "A"
+        assert call.posterior == pytest.approx(0.998, abs=1e-3)
+        assert "A" not in [hg for hg, _ in call.alternatives]
+        assert [hg for hg, _ in call.alternatives][:2] == ["A-a", "A-b"]
+
+
+class TestLineageCallOnSyntheticPosteriors:
+    """lineage_call on hand-made posteriors (review of M3).
+
+    ROOT > A > A1 > {A1a, A1b}, A > A2, and ROOT > B > B1.
+    """
+
+    TREE = {"ROOT": ["A", "B"], "A": ["A1", "A2"], "A1": ["A1a", "A1b"], "B": ["B1"]}
+
+    @classmethod
+    def _call(cls, posteriors: list[tuple[str, float]], tree: dict | None = None) -> tuple:
+        classifier = BayesianClassifier(tree=Tree.from_dict(tree or cls.TREE), snp_db=SNPDatabase())
+        return classifier.lineage_call(posteriors)
+
+    def test_a_lineage_mass_of_0_905_keeps_the_most_probable_node(self) -> None:
+        # A2 0.805 + A 0.05 + ROOT 0.05 on its lineage
+        call = self._call(
+            [("A2", 0.805), ("A1a", 0.06), ("A", 0.05), ("ROOT", 0.05), ("B1", 0.035)]
+        )
+
+        assert call == ("A2", pytest.approx(0.805))
+
+    def test_a_lineage_mass_of_0_895_backs_off(self) -> None:
+        # A2 0.795 + A 0.05 + ROOT 0.05 = 0.895; A's clade 0.915 + ROOT 0.05 = 0.965
+        call = self._call(
+            [("A2", 0.795), ("A1a", 0.07), ("A", 0.05), ("ROOT", 0.05), ("B1", 0.035)]
+        )
+
+        assert call == ("A", pytest.approx(0.915))
+
+    def test_a_posterior_spread_across_the_tree_calls_the_root(self) -> None:
+        call = self._call([("A1a", 0.3), ("B1", 0.3), ("A2", 0.2), ("ROOT", 0.2)])
+
+        assert call == ("ROOT", 1.0)
+
+    @pytest.mark.parametrize("first", ["A1a", "A1b"])
+    def test_a_tie_between_siblings_calls_their_parent(self, first: str) -> None:
+        other = "A1b" if first == "A1a" else "A1a"
+        call = self._call([(first, 0.45), (other, 0.45), ("A1", 0.05), ("ROOT", 0.05)])
+
+        assert call == ("A1", pytest.approx(0.95))
+
+    def test_an_unobserved_intermediate_is_passed_over(self) -> None:
+        # A1 has no region of its own (no site observed) though its lineage holds
+        # 0.45 + 0.44 + A 0.06 = 0.95. The call is A, the nearest ancestor with a region:
+        # on the K6b simulation, calling such an intermediate only moved calls from an
+        # ancestor of the true node to another lineage (review of M3, option a)
+        call = self._call(
+            [("A1a", 0.45), ("A1b", 0.44), ("A", 0.06), ("B1", 0.05)],
+            tree={"ROOT": ["A", "B"], "A": ["A1"], "A1": ["A1a", "A1b"], "B": ["B1"]},
+        )
+
+        assert call == ("A", pytest.approx(0.95))
+
+    def test_a_single_node_tree_calls_its_root(self) -> None:
+        assert self._call([("ROOT", 1.0)], tree={"ROOT": []}) == ("ROOT", 1.0)
+
+
+class TestDamageAtAPoorSite:
+    """Review of M4: once e + d reaches 1 - e, a damage-type site is no evidence.
+
+    Under --ancient a C>T derived call is (1 - e) likely on the branch and e + d off it,
+    so once e + d >= 1 - e it stops favouring the branch (and past 1 the logarithm
+    fails); every damage ratio changes sign at that same point. GQ 4 is an error of
+    0.398, so with damage 0.3, e + d = 0.698 > 0.602. GQ 5 is an error of 0.316, where
+    the boundary is d = 1 - 2e = 0.368.
+    """
+
+    SNP_CT = SNP(name="S", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
+    SNP_TC = SNP(name="R", position_grch38=1000, ancestral="T", derived="C", haplogroup="A")
+    SNP_TV = SNP(name="V", position_grch38=1000, ancestral="C", derived="G", haplogroup="A")
+
+    @staticmethod
+    def _branch(
+        snp: SNP, ref: str, alt: str, genotype: int, damage: float, quality: int = 4
+    ) -> BranchLikelihood:
+        variant = Variant(
+            chrom="Y", position=1000, ref=ref, alt=(alt,), genotype=genotype, quality=quality
+        )
+        return compute_branch_likelihood(
+            "A", [snp], {1000: variant}, is_ancient=True, damage_rate=damage
+        )
+
+    @pytest.mark.parametrize("damage", [0.3, 0.65])
+    def test_a_derived_c_to_t_call_is_no_evidence(self, damage: float) -> None:
+        bl = self._branch(self.SNP_CT, "C", "T", 1, damage)
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    @pytest.mark.parametrize("damage", [0.3, 0.65])
+    def test_an_ancestral_call_at_a_t_to_c_site_is_no_evidence(self, damage: float) -> None:
+        bl = self._branch(self.SNP_TC, "T", "C", 0, damage)
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    @pytest.mark.parametrize("damage", [0.2, 0.365])
+    def test_short_of_the_boundary_a_derived_c_to_t_call_still_counts(self, damage: float) -> None:
+        # d 0.2 at GQ 5: ln(0.684 / 0.516) = +0.28, times the GQ-less weight 0.4995
+        e = 10 ** (-0.5)
+        bl = self._branch(self.SNP_CT, "C", "T", 1, damage, quality=5)
+
+        assert bl.derived_count == 1
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((1 - e) / (e + damage)))
+        assert bl.log_likelihood > 0
+
+    @pytest.mark.parametrize("damage", [0.2, 0.365])
+    def test_short_of_the_boundary_an_ancestral_call_at_t_to_c_still_counts(
+        self, damage: float
+    ) -> None:
+        e = 10 ** (-0.5)
+        bl = self._branch(self.SNP_TC, "T", "C", 0, damage, quality=5)
+
+        assert bl.ancestral_count == 1
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((e + damage) / (1 - e)))
+        assert bl.log_likelihood < 0
+
+    def test_just_past_the_boundary_the_site_is_no_evidence(self) -> None:
+        for snp, ref, alt, genotype in ((self.SNP_CT, "C", "T", 1), (self.SNP_TC, "T", "C", 0)):
+            bl = self._branch(snp, ref, alt, genotype, 0.37, quality=5)
+
+            assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    def test_a_transversion_still_counts(self) -> None:
+        e = 10 ** (-0.4)
+        bl = self._branch(self.SNP_TV, "C", "G", 1, 0.3)
+
+        assert bl.log_likelihood == pytest.approx(0.5 * 0.999 * math.log((1 - e) / e))
+
+    @pytest.mark.parametrize("damage", [-0.1, 0.5, 0.65])
+    def test_the_classifier_refuses_a_damage_rate_outside_0_to_one_half(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase, damage: float
+    ) -> None:
+        with pytest.raises(ValueError, match="damage_rate"):
+            BayesianClassifier(tree=simple_tree, snp_db=simple_snp_db, damage_rate=damage)
+
+
+class TestGqSetsTheErrorNotTheWeight:
+    """M4: GQ can make a site count for less, never for more than a call without GQ.
+
+    A site's ratio uses the error max(--error-rate, 10^(-GQ/10)) and the weight a call
+    without GQ gets (0.4995 without AD), so GQ 99 counts as much as no GQ, GQ 20 less.
+    """
+
+    SNP_CT = SNP(name="S", position_grch38=1000, ancestral="C", derived="T", haplogroup="A")
+    SNP_TV = SNP(name="V", position_grch38=1000, ancestral="C", derived="G", haplogroup="A")
+    NO_GQ_WEIGHT = 0.5 * (1 - 0.001)
+
+    @staticmethod
+    def _llr(snp: SNP, alt: str, quality: int | None, **kwargs: object) -> float:
+        variant = Variant(
+            chrom="Y", position=1000, ref="C", alt=(alt,), genotype=1, quality=quality
+        )
+        return compute_branch_likelihood("A", [snp], {1000: variant}, **kwargs).log_likelihood
+
+    @pytest.mark.parametrize("ancient", [False, True])
+    def test_gq_99_counts_as_much_as_no_gq(self, ancient: bool) -> None:
+        for snp, alt in ((self.SNP_CT, "T"), (self.SNP_TV, "G")):
+            with_gq = self._llr(snp, alt, 99, is_ancient=ancient)
+            without = self._llr(snp, alt, None, is_ancient=ancient)
+
+            assert with_gq == pytest.approx(without)
+
+    def test_gq_20_counts_at_an_error_of_one_in_a_hundred(self) -> None:
+        assert self._llr(self.SNP_CT, "T", 20) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
+        )
+
+    def test_gq_below_the_ancient_floor_leaves_it_alone(self) -> None:
+        # GQ 30 is an error of 0.001, under --ancient's floor of 0.01: a transversion's
+        # ratio stays ln(0.99 / 0.01)
+        assert self._llr(self.SNP_TV, "G", 30, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
+        )
+
+    def test_the_ancient_error_floor_is_one_percent(self) -> None:
+        # The owner's choice (2.2): 0.05 cost exact calls at full coverage, below 0.01
+        # let a 5% true error put more men off lineage
+        assert ANCIENT_MIN_ERROR_RATE == 0.01
+        assert self._llr(self.SNP_TV, "G", None, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.99 / 0.01)
+        )
+
+    @pytest.mark.parametrize("quality", [2, 3])
+    def test_gq_3_or_below_is_no_evidence(self, quality: int) -> None:
+        # GQ 3 is an error of 10^(-0.3) = 0.501, at or above the 0.5 cutoff
+        variant = Variant(
+            chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=quality
+        )
+
+        bl = compute_branch_likelihood("A", [self.SNP_TV], {1000: variant})
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    def test_a_negative_gq_is_no_evidence_and_does_not_overflow(self) -> None:
+        # 10^(5000 / 10) overflows a float; a negative GQ counts as GQ 0, an error of 1
+        variant = Variant(chrom="Y", position=1000, ref="C", alt=("G",), genotype=1, quality=-5000)
+
+        bl = compute_branch_likelihood("A", [self.SNP_TV], {1000: variant})
+
+        assert (bl.log_likelihood, bl.derived_count, bl.ancestral_count) == (0.0, 0, 0)
+
+    def test_gq_4_is_weak_evidence(self) -> None:
+        # GQ 4 is an error of 0.398: 0.4995 x ln(0.602 / 0.398) = 0.2065
+        assert self._llr(self.SNP_TV, "G", 4) == pytest.approx(0.2065, abs=5e-4)
+
+    def test_gq_above_the_ancient_floor_sets_the_error(self) -> None:
+        # GQ 10 is an error of 0.1, above --ancient's floor of 0.01: the site uses 0.1
+        assert self._llr(self.SNP_TV, "G", 10, is_ancient=True) == pytest.approx(
+            self.NO_GQ_WEIGHT * math.log(0.9 / 0.1)
+        )

@@ -14,8 +14,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from yallhap._deprecation import warn_deprecated
+from yallhap._slotted import SlottedState
 from yallhap.checksum import file_sha256
-from yallhap.liftover import LIFTED_PREFIX
+from yallhap.errors import InputError, parsing
+from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
+from yallhap.liftover import CHRY_LENGTH, LIFTED_PREFIX, check_chain, unpublished_chain
 
 if TYPE_CHECKING:
     pass
@@ -32,8 +36,8 @@ _YBROWSE_SEQIDS: dict[str, ReferenceGenome] = {
 }
 
 
-@dataclass
-class SNP:
+@dataclass(slots=True)
+class SNP(SlottedState):
     """
     A Y-chromosome SNP marker.
 
@@ -57,6 +61,11 @@ class SNP:
     derived: str = ""
     haplogroup: str = ""
 
+    def __post_init__(self) -> None:
+        # Alleles are compared with VCF and pileup bases, which are upper case
+        self.ancestral = self.ancestral.upper()
+        self.derived = self.derived.upper()
+
     def get_position(self, reference: ReferenceGenome) -> int | None:
         """Get position for specified reference genome."""
         if reference == "grch37":
@@ -66,12 +75,27 @@ class SNP:
         elif reference == "t2t":
             return self.position_t2t
         else:
-            raise ValueError(f"Unknown reference: {reference}")
+            raise InputError(f"Unknown reference: {reference}")
 
     @property
     def all_names(self) -> list[str]:
         """Return primary name plus all aliases."""
         return [self.name] + self.aliases
+
+
+def _csv_rows(path: Path) -> Iterator[dict[str, str]]:
+    """A CSV file's rows by column name; a file that can't be decoded raises InputError."""
+    with open(path, newline="") as f, parsing():
+        yield from csv.DictReader(f)
+
+
+def _position(row: dict[str, str], column: str) -> int | None:
+    """A simple-format row's position in `column`; one that isn't a number raises InputError."""
+    value = row.get(column)
+    if not value:
+        return None
+    with parsing():
+        return int(value)
 
 
 class SNPDatabase:
@@ -109,22 +133,30 @@ class SNPDatabase:
 
         Raises:
             ValueError: If no SNP with a position could be read, as happens with
-                an empty file, a saved error page or the wrong kind of file
+                an empty file, a saved error page or the wrong kind of file; or
+                if MANIFEST.json beside the file records that it was lifted with
+                a chain other than the published one
         """
         path = Path(path)
-        with open(path, newline="") as f:
+        chain = unpublished_chain(path)
+        if chain is not None:
+            rebuild = "yallhap download --t2t" if "chm13" in chain else "yallhap download"
+            raise InputError(
+                f"{path.name} was lifted with {chain}, which is not the published chain, so its "
+                f"positions may be wrong. Run '{rebuild}' to rebuild it."
+            )
+        with open(path, newline="") as f, parsing():  # e.g. a binary file
             header = next(csv.reader(f), [])
-
         try:
             if header and header[0].strip('"') == "seqid":
                 db = cls.from_ybrowse_gff_csv(path)
             else:
                 db = cls.from_csv(path)
         except (KeyError, csv.Error) as e:
-            raise ValueError(f"No SNPs with positions loaded from {path}: {e!r}") from e
+            raise InputError(f"No SNPs with positions loaded from {path}: {e!r}") from e
 
         if not any(db.positions[build] for build in ("grch37", "grch38", "t2t")):
-            raise ValueError(
+            raise InputError(
                 f"No SNPs with positions loaded from {path}. "
                 "Expected a YBrowse CSV such as one written by 'yallhap download'."
             )
@@ -147,11 +179,8 @@ class SNPDatabase:
         path = Path(path)
         db._record_source(path)
 
-        with open(path, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                snp = cls._parse_row(row)
-                db._add_snp(snp)
+        for row in _csv_rows(path):
+            db._add_snp(cls._parse_row(row))
 
         return db
 
@@ -160,12 +189,19 @@ class SNPDatabase:
         """
         Load database from YBrowse VCF format.
 
+        Deprecated in 2.2, removed in 3.0 (Decision 22): it puts every position in
+        GRCh38 whatever the file's build. Use `SNPDatabase.load` with a YBrowse CSV.
+
         Args:
             path: Path to VCF file (can be gzipped)
 
         Returns:
             Populated SNPDatabase instance
         """
+        warn_deprecated(
+            "SNPDatabase.from_ybrowse_vcf",
+            "use SNPDatabase.load with a YBrowse CSV from 'yallhap download'",
+        )
         import gzip
 
         db = cls()
@@ -206,20 +242,18 @@ class SNPDatabase:
         path = Path(path)
         db._record_source(path)
 
-        with open(path, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
-                    db.skipped["other_assembly"] += 1
-                    continue
-                source = (row.get("source") or "").strip()
-                if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
-                    db.lifted_from = source.removeprefix(LIFTED_PREFIX)
-                snp = cls._parse_ybrowse_gff_row(row)
-                if snp:
-                    db._add_snp(snp)
-                else:
-                    db.skipped["invalid"] += 1
+        for row in _csv_rows(path):
+            if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
+                db.skipped["other_assembly"] += 1
+                continue
+            source = (row.get("source") or "").strip()
+            if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
+                db.lifted_from = source.removeprefix(LIFTED_PREFIX)
+            snp = cls._parse_ybrowse_gff_row(row)
+            if snp:
+                db._add_snp(snp)
+            else:
+                db.skipped["invalid"] += 1
 
         return db
 
@@ -311,9 +345,9 @@ class SNPDatabase:
         return SNP(
             name=row.get("name", ""),
             aliases=aliases,
-            position_grch37=int(row["grch37_pos"]) if row.get("grch37_pos") else None,
-            position_grch38=int(row["grch38_pos"]) if row.get("grch38_pos") else None,
-            position_t2t=int(row["t2t_pos"]) if row.get("t2t_pos") else None,
+            position_grch37=_position(row, "grch37_pos"),
+            position_grch38=_position(row, "grch38_pos"),
+            position_t2t=_position(row, "t2t_pos"),
             ancestral=row.get("ancestral", ""),
             derived=row.get("derived", ""),
             haplogroup=row.get("haplogroup", ""),
@@ -416,7 +450,7 @@ class SNPDatabase:
         elif reference == "t2t":
             return self._by_position_t2t.get(position, [])
         else:
-            raise ValueError(f"Unknown reference: {reference}")
+            raise InputError(f"Unknown reference: {reference}")
 
     def __contains__(self, name: str) -> bool:
         """Check if SNP exists by name or alias."""
@@ -469,7 +503,7 @@ class SNPDatabase:
         from pyliftover import LiftOver
 
         if source_reference == "t2t":
-            raise ValueError("Cannot liftover from T2T to T2T")
+            raise InputError("Cannot liftover from T2T to T2T")
 
         chain_path = Path(chain_file)
         if not chain_path.exists():
@@ -549,6 +583,29 @@ class SNPDatabase:
         return stats
 
 
+def snps_by_name(
+    snp_db: SNPDatabase, names: set[str], reference: ReferenceGenome
+) -> dict[str, SNP]:
+    """
+    The SNP each of `names` stands for on `reference`, by primary name or alias.
+
+    Only SNPs with a position on `reference` count. Where several carry a name, the
+    last in the database's order wins. Names nobody carries are left out. Both engines
+    read the map one classifier builds, so the database is read once, and only for
+    the names the tree lists.
+    """
+    by_name: dict[str, SNP] = {}
+    for snp in snp_db:
+        if snp.get_position(reference) is None:
+            continue
+        if snp.name in names:
+            by_name[snp.name] = snp
+        for alias in snp.aliases:
+            if alias in names:
+                by_name[alias] = snp
+    return by_name
+
+
 def consistent_sites(
     named_snps: Iterable[tuple[str, SNP]], reference: ReferenceGenome
 ) -> tuple[list[tuple[int, str, SNP]], list[int]]:
@@ -582,11 +639,6 @@ def consistent_sites(
     return sites, conflicts
 
 
-# chrY length in each supported assembly (also a chain's tName size)
-CHRY_LENGTH: dict[str, int] = {"grch37": 59373566, "grch38": 57227415, "t2t": 62460029}
-_BUILD_LABEL = {"grch37": "GRCh37/hg19", "grch38": "GRCh38/hg38", "t2t": "T2T-CHM13v2"}
-
-
 def check_chry_length(length: int | None, reference: ReferenceGenome, source: str) -> None:
     """
     Raise ValueError when an input's chrY length belongs to another build.
@@ -600,24 +652,12 @@ def check_chry_length(length: int | None, reference: ReferenceGenome, source: st
         return
     other = next((build for build, size in CHRY_LENGTH.items() if size == length), None)
     if other is not None:
-        raise ValueError(
+        raise InputError(
             f"{source} has a {_BUILD_LABEL[other]} chrY ({length:,} bp) but the reference "
             f"is {_BUILD_LABEL[reference]}. Use -r {other} with a matching SNP database."
         )
 
 
 def _check_chain_direction(chain_path: Path, source_reference: ReferenceGenome) -> None:
-    """Raise ValueError unless the chain maps FROM the given reference's chrY."""
-    expected = CHRY_LENGTH[source_reference]
-    with chain_path.open() as f:
-        for line in f:
-            fields = line.split()
-            if fields and fields[0] == "chain" and fields[2] in ("chrY", "Y"):
-                if int(fields[3]) != expected:
-                    raise ValueError(
-                        f"Chain {chain_path.name} has the wrong direction: its source chrY is "
-                        f"{fields[3]} bp, but {source_reference} chrY is {expected} bp. "
-                        f"Use the {source_reference}-to-CHM13v2 chain."
-                    )
-                return
-    raise ValueError(f"Chain {chain_path.name} has no chrY chain")
+    """Raise ValueError unless the chain maps chrY from the given reference to T2T."""
+    check_chain(chain_path, source_reference, "t2t")

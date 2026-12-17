@@ -11,12 +11,13 @@ Provides true probabilistic classification with:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from yallhap.errors import InputError
 from yallhap.scoring import DAMAGE_TRANSITIONS, score_variant_with_ad
-from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites
+from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites, snps_by_name
 from yallhap.tree import Tree
 from yallhap.vcf import Variant
 
@@ -29,6 +30,21 @@ SiteFilter = Callable[[SNP, Variant], bool]
 # Edge-length weight for a branch with no mutations (e.g. a YFull "X*" paragroup),
 # so it stays possible but loses a tie with its parent
 ZERO_LENGTH_WEIGHT = 0.5
+
+# The call backs off from the most probable region to the nearest ancestor with a region
+# of its own (observed, or the root) with at least this share of the posterior on its
+# lineage (its subtree and its ancestors). A region (a node and
+# its unobserved descendants) takes the prior of every node in it, so at low coverage
+# a large sibling clade reached by one damaged or erroneous call can be the most
+# probable region. On the K6b simulation (non-UDG, 10% of sites) that put 4.0-4.8% of
+# men off lineage with --ancient; 0.8 left 0.8-2.8%, 0.9 leaves 0-1.6% (M3).
+MIN_LINEAGE_POSTERIOR = 0.9
+
+# --ancient assumes at least this error rate, which caps each site's evidence at
+# ln(0.99 / 0.01). On the K6b simulation 0.05 left --ancient 2-7 exact calls in 100 behind
+# plain mode at full coverage; 0.005 put 5 of 100 men off lineage on grch37 at a true
+# error of 5% (0.01: 3, 0.05: 2).
+ANCIENT_MIN_ERROR_RATE = 0.01
 
 
 def compute_coalescent_prior(
@@ -138,7 +154,7 @@ def compute_branch_likelihood(
     if is_ancient:
         # Ancient samples have higher error rate due to damage
         # Be more lenient with mismatches
-        effective_error_rate = max(error_rate, 0.05)
+        effective_error_rate = max(error_rate, ANCIENT_MIN_ERROR_RATE)
 
     # Precompute log-likelihood ratios
     # On branch: expect derived with prob (1-e), ancestral with prob e
@@ -169,14 +185,28 @@ def compute_branch_likelihood(
         if site_filter is not None and not site_filter(snp, variant):
             continue
 
-        # Weight the evidence by call quality; damage enters the ratios below
-        score = score_variant_with_ad(variant=variant, snp=snp, error_rate=error_rate)
+        # GQ sets the site's error, never above what a call without GQ counts for:
+        # the weight is a GQ-less call's (from AD alone), the error at least
+        # --error-rate (M4). GQ 3 or below (an error of 0.5 or worse) counts as no evidence.
+        site_error = effective_error_rate
+        if variant.quality is not None:
+            # A negative GQ counts as GQ 0 (10^(-GQ/10) would overflow far below 0)
+            site_error = max(site_error, math.pow(10, -max(variant.quality, 0) / 10.0))
+            if site_error >= 0.5:
+                continue
+        score = score_variant_with_ad(
+            variant=variant, snp=snp, error_rate=error_rate, use_quality=False
+        )
         weight = max(0.1, score.weight)
 
         if is_ancient:
-            ratio_derived, ratio_ancestral = _damage_log_ratios(
-                snp, effective_error_rate, damage_rate
-            )
+            ratios = _damage_log_ratios(snp, site_error, damage_rate)
+            if ratios is None:
+                continue
+            ratio_derived, ratio_ancestral = ratios
+        elif site_error > effective_error_rate:
+            ratio_derived = math.log((1.0 - site_error) / site_error)
+            ratio_ancestral = -ratio_derived
         else:
             ratio_derived, ratio_ancestral = log_ratio_derived, log_ratio_ancestral
 
@@ -197,7 +227,9 @@ def compute_branch_likelihood(
     )
 
 
-def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple[float, float]:
+def _damage_log_ratios(
+    snp: SNP, error_rate: float, damage_rate: float
+) -> tuple[float, float] | None:
     """
     Log-likelihood ratios (derived call, ancestral call) for on vs off a branch,
     with deamination (C->T, G->A) able to change the true allele.
@@ -207,8 +239,18 @@ def _damage_log_ratios(snp: SNP, error_rate: float, damage_rate: float) -> tuple
     probability e + d. If damage can turn the derived allele into the ancestral
     one (a T>C or A>G SNP), an ancestral call is weaker evidence: on the branch
     it appears with probability e + d. Transversions are unaffected.
+
+    Returns None (the site is no evidence) at a damage-type site where e + d
+    reaches 1 - e: from there every ratio has the wrong sign, and where 1 - e - d
+    reaches 0 the logarithm is undefined.
     """
     e, d = error_rate, damage_rate
+    damage_type = (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS or (
+        snp.derived,
+        snp.ancestral,
+    ) in DAMAGE_TRANSITIONS
+    if damage_type and 1 - e <= e + d:
+        return None
     if (snp.ancestral, snp.derived) in DAMAGE_TRANSITIONS:
         return math.log((1 - e) / (e + d)), math.log(e / (1 - e - d))
     if (snp.derived, snp.ancestral) in DAMAGE_TRANSITIONS:
@@ -264,6 +306,7 @@ class BayesianClassifier:
         use_haplogroup_prior: bool = False,
         prior_type: PriorType = "uniform",
         site_filter: SiteFilter | None = None,
+        snp_names: Mapping[str, SNP] | None = None,
     ):
         """
         Initialize Bayesian classifier.
@@ -277,11 +320,14 @@ class BayesianClassifier:
             use_haplogroup_prior: Whether to use population-based priors (deprecated)
             prior_type: Type of prior to use ("uniform" or "coalescent")
             site_filter: Optional predicate deciding which observed sites count
+            snp_names: The tree's names -> SNPs (yallhap.snps.snps_by_name) on
+                `reference`, built already; HaplogroupClassifier passes its own so
+                the database is read once. Built here when not given.
         """
         if not 0.0 < error_rate < 0.5:
-            raise ValueError(f"error_rate must be between 0 and 0.5, got {error_rate}")
+            raise InputError(f"error_rate must be between 0 and 0.5, got {error_rate}")
         if not 0.0 <= damage_rate < 0.5:
-            raise ValueError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
+            raise InputError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
         self.tree = tree
         self.snp_db = snp_db
         self.error_rate = error_rate
@@ -300,13 +346,9 @@ class BayesianClassifier:
         # 2. Fall back to SNP database haplogroup field for test fixtures
         self._haplogroup_snps: dict[str, list[SNP]] = {}
 
-        # Build SNP name to SNP lookup from database
-        snp_name_to_snp: dict[str, SNP] = {}
-        for snp in snp_db:
-            snp_name_to_snp[snp.name] = snp
-            # Handle comma-separated aliases
-            for alias in snp.aliases:
-                snp_name_to_snp[alias] = snp
+        snp_name_to_snp = (
+            snps_by_name(snp_db, tree.snp_names(), reference) if snp_names is None else snp_names
+        )
 
         # Map each tree node's SNPs to SNP objects, one per site; sites whose
         # synonyms disagree on polarity are left out (see consistent_sites)
@@ -340,18 +382,6 @@ class BayesianClassifier:
         for hg, snps in self._haplogroup_snps.items():
             for pos in {snp.get_position(reference) for snp in snps} - {None}:
                 self._haplogroups_at_pos.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
-
-    def _get_leaf_haplogroups(self) -> list[str]:
-        """Get all leaf haplogroups (terminal nodes) in the tree."""
-        leaves = []
-        for node in self.tree.iter_depth_first():
-            if not node.children_names:
-                leaves.append(node.name)
-        return leaves
-
-    def _get_all_haplogroups(self) -> list[str]:
-        """Get all haplogroups in the tree."""
-        return list(self.tree.nodes.keys())
 
     def _compute_all_branch_likelihoods(
         self,
@@ -415,11 +445,7 @@ class BayesianClassifier:
         branch_likelihoods = self._compute_all_branch_likelihoods(variants, is_ancient)
 
         # Compute path likelihoods for all haplogroups
-        path_log_likelihoods: dict[str, float] = {}
-
-        for haplogroup in self.tree.nodes:
-            path_ll = compute_path_likelihood(self.tree, haplogroup, branch_likelihoods)
-            path_log_likelihoods[haplogroup] = path_ll
+        path_log_likelihoods = self._path_log_likelihoods(branch_likelihoods)
 
         # Convert log-likelihoods to posteriors using log-sum-exp trick
         # for numerical stability
@@ -452,6 +478,49 @@ class BayesianClassifier:
 
         return posteriors
 
+    def _path_log_likelihoods(
+        self, branch_likelihoods: dict[str, BranchLikelihood]
+    ) -> dict[str, float]:
+        """
+        Every node's compute_path_likelihood, in tree order, without walking each path.
+
+        compute_path_likelihood adds the branch log-likelihoods from the node up to the
+        root. Adding a branch's 0.0 leaves a float sum unchanged, so only the branches
+        with a nonzero log-likelihood are added here, in the same order: the result is
+        identical, bit for bit. Every node below the same nonzero branch, with none in
+        between, has that branch's sum, so each sum is computed once.
+        """
+        # Per node in depth-first order: the nearest node at or above it with a
+        # nonzero branch, and for each such node its sum, from the one above it
+        nearest: dict[str, str | None] = {}
+        sums: dict[str, float] = {}
+        above: dict[str, str | None] = {}
+        for node in self.tree.iter_depth_first():
+            parent = None if node.parent_name is None else nearest.get(node.parent_name)
+            bl = branch_likelihoods.get(node.name)
+            if bl is not None and bl.log_likelihood != 0.0:
+                nearest[node.name] = node.name
+                above[node.name] = parent
+                total = 0.0
+                step: str | None = node.name
+                while step is not None:
+                    total += branch_likelihoods[step].log_likelihood
+                    step = above[step]
+                sums[node.name] = total
+            else:
+                nearest[node.name] = parent
+
+        path_log_likelihoods: dict[str, float] = {}
+        for haplogroup in self.tree.nodes:
+            if haplogroup not in nearest:  # not under the root: sum its path directly
+                path_log_likelihoods[haplogroup] = compute_path_likelihood(
+                    self.tree, haplogroup, branch_likelihoods
+                )
+                continue
+            top = nearest[haplogroup]
+            path_log_likelihoods[haplogroup] = 0.0 if top is None else sums[top]
+        return path_log_likelihoods
+
     def _observed_representatives(
         self, branch_likelihoods: dict[str, BranchLikelihood]
     ) -> dict[str, str]:
@@ -465,6 +534,55 @@ class BayesianClassifier:
             else:
                 representative[node.name] = representative[node.parent_name]
         return representative
+
+    def lineage_call(
+        self,
+        posteriors: list[tuple[str, float]],
+        min_lineage: float = MIN_LINEAGE_POSTERIOR,
+    ) -> tuple[str, float]:
+        """
+        The call and its clade posterior: the most probable node, or the nearest
+        ancestor with a region of its own (an observed node, or the root) that has
+        at least min_lineage of the posterior on its lineage.
+
+        A node's lineage mass is its clade (the posterior of every region in its
+        subtree) plus its ancestors' own regions: the chance the call is the true
+        node, an ancestor or a descendant of it. An unobserved intermediate is not a
+        candidate: on the K6b simulation (seed 7, the batch, harsh cells and the
+        grch38 grid) allowing it only moved calls from an ancestor of the true node
+        to another lineage, and raised the on-lineage calibration error.
+
+        Args:
+            posteriors: compute_posteriors' output, highest first
+            min_lineage: Lineage mass the call must reach
+
+        Returns:
+            (haplogroup, posterior that the man is at it or below it)
+        """
+        best = posteriors[0][0]
+        path = self.tree.path_to_root(best)  # best first, the root last
+        # Each region attaches to the deepest node of the path above or at it
+        attach = {name: k for k, name in enumerate(path)}
+        in_subtree = [0.0] * len(path)
+        for hg, prob in posteriors:
+            chain = []
+            node = hg
+            while node not in attach:
+                chain.append(node)
+                node = self.tree.get(node).parent_name  # type: ignore[assignment]
+            k = attach[node]
+            attach.update(dict.fromkeys(chain, k))
+            in_subtree[k] += prob
+
+        own = dict(posteriors)
+        clade = 0.0
+        above = sum(own.get(name, 0.0) for name in path)
+        for k, name in enumerate(path):
+            clade += in_subtree[k]
+            above -= own.get(name, 0.0)
+            if name in own and clade + above >= min_lineage - 1e-12:
+                return name, min(clade, 1.0)
+        return path[-1], 1.0
 
     def get_credible_set(
         self,
@@ -505,14 +623,15 @@ class BayesianClassifier:
             is_ancient: Whether to apply ancient DNA damage modeling
 
         Returns:
-            Tuple of (best_haplogroup, posterior_probability, credible_set_95)
+            Tuple of (haplogroup, clade posterior, credible_set_95); the haplogroup
+            is lineage_call's
         """
         posteriors = self.compute_posteriors(variants, is_ancient)
 
         if not posteriors:
             return (self.tree.root.name, 0.0, [self.tree.root.name])
 
-        best_hg, best_prob = posteriors[0]
+        best_hg, best_prob = self.lineage_call(posteriors)
         credible_set = self.get_credible_set(posteriors, threshold=0.95)
 
         return (best_hg, best_prob, credible_set)

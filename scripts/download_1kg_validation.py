@@ -19,64 +19,39 @@ import subprocess
 import sys
 from pathlib import Path
 
-import requests
+from yallhap.download import fetch, is_present
 
 # 1000 Genomes Phase 3 chrY data URLs
 PHASE3_CHRY_VCF = (
-    "http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
+    "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
     "ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz"
 )
 PHASE3_CHRY_TBI = (
-    "http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
+    "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
     "ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz.tbi"
 )
 SAMPLE_PANEL = (
-    "http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
+    "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/"
     "integrated_call_samples_v3.20130502.ALL.panel"
 )
 
 # YBrowse GRCh37 SNP database
-YBROWSE_HG19_CSV = "http://ybrowse.org/gbrowse2/gff/snps_hg19.csv"
+YBROWSE_HG19_CSV = "https://ybrowse.org/gbrowse2/gff/snps_hg19.csv"
 
 
-def download_file(
-    url: str,
-    output_path: Path,
-    timeout: int = 300,
-    show_progress: bool = True,
-) -> None:
+def download_file(url: str, output_path: Path, timeout: int = 300) -> None:
     """
-    Download a file with progress indication.
+    Download a file with progress indication, resuming and retrying on failure.
 
     Args:
         url: URL to download
         output_path: Path to save the file
         timeout: Request timeout in seconds
-        show_progress: Whether to show progress bar
 
     Raises:
-        requests.RequestException: If download fails
+        OSError: If every attempt failed
     """
-    print(f"Downloading {output_path.name}...")
-
-    response = requests.get(url, stream=True, timeout=timeout)
-    response.raise_for_status()
-
-    total_size = response.headers.get("content-length")
-    total_bytes = int(total_size) if total_size else None
-
-    downloaded = 0
-    with open(output_path, "wb") as f:
-        for chunk in response.iter_content(chunk_size=8192):
-            if chunk:
-                f.write(chunk)
-                downloaded += len(chunk)
-                if show_progress and total_bytes:
-                    pct = (downloaded / total_bytes) * 100
-                    print(f"\r  {pct:.1f}% ({downloaded:,} / {total_bytes:,} bytes)", end="")
-
-    if show_progress:
-        print(f"\n  Saved to {output_path}")
+    fetch(url, output_path, output_path.name, timeout=timeout)
 
 
 def get_male_samples(panel_path: Path) -> list[dict[str, str]]:
@@ -350,10 +325,10 @@ def main() -> int:
 
     # Download sample panel first (small file)
     panel_path = args.output_dir / "1kg_sample_panel.txt"
-    if not panel_path.exists():
+    if not is_present(panel_path):
         try:
             download_file(SAMPLE_PANEL, panel_path, timeout=args.timeout)
-        except requests.RequestException as e:
+        except OSError as e:
             print(f"ERROR: Failed to download sample panel: {e}", file=sys.stderr)
             return 1
 
@@ -363,10 +338,10 @@ def main() -> int:
 
     # Download YBrowse GRCh37 SNP database
     ybrowse_path = args.output_dir / "ybrowse_snps_hg19.csv"
-    if not ybrowse_path.exists():
+    if not is_present(ybrowse_path):
         try:
             download_file(YBROWSE_HG19_CSV, ybrowse_path, timeout=args.timeout)
-        except requests.RequestException as e:
+        except OSError as e:
             print(f"WARNING: Failed to download YBrowse hg19: {e}", file=sys.stderr)
 
     # Download chrY VCF
@@ -374,17 +349,17 @@ def main() -> int:
     if not args.skip_vcf:
         tbi_path = args.output_dir / "1kg_chrY_phase3.vcf.gz.tbi"
 
-        if not vcf_path.exists():
+        if not is_present(vcf_path):
             try:
                 download_file(PHASE3_CHRY_VCF, vcf_path, timeout=args.timeout)
-            except requests.RequestException as e:
+            except OSError as e:
                 print(f"ERROR: Failed to download VCF: {e}", file=sys.stderr)
                 return 1
 
-        if not tbi_path.exists():
+        if not is_present(tbi_path):
             try:
                 download_file(PHASE3_CHRY_TBI, tbi_path, timeout=args.timeout)
-            except requests.RequestException as e:
+            except OSError as e:
                 print(f"ERROR: Failed to download VCF index: {e}", file=sys.stderr)
                 return 1
 

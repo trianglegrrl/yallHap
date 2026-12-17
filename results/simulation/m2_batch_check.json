@@ -1,0 +1,177 @@
+{
+ "builds": [
+  "grch38",
+  "grch37",
+  "t2t"
+ ],
+ "cells_changed": [],
+ "cells_compared": 48,
+ "commit": "531aaa2 + m2_qc.patch",
+ "compared_with": {
+  "batch": "results/sim_tier_batch.json",
+  "golden": "results/sim_tier_golden.tsv"
+ },
+ "date": "2026-12-13",
+ "description": "Check behind M2's claim that the K6b batch is unchanged: scripts/sim_tier.py's batch at seed 7 (default --men) run on 531aaa2 with M2's QC change applied, the change 659c3ad commits. Its cells and golden calls are compared with results/sim_tier_batch.json and results/sim_tier_golden.tsv, which were made at 058d234; 531aaa2 calls as 058d234 does. No calls are stored here, only the gates and the counts of what differs.",
+ "gates": [
+  {
+   "build": "grch37",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "grch37",
+   "measured": 0.004,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.004,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch37",
+   "measured": 0.0,
+   "name": "ancient_not_below:Heuristic",
+   "passed": true,
+   "threshold": -0.02
+  },
+  {
+   "build": "grch37",
+   "measured": -0.010000000000000009,
+   "name": "ancient_not_below:Bayesian",
+   "passed": true,
+   "threshold": -0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.008,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.004,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "ancient_not_below:Heuristic",
+   "passed": true,
+   "threshold": -0.02
+  },
+  {
+   "build": "grch38",
+   "measured": 0.0,
+   "name": "ancient_not_below:Bayesian",
+   "passed": true,
+   "threshold": -0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 1.0,
+   "name": "bayesian_exact_at_full_coverage",
+   "passed": true,
+   "threshold": 0.99
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "off_lineage:udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.012,
+   "name": "off_lineage:udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "off_lineage:non_udg:Heuristic, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.004,
+   "name": "off_lineage:non_udg:Bayesian, ancient",
+   "passed": true,
+   "threshold": 0.02
+  },
+  {
+   "build": "t2t",
+   "measured": 0.0,
+   "name": "ancient_not_below:Heuristic",
+   "passed": true,
+   "threshold": -0.02
+  },
+  {
+   "build": "t2t",
+   "measured": -0.010000000000000009,
+   "name": "ancient_not_below:Bayesian",
+   "passed": true,
+   "threshold": -0.02
+  }
+ ],
+ "golden_calls_changed": {
+  "Bayesian": 0,
+  "Bayesian, ancient": 0,
+  "Heuristic": 0,
+  "Heuristic, ancient": 0
+ },
+ "golden_rows_compared": 2400,
+ "men": 250,
+ "passed": true,
+ "run_on": "popmix-fast, run from a tarred working tree (531aaa2 + the uncommitted M2 patch)",
+ "seed": 7,
+ "tool": "scripts/sim_tier.py --seed 7 --golden <scratch> --update-golden"
+}

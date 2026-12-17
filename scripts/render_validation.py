@@ -12,10 +12,14 @@ Example:
 
 from __future__ import annotations
 
+import csv
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import click
+
+from yallhap.stats import wilson_interval
 
 RELATIONS = ("exact", "ancestor", "descendant", "incompatible", "no_call", "on_lineage")
 LABELS = {
@@ -37,16 +41,61 @@ CONFIG_NAMES = {
 }
 
 
+#: Reliability bins of the reported posterior: (lower edge, upper edge, label)
+POSTERIOR_BINS = (
+    (0.0, 0.5, "< 0.5"),
+    (0.5, 0.9, "0.5–0.9"),
+    (0.9, 0.99, "0.9–0.99"),
+    (0.99, 0.999, "0.99–0.999"),
+    (0.999, float("inf"), "≥ 0.999"),
+)
+
+
 def _pct(rate: float | None) -> str:
     return "–" if rate is None else f"{100 * rate:.1f}%"
 
 
-def _ci(ci: list[float] | None) -> str:
+def _ci(ci: Sequence[float] | None) -> str:
     return "" if not ci else f" ({100 * ci[0]:.1f}–{100 * ci[1]:.1f})"
+
+
+def _difference_ci(comparison: dict) -> str:
+    """Newcombe's interval for a paired difference, in points; a dash for older summaries."""
+    low, high = comparison.get("difference_low"), comparison.get("difference_high")
+    if low is None or high is None:
+        return "–"
+    return f"{100 * low:+.1f} to {100 * high:+.1f} pp"
 
 
 def _bin_order(name: str) -> float:
     return float(name.split("%")[0])
+
+
+def reference_lines(ref: dict) -> list[str]:
+    """
+    The bundle, tree and YBrowse files a run read, from its summary's "reference".
+
+    YBrowse serves only its current SNP file, and a bundle lists it by checksum only, so a
+    page says which file it used and that it can't be fetched again.
+    """
+    bundle = ref.get("bundle") or "none"
+    lines = [f"- Reference bundle: {bundle} (tree sha256 `{str(ref.get('tree_sha256'))[:12]}`)"]
+    files = ref.get("files")
+    if files is None:  # summaries before V4 name only the checksums
+        files = {n: {"sha256": h} for n, h in ref.get("snp_db_sha256", {}).items() if h}
+    snps = {n: f for n, f in files.items() if n.startswith("ybrowse_snps_")}
+    for name, entry in snps.items():
+        day = str(entry["downloaded"])[:10] if entry.get("downloaded") else None
+        when = f"fetched {day}" if day else "download date not recorded"
+        lines.append(f"- YBrowse SNP file `{name}`: sha256 `{entry['sha256']}`, {when}")
+    if snps:
+        lines.append(
+            f"- YBrowse serves only its current SNP file, so {'these' if len(snps) > 1 else 'this one'} "
+            "can't be fetched again; "
+            f"`yallhap download{' --bundle ' + ref['bundle'] if ref.get('bundle') else ''}` "
+            "fetches whatever YBrowse serves that day"
+        )
+    return lines
 
 
 def render(summary: dict) -> str:
@@ -54,7 +103,7 @@ def render(summary: dict) -> str:
     ref = summary["reference"]
     lines += [
         f"- Labels: {summary['label_source']}",
-        f"- Reference bundle: {ref.get('bundle')} (tree sha256 `{str(ref.get('tree_sha256'))[:12]}`)",
+        *reference_lines(ref),
         f"- yallHap {summary['yallhap_version']}, commit `{str(summary['git_sha'])[:12]}`, "
         f"run {summary['created']} in {summary['runtime_seconds']:,} s",
         f"- Men scored: {summary['n_samples']:,}; excluded: "
@@ -98,17 +147,19 @@ def render(summary: dict) -> str:
         "",
         "## Paired comparisons",
         "",
-        "Exact McNemar tests on the same men; p-values Holm-adjusted over all rows.",
+        "Exact McNemar tests on the same men; p-values Holm-adjusted over all rows. The",
+        "95% interval is Newcombe's (method 10) for the paired difference; a dash where the",
+        "summary predates it.",
         "",
-        "| First | Second | Measure | Only first | Only second | Difference | p (Holm) |",
-        "|---|---|---|---:|---:|---:|---:|",
+        "| First | Second | Measure | Only first | Only second | Difference | 95% CI | p (Holm) |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for c in summary["comparisons"]:
         lines.append(
             f"| {CONFIG_NAMES.get(c['first'], c['first'])} | "
             f"{CONFIG_NAMES.get(c['second'], c['second'])} | {LABELS[c['measure']]} | "
             f"{c['only_first']:,} | {c['only_second']:,} | {100 * c['difference']:+.1f} pp | "
-            f"{c['p_holm']:.2g} |"
+            f"{_difference_ci(c)} | {c['p_holm']:.2g} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -121,7 +172,7 @@ def render_attainable(summary: dict) -> str:
         f"For {summary['label_deeper_than_attainable']:,} of {n:,} men the label is deeper than",
         "any node with a called site on its path, so no call from this data could match it.",
         "Here each call is scored against that attainable node instead. The last column is",
-        "the median number of levels an ancestor call stops short.",
+        "the median number of levels an ancestor call stops short (a dash where there are none).",
         "",
         "| Configuration | " + " | ".join(LABELS[r] for r in RELATIONS) + " | Short by |",
         "|---|" + "---:|" * (len(RELATIONS) + 1),
@@ -131,16 +182,53 @@ def render_attainable(summary: dict) -> str:
         cells = [
             _pct(rates[r]) + (_ci(ci[r]) if r in ("exact", "on_lineage") else "") for r in RELATIONS
         ]
-        cells.append(str(result["median_ancestor_depth_deficit"]))
+        deficit = result["median_ancestor_depth_deficit"]
+        cells.append("–" if deficit is None else str(abs(deficit)))
         lines.append(f"| {CONFIG_NAMES.get(config, config)} | " + " | ".join(cells) + " |")
     if "off the label's lineage" not in summary.get("metric", ""):
         lines += [
             "",
             "The Descendant, Other lineage and On lineage columns predate a scoring fix in",
-            "2.1.0: a call on a sister branch of the label, below the attainable node, was",
+            "2.2.0: a call on a sister branch of the label, below the attainable node, was",
             "counted as a descendant. Until these are re-scored, take lineage departures from",
             "the All men table.",
         ]
+    return "\n".join(lines) + "\n"
+
+
+def _share(count: int, n: int) -> str:
+    return f"{_pct(count / n)}{_ci(wilson_interval(count, n))}"
+
+
+def render_reliability(calls: list[dict]) -> str:
+    """Agreement with the labels by the reported posterior, from calls.tsv rows."""
+    columns = [c for c in calls[0] if c.endswith(".posterior") and any(r[c] for r in calls)]
+    lines = [
+        "## Agreement with the labels by the reported posterior",
+        "",
+        "Men are grouped by the posterior the Bayesian engine reported for its call; men with",
+        "no call are left out, and the heuristic reports no posterior. Each cell is the share",
+        "of the group's men whose call is exactly the label, or on another lineage than the",
+        "label, with a 95% Wilson interval. This is agreement with the published labels,",
+        "not accuracy: the labels are another tool's calls. Posteriors are binned as written",
+        "to calls.tsv: six decimals from 2.2, four in the files committed before.",
+        "",
+        "| Configuration | Posterior | Men | Exact | Other lineage |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for column in columns:
+        config = column.removesuffix(".posterior")
+        called = [r for r in calls if r[column]]
+        for low, high, label in POSTERIOR_BINS:
+            group = [r[f"{config}.relation"] for r in called if low <= float(r[column]) < high]
+            if not group:
+                continue
+            cells = [_share(group.count(rel), len(group)) for rel in ("exact", "incompatible")]
+            lines.append(
+                f"| {CONFIG_NAMES.get(config, config)} | {label} | {len(group):,} | "
+                + " | ".join(cells)
+                + " |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -151,11 +239,19 @@ def render_attainable(summary: dict) -> str:
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="summary_attainable.json to append as a further table.",
 )
-def main(summary: Path, attainable: Path | None) -> None:
+@click.option(
+    "--calls",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="calls.tsv to append a reliability table from.",
+)
+def main(summary: Path, attainable: Path | None, calls: Path | None) -> None:
     """Print SUMMARY as Markdown tables."""
     text = render(json.loads(summary.read_text()))
     if attainable:
         text += "\n" + render_attainable(json.loads(attainable.read_text()))
+    if calls:
+        with calls.open(newline="") as f:
+            text += "\n" + render_reliability(list(csv.DictReader(f, delimiter="\t")))
     click.echo(text, nl=False)
 
 

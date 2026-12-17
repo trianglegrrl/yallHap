@@ -5,7 +5,7 @@ description: Use when the user wants the Y-chromosome (Y-DNA) haplogroup of a ma
 
 # yallHap
 
-This skill documents yallHap 2.1.0.
+This skill documents yallHap 2.2.0.
 
 yallHap places a man's Y chromosome on the YFull tree (about 70,000 haplogroups). It reads
 an indexed VCF, or an indexed BAM whose reads it counts itself, and calls with one of two
@@ -62,10 +62,10 @@ Read only the files the task needs.
 | Sample | Flags | Why |
 |--------|-------|-----|
 | Modern, VCF or BAM | none | The heuristic is faster, and agreed with yhaplo's labels as often as the Bayesian engine did on 1000 Genomes and gnomAD. |
-| Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. |
-| Ancient, libraries untreated or unknown (AADR included) | `--ancient --bayesian` | In one 80-man simulation with 15% damage, put 6 men on another lineage, against 16 for `--bayesian` alone; with 2% of sites called it helped little (4 against 5). |
-| Ancient, UDG-treated libraries | `--bayesian --min-depth 1` | Calls deeper; with 2% damage `--ancient` changed no lineage (2 of 80 either way). |
-| Ancient, most conservative | `--ancient` | The heuristic put no simulated man on another lineage, but reached the exact node for at most 6 of 80. |
+| Modern, want a probability | `--bayesian` | Adds `posterior` and `credible_set_95`. The posterior is uncalibrated: it is the called node's clade posterior, and the call backs off to an ancestor when under 0.9 of the posterior is on its lineage; halves each site's evidence without AD (about 0.7 with AD), and GQ can only lower a site's evidence (its error is the larger of `--error-rate` and 10^(-GQ/10)). See [reading-output](references/reading-output.md). |
+| Ancient, libraries untreated or unknown (AADR included) | `--ancient --bayesian` | In one 80-man simulation with 15% damage, put no man on another lineage, against 4 for `--bayesian` alone; with 2% of sites called, 1 against 4. |
+| Ancient, UDG-treated libraries | `--bayesian --min-depth 1` | Calls deeper; with 2% damage `--ancient` put 1 of 80 men on another lineage, against none without it. |
+| Ancient, most conservative | `--ancient` | With `--ancient` the heuristic put no simulated man on another lineage, but reached the exact node for at most 12 of 80. |
 | Ancient, damage a worry | add `--transversions-only` | Ignores every transition; costs resolution. |
 
 `--ancient` lowers `--min-depth` to 1 and `--min-quality` to 0. A value given explicitly
@@ -84,8 +84,8 @@ Then read `haplogroup`, `confidence_type`, `confidence` and `snp_stats` from
 
 ## Reading the result in one minute
 
-- `haplogroup` is a YFull node name such as `R-L21`, or `NA` when no branch had a derived
-  call.
+- `haplogroup` is a YFull node name such as `R-L21`, or `NA`; `call_status` says why
+  (`no_call`: nothing derived; `low_evidence`: too little or too inconsistent).
 - `confidence_type` says what `confidence` is. A `support_score` (heuristic) measures how
   consistent the calls are, not the chance the call is right: a handful of sites can
   score 1.0. A `posterior` (Bayesian) is uncalibrated and can be over-confident on sparse
@@ -103,10 +103,10 @@ Details: [reading-output](references/reading-output.md).
 |------|---------|
 | 0 | Success. The call may still be weak: check `snp_stats` |
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed |
-| 2 | Usage error, including a path that doesn't exist or an output path that can't be written |
+| 2 | Usage error, including a path that doesn't exist or an output path that can't be written or would overwrite an input |
 | 10 | A file yallHap needs while running is missing, such as the T2T chains |
-| 11 | Invalid input: wrong build, unusable SNP database, unindexed VCF or BAM |
-| 99 | Internal error; rerun as `yallhap --debug <command> ...` |
+| 11 | Invalid input: a truncated, unindexed or malformed VCF or BAM, a sample the VCF doesn't have, the wrong build, or an unusable SNP database, tree, bundle or liftover chain |
+| 99 | Internal error: any other error; rerun as `yallhap --debug <command> ...` |
 | 130 | Interrupted |
 
 ## Related tools

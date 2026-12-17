@@ -9,6 +9,8 @@ TDD tests for:
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from yallhap.scoring import (
@@ -326,8 +328,15 @@ class TestScoreWithDamageAdjustment:
             allele_depth=(0, 30),
         )
 
-        modern_score = score_variant_with_ad(variant, damage_snp, is_ancient=False, damage_rate=0.0)
-        ancient_score = score_variant_with_ad(variant, damage_snp, is_ancient=True, damage_rate=0.1)
+        # D10: is_ancient and damage_rate are deprecated
+        with pytest.deprecated_call():
+            modern_score = score_variant_with_ad(
+                variant, damage_snp, is_ancient=False, damage_rate=0.0
+            )
+        with pytest.deprecated_call():
+            ancient_score = score_variant_with_ad(
+                variant, damage_snp, is_ancient=True, damage_rate=0.1
+            )
 
         # Ancient mode should reduce confidence in C>T calls
         assert modern_score.weight > ancient_score.weight
@@ -345,10 +354,12 @@ class TestScoreWithDamageAdjustment:
             allele_depth=(0, 30),
         )
 
-        modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
-        ancient_score = score_variant_with_ad(
-            variant, non_damage_snp, is_ancient=True, damage_rate=0.1
-        )
+        with pytest.deprecated_call():  # D10: any value passed warns
+            modern_score = score_variant_with_ad(variant, non_damage_snp, is_ancient=False)
+        with pytest.deprecated_call():  # D10
+            ancient_score = score_variant_with_ad(
+                variant, non_damage_snp, is_ancient=True, damage_rate=0.1
+            )
 
         # Weights should be equal (no damage penalty for transversions)
         assert abs(modern_score.weight - ancient_score.weight) < 0.01
@@ -404,3 +415,89 @@ class TestMinSupportThreshold:
         assert score.weight > 0.7
         assert score.support_ratio is not None
         assert score.support_ratio > 0.7
+
+
+class TestGqAbsentWeights:
+    """G9: the weights the docs describe for a site's log-likelihood ratio."""
+
+    ERROR = 0.001
+
+    def test_no_gq_and_no_ad_halves_the_ratio(self) -> None:
+        weight = compute_variant_weight(None, None, self.ERROR)
+
+        assert weight == pytest.approx(0.5 * (1 - self.ERROR))
+
+    def test_no_gq_with_full_ad_support_scales_it_by_about_0_7(self) -> None:
+        weight = compute_variant_weight(None, 1.0, self.ERROR)
+
+        assert weight == pytest.approx((0.5 * 1.0 * (1 - self.ERROR)) ** 0.5)
+        assert 0.70 < weight < 0.71
+
+    def test_gq_99_leaves_the_ratio_nearly_whole(self) -> None:
+        assert compute_variant_weight(99, None, self.ERROR) == pytest.approx(0.999, abs=1e-3)
+
+
+class TestScoreVariantWithAdFields:
+    """K12: each field score_variant_with_ad returns, at the values the code sets."""
+
+    SNP_CT = SNP(name="CT1", position_grch38=100, ancestral="C", derived="T")
+
+    @staticmethod
+    def _derived(quality: int | None = None, ad: tuple[int, int] | None = None) -> Variant:
+        return Variant(
+            chrom="Y",
+            position=100,
+            ref="C",
+            alt=("T",),
+            genotype=1,
+            quality=quality,
+            allele_depth=ad,
+        )
+
+    def test_a_call_without_gq_has_a_quality_factor_of_one_half(self) -> None:
+        assert score_variant_with_ad(self._derived(), self.SNP_CT).quality_factor == 0.5
+
+    def test_gq_20_gives_a_quality_factor_of_0_99(self) -> None:
+        score = score_variant_with_ad(self._derived(quality=20), self.SNP_CT)
+
+        assert score.quality_factor == pytest.approx(0.99, rel=1e-12)
+
+    def test_ancient_damage_probability_defaults_to_a_damage_rate_of_0_1(self) -> None:
+        with pytest.deprecated_call():  # D10
+            score = score_variant_with_ad(self._derived(), self.SNP_CT, is_ancient=True)
+
+        assert score.damage_probability == compute_damage_probability("C", "T", 0.1)
+
+    def test_ancient_damage_probability_uses_the_damage_rate_given(self) -> None:
+        with pytest.deprecated_call():  # D10
+            score = score_variant_with_ad(
+                self._derived(), self.SNP_CT, damage_rate=0.3, is_ancient=True
+            )
+
+        assert score.damage_probability == compute_damage_probability("C", "T", 0.3)
+        assert score.damage_probability != compute_damage_probability("C", "T", 0.1)
+
+    def test_the_weight_uses_the_error_rate_given(self) -> None:
+        score = score_variant_with_ad(self._derived(), self.SNP_CT, error_rate=0.05)
+
+        assert score.weight == pytest.approx(0.5 * 0.95, rel=1e-12)
+
+    def test_support_below_the_minimum_scales_the_weight_by_its_square(self) -> None:
+        # 7 of 20 reads, 0.35: half the 0.7 minimum, so a quarter of the weight
+        score = score_variant_with_ad(self._derived(ad=(13, 7)), self.SNP_CT, min_support=0.7)
+
+        base = compute_variant_weight(None, 0.35, 0.001)
+        assert score.weight == pytest.approx(base * 0.25, rel=1e-12)
+
+    def test_the_log_likelihood_is_the_log_of_the_weight(self) -> None:
+        score = score_variant_with_ad(self._derived(quality=30), self.SNP_CT)
+
+        assert 0 < score.weight < 1
+        assert score.log_likelihood == pytest.approx(math.log(score.weight), rel=1e-12)
+
+    def test_a_weight_of_zero_has_a_log_likelihood_of_minus_100(self) -> None:
+        # No read supports the derived call: a support factor, and so a weight, of 0
+        score = score_variant_with_ad(self._derived(ad=(5, 0)), self.SNP_CT)
+
+        assert score.weight == 0.0
+        assert score.log_likelihood == -100.0

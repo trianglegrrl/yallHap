@@ -6,27 +6,45 @@ Provides pipeline-friendly CLI with proper exit codes and output formats.
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 import traceback
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, NoReturn, TextIO, TypedDict
+from typing import Any, TypedDict
 
 import click
 import requests
 
 from yallhap import __version__
+from yallhap.bundle import BUNDLE_FILE, create_bundle, retire_stale_bundle
 from yallhap.bundle import MEMBERS as BUNDLE_MEMBERS
-from yallhap.bundle import create_bundle
-from yallhap.classifier import POSTERIOR, HaplogroupCall, HaplogroupClassifier
-from yallhap.contamination import ContaminationResult
-from yallhap.contamination import estimate_contamination as estimate_contamination_rate
+
+# The commands live in their own modules; yallhap.cli keeps the group, download and
+# bundle, and the names other code and the tests import from it
+from yallhap.cli_batch import BATCH_COLUMNS as BATCH_COLUMNS
+from yallhap.cli_batch import _classify_file as _classify_file
+from yallhap.cli_batch import _init_worker as _init_worker
+from yallhap.cli_batch import batch as batch
+from yallhap.cli_classify import _na_note as _na_note
+from yallhap.cli_classify import classify as classify
+from yallhap.cli_common import EXIT_CODES_HELP as EXIT_CODES_HELP
+from yallhap.cli_common import EXIT_FILE_NOT_FOUND as EXIT_FILE_NOT_FOUND
+from yallhap.cli_common import EXIT_FILES_FAILED as EXIT_FILES_FAILED
+from yallhap.cli_common import EXIT_INTERNAL as EXIT_INTERNAL
+from yallhap.cli_common import EXIT_INTERRUPTED as EXIT_INTERRUPTED
+from yallhap.cli_common import EXIT_INVALID_INPUT as EXIT_INVALID_INPUT
+from yallhap.cli_common import EXIT_NO_CALL as EXIT_NO_CALL
+from yallhap.cli_common import T2T_CHAINS as T2T_CHAINS
+from yallhap.cli_common import _ancient_filter_defaults as _ancient_filter_defaults
+from yallhap.cli_common import _atomic_write as _atomic_write
+from yallhap.cli_common import _is_bam_file as _is_bam_file
+from yallhap.cli_common import _load_snp_database as _load_snp_database
+from yallhap.cli_common import _prepare_t2t_database as _prepare_t2t_database
+from yallhap.cli_common import data_dir_option as data_dir_option
 from yallhap.download import (
     YFULL_RELEASE,
     FetchResult,
+    discard_partial,
     fetch,
     fetch_bundle,
     fetch_yfull_tree,
@@ -35,18 +53,20 @@ from yallhap.download import (
     latest_yfull_release,
     record,
 )
+from yallhap.errors import InputError
 from yallhap.liftover import (
+    CHAIN_SHA256,
     HG38_TO_HG19_CHAIN,
     LIFTED_PREFIX,
     TARGETS,
-    YBROWSE_HG19_FROZEN,
     LiftSummary,
     is_lifted_file,
     lift_ybrowse,
+    unpublished_chain,
 )
 from yallhap.skill_install import install_skill
-from yallhap.snps import SNPDatabase
-from yallhap.tree import Tree, read_release
+from yallhap.tree import Tree as Tree
+from yallhap.tree import read_release
 
 
 class _DownloadFile(TypedDict):
@@ -57,194 +77,27 @@ class _DownloadFile(TypedDict):
     label: str
 
 
-# Module-level classifier for worker processes (initialized by _init_worker)
-_worker_classifier: HaplogroupClassifier | None = None
-
-
-def _is_bam_file(path: Path) -> bool:
-    """
-    Check if a file is a BAM file based on extension.
-
-    Args:
-        path: Path to check
-
-    Returns:
-        True if file has .bam extension (case-insensitive)
-    """
-    return path.suffix.lower() == ".bam"
-
-
-def _load_snp_database(path: Path) -> SNPDatabase:
-    """
-    Load a SNP database (see SNPDatabase.load), warning about YBrowse's frozen hg19 export.
-
-    Args:
-        path: Path to SNP database file
-
-    Returns:
-        Populated SNPDatabase instance
-    """
-    db = SNPDatabase.load(path)
-    if db.positions["grch37"] and db.lifted_from is None:
-        click.echo(
-            f"Warning: {path.name} is YBrowse's hg19 export, frozen on {YBROWSE_HG19_FROZEN} "
-            f"({len(db.positions['grch37']):,} positions). Run 'yallhap download' to build "
-            "current GRCh37 positions lifted from YBrowse's GRCh38 file.",
-            err=True,
-        )
-    return db
-
-
-def _ancient_filter_defaults(ancient: bool, min_depth: int, min_quality: int) -> tuple[int, int]:
-    """
-    Relax the depth and quality defaults for ancient DNA, keeping explicit values.
-
-    Typical ancient samples have depth 1-3 at most sites, so the modern
-    defaults (10 and 20) would discard almost every call.
-    """
-    if not ancient:
-        return min_depth, min_quality
-    ctx = click.get_current_context()
-    if ctx.get_parameter_source("min_depth") is click.core.ParameterSource.DEFAULT:
-        min_depth = 1
-        click.echo("Note: Using min-depth=1 for ancient mode (override with --min-depth)", err=True)
-    if ctx.get_parameter_source("min_quality") is click.core.ParameterSource.DEFAULT:
-        min_quality = 0
-        click.echo(
-            "Note: Using min-quality=0 for ancient mode (override with --min-quality)", err=True
-        )
-    return min_depth, min_quality
-
-
-def _init_worker(
-    tree_path: Path,
-    snp_db_path: Path,
-    classifier_config: dict[str, Any],
-    data_dir: Path,
-) -> None:
-    """
-    Initialize classifier in worker process.
-
-    Called once per worker process to load tree and SNP database,
-    avoiding repeated loading for each file.
-
-    Args:
-        tree_path: Path to YFull tree JSON file
-        snp_db_path: Path to SNP database CSV file
-        classifier_config: Configuration dict for HaplogroupClassifier
-        data_dir: Directory of downloaded reference files (for T2T chains)
-    """
-    global _worker_classifier
-    tree = Tree.from_json(tree_path)
-    snp_db = _load_snp_database(snp_db_path)
-    if classifier_config.get("reference") == "t2t":
-        snp_db = _prepare_t2t_database(snp_db, data_dir)
-    _worker_classifier = HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
-
-
-def _classify_file(vcf_path: Path) -> HaplogroupCall:
-    """
-    Classify a single VCF file using the worker's classifier.
-
-    Must be called after _init_worker has initialized the classifier.
-
-    Args:
-        vcf_path: Path to VCF file
-
-    Returns:
-        HaplogroupCall with classification result
-
-    Raises:
-        RuntimeError: If worker classifier not initialized
-    """
-    if _worker_classifier is None:
-        raise RuntimeError("Worker classifier not initialized")
-    return _worker_classifier.classify(vcf_path)
-
-
-EXIT_NO_CALL = 1  # classify
-EXIT_FILES_FAILED = 1  # batch
-EXIT_FILE_NOT_FOUND = 10
-EXIT_INVALID_INPUT = 11
-EXIT_INTERNAL = 99
-EXIT_INTERRUPTED = 130
-
-EXIT_CODES_HELP = """\b
-Exit codes:
-  0    success
-  1    classify: no call (NA); batch: at least one file failed
-  2    usage error, including a path that doesn't exist or can't be written
-  10   a file needed while running is missing (e.g. the T2T chains)
-  11   invalid input: wrong build, bad SNP database, unindexed VCF/BAM
-  99   internal error (rerun with --debug for the traceback)
-  130  interrupted (Ctrl-C)
-"""
-
-
-def _exit_on_error(error: BaseException) -> NoReturn:
-    """Report an error from a command and exit with its code (see EXIT_CODES_HELP)."""
-    if isinstance(error, click.ClickException):
-        raise error
-    if isinstance(error, KeyboardInterrupt):
-        click.echo("Interrupted", err=True)
-        sys.exit(EXIT_INTERRUPTED)
-    if isinstance(error, FileNotFoundError):
-        code, message = EXIT_FILE_NOT_FOUND, f"File not found: {error}"
-    elif isinstance(error, ValueError):
-        code, message = EXIT_INVALID_INPUT, f"Invalid input: {error}"
-    else:
-        code, message = EXIT_INTERNAL, f"{type(error).__name__}: {error}"
-    ctx = click.get_current_context(silent=True)
-    if ctx is not None and ctx.find_root().params.get("debug"):
-        traceback.print_exception(error, file=sys.stderr)
-    click.echo(f"Error: {message}", err=True)
-    sys.exit(code)
-
-
 YBROWSE_GRCH38_URL = "https://ybrowse.org/gbrowse2/gff/snps_hg38.csv"
 
-# T2T consortium chains from GRCh38 / hg19 to CHM13v2 (see `yallhap download --t2t`)
-T2T_CHAINS = {
-    "grch38": (
-        "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/"
-        "v1_nflo/grch38-chm13v2.chain",
-        "grch38-chm13v2.chain",
-    ),
-    "grch37": (
-        "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/chain/"
-        "v1_nflo/hg19-chm13v2.chain",
-        "hg19-chm13v2.chain",
-    ),
-}
 
-data_dir_option = click.option(
-    "--data-dir",
-    "data_dir",
-    type=click.Path(file_okay=False, path_type=Path),
-    envvar="YALLHAP_DATA",
-    default=Path("data"),
-    help="Directory of files from 'yallhap download' (ISOGG list, liftover chains) "
-    "[env: YALLHAP_DATA; default: ./data]",
-)
+class _Main(click.Group):
+    """
+    The command group. Ctrl-C in any command exits 130, not click's 1 ("Aborted!"), with
+    the traceback first under --debug.
+    """
+
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except KeyboardInterrupt as interrupt:
+            if ctx.params.get("debug"):
+                # Through click, so the stream is click's stderr (a test can tell)
+                click.echo("".join(traceback.format_exception(interrupt)), err=True)
+            click.echo("Interrupted", err=True)
+            ctx.exit(EXIT_INTERRUPTED)
 
 
-def _check_writable(output: Path | None, option: str = "--output") -> None:
-    """Fail before the run if the output file can't be created or overwritten."""
-    if output is None:
-        return
-    hint = f"'{option}'"
-    if output.is_dir():
-        raise click.BadParameter(f"{output} is a directory", param_hint=hint)
-    parent = output.parent if str(output.parent) else Path(".")
-    if not parent.is_dir():
-        raise click.BadParameter(f"directory {parent} does not exist", param_hint=hint)
-    if output.exists() and not os.access(output, os.W_OK):
-        raise click.BadParameter(f"{output} is not writable", param_hint=hint)
-    if not output.exists() and not os.access(parent, os.W_OK):
-        raise click.BadParameter(f"directory {parent} is not writable", param_hint=hint)
-
-
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(cls=_Main, context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(version=__version__, prog_name="yallhap")
 @click.option("--debug", is_flag=True, help="Print the full traceback when a command fails")
 def main(debug: bool) -> None:
@@ -257,728 +110,8 @@ def main(debug: bool) -> None:
     pass
 
 
-@main.command(epilog=EXIT_CODES_HELP)
-@click.argument("input_file", type=click.Path(exists=True, path_type=Path))
-@click.option(
-    "--tree",
-    "-t",
-    type=click.Path(exists=True, path_type=Path),
-    required=True,
-    help="Path to YFull tree JSON file",
-)
-@click.option(
-    "--snp-db",
-    "-s",
-    type=click.Path(exists=True, path_type=Path),
-    required=True,
-    help="Path to SNP database CSV file",
-)
-@click.option(
-    "--reference",
-    "-r",
-    type=click.Choice(["grch37", "grch38", "t2t"]),
-    default="grch38",
-    help="Reference genome [default: grch38]",
-)
-@click.option(
-    "--sample",
-    type=str,
-    default=None,
-    help="Sample name for multi-sample VCF [default: first sample]; ignored for BAM input",
-)
-@click.option(
-    "--min-base-quality",
-    type=int,
-    default=20,
-    help="Minimum base quality for BAM pileup (BAM input only) [default: 20]",
-)
-@click.option(
-    "--min-mapping-quality",
-    type=int,
-    default=20,
-    help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
-)
-@click.option(
-    "--ancient",
-    is_flag=True,
-    help="Ancient DNA mode: the heuristic sets aside calls deamination could have produced "
-    "(C>T, G>A); the Bayesian engine models damage in its likelihood",
-)
-@click.option(
-    "--transversions-only",
-    is_flag=True,
-    help="Only use transversions (strictest ancient DNA mode, ignores all transitions)",
-)
-@click.option(
-    "--damage-rescale",
-    type=click.Choice(["none", "moderate", "aggressive"]),
-    default="none",
-    help="Rescale quality scores for potentially damaged variants [default: none]",
-)
-@click.option(
-    "--min-depth",
-    type=int,
-    default=10,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
-)
-@click.option(
-    "--min-quality",
-    type=int,
-    default=20,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
-)
-@click.option(
-    "--bayesian",
-    is_flag=True,
-    help="Use the Bayesian engine: posteriors over the tree, using allelic depths (AD) "
-    "when present",
-)
-@click.option(
-    "--prior",
-    "prior_type",
-    type=click.Choice(["uniform", "edge-length"]),
-    default="uniform",
-    help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
-)
-@click.option(
-    "--error-rate",
-    type=float,
-    default=0.001,
-    help="Sequencing error rate for Bayesian mode [default: 0.001]",
-)
-@click.option(
-    "--damage-rate",
-    type=float,
-    default=0.1,
-    help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
-)
-@click.option(
-    "--estimate-contamination",
-    is_flag=True,
-    help="Estimate contamination by another man's DNA from ancestral reads at the called "
-    "lineage's sites, with a 95% interval (VCF needs AD; a lower bound, since a "
-    "same-lineage contaminant is invisible)",
-)
-@click.option(
-    "--max-tolerance",
-    type=int,
-    default=3,
-    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
-    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
-)
-@click.option(
-    "--isogg",
-    is_flag=True,
-    help="Include ISOGG haplogroup name in output",
-)
-@data_dir_option
-@click.option(
-    "--isogg-db",
-    type=click.Path(exists=True, path_type=Path),
-    default=None,
-    help="Path to ISOGG SNP database file (pathPhynder format); implies --isogg",
-)
-@click.option(
-    "--output",
-    "-o",
-    type=click.Path(path_type=Path),
-    default=None,
-    help="Output file [default: stdout]",
-)
-@click.option(
-    "--format",
-    "output_format",
-    type=click.Choice(["json", "tsv"]),
-    default="json",
-    help="Output format [default: json]",
-)
-@click.option(
-    "--tsv-out",
-    type=click.Path(path_type=Path),
-    default=None,
-    help="Also write the result as a TSV row to this file, whatever --format is, so one "
-    "run gives both JSON and TSV",
-)
-def classify(
-    input_file: Path,
-    tree: Path,
-    snp_db: Path,
-    reference: str,
-    sample: str | None,
-    min_base_quality: int,
-    min_mapping_quality: int,
-    ancient: bool,
-    transversions_only: bool,
-    damage_rescale: str,
-    min_depth: int,
-    min_quality: int,
-    bayesian: bool,
-    prior_type: str,
-    error_rate: float,
-    damage_rate: float,
-    estimate_contamination: bool,
-    max_tolerance: int,
-    isogg: bool,
-    data_dir: Path,
-    isogg_db: Path | None,
-    output: Path | None,
-    output_format: str,
-    tsv_out: Path | None,
-) -> None:
-    """
-    Classify Y-chromosome haplogroup from VCF or BAM.
-
-    INPUT_FILE can be a VCF (indexed with .tbi/.csi) or BAM file (indexed with .bai).
-    For BAM files, pileup is performed directly at the tree's SNP positions.
-
-    Use the SNP database (-s) and reference (-r) that match the input's build.
-    """
-    try:
-        _check_writable(output)
-        _check_writable(tsv_out, "--tsv-out")
-        if tsv_out is not None and output is not None and tsv_out.resolve() == output.resolve():
-            raise click.BadParameter(
-                "is the same file as --output; give the TSV its own path",
-                param_hint="'--tsv-out'",
-            )
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
-
-        # Load tree
-        click.echo(f"Loading tree from {tree}...", err=True)
-        tree_obj = Tree.from_json(tree)
-
-        # Load SNP database (auto-detect format)
-        click.echo(f"Loading SNP database from {snp_db}...", err=True)
-        snp_db_obj = _load_snp_database(snp_db)
-
-        # Handle T2T reference: need to liftover positions
-        if reference == "t2t":
-            snp_db_obj = _prepare_t2t_database(snp_db_obj, data_dir)
-
-        # Create classifier
-        classifier = HaplogroupClassifier(
-            tree=tree_obj,
-            snp_db=snp_db_obj,
-            reference=reference,  # type: ignore
-            min_depth=min_depth,
-            min_quality=min_quality,
-            ancient_mode=ancient,
-            transversions_only=transversions_only,
-            damage_rescale=damage_rescale,  # type: ignore
-            bayesian=bayesian,
-            prior_type=prior_type,
-            error_rate=error_rate,
-            damage_rate=damage_rate,
-            max_tolerance=max_tolerance,
-        )
-
-        # Load ISOGG database if requested
-        isogg_mapper = None
-        if isogg or isogg_db:
-            from yallhap.isogg import ISOGGDatabase, ISOGGMapper
-
-            isogg_path = isogg_db or data_dir / "isogg_snps_grch38.txt"
-            if isogg_path.exists():
-                click.echo(f"Loading ISOGG database from {isogg_path}...", err=True)
-                isogg_db_obj = ISOGGDatabase.from_file(isogg_path)
-            else:
-                click.echo(
-                    f"Warning: --isogg requested but {isogg_path} doesn't exist. Run "
-                    "'yallhap download', or point --data-dir or --isogg-db at the file.",
-                    err=True,
-                )
-                isogg_db_obj = None
-
-            if isogg_db_obj:
-                isogg_mapper = ISOGGMapper(tree_obj, isogg_db_obj)
-
-        # Run classification - detect input type
-        is_bam = _is_bam_file(input_file)
-        click.echo(f"Classifying {input_file}{' (BAM)' if is_bam else ''}...", err=True)
-
-        if is_bam:
-            if sample is not None:
-                click.echo(
-                    "Note: --sample is ignored for BAM input; the sample name comes from "
-                    "the BAM's read groups",
-                    err=True,
-                )
-            result = classifier.classify_from_bam(
-                input_file,
-                min_base_quality=min_base_quality,
-                min_mapping_quality=min_mapping_quality,
-            )
-        else:
-            result = classifier.classify(input_file, sample)
-
-        # Fields the user asked for; each is written even when it has no value
-        extra_data: dict[str, Any] = {"max_tolerance": max_tolerance}
-        if isogg or isogg_db:
-            isogg_call = (
-                isogg_mapper.lookup(result.haplogroup)
-                if isogg_mapper and result.haplogroup != "NA"
-                else None
-            )
-            extra_data["isogg_haplogroup"] = isogg_call.haplogroup if isogg_call else None
-            extra_data["isogg_status"] = isogg_call.status if isogg_call else None
-
-        if estimate_contamination:
-            contamination = _estimate_contamination(
-                classifier,
-                result,
-                input_file,
-                sample,
-                is_bam,
-                (min_base_quality, min_mapping_quality),
-                error_rate,
-                transversions_only,
-            )
-            extra_data.update(
-                {
-                    "contamination_rate": contamination.rate,
-                    "contamination_ci_low": contamination.ci_low,
-                    "contamination_ci_high": contamination.ci_high,
-                    "contamination_sites": contamination.n_sites,
-                    "contamination_reads": contamination.n_reads,
-                }
-            )
-
-        # Output result
-        if output:
-            with open(output, "w") as f:
-                _write_result(result, f, output_format, extra_data)
-            click.echo(f"Result written to {output}", err=True)
-        else:
-            _write_result(result, sys.stdout, output_format, extra_data)
-        if tsv_out:
-            with open(tsv_out, "w") as f:
-                _write_result(result, f, "tsv", extra_data)
-            click.echo(f"TSV written to {tsv_out}", err=True)
-
-        # Exit with appropriate code
-        # Only use non-zero exit for actual failures, not informational states
-        # Low confidence is informational - users should check the output
-        if result.haplogroup == "NA":
-            sys.exit(EXIT_NO_CALL)
-        else:
-            sys.exit(0)  # Success (confidence level is in the output)
-
-    except (Exception, KeyboardInterrupt) as e:
-        _exit_on_error(e)
-
-
-def _prepare_t2t_database(snp_db: SNPDatabase, data_dir: Path) -> SNPDatabase:
-    """
-    Prepare SNP database for T2T reference by computing liftover positions.
-
-    Uses the chains in <data_dir>/liftover/ written by 'yallhap download --t2t'.
-
-    Args:
-        snp_db: SNP database with GRCh38/GRCh37 positions
-        data_dir: Directory of downloaded reference files
-
-    Returns:
-        SNP database with T2T positions computed
-
-    Raises:
-        FileNotFoundError: If chain files are not found
-    """
-    if snp_db.positions["t2t"]:
-        # A T2T file from 'yallhap download --t2t' is used as it is
-        return snp_db
-    chain_dir = data_dir / "liftover"
-    grch38_chain = chain_dir / T2T_CHAINS["grch38"][1]
-    grch37_chain = chain_dir / T2T_CHAINS["grch37"][1]
-    if not grch38_chain.exists() and not grch37_chain.exists():
-        raise FileNotFoundError(
-            f"T2T liftover chains not found in {chain_dir}. Run 'yallhap download --t2t' "
-            "(with the same --data-dir), or set YALLHAP_DATA to where they are."
-        )
-
-    click.echo("Computing T2T positions via liftover...", err=True)
-    stats = snp_db.compute_all_t2t_positions(
-        grch38_chain if grch38_chain.exists() else None,
-        grch37_chain if grch37_chain.exists() else None,
-    )
-    click.echo(
-        f"  Lifted {stats['total_with_t2t']} SNPs to T2T "
-        f"(GRCh38: {stats['lifted_from_grch38']}, GRCh37: {stats['lifted_from_grch37']}; "
-        f"{stats['failed']} could not be lifted)",
-        err=True,
-    )
-
-    return snp_db
-
-
-def _estimate_contamination(
-    classifier: HaplogroupClassifier,
-    result: HaplogroupCall,
-    input_file: Path,
-    sample: str | None,
-    is_bam: bool,
-    bam_qualities: tuple[int, int],
-    error_rate: float,
-    transversions_only: bool,
-) -> ContaminationResult:
-    """Estimate contamination from the called lineage's sites (see yallhap.contamination)."""
-    if result.haplogroup == "NA":
-        click.echo("Contamination: no haplogroup was called, so no estimate", err=True)
-        return ContaminationResult(None, None, None, 0, 0)
-    if is_bam:
-        variants, _ = classifier.read_bam_variants(input_file, *bam_qualities)
-    else:
-        variants = classifier._read_variants(input_file, sample)
-    estimate = estimate_contamination_rate(
-        variants,
-        classifier.lineage_sites(result.haplogroup),
-        error_rate=error_rate,
-        min_depth=classifier.min_depth,
-        transversions_only=transversions_only,
-    )
-    if estimate.rate is None:
-        click.echo("Contamination: no lineage site has allele depths, so no estimate", err=True)
-    else:
-        click.echo(
-            f"Contamination: {estimate.rate:.1%} (95% CI {estimate.ci_low:.1%}-"
-            f"{estimate.ci_high:.1%}; {estimate.n_reads} reads at {estimate.n_sites} sites "
-            "of the called lineage)",
-            err=True,
-        )
-    return estimate
-
-
-CONTAMINATION_FIELDS = (
-    "contamination_rate",
-    "contamination_ci_low",
-    "contamination_ci_high",
-    "contamination_sites",
-    "contamination_reads",
-)
-
-
-def _tsv_value(value: object) -> str:
-    if value is None:
-        return "NA"
-    if isinstance(value, float):
-        return f"{value:.4f}"
-    return str(value)
-
-
-# One call's columns, shared by `classify --format tsv` and `batch`. qc1-qc3 are
-# the heuristic's consistency ratios (NA for Bayesian calls); derived, ancestral
-# and missing count the called branch's sites and path_* the whole called path.
-CALL_COLUMNS = [
-    "sample",
-    "haplogroup",
-    "confidence",
-    "confidence_type",
-    "qc1",
-    "qc2",
-    "qc3",
-    "derived",
-    "ancestral",
-    "missing",
-    "path_derived",
-    "path_ancestral",
-    "path_missing",
-]
-
-
-def _call_row(result: HaplogroupCall) -> list[str]:
-    """A call's values for CALL_COLUMNS."""
-    qc = result.qc_scores
-    stats = result.snp_stats
-    values: list[object] = [
-        result.sample,
-        result.haplogroup,
-        result.confidence,
-        result.confidence_type,
-        qc.qc1_backbone,
-        qc.qc2_terminal,
-        qc.qc3_path,
-        stats.derived,
-        stats.ancestral,
-        stats.missing,
-        stats.path_derived,
-        stats.path_ancestral,
-        stats.path_missing,
-    ]
-    return [_tsv_value(value) for value in values]
-
-
-def _write_result(
-    result: HaplogroupCall,
-    file: TextIO,
-    format: str,
-    extra_data: dict[str, Any] | None = None,
-) -> None:
-    """Write classification result to file."""
-    if format == "json":
-        output_dict = result.to_dict()
-        # Add extra data if provided
-        if extra_data:
-            output_dict.update(extra_data)
-        json.dump(output_dict, file, indent=2)
-        file.write("\n")
-    elif format == "tsv":
-        header = list(CALL_COLUMNS)
-        row = _call_row(result)
-
-        # Bayesian columns, on every Bayesian row: a no-call has NA in both
-        if result.posterior is not None or result.confidence_type == POSTERIOR:
-            header.extend(["posterior", "credible_set_95"])
-            row.extend(
-                [
-                    "NA" if result.posterior is None else f"{result.posterior:.4f}",
-                    ";".join(result.credible_set_95) or "NA",
-                ]
-            )
-
-        # Add ISOGG and contamination columns if present
-        extra = extra_data or {}
-        extra_columns = [
-            key
-            for key in ("isogg_haplogroup", "isogg_status", *CONTAMINATION_FIELDS)
-            if key in extra
-        ]
-        header.extend(extra_columns)
-        row.extend(_tsv_value(extra[key]) for key in extra_columns)
-
-        file.write("\t".join(header) + "\n")
-        file.write("\t".join(row) + "\n")
-
-
-@main.command(epilog=EXIT_CODES_HELP)
-@click.argument("vcf_files", nargs=-1, type=click.Path(exists=True, path_type=Path))
-@click.option(
-    "--tree",
-    "-t",
-    type=click.Path(exists=True, path_type=Path),
-    required=True,
-    help="Path to YFull tree JSON file",
-)
-@click.option(
-    "--snp-db",
-    "-s",
-    type=click.Path(exists=True, path_type=Path),
-    required=True,
-    help="Path to SNP database CSV file",
-)
-@click.option(
-    "--reference",
-    "-r",
-    type=click.Choice(["grch37", "grch38", "t2t"]),
-    default="grch38",
-    help="Reference genome [default: grch38]",
-)
-@click.option(
-    "--ancient",
-    is_flag=True,
-    help="Ancient DNA mode: the heuristic sets aside calls deamination could have produced "
-    "(C>T, G>A); the Bayesian engine models damage in its likelihood",
-)
-@click.option(
-    "--transversions-only",
-    is_flag=True,
-    help="Only use transversions (strictest ancient DNA mode)",
-)
-@click.option(
-    "--damage-rescale",
-    type=click.Choice(["none", "moderate", "aggressive"]),
-    default="none",
-    help="Rescale quality scores for potentially damaged variants [default: none]",
-)
-@click.option(
-    "--bayesian",
-    is_flag=True,
-    help="Use the Bayesian engine: posteriors over the tree, using allelic depths (AD) "
-    "when present",
-)
-@click.option(
-    "--prior",
-    "prior_type",
-    type=click.Choice(["uniform", "edge-length"]),
-    default="uniform",
-    help="Bayesian prior over haplogroups; edge-length weights by branch length [default: uniform]",
-)
-@click.option(
-    "--error-rate",
-    type=float,
-    default=0.001,
-    help="Sequencing error rate for Bayesian mode [default: 0.001]",
-)
-@click.option(
-    "--damage-rate",
-    type=float,
-    default=0.1,
-    help="Ancient DNA damage rate for Bayesian mode [default: 0.1]",
-)
-@click.option(
-    "--min-depth",
-    type=int,
-    default=10,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
-)
-@click.option(
-    "--min-quality",
-    type=int,
-    default=20,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
-)
-@click.option(
-    "--output",
-    "-o",
-    type=click.Path(path_type=Path),
-    required=True,
-    help="Output TSV file",
-)
-@click.option(
-    "--threads",
-    type=int,
-    default=1,
-    help="Number of worker processes, each with its own copy of the reference data [default: 1]",
-)
-@click.option(
-    "--max-tolerance",
-    type=int,
-    default=3,
-    help="Maximum ancestral calls on the called path in heuristic ancient mode; the "
-    "Bayesian engine weighs contradictions in its likelihood instead [default: 3]",
-)
-@data_dir_option
-def batch(
-    vcf_files: tuple[Path, ...],
-    tree: Path,
-    snp_db: Path,
-    reference: str,
-    ancient: bool,
-    transversions_only: bool,
-    damage_rescale: str,
-    bayesian: bool,
-    prior_type: str,
-    error_rate: float,
-    damage_rate: float,
-    min_depth: int,
-    min_quality: int,
-    output: Path,
-    threads: int,
-    max_tolerance: int,
-    data_dir: Path,
-) -> None:
-    """
-    Batch classify multiple VCF files.
-
-    Writes one TSV with a row per input file, in input order. Each file's first
-    sample is classified. The status column is ok, no_call or error; a file that
-    fails is recorded in its row and the others still run.
-    """
-
-    try:
-        if not vcf_files:
-            raise click.UsageError("batch needs at least one VCF file")
-        _check_writable(output)
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
-
-        # Process files
-        click.echo(f"Processing {len(vcf_files)} files...", err=True)
-
-        # Build classifier configuration dict for workers
-        classifier_config: dict[str, Any] = {
-            "reference": reference,
-            "ancient_mode": ancient,
-            "transversions_only": transversions_only,
-            "damage_rescale": damage_rescale,
-            "bayesian": bayesian,
-            "prior_type": prior_type,
-            "error_rate": error_rate,
-            "damage_rate": damage_rate,
-            "min_depth": min_depth,
-            "min_quality": min_quality,
-            "max_tolerance": max_tolerance,
-        }
-
-        # One outcome per input file, in input order: a call, or the error it raised
-        outcomes: list[HaplogroupCall | Exception]
-        if threads == 1:
-            # Sequential processing - load tree/snp_db once in main process
-            tree_obj = Tree.from_json(tree)
-            snp_db_obj = _load_snp_database(snp_db)
-
-            # Handle T2T reference: need to liftover positions
-            if reference == "t2t":
-                snp_db_obj = _prepare_t2t_database(snp_db_obj, data_dir)
-
-            classifier = HaplogroupClassifier(
-                tree=tree_obj,
-                snp_db=snp_db_obj,
-                **classifier_config,
-            )
-            outcomes = []
-            for vcf in vcf_files:
-                try:
-                    outcomes.append(classifier.classify(vcf))
-                except Exception as e:  # one bad file must not lose the others
-                    outcomes.append(e)
-                _echo_outcome(vcf, outcomes[-1])
-        else:
-            # Parallel processing; each worker loads the database and, for T2T, lifts it
-            actual_threads = min(threads, len(vcf_files))
-            click.echo(f"Using {actual_threads} parallel workers...", err=True)
-
-            with ProcessPoolExecutor(
-                max_workers=actual_threads,
-                initializer=_init_worker,
-                initargs=(tree, snp_db, classifier_config, data_dir),
-            ) as executor:
-                futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
-                outcomes = []
-                for vcf, future in zip(vcf_files, futures, strict=True):
-                    try:
-                        outcomes.append(future.result())
-                    except Exception as e:  # one bad file must not lose the others
-                        outcomes.append(e)
-                    _echo_outcome(vcf, outcomes[-1])
-
-        _write_batch_tsv(output, vcf_files, outcomes)
-        click.echo(f"Results written to {output}", err=True)
-
-        failed = sum(isinstance(o, Exception) for o in outcomes)
-        if failed:
-            click.echo(f"Error: {failed} of {len(outcomes)} files failed", err=True)
-            sys.exit(EXIT_FILES_FAILED)
-
-    except (Exception, KeyboardInterrupt) as e:
-        _exit_on_error(e)
-
-
-BATCH_COLUMNS = ["input", "status", *CALL_COLUMNS, "error"]
-
-
-def _echo_outcome(vcf: Path, outcome: HaplogroupCall | Exception) -> None:
-    if isinstance(outcome, Exception):
-        click.echo(f"  {vcf.name}: ERROR {outcome}", err=True)
-    else:
-        click.echo(f"  {vcf.name}: {outcome.haplogroup}", err=True)
-
-
-def _write_batch_tsv(
-    output: Path, inputs: tuple[Path, ...], outcomes: list[HaplogroupCall | Exception]
-) -> None:
-    """
-    Write one row per input file, in input order.
-
-    status is ok, no_call (classified as NA) or error (the error column says why).
-    """
-    with open(output, "w") as f:
-        f.write("\t".join(BATCH_COLUMNS) + "\n")
-        for vcf, outcome in zip(inputs, outcomes, strict=True):
-            if isinstance(outcome, Exception):
-                message = " ".join(str(outcome).split()) or type(outcome).__name__
-                row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
-            else:
-                status = "no_call" if outcome.haplogroup == "NA" else "ok"
-                row = [str(vcf), status, *_call_row(outcome), ""]
-            f.write("\t".join(row) + "\n")
+main.add_command(classify)
+main.add_command(batch)
 
 
 def _download_bundle(source: str, output_dir: Path) -> None:
@@ -994,6 +127,23 @@ def _download_bundle(source: str, output_dir: Path) -> None:
         click.echo(
             f"Note: {rel} has changed since bundle {name} (YBrowse updates daily and isn't "
             f"mirrored), so results made with it won't name bundle {name}.",
+            err=True,
+        )
+
+
+def _retire_bundle(output_dir: Path, completed: list[FetchResult]) -> None:
+    """Set BUNDLE.json aside if the download replaced files it vouches for."""
+    replaced = {r.path.relative_to(output_dir).as_posix(): r.sha256 for r in completed}
+    try:
+        changed = retire_stale_bundle(output_dir, replaced)
+    except OSError as e:
+        click.echo(f"Could not rename {BUNDLE_FILE}: {e}", err=True)
+        return
+    if changed:
+        click.echo(
+            f"Renamed {BUNDLE_FILE} to {BUNDLE_FILE}.stale: {', '.join(changed)} no longer "
+            "match it, and classify refuses files that differ from their bundle. Re-create "
+            "it with 'yallhap bundle create' if you want one for these files.",
             err=True,
         )
 
@@ -1022,6 +172,36 @@ def _fetch_unmirrored(manifest: dict, output_dir: Path) -> list[str]:
     return changed
 
 
+def _needs_fetch(path: Path) -> bool:
+    """Whether a file must be downloaded: missing, or a chain that isn't the published one."""
+    if not is_present(path):
+        return True
+    pin = CHAIN_SHA256.get(path.name)
+    if pin is None:
+        return False
+    sha256 = file_sha256(path)
+    if sha256 == pin:
+        return False
+    click.echo(
+        f"Replacing {path.name}: it is not the published chain "
+        f"(sha256 {sha256[:12]}..., expected {pin[:12]}...)",
+        err=True,
+    )
+    return True
+
+
+def _check_pin(result: FetchResult) -> None:
+    """Delete a downloaded chain that isn't the published one and raise OSError."""
+    pin = CHAIN_SHA256.get(result.path.name)
+    if pin is None or result.sha256 == pin:
+        return
+    result.path.unlink()
+    raise OSError(
+        f"{result.path.name} from {result.url} has sha256 {result.sha256[:12]}..., but the "
+        f"published chain has {pin[:12]}...; it was not kept"
+    )
+
+
 def _build_lifted(output_dir: Path, target: str) -> FetchResult:
     """Lift the downloaded GRCh38 SNP file to `target` (see yallhap.liftover)."""
     chain_name, _, filename = TARGETS[target]
@@ -1033,6 +213,12 @@ def _build_lifted(output_dir: Path, target: str) -> FetchResult:
     missing = [name for name, path in sources.items() if not is_present(path)]
     if missing:
         raise FileNotFoundError(f"needs {', '.join(missing)}")
+    pin = CHAIN_SHA256[chain_file]
+    if file_sha256(chain) != pin:
+        raise InputError(
+            f"liftover/{chain_file} is not the published chain (expected sha256 {pin[:12]}...); "
+            "not lifting from it"
+        )
 
     click.echo(f"Building {target} SNP positions by liftover from GRCh38...", err=True)
     summary: LiftSummary = lift_ybrowse(hg38, chain, dest, target)
@@ -1090,7 +276,8 @@ def _check_yfull_release(
     "--force",
     "-f",
     is_flag=True,
-    help="Force re-download even if files exist",
+    help="Force re-download even if files exist; discards partial downloads. "
+    "Not used with --bundle",
 )
 def download(
     output_dir: Path,
@@ -1126,13 +313,28 @@ def download(
 
     Skips files that already exist unless --force is specified.
 
-    With --bundle, fetches exactly the files a reference bundle lists and
-    checks each one's sha256, so results can be reproduced on another machine.
+    With --bundle, fetches the tree, ISOGG lists and chains a reference bundle
+    pins and checks each one's sha256. The bundle lists YBrowse's SNP files by
+    checksum only, so they are whatever YBrowse serves that day; when they no
+    longer match, results name no bundle.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     if bundle_source is not None:
         _download_bundle(bundle_source, output_dir)
         return
+
+    # A lifted file built from a chain that isn't the published one (yallHap
+    # 2.1.0 lifted T2T with whatever chain was on disk) is removed and rebuilt
+    for target, (_, _, name) in TARGETS.items():
+        chain = unpublished_chain(output_dir / name)
+        if chain is not None and (output_dir / name).exists():
+            click.echo(
+                f"Removing {name}: it was lifted with a {chain} that is not the published one. "
+                "Rebuilding it.",
+                err=True,
+            )
+            (output_dir / name).unlink()
+            t2t = t2t or target == "t2t"
 
     # Define files to download
     tree_path = output_dir / "yfull_tree.json"
@@ -1176,8 +378,17 @@ def download(
                 }
             )
 
+    if force:
+        # --force starts every file over, so no stale .part may be resumed
+        for f in files_to_download:
+            discard_partial(f["path"])
+        for pattern in ("tree_*.zip.part", "tree_*.zip.part.meta"):
+            for stale in output_dir.glob(pattern):
+                stale.unlink()
+        discard_partial(tree_path)
+
     # An empty leftover from an older interrupted download doesn't count
-    pending = [f for f in files_to_download if force or not is_present(f["path"])]
+    pending = [f for f in files_to_download if force or _needs_fetch(f["path"])]
     # Lifted files are rebuilt when an input changed; a GRCh37 file that
     # YBrowse exported (frozen in 2017) is replaced too
     lift_targets = ["grch37", "t2t"] if t2t else ["grch37"]
@@ -1219,7 +430,9 @@ def download(
 
     for f in pending:
         try:
-            completed.append(fetch(f["url"], f["path"], f["label"]))
+            result = fetch(f["url"], f["path"], f["label"])
+            _check_pin(result)
+            completed.append(result)
             click.echo(f"  Saved to {f['path']}", err=True)
         except OSError as e:
             click.echo(f"  Failed: {e}", err=True)
@@ -1234,6 +447,7 @@ def download(
 
     if completed:
         click.echo(f"Recorded checksums in {record(output_dir, completed)}", err=True)
+        _retire_bundle(output_dir, completed)
     if failed:
         click.echo(
             f"\n{len(failed)} download(s) failed: {', '.join(failed)}. Re-run "
@@ -1273,8 +487,10 @@ def bundle_create(data_dir: Path, name: str, base_urls: tuple[str, ...]) -> None
     Write a manifest for the reference files in the data directory.
 
     The manifest lists each file with its sha256, size and source. Upload the
-    files and the manifest to each mirror; 'yallhap download --bundle
-    <manifest>' then fetches and verifies the same snapshot anywhere.
+    mirrored files and the manifest to each mirror; 'yallhap download --bundle
+    <manifest>' then fetches and verifies the tree, ISOGG lists and chains
+    anywhere. YBrowse's SNP files are listed by checksum only and fetched from
+    YBrowse, which serves only its current file.
     """
     if not all(url.startswith("https://") for url in base_urls):
         raise click.BadParameter("mirrors must be https:// URLs", param_hint="--base-url")

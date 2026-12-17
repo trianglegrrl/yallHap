@@ -59,7 +59,17 @@ class TestRenderAttainable:
     def test_states_how_often_the_label_is_out_of_reach(self) -> None:
         text = _load().render_attainable(ATTAINABLE)
         assert "4 of 10" in text
-        assert "-4" in text  # median depth deficit of ancestor calls
+        # levels short are shown as positive counts, not the stored negative depth deficit
+        assert "| 4 |" in text
+        assert "-4" not in text
+
+    def test_short_by_is_a_dash_where_there_is_no_ancestor_call(self) -> None:
+        none = {**_result(0.9, 0.0), "median_ancestor_depth_deficit": None}
+        text = _load().render_attainable(
+            {**ATTAINABLE, "results_by_config": {"bayes_uniform": none}}
+        )
+        assert "None" not in text
+        assert "| – |" in text
 
     def test_flags_a_summary_scored_before_the_sister_branch_fix(self) -> None:
         text = _load().render_attainable(ATTAINABLE)
@@ -71,3 +81,148 @@ class TestRenderAttainable:
             "metric": ATTAINABLE["metric"] + "; a call off the label's lineage is incompatible",
         }
         assert "predate" not in _load().render_attainable(rescored)
+
+
+def _calls(posterior_relation: list[tuple[str, str]]) -> list[dict]:
+    return [
+        {"bayes_uniform.posterior": p, "bayes_uniform.relation": r, "heuristic.posterior": ""}
+        for p, r in posterior_relation
+    ]
+
+
+class TestRenderReliability:
+    """Agreement with the labels, by the reported posterior (G5)."""
+
+    def test_counts_and_shares_per_bin(self) -> None:
+        calls = _calls(
+            [("0.9995", "exact")] * 3 + [("0.9995", "incompatible")] + [("0.30", "exact")]
+        )
+        text = _load().render_reliability(calls)
+        assert (
+            "| Bayesian, uniform prior | ≥ 0.999 | 4 | 75.0% (30.1–95.4) | 25.0% (4.6–69.9) |"
+            in text
+        )
+        assert (
+            "| Bayesian, uniform prior | < 0.5 | 1 | 100.0% (20.7–100.0) | 0.0% (0.0–79.3) |"
+            in text
+        )
+
+    def test_a_bin_edge_belongs_to_the_higher_bin(self) -> None:
+        text = _load().render_reliability(_calls([("0.999", "exact"), ("0.9", "exact")]))
+        assert "| ≥ 0.999 | 1 |" in text
+        assert "| 0.9–0.99 | 1 |" in text
+
+    def test_skips_a_configuration_with_no_posterior_and_men_without_a_call(self) -> None:
+        text = _load().render_reliability(_calls([("", "no_call"), ("0.95", "exact")]))
+        assert "Heuristic" not in text
+        assert "| 0.9–0.99 | 1 |" in text
+
+    def test_says_agreement_not_accuracy(self) -> None:
+        text = _load().render_reliability(_calls([("0.95", "exact")]))
+        assert "agreement with the published labels" in text
+        assert "not accuracy" in text
+
+
+def _comparison(**extra: float) -> dict:
+    return {
+        "first": "bayes_uniform",
+        "second": "heuristic",
+        "measure": "exact",
+        "only_first": 30,
+        "only_second": 10,
+        "difference": 0.02,
+        "p_holm": 0.001,
+        **extra,
+    }
+
+
+def _summary(comparison: dict) -> dict:
+    rates = dict.fromkeys(("exact", "ancestor", "descendant", "incompatible", "no_call"), 0.0)
+    rates["on_lineage"] = 0.0
+    cell = {"n": 1, "rates": rates, "ci95": {"exact": [0.0, 0.0], "on_lineage": [0.0, 0.0]}}
+    return {
+        "dataset": "d",
+        "label_source": "l",
+        "reference": {},
+        "yallhap_version": "2.2.0",
+        "git_sha": "abc",
+        "created": "now",
+        "runtime_seconds": 1,
+        "n_samples": 1,
+        "exclusions": {},
+        "metric": "m",
+        "results": {"heuristic": {"all": cell, "by_chrY_call_density": {"0%-1%": cell}}},
+        "comparisons": [comparison],
+    }
+
+
+class TestRenderComparisons:
+    """Each paired comparison shows its 95% interval, or a dash where the summary has none (C6b)."""
+
+    def test_interval_in_points(self) -> None:
+        text = _load().render(_summary(_comparison(difference_low=0.011, difference_high=0.029)))
+        assert "| +2.0 pp | +1.1 to +2.9 pp | 0.001 |" in text
+
+    def test_dash_when_the_summary_has_no_interval(self) -> None:
+        text = _load().render(_summary(_comparison()))
+        assert "| +2.0 pp | – | 0.001 |" in text
+
+    def test_dash_when_the_interval_is_none(self) -> None:
+        text = _load().render(_summary(_comparison(difference_low=None, difference_high=None)))
+        assert "| +2.0 pp | – | 0.001 |" in text
+
+
+class TestReferenceLines:
+    """The header names the YBrowse file a run read and says it can't be fetched again (V4)."""
+
+    SHA = "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92"
+
+    def _lines(self, reference: dict) -> str:
+        return "\n".join(_load().reference_lines(reference))
+
+    def test_a_file_with_its_download_date(self) -> None:
+        text = self._lines(
+            {
+                "bundle": None,
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "files": {
+                    "yfull_tree.json": {"sha256": "98c6d8e0642533c0" + "0" * 48},
+                    "ybrowse_snps_grch38.csv": {
+                        "sha256": self.SHA,
+                        "downloaded": "2026-12-14T14:05:39+00:00",
+                    },
+                },
+            }
+        )
+        assert "- Reference bundle: none (tree sha256 `98c6d8e06425`)" in text
+        assert (
+            f"- YBrowse SNP file `ybrowse_snps_grch38.csv`: sha256 `{self.SHA}`, fetched 2026-12-14"
+            in text
+        )
+        assert "can't be fetched again" in text
+        assert "`yallhap download` fetches whatever YBrowse serves" in text
+
+    def test_an_older_summary_without_dates(self) -> None:
+        text = self._lines(
+            {
+                "bundle": "2026.10",
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "snp_db_sha256": {
+                    "ybrowse_snps_grch37.csv": self.SHA,
+                    "ybrowse_snps_grch38.csv": None,
+                },
+            }
+        )
+        assert "- Reference bundle: 2026.10 (tree sha256 `98c6d8e06425`)" in text
+        assert f"`ybrowse_snps_grch37.csv`: sha256 `{self.SHA}`, download date not recorded" in text
+        assert "ybrowse_snps_grch38.csv" not in text
+
+    def test_names_the_runs_bundle_in_the_fetch_sentence(self) -> None:
+        text = self._lines(
+            {
+                "bundle": "2027.01",
+                "tree_sha256": "98c6d8e0642533c0" + "0" * 48,
+                "snp_db_sha256": {"ybrowse_snps_grch37.csv": self.SHA},
+            }
+        )
+        assert "`yallhap download --bundle 2027.01` fetches whatever YBrowse serves" in text

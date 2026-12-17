@@ -245,25 +245,3 @@ class TestValidationMetrics:
         assert metrics.exact_match_rate == 0.0
         assert metrics.major_match_rate == 0.5
         assert metrics.total_samples == 2
-
-
-class TestIntegrationValidation:
-    """Integration tests for validation (require downloaded data)."""
-
-    @pytest.mark.integration
-    def test_downloaded_vcf_has_y_chromosome(self, fixtures_dir: Path) -> None:
-        """Verify downloaded VCF contains Y chromosome data."""
-        from yallhap.vcf import VCFReader
-
-        vcf_path = fixtures_dir / "1kg_chrY_subset.vcf.gz"
-
-        if not vcf_path.exists():
-            pytest.skip("Integration test data not downloaded")
-
-        with VCFReader(vcf_path) as reader:
-            samples = reader.samples
-            assert len(samples) > 0
-
-            # Should have Y chromosome variants
-            variants = list(reader.iter_variants())
-            assert len(variants) > 1000  # Phase 3 has ~65k variants

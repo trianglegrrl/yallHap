@@ -2,8 +2,7 @@ cff-version: 1.2.0
 message: "If you use yallHap, please cite it using the metadata below."
 type: software
 title: "yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference"
-version: 2.1.0
-date-released: "2026-12-11"
+version: 2.2.0
 authors:
   - family-names: Hardie
     given-names: Alaina

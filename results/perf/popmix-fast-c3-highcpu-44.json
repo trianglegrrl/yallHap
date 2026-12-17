@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "machine": {
+    "machine_type": "c3-highcpu-44",
+    "cpu_count": 44,
+    "load_average": [
+      0.71435546875,
+      1.04052734375,
+      9.2646484375
+    ],
+    "platform": "Linux-7.0.0-1018-gcp-x86_64-with-glibc2.39",
+    "system": "Linux",
+    "arch": "x86_64",
+    "python": "3.12.3",
+    "yallhap": "2.2.0"
+  },
+  "inputs": {
+    "tree_sites": 409951,
+    "target": "R-BY18291",
+    "path_sites": 2166,
+    "region": [
+      19051422,
+      21051422
+    ],
+    "batch_samples": 100
+  },
+  "metrics": {
+    "startup_grch38": {
+      "seconds": 27.426414693007246,
+      "rss_mb": 2041.4
+    },
+    "startup_grch37": {
+      "seconds": 26.75097932200879,
+      "rss_mb": 2015.9
+    },
+    "startup_t2t": {
+      "seconds": 28.4526651740307,
+      "rss_mb": 1908.2
+    },
+    "persample_variant_only_heuristic": {
+      "seconds": 0.05890294490382075,
+      "rss_mb": 2042.0
+    },
+    "persample_variant_only_bayesian": {
+      "seconds": 0.18744241108652204,
+      "rss_mb": 2081.8
+    },
+    "persample_all_sites_heuristic": {
+      "seconds": 6.904178782948293,
+      "rss_mb": 2131.5
+    },
+    "persample_all_sites_bayesian": {
+      "seconds": 7.028390716062859,
+      "rss_mb": 2213.9
+    },
+    "batch_heuristic": {
+      "seconds": 154.22713005996775,
+      "rss_mb": 4138.5
+    },
+    "batch_bayesian": {
+      "seconds": 408.2999097860884,
+      "rss_mb": 4230.0
+    },
+    "bam_30x": {
+      "seconds": 5.546379197970964,
+      "seconds_per_mb": 2.773189598985482,
+      "rss_mb": 2128.6
+    },
+    "allsites_2mb": {
+      "seconds": 2.513982543023303,
+      "rss_mb": 2041.8
+    }
+  },
+  "skipped": {},
+  "note": "Clean baseline taken for V4 (K11) at 4fcb948 (2.2.0) on popmix-fast with the 2026-12-14 reference data, on a quiet VM (1-min load average 0.7 at start, nothing else running). Replaces the 2.1.0 record, which overlapped other jobs and used other data (tree_sites 409,950). batch_samples is 100, not 1000: see TASKS-2.2.md K11."
+}

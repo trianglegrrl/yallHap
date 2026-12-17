@@ -17,7 +17,8 @@ import pytest
 from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier, QCScores, SNPStats
-from yallhap.cli import BATCH_COLUMNS, _write_result
+from yallhap.cli import BATCH_COLUMNS
+from yallhap.report import write_result as _write_result
 
 TARGET = "R-L21"
 
@@ -104,7 +105,8 @@ class TestSnpStats:
     def test_ancient_filter_reports_the_calls_it_set_aside(self, tree, snp_db, tmp_path) -> None:
         clf = _classifier(tree, snp_db, ancient_mode=True)
         calls = true_calls(clf, TARGET)
-        vcf = write_vcf(tmp_path / "a.vcf.gz", site_alleles(clf), {"S1": calls})
+        # one read per site: too few for a damage-like derived call to count (H1b)
+        vcf = write_vcf(tmp_path / "a.vcf.gz", site_alleles(clf), {"S1": calls}, depth=1)
 
         call = clf.classify(vcf)
 
@@ -190,6 +192,7 @@ class TestTsvColumns:
         assert self._row(call) == {
             "sample": "S1",
             "haplogroup": "R-L21",
+            "call_status": "ok",
             "confidence": "0.9000",
             "confidence_type": "support_score",
             "qc1": "0.9800",

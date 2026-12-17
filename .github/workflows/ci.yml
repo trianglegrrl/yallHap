@@ -1,76 +1,193 @@
 name: CI
 
+# Fast lanes (Linux): lint, and the tests on the oldest and newest supported
+# Python, on every push and pull request. macOS (pysam has no Windows build)
+# runs on pull requests as its own job, which branch protection must NOT
+# require, and on pushes to main and nightly, with the full Python matrix.
 on:
+  # Branches only: a version tag runs these jobs through release.yml instead
   push:
-    branches: [main, develop]
+    branches: ["**"]
   pull_request:
-    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The event is part of the group, so a nightly run and a push to main don't
+# cancel each other; main's runs are never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-dev.txt
+
+      - name: Install with the pinned lint tools
+        run: pip install -c constraints-dev.txt -e ".[dev]"
+
+      - name: black
+        run: black --check src tests scripts
+
+      - name: ruff
+        run: ruff check src tests scripts
+
+      - name: mypy
+        run: mypy src
+
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh
+
   test:
-    name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Test Python ${{ matrix.python-version }}${{ matrix.min-pins && ' (minimum pins)' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        # Windows excluded: pysam (htslib bindings) doesn't support Windows
-        os: [ubuntu-latest, macos-latest]
-        python-version: ["3.10", "3.11", "3.12"]
-
+        include:
+          # The oldest supported Python with every dependency at the lower
+          # bound pyproject.toml declares, and the newest with the latest
+          - python-version: "3.11"
+            min-pins: true
+          - python-version: "3.14"
+            min-pins: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # diff-cover needs the merge base
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Install dependencies
+      # Every "name>=x" bound in pyproject.toml becomes "name==x" (the lint
+      # tools and the build backend are not part of the test environment)
+      - name: Pin the dependencies to their declared minimums
+        if: matrix.min-pins
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          grep -oE '"[A-Za-z0-9_.-]+>=[0-9][0-9.]*' pyproject.toml \
+            | tr -d '"' \
+            | grep -vE '^(setuptools|black|ruff|mypy|types-requests)>=' \
+            | sed 's/>=/==/' | sort -u | tee constraints-min.txt
 
-      - name: Run linters
-        run: |
-          black --check src/ tests/ scripts/
-          ruff check src/ tests/ scripts/
+      - name: Install
+        run: pip install ${{ matrix.min-pins && '-c constraints-min.txt' || '' }} -e ".[dev]"
 
-      - name: Run type checking
-        run: |
-          mypy src/
+      # The coverage floor is on one cell only (the newest Python): 85 is the total today
+      # (90%, with branches) less a margin that survives deleting tested
+      # dead code. Decision 8 in docs/review/2026-12-11/TASKS-2.2.md
+      # This job's checkout has the full history (fetch-depth 0), so the tests that read an
+      # earlier record from it fail here rather than skip, as they do in the shallow
+      # macOS and full-matrix checkouts and the sdist
+      - name: Test
+        env:
+          YALLHAP_REQUIRE_GIT_HISTORY: "1"
+        run: pytest -n auto -W error --cov=src/yallhap --cov-report=xml ${{ !matrix.min-pins && '--cov-fail-under=85' || '' }}
 
-      - name: Run tests
+      # Lines a pull request adds or changes must be tested: 80% of them, a
+      # looser bar than the total's because a small diff swings the ratio
+      - name: Changed-line coverage
+        if: github.event_name == 'pull_request' && !matrix.min-pins
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          pytest tests/ -v --cov=src/yallhap --cov-report=xml
+          pip install -c constraints-dev.txt diff-cover
+          diff-cover coverage.xml --compare-branch="origin/$BASE_REF" --fail-under=80
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: ${{ !matrix.min-pins }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          file: ./coverage.xml
+          files: ./coverage.xml
           fail_ci_if_error: false
 
-  # Ensure package builds correctly
-  build:
-    name: Build package
-    runs-on: ubuntu-latest
+  # Not for branch protection to require: macOS runners queue for minutes
+  macos:
+    name: macOS Python 3.12
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      - name: Install build tools
+      - run: pip install -e ".[dev]"
+
+      - run: pytest -n auto -W error
+
+  # Pushes to main, the nightly run and a release (a version tag, through
+  # release.yml): macOS and the full Python range
+  full-matrix:
+    name: ${{ matrix.os }} Python ${{ matrix.python-version }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      - run: pytest -n auto -W error
+
+  # The package as users get it, on every run (and so before a release): both files
+  # build, pass twine, install into clean venvs and classify the minitree fixture,
+  # and the test suite passes from the sdist
+  dist:
+    name: Build and smoke-test the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Build and check the package
         run: |
-          python -m pip install --upgrade pip
           pip install build twine
+          python -m build
+          twine check --strict dist/*
 
-      - name: Build package
-        run: python -m build
-
-      - name: Check package
-        run: twine check dist/*
-
+      - name: Install the wheel and the sdist, and test from the sdist
+        run: scripts/smoke_dist.sh dist

@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import pytest
+
 from yallhap.ancient import (
-    DamageFilter,
-    DamagePattern,
     MutationType,
-    TransversionOnlyFilter,
     apply_damage_rescale,
     get_mutation_type,
     is_transition,
     is_transversion,
 )
+
+# Deprecated in 2.2, removed in 3.0 with these tests (Decision 22, tests/test_deprecations.py)
+with pytest.deprecated_call():
+    from yallhap.ancient import DamageFilter, DamagePattern, TransversionOnlyFilter
 
 
 class TestMutationType:

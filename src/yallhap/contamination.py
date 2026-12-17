@@ -11,17 +11,29 @@ Sites off the called path are not used: a contaminant would usually be
 ancestral there too, so they carry no signal and only pull the estimate
 towards zero. A contaminant from the same lineage is invisible to this
 method, so the result is a lower bound on contamination by other men.
+
+Sites high on the path (the branches near the root) are derived in most
+contaminants too, so they dilute the estimate by an amount that depends on
+how deep the call is. `deepest_branch_sites` picks the deepest few branches,
+where a contaminant is more likely to differ, for a second estimate.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from yallhap.ancient import is_transversion
 from yallhap.snps import SNP
 from yallhap.stats import wilson_interval
 from yallhap.vcf import Variant
+
+if TYPE_CHECKING:
+    from yallhap.classifier import HaplogroupClassifier
+
+# How many of the called haplogroup's deepest branches the second estimate uses
+DEEP_BRANCHES = 5
 
 
 @dataclass(frozen=True)
@@ -59,6 +71,21 @@ def allele_reads(variant: Variant, allele: str) -> int | None:
     if index >= len(variant.allele_depth):
         return None
     return variant.allele_depth[index] or 0
+
+
+def deepest_branch_sites(
+    classifier: HaplogroupClassifier, haplogroup: str, branches: int = DEEP_BRANCHES
+) -> list[tuple[int, SNP]]:
+    """
+    Lineage sites of the called haplogroup's deepest `branches` branches.
+
+    The whole path's sites minus those of the ancestor just above them.
+    """
+    path = classifier.tree.path_to_root(haplogroup)
+    if len(path) <= branches:
+        return classifier.lineage_sites(haplogroup)
+    above = {pos for pos, _ in classifier.lineage_sites(path[branches])}
+    return [(pos, snp) for pos, snp in classifier.lineage_sites(haplogroup) if pos not in above]
 
 
 def estimate_contamination(

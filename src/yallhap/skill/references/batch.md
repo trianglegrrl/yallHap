@@ -28,7 +28,9 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--min-quality` | 20; 0 with --ancient | Minimum genotype quality (GQ) |
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
-| `--max-tolerance` | 3 | Ancestral calls allowed on the called path in heuristic ancient mode |
+| `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
+| `--branch-p-value` | 0.001 | Heuristic ancient mode drops a haplogroup when a branch of its path has ancestral calls whose chance at `--branch-error-rate` is below this |
+| `--branch-error-rate` | 0.05 | The error rate `--branch-p-value` assumes; raise it for data noisier than 0.05 |
 | `--data-dir` | ./data | Where `download` put the liftover chains; also `YALLHAP_DATA` |
 
 ## Examples
@@ -44,14 +46,16 @@ Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample
 `credible_set_95` columns: `confidence` holds the posterior and `confidence_type` is
 `posterior`. Use `classify` for the credible set.
 
-`status` is `ok`, `no_call` (the call is `NA`) or `error`, with the reason in `error`.
+`status` is the call's `call_status` (`ok`, `low_evidence` or `no_call`), or `error`
+with the reason in `error`.
 A file that fails, such as an unindexed VCF, doesn't stop the others, but the command
-then exits 1; a `no_call` row doesn't. A path that doesn't exist is different: it stops
+then exits 1; a `low_evidence` or `no_call` row doesn't. A path that doesn't exist is different: it stops
 the whole batch with exit 2 before any file runs, and no TSV is written.
 
 ## Caveats
 
-- Each worker loads its own tree and SNP database, roughly 3 GB with the full YBrowse
-  file, so set `--threads` to fit the machine's memory.
+- On Linux the workers share the tree and SNP database the main process loaded, at about
+  1 GB each on top of its 2.1 GB (full GRCh38 YBrowse file, measured on GCP). On macOS
+  and Windows each worker loads its own copy. Set `--threads` to fit the machine's memory.
 - `batch` has no `--isogg`, `--sample` or `--estimate-contamination`; use `classify` for
   those.

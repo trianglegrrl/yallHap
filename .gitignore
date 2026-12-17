@@ -164,6 +164,15 @@ results/*
 !results/1kg_phase3/
 !results/gnomad_v312_1kg/
 !results/gnomad_v312_hgdp/
+# Agreement with the full-coverage call (scripts/downsample_agreement.py, C5)
+!results/downsample_agreement/
+# Simulation sweeps the docs quote (tests/test_doc_numbers.py); K11's performance baseline
+!results/simulation/
+!results/perf/
+# K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
+!results/sim_tier_batch.json
+!results/sim_tier_golden.tsv
+!results/sim_tier_grid.json
 
 yallhap-validation*.md5
 yallhap-validation*.tar.gz
@@ -177,3 +186,9 @@ CLAUDE.md
 
 # Skill eval inputs: regenerate with python evals/skill/make_files.py
 evals/skill/*/files/
+mutants/
+rerun/
+perf_latest.json
+perf_work/
+# scripts/vm_tier.py's default --work beside a summary
+*-work/

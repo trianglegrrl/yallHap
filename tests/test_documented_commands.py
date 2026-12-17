@@ -37,6 +37,7 @@ DOCS = [
     "docs/guide.md",
     "docs/output.md",
     "docs/python-api.md",
+    "VALIDATION_TESTING.md",
     "src/yallhap/skill/SKILL.md",
     *sorted(
         p.relative_to(REPO).as_posix() for p in (REPO / "src/yallhap/skill/references").glob("*.md")

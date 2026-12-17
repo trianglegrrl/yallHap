@@ -5,12 +5,8 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    import tomli as tomllib
 
 import pytest
 
@@ -100,9 +96,6 @@ class TestOneVersion:
         config = (REPO / "pipelines" / "nextflow" / "nextflow.config").read_text()
         assert re.search(r"\bversion\s*=\s*'([^']+)'", config).group(1) == yallhap.__version__
 
-    def test_dockerfile_carries_no_version_of_its_own(self) -> None:
-        assert "LABEL version" not in (REPO / "docker" / "Dockerfile").read_text()
-
     def test_results_record_it(self) -> None:
         call = HaplogroupCall(sample="S1", haplogroup="NA", confidence=0.0)
         assert call.to_dict()["yallhap_version"] == yallhap.__version__
@@ -136,7 +129,7 @@ def test_sdist_ships_what_the_tests_read() -> None:
             included |= set(args)
     shipped = {f for f in tracked if f.startswith(grafted) or f in included}
 
-    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "docker/", "results/")
+    needed_dirs = ("tests/", "scripts/", "docs/", "pipelines/", "results/")
     needed_files = {"CHANGELOG.md", "CITATION.cff", "ZENODO_MANIFEST.md", "REFERENCE_DATA.md"}
     needed = {f for f in tracked if f.startswith(needed_dirs) or f in needed_files}
 
@@ -159,4 +152,35 @@ def test_release_workflow_publishes_by_trusted_publishing() -> None:
     assert "id-token: write" in text
     assert "pypa/gh-action-pypi-publish@" in text
     assert "secrets." not in text and "password:" not in text
-    assert "github.ref_name" in text and "yallhap.__version__" in text
+    assert "github.ref_name" in text and "check_release.py --tag" in text
+    # Only a push publishes, and a pre-release goes to TestPyPI by check_release.py's rule
+    assert text.count("github.event_name == 'push'") == 2
+    assert "needs.build.outputs.route == 'pypi'" in text
+    assert "needs.build.outputs.route == 'testpypi'" in text
+
+
+def _declared_pythons() -> list[str]:
+    pyproject = (REPO / "pyproject.toml").read_text()
+    return re.findall(r'"Programming Language :: Python :: (3\.\d+)"', pyproject)
+
+
+def _ci_workflow() -> str:
+    workflow = REPO / ".github" / "workflows" / "ci.yml"
+    if not workflow.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    return workflow.read_text()
+
+
+def test_ci_tests_the_newest_declared_python_on_every_push() -> None:
+    ci = _ci_workflow()
+    declared = _declared_pythons()
+    newest = max(declared, key=lambda v: int(v.split(".")[1]))
+    fast = ci.split("  test:\n", 1)[1].split("\n  macos:", 1)[0]
+    assert f'python-version: "{newest}"\n            min-pins: false' in fast
+
+
+def test_ci_nightly_matrix_covers_every_declared_python() -> None:
+    ci = _ci_workflow()
+    match = re.search(r"os: \[ubuntu-latest, macos-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
+    assert match is not None
+    assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
