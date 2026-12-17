@@ -317,8 +317,6 @@ def _span(arms: list[str], of: list[str]) -> str:
     return ", ".join(_sites(a) for a in arms[:-1]) + f" and {_sites(arms[-1])} sites"
 
 
-# A call named by capital letters alone (CT, BT, F, K, NO) is a major clade or a backbone
-# node, not a node inside a clade (R1b, I1) or one named by its SNP (R-M269)
 def stops_above_major_clade(tree: Tree, rows: list[dict[str, object]]) -> dict:
     """Per engine and arm, how often each call was on the man's lineage above his major
     clade (judge()'s above_major_clade), counted over the scored draws."""
