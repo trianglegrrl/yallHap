@@ -525,7 +525,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   equals `docs/validation/*.md`; a table of each quoted percentage tied to a JSON key; `docs/output.md` exit
   table equals `EXIT_CODES_HELP` and the codes `cli.py` uses; add `VALIDATION_TESTING.md` to the
   documented-commands test (fast, ~0.3 s).
-- [ ] **K11** Performance record and count-based guards _(PD slow, PD fast, PD-1, PD-3, PD-4, PD-7; P2;
+- [x] **K11** Performance record and count-based guards _(PD slow, PD fast, PD-1, PD-3, PD-4, PD-7; P2;
   verified)_
   Fix: fast guards on counts, not time: `read_batch`/`classify` keep only tree-position variants (with F9); no
   index holds more names than the tree uses (with F1); `BranchLikelihood` only for reached nodes (with F4). VM:
@@ -603,7 +603,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
 
 ## 2.2 gate: honest reporting
 
-- [ ] **C4b** Re-score AADR against the attainable node, per configuration _(PR-1, PG-3; P1; verified)_
+- [x] **C4b** Re-score AADR against the attainable node, per configuration _(PR-1, PG-3; P1; verified)_
   `scripts/score_attainable.py:73-82,93`, `results/aadr_v66p1/summary_attainable.json`. The committed JSON
   re-files 12-233 lineage departures per config as "descendant" (Bayesian 1.5% shown, 2.7% true; ancient
   2.0% vs 4.1%). The attainable node is shared by all configs though `--ancient` and `--transversions-only`
@@ -622,7 +622,7 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `HaplogroupClassifier._score_haplogroups`). The called-site matrix is gone.
   _Remaining (release, VM):_ re-score AADR (needs the AADR VCF) at the release commit
   and re-render, including the metric's description in `docs/validation/README.md`; the committed `summary_attainable.json` files are the old shared-node scoring until then.
-- [ ] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
+- [x] **C8** Published numbers come from a released commit, by one command _(PR-4, PR reproducibility; P1;
   verified)_
   `results/1kg_phase3/summary.json` and `gnomad_v312_*` say 1.0.1 (`f0761ae`, `c16de5c`); `912feae`,
   `4135d61` and `3b8d415` changed calls and fields since. Fix: `validate_concordance.py` refuses a dirty tree
