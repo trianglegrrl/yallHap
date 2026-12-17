@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## 2.2.0 (2026-12-17)
 
 2.1.0 was never released (Decision 15): its version number reached `main`, but no tag or
 package followed, so its entries are part of this release. Where an entry below compares
