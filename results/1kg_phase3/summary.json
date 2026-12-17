@@ -59,7 +59,7 @@
     "--vcf",
     "/home/alaina/yallhap/v4r/in/1000genomes-phase3-chrY/ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz",
     "--labels",
-    "1kg_yhaplo.tsv: yhaplo's calls for the 1000Y men (Poznik et al. 2016)",
+    "/home/alaina/yallhap/v4r/in/yallhap-2.0-validation-labels/1kg_yhaplo.tsv",
     "--dataset",
     "1000 Genomes Phase 3 chrY (labels: yhaplo 1000Y output)",
     "--reference",

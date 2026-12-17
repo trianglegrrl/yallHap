@@ -59,7 +59,7 @@
     "--vcf",
     "/home/alaina/yallhap/v4r/work/gnomad_v312_hgdp.chrY.vcf.gz",
     "--labels",
-    "hgdp_yhaplo.tsv: yhaplo 2.1.14.dev5 on these genotypes, lifted to GRCh37 and restricted to the 1000 Genomes Phase 3 chrY sites",
+    "/home/alaina/yallhap/v4r/in/yallhap-2.0-validation-labels/hgdp_yhaplo.tsv",
     "--dataset",
     "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, HGDP men (labels: yhaplo on the same genotypes, lifted to GRCh37, at 1kG Phase 3 chrY sites)",
     "--reference",

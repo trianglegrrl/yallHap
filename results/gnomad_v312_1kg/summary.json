@@ -59,7 +59,7 @@
     "--vcf",
     "/home/alaina/yallhap/v4r/work/gnomad_v312_1kg_men.chrY.vcf.gz",
     "--labels",
-    "gnomad_1kg_labels.tsv: yhaplo's 1000Y calls for the men scored in results/1kg_phase3 (Poznik et al. 2016)",
+    "/home/alaina/yallhap/v4r/in/yallhap-2.0-validation-labels/gnomad_1kg_labels.tsv",
     "--dataset",
     "gnomAD v3.1.2 HGDP/1KG high-coverage chrY, 1000 Genomes men (labels: yhaplo 1000Y output)",
     "--reference",
