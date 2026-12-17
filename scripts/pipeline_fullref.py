@@ -7,7 +7,7 @@ For each build (grch38 and t2t) it writes simulated inputs from the real tree: a
 VCF, a three-sample VCF read at its second sample, a VCF with no tree site (a no-call), and,
 on grch38, a simulated 30x BAM. Only simulated genotypes are used. It then runs `yallhap
 classify` on each, `snakemake` and `nextflow run` on the sample sheet, and compares every
-column except the sample name. Run it with `yallhap`, `snakemake` and `nextflow` on PATH,
+column, the sample name included. Run it with `yallhap`, `snakemake` and `nextflow` on PATH,
 with yallhap installed from the checkout under test.
 
     python scripts/pipeline_fullref.py --data ~/yallhap/data --work /tmp/l9 --out l9.json
@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import csv
 import json
-import shutil
 import subprocess
 import sys
 import time
@@ -127,6 +126,8 @@ def read_tsv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
 @click.option("--cores", default=4, show_default=True)
 def main(data: Path, work: Path, out: Path, cores: int) -> None:
     data, work = data.resolve(), work.resolve()
+    if work.exists() and any(work.iterdir()):
+        raise click.UsageError(f"--work {work} is not empty; give a new or empty folder")
     record: dict[str, Any] = {
         "yallhap": subprocess.check_output(["yallhap", "--version"], text=True).strip(),
         "builds": {},
@@ -134,7 +135,6 @@ def main(data: Path, work: Path, out: Path, cores: int) -> None:
     problems: list[str] = []
     for build in ("grch38", "t2t"):
         wd = work / build
-        shutil.rmtree(wd, ignore_errors=True)
         wd.mkdir(parents=True)
         rows = simulate(data, build, wd)
         sheet = wd / "samples.csv"
@@ -225,11 +225,10 @@ def main(data: Path, work: Path, out: Path, cores: int) -> None:
                 problems.append(f"{build} {engine}: {len(got_rows)} rows, not {len(rows)}")
                 continue
 
-            # The engines order rows differently (Nextflow by file name), and the BAM's
-            # sample name repeats S1's, so compare the rows as a set, without the name
-            columns = [c for c in header if c != "sample"]
-            wanted = sorted(tuple(r[c] for c in columns) for r in direct.values())
-            if sorted(tuple(r[c] for c in columns) for r in got_rows) != wanted:
+            # The engines order rows differently (Nextflow by file name), so compare the rows
+            # as a sorted list, with the sample name: a result given to the wrong sample fails
+            wanted = sorted(tuple(r[c] for c in header) for r in direct.values())
+            if sorted(tuple(r[c] for c in header) for r in got_rows) != wanted:
                 problems.append(f"{build} {engine}: rows differ from yallhap classify's")
         calls = {k: v["haplogroup"] for k, v in direct.items()}
         if calls["N1"] != "NA":
