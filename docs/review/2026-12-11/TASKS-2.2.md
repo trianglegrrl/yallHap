@@ -487,6 +487,11 @@ Agreed with the owner on 2026-12-11, with the amendments below.
   `--release` fails when no test is marked `release`, which is the case until V4 adds them; each step names the
   data files it reads and the manifest must list them; steps write under `--work`, not the committed
   `results/`, and get `YALLHAP_COMMIT`.
+  V4 run (2026-12-17, 4fcb948, popmix-fast, 2026-12-14 data, 35 min): `vm_tier.py --release` passed the data
+  check by sha256, `pytest -m "vm or release"` (256 s), the ISOGG nesting ceilings, the performance gate against
+  the new baseline (every metric within 5%) and the full-tree simulation gates (854 s). It exits 1 because no
+  test is marked `release`: the release-only items (C8 and C5 re-runs, the reproducible build, the 30x BAM and
+  gVCF run, the biocontainer runs) are run by hand, and no `release` test exists yet.
 - [x] **K10** Drift tests: quoted numbers = JSON, exit table = code _(PR fast 1, PR-5, SR fast 8, PR
   reproducibility; P1; verified)_
   README, guide, skill and `VALIDATION_TESTING.md` numbers are hand-copied. Fix: `render_validation.py` output
