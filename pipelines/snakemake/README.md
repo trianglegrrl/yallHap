@@ -47,8 +47,8 @@ Edit `config.yaml`:
 | `outdir` | Output directory | `results` |
 | `ancient` | Ancient DNA mode | `false` |
 | `bayesian` | Use the Bayesian engine | `false` |
-| `min_depth` | Minimum read depth; `null` leaves it to yallhap (10, or 1 in ancient mode) | `null` |
-| `min_quality` | Minimum genotype quality; `null` leaves it to yallhap (20, or 0 in ancient mode) | `null` |
+| `min_depth` | Minimum read depth; `null` leaves it to yallhap (10, or 1 for a VCF call with a GQ and in ancient mode) | `null` |
+| `min_quality` | Minimum genotype quality; `null` leaves it to yallhap (20, or 0 for a VCF call with a depth and in ancient mode) | `null` |
 | `extra_args` | Further `yallhap classify` options, passed as they are | `""` |
 
 Any `yallhap classify` option without a key of its own goes in `extra_args`, for example

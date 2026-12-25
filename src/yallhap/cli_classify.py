@@ -368,8 +368,15 @@ def classify(
             )
         contamination = None
         if estimate_contamination:
+            # A VCF's calls have passed the filters; a pileup's sites haven't
+            min_reads = classifier.min_depth if is_bam else classifier._paired_min_depth
             contamination = _estimate_contamination(
-                classifier, result, variants, error_rate, transversions_only or ancient
+                classifier,
+                result,
+                variants,
+                error_rate,
+                min_reads,
+                transversions_only or ancient,
             )
         extras = ClassifyExtras(
             branch_p_value, branch_error_rate, floor, min_posterior, isogg_label, contamination
@@ -405,12 +412,14 @@ def _estimate_contamination(
     result: HaplogroupCall,
     variants: dict[int, Variant],
     error_rate: float,
+    min_depth: int,
     transversions_only: bool,
 ) -> tuple[ContaminationResult, ContaminationResult]:
     """
     Estimate contamination from the called lineage's sites (see yallhap.contamination).
 
-    `variants` is the read the call was made from. Returns the estimate over the
+    `variants` is the read the call was made from, and min_depth the fewest reads a
+    site needs. Returns the estimate over the
     whole path and over its deepest branches alone.
     """
     if result.haplogroup == "NA":
@@ -423,7 +432,7 @@ def _estimate_contamination(
             variants,
             sites,
             error_rate=error_rate,
-            min_depth=classifier.min_depth,
+            min_depth=min_depth,
             transversions_only=transversions_only,
         )
 

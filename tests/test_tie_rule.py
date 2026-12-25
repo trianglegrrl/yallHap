@@ -25,11 +25,17 @@ TREE = {
 MARKERS = {"A": (100, 101), "A1": (200, 201, 202, 203), "A1a": (300, 301)}
 
 
-@pytest.fixture
-def tree_and_db() -> tuple[Tree, SNPDatabase]:
+# G > P > Q > X, where X holds most of the prior and a sample may have no call at P and Q
+CHAIN = {"ROOT": ["G"], "G": ["P"], "P": ["Q"], "Q": ["X"], "X": [f"x{i}" for i in range(20)]}
+CHAIN_MARKERS = {"G": (1, 2, 3), "P": (11,), "Q": (21,), "X": (31, 32)}
+
+
+def _build(
+    children: dict[str, list[str]], markers: dict[str, tuple[int, ...]]
+) -> tuple[Tree, SNPDatabase]:
     db = SNPDatabase()
     snps: dict[str, list[str]] = {}
-    for haplogroup, positions in MARKERS.items():
+    for haplogroup, positions in markers.items():
         for position in positions:
             name = f"M{position}"
             snps.setdefault(haplogroup, []).append(name)
@@ -42,10 +48,20 @@ def tree_and_db() -> tuple[Tree, SNPDatabase]:
                     haplogroup=haplogroup,
                 )
             )
-    tree = Tree.from_dict(TREE)
+    tree = Tree.from_dict(children)
     for haplogroup, names in snps.items():
         tree.get(haplogroup).snps.extend(names)
     return tree, db
+
+
+@pytest.fixture
+def tree_and_db() -> tuple[Tree, SNPDatabase]:
+    return _build(TREE, MARKERS)
+
+
+@pytest.fixture
+def chain() -> tuple[Tree, SNPDatabase]:
+    return _build(CHAIN, CHAIN_MARKERS)
 
 
 def _variants(
@@ -110,6 +126,21 @@ def test_a_split_branch_above_a_well_supported_one_does_not_stop_the_call(
     variants = _variants(derived=(100, 101, 200, 300, 301), ancestral=(201,))
 
     assert _call(tree_and_db, variants) == "A1a"
+
+
+def test_the_call_steps_past_branches_with_no_evidence_of_their_own(
+    chain: tuple[Tree, SNPDatabase],
+) -> None:
+    # Only the split branch X favours P and Q over G
+    assert _call(chain, _variants(derived=(1, 2, 3, 31), ancestral=(32,))) == "G"
+
+
+def test_with_only_split_branches_there_is_no_call(chain: tuple[Tree, SNPDatabase]) -> None:
+    clf = HaplogroupClassifier(*chain, reference="grch38", bayesian=True)
+
+    call = clf.classify_variants(_variants(derived=(1, 31), ancestral=(2, 32)), "s")
+
+    assert (call.haplogroup, call.call_status) == ("NA", "low_evidence")
 
 
 def test_haplogroup_classifier_applies_it_and_reports_the_posterior_of_its_call(

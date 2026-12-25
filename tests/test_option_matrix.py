@@ -310,7 +310,7 @@ def _library_estimate(tree, snp_db, path: Path, opts: Opts):
         variants,
         clf.lineage_sites(call.haplogroup),
         error_rate=clf.error_rate,
-        min_depth=clf.min_depth,
+        min_depth=clf.min_depth if bam else clf._paired_min_depth,
         transversions_only=clf.transversions_only,
     )
     return call, estimate

@@ -594,8 +594,9 @@ class BayesianClassifier:
         ancestor with a region of its own (an observed node, or the root) that has
         at least min_lineage of the posterior on its lineage. If that node's clade
         posterior is under self.min_posterior, the call steps up to the nearest
-        ancestor whose clade posterior reaches it. It steps over a contested branch
-        (see contested_branches) in the same way.
+        ancestor whose clade posterior reaches it. A call that would end on a contested
+        branch (see contested_branches) goes on up to the nearest observed node that isn't
+        contested, or the root.
 
         A node's lineage mass is its clade (the posterior of every region in its
         subtree) plus its ancestors' own regions: the chance the call is the true
@@ -603,7 +604,8 @@ class BayesianClassifier:
         candidate for the lineage rule: on the K6b simulation (seed 7, the batch,
         harsh cells and the grch38 grid) allowing it only moved calls from an ancestor
         of the true node to another lineage, and raised the on-lineage calibration
-        error. The floor may stop at one, since its clade alone must hold min_posterior.
+        error. The floor may stop at one, since its clade alone must hold min_posterior,
+        but not above a contested branch, which would be all that favours it.
 
         Args:
             posteriors: compute_posteriors' output, highest first
@@ -621,13 +623,14 @@ class BayesianClassifier:
         clade = 0.0
         above = sum(own.get(name, 0.0) for name in path)
         on_lineage = False
+        passed_contested = False
         for k, name in enumerate(path):
             clade += in_subtree[k]
             above -= own.get(name, 0.0)
             on_lineage = on_lineage or (name in own and clade + above >= min_lineage - 1e-12)
-            if name in contested:
-                continue
-            if on_lineage and clade >= self.min_posterior - 1e-12:
+            passed_contested = passed_contested or name in contested
+            allowed = not passed_contested or (name in own and name not in contested)
+            if allowed and on_lineage and clade >= self.min_posterior - 1e-12:
                 return name, min(clade, 1.0)
         return path[-1], 1.0
 

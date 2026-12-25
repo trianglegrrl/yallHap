@@ -122,3 +122,37 @@ def test_classify_takes_a_low_depth_vcf_unless_told_otherwise(
 
     assert result.exit_code == (EXIT_NO_CALL if expected == "NA" else 0), result.output
     assert json.loads(out.read_text())["haplogroup"] == expected
+
+
+def test_contamination_is_estimated_from_the_reads_the_call_used(tmp_path) -> None:
+    clf = _classifier()
+    calls = {pos: 1 for pos, _ in clf.lineage_sites("R-L21")}
+    vcf = write_vcf(
+        tmp_path / "s.vcf.gz",
+        site_alleles(clf),
+        {"S1": calls},
+        depth=8,
+        quality=24,
+        contamination=0.25,
+    )
+    out = tmp_path / "out.json"
+
+    result = CliRunner().invoke(
+        cli.main,
+        [
+            "classify",
+            str(vcf),
+            "--tree",
+            str(MINITREE_DIR / "tree.json"),
+            "--snp-db",
+            str(MINITREE_DIR / "snps_grch38.csv"),
+            "--output",
+            str(out),
+            "--estimate-contamination",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    record = json.loads(out.read_text())
+    assert record["contamination_sites"] > 0
+    assert record["contamination_rate"] == pytest.approx(0.25, abs=0.05)

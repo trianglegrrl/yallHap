@@ -187,8 +187,9 @@ turns the floor off.
 
 Split branches. A call never ends on a branch where as many of its own markers are ancestral
 as derived, or more. There the evidence cancels out and the prior, which favours branches
-with many descendants, would decide. The call steps up to the nearest ancestor that
-qualifies. A branch further up the path may be split when the ones below it are supported.
+with many descendants, would decide. The call steps up to the nearest ancestor whose own
+markers favour it, passing branches with no usable marker. Calls at GQ 3 or below aren't
+counted here, though `snp_stats` does count them. A branch further up the path may be split when the ones below it are supported.
 
 The
 `posterior` reported is the called node's clade posterior: the sum over every region in
