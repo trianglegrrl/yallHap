@@ -4,6 +4,14 @@
 
 ### Changed
 
+- **Bayesian calls have a posterior floor, 0.7 by default.** A `--bayesian` call whose own
+  posterior is under `--min-posterior` steps up to the nearest ancestor that has it, or to
+  `NA`, `low_evidence`, if only the root does. Some `--bayesian` calls are therefore
+  broader than before; `--min-posterior 0` gives the old calls. The heuristic is unchanged.
+  The floor was chosen on half of the labelled AADR v66.p1 men and tested once on the other
+  5,517. There it changed 379 calls and cut those that left the label's lineage from 157
+  (2.85%) to 116 (2.10%); none moved to a wrong lineage. Exact matches went from 33.6% to
+  32.6%.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later
@@ -27,6 +35,9 @@
 
 ### Added
 
+- `--min-posterior` on `classify` and `batch`, and `min_posterior` on `yallhap.classify()`,
+  `HaplogroupClassifier` and `BayesianClassifier`. `classify` writes the value in force as
+  `min_posterior`, as a JSON field and a TSV column.
 - `--snp-table PATH` on `classify` and `batch`, and `yallhap snp-table -t TREE -s CSV -o
   PATH`, for pipelines that keep the table of the tree's SNPs where they choose, or stage
   it read-only. `--snp-table` reads a current table at PATH, needing no write access, or

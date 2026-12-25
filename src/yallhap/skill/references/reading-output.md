@@ -16,6 +16,7 @@
 | `alternative_calls` | Up to five other candidates, with `derived_ratio` (heuristic) or `posterior` (Bayesian) |
 | `branch_p_value`, `branch_error_rate` | The `--branch-p-value` and `--branch-error-rate` in force (heuristic ancient mode only) |
 | `min_path_derived` | The `--min-path-derived` in force |
+| `min_posterior` | The `--min-posterior` in force (it affects the Bayesian engine only) |
 | `tree_version`, `reference_data` | The YFull release and tree hash; the tree and SNP database file names with their sha256s, the T2T chains, and `bundle` (`null` unless every file came from one reference bundle). No ISOGG checksum |
 
 `--bayesian` adds `posterior` and `credible_set_95` (the smallest set of haplogroups
@@ -40,7 +41,8 @@ lineage (its subtree and its ancestors), the nearest ancestor with a region of i
 observed node, or the root) that has 0.9 there; calling an unobserved intermediate instead
 only moved calls from an ancestor of the true node to another lineage in simulation. One or
 two damaged or erroneous derived calls can make a large sibling clade the most probable
-region; the call then stops at the clade's parent. `alternatives` and `credible_set_95`
+region; the call then stops at the clade's parent. A call whose posterior is still under
+`--min-posterior` (default 0.7) steps up to the nearest ancestor that has it. `alternatives` and `credible_set_95`
 list regions, not clades. A site's error is `--error-rate` (at least 0.01 with
 `--ancient`) or 10^(-GQ/10), whichever is larger; a call at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. GQ
 never makes a site count for more than a call without GQ. Without AD (most AADR and 1000

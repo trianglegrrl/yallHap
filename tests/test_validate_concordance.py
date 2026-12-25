@@ -335,6 +335,7 @@ class TestCliDefaultsMatchTheClassifier:
             ("branch_p_value", "branch_p_value"),
             ("branch_error_rate", "branch_error_rate"),
             ("min_path_derived", "min_path_derived"),
+            ("min_posterior", "min_posterior"),
             ("damage_rescale", "damage_rescale"),
             ("prior_type", "prior_type"),
         ],

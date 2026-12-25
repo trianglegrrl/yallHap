@@ -45,7 +45,8 @@
   "alternative_calls": [],
   "branch_p_value": 0.001,
   "branch_error_rate": 0.05,
-  "min_path_derived": 3
+  "min_path_derived": 3,
+  "min_posterior": 0.7
 }
 ```
 
@@ -68,6 +69,7 @@ The values are illustrative, and the checksums are shortened.
 | `alternative_calls` | Up to five other candidates: with `derived_ratio` (the share of the branch's called sites that are derived) in heuristic mode, or `posterior` in Bayesian mode |
 | `branch_p_value`, `branch_error_rate` | The `--branch-p-value` and `--branch-error-rate` in force (they affect heuristic ancient mode only) |
 | `min_path_derived` | The `--min-path-derived` in force |
+| `min_posterior` | The `--min-posterior` in force (it affects the Bayesian engine only) |
 
 Bayesian results add `posterior`, and `credible_set_95`, the smallest set of haplogroups
 holding 95% of the posterior. `--isogg` adds `isogg_haplogroup` and `isogg_status`
@@ -171,9 +173,17 @@ not always the call. When the posterior is split between sibling lineages (one o
 damaged or erroneous derived calls can make a large sibling clade the single most probable
 region), the call backs off from the most probable region to the nearest ancestor with a
 region of its own (an observed node, or the root) that has at least 0.9 of the posterior
-on its lineage: in its subtree or on its ancestors. An unobserved intermediate is never
-called: on the K6b simulation, allowing it only moved calls from an ancestor of the true
-node to another lineage. The
+on its lineage: in its subtree or on its ancestors. An unobserved intermediate is not
+called at this step: on the K6b simulation, allowing it only moved calls from an ancestor of the true
+node to another lineage.
+
+The posterior floor. If the haplogroup reached so far has a clade posterior under
+`--min-posterior` (default 0.7), the call steps up to the nearest ancestor that has at least
+that much, which can be an unobserved intermediate. A call that would step up to the root is
+`NA`, `low_evidence`. The deeper candidates stay in `alternatives`. `--min-posterior 0`
+turns the floor off.
+
+The
 `posterior` reported is the called node's clade posterior: the sum over every region in
 its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are
 not clade posteriors, and the most probable region can be an alternative of a call above it.

@@ -154,6 +154,14 @@ from yallhap.vcf import Variant
     f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
+    "--min-posterior",
+    type=click.FloatRange(min=0.0, max=1.0),
+    default=DEFAULTS.min_posterior,
+    show_default=True,
+    help="Least posterior a Bayesian call may have; a call with less steps up the tree to "
+    "the nearest haplogroup that has it. 0 turns this off",
+)
+@click.option(
     "--branch-p-value",
     type=click.FloatRange(min=0.0, max=1.0),
     default=DEFAULTS.branch_p_value,
@@ -232,6 +240,7 @@ def classify(
     branch_error_rate: float,
     max_tolerance: int | None,
     min_path_derived: int | None,
+    min_posterior: float,
     isogg: bool,
     snp_table: Path | None,
     data_dir: Path,
@@ -294,6 +303,7 @@ def classify(
             branch_p_value=branch_p_value,
             branch_error_rate=branch_error_rate,
             min_path_derived=min_path_derived,
+            min_posterior=min_posterior,
         )
 
         # Load ISOGG database if requested
@@ -360,7 +370,7 @@ def classify(
                 classifier, result, variants, error_rate, transversions_only or ancient
             )
         extras = ClassifyExtras(
-            branch_p_value, branch_error_rate, floor, isogg_label, contamination
+            branch_p_value, branch_error_rate, floor, min_posterior, isogg_label, contamination
         )
 
         # Output result
@@ -439,7 +449,8 @@ def _na_note(result: HaplogroupCall, min_path_derived: int) -> str:
     if result.call_status == CALL_LOW_EVIDENCE and result.snp_stats.path_derived == 0:
         return (
             "No call (low_evidence): the derived calls are too inconsistent to place the "
-            "sample; in heuristic --ancient mode, see --branch-p-value."
+            "sample; in heuristic --ancient mode, see --branch-p-value, and with "
+            "--bayesian, --min-posterior."
         )
     if result.call_status == CALL_LOW_EVIDENCE:
         return (

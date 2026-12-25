@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from yallhap.errors import InputError
+
 if TYPE_CHECKING:
     from yallhap.ancient import DamageRescaleMode
     from yallhap.snps import ReferenceGenome
@@ -32,6 +34,11 @@ class ClassifierDefaults:
     prior_type: str = "uniform"
     error_rate: float = 0.001
     damage_rate: float = 0.1
+    # The least clade posterior a call may have; a less certain call steps up the tree.
+    # Chosen on half of AADR v66.p1 (5,476 men), where 0.8 would have cost another 0.8
+    # points of exact calls for 0.22 points of wrong lineages. On the other half (5,517
+    # men) 0.7 cut wrong lineages from 2.85% to 2.10% and exact calls from 33.6% to 32.6%.
+    min_posterior: float = 0.7
     # Heuristic ancient mode: the branch contradiction test
     branch_p_value: float = 0.001
     branch_error_rate: float = 0.05
@@ -47,3 +54,9 @@ class ClassifierDefaults:
 
 
 DEFAULTS = ClassifierDefaults()
+
+
+def check_min_posterior(min_posterior: float) -> None:
+    """Refuse a posterior floor outside 0 to 1."""
+    if not 0.0 <= min_posterior <= 1.0:
+        raise InputError(f"min_posterior must be between 0 and 1, got {min_posterior}")

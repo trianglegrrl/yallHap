@@ -47,7 +47,8 @@ In order of likelihood:
 - Shallower than expected: few derived sites below that node, or `--ancient` set aside
   damage-like calls. Check `snp_stats`. For UDG-treated ancient libraries, try `--bayesian --min-depth 1`
   without `--ancient` ([ancient-dna](ancient-dna.md)). A Bayesian call stops above the
-  most probable region when under 0.9 of the posterior lies on that region's lineage; the
+  most probable region when under 0.9 of the posterior lies on that region's lineage, or
+  when its own posterior is under `--min-posterior` (default 0.7); the
   deeper candidates are in `alternatives` ([reading-output](reading-output.md)).
 - On another lineage: check `path_ancestral`; many ancestral calls on the path suggest
   contamination (`--estimate-contamination`) or the wrong build.

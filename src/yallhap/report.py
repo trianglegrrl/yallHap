@@ -62,6 +62,7 @@ class ClassifyExtras:
     branch_p_value: float
     branch_error_rate: float
     min_path_derived: int
+    min_posterior: float
     # With --isogg or --isogg-db, written even when the call has no ISOGG name
     isogg: IsoggLabel | None = None
     # With --estimate-contamination: over the called path, and its deepest branches
@@ -73,6 +74,7 @@ class ClassifyExtras:
             "branch_p_value": self.branch_p_value,
             "branch_error_rate": self.branch_error_rate,
             "min_path_derived": self.min_path_derived,
+            "min_posterior": self.min_posterior,
         }
         if self.isogg is not None:
             fields["isogg_haplogroup"] = self.isogg.haplogroup
