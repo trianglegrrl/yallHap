@@ -16,7 +16,7 @@ grch37	modern_full	3	T-Y166987	Bayesian, ancient	T-Y166987	exact
 grch37	modern_full	3	T-Y166987	Heuristic	T-Y166987	exact
 grch37	modern_full	3	T-Y166987	Heuristic, ancient	T-Y166987	exact
 grch37	modern_full	4	E-FTC77937	Bayesian	E-FTC77937	exact
-grch37	modern_full	4	E-FTC77937	Bayesian, ancient	E-FTC77937	exact
+grch37	modern_full	4	E-FTC77937	Bayesian, ancient	E-FTC76468	ancestor
 grch37	modern_full	4	E-FTC77937	Heuristic	E-FTC76468	ancestor
 grch37	modern_full	4	E-FTC77937	Heuristic, ancient	E-FTC76468	ancestor
 grch37	modern_full	5	E-Y286665	Bayesian	E-Y286665	exact
@@ -104,7 +104,7 @@ grch37	modern_full	25	J-BY9592	Bayesian, ancient	J-BY9592	exact
 grch37	modern_full	25	J-BY9592	Heuristic	J-BY9592	exact
 grch37	modern_full	25	J-BY9592	Heuristic, ancient	J-BY9592	exact
 grch37	modern_full	26	R-YP430	Bayesian	R-YP430	exact
-grch37	modern_full	26	R-YP430	Bayesian, ancient	R-YP430	exact
+grch37	modern_full	26	R-YP430	Bayesian, ancient	R-YP362	ancestor
 grch37	modern_full	26	R-YP430	Heuristic	R-YP362	ancestor
 grch37	modern_full	26	R-YP430	Heuristic, ancient	R-YP362	ancestor
 grch37	modern_full	27	R-YP1172	Bayesian	R-YP1172	exact
@@ -192,7 +192,7 @@ grch37	modern_full	47	G-FTG91023	Bayesian, ancient	G-FTG91023	exact
 grch37	modern_full	47	G-FTG91023	Heuristic	G-Y154380	ancestor
 grch37	modern_full	47	G-FTG91023	Heuristic, ancient	G-Y154380	ancestor
 grch37	modern_full	48	R-Y28652	Bayesian	R-Y28652	exact
-grch37	modern_full	48	R-Y28652	Bayesian, ancient	R-Y28652	exact
+grch37	modern_full	48	R-Y28652	Bayesian, ancient	R-Y29	ancestor
 grch37	modern_full	48	R-Y28652	Heuristic	R-Y30	ancestor
 grch37	modern_full	48	R-Y28652	Heuristic, ancient	R-Y30	ancestor
 grch37	modern_full	49	R-Y22431	Bayesian	R-Y22431	exact
@@ -212,7 +212,7 @@ grch37	non_udg	2	N-Y34038	Bayesian, ancient	N-Z4908	ancestor
 grch37	non_udg	2	N-Y34038	Heuristic	N-VL29	ancestor
 grch37	non_udg	2	N-Y34038	Heuristic, ancient	N-Z1979	ancestor
 grch37	non_udg	3	T-Y166987	Bayesian	T-Y166987	exact
-grch37	non_udg	3	T-Y166987	Bayesian, ancient	T-Y166987	exact
+grch37	non_udg	3	T-Y166987	Bayesian, ancient	T-Y144958	ancestor
 grch37	non_udg	3	T-Y166987	Heuristic	T-CTS933	ancestor
 grch37	non_udg	3	T-Y166987	Heuristic, ancient	T-Y144958	ancestor
 grch37	non_udg	4	E-FTC77937	Bayesian	E-Y163949	ancestor
@@ -283,7 +283,7 @@ grch37	non_udg	20	R-Y134091	Bayesian	R-L151	ancestor
 grch37	non_udg	20	R-Y134091	Bayesian, ancient	R-S19938	ancestor
 grch37	non_udg	20	R-Y134091	Heuristic	R-S19938	ancestor
 grch37	non_udg	20	R-Y134091	Heuristic, ancient	R-S19938	ancestor
-grch37	non_udg	21	O-Z1965	Bayesian	O-Z1965	exact
+grch37	non_udg	21	O-Z1965	Bayesian	O-MF15397	ancestor
 grch37	non_udg	21	O-Z1965	Bayesian, ancient	O-MF15397	ancestor
 grch37	non_udg	21	O-Z1965	Heuristic	O-MF15397	ancestor
 grch37	non_udg	21	O-Z1965	Heuristic, ancient	O-M1706	ancestor
@@ -308,7 +308,7 @@ grch37	non_udg	26	R-YP430	Bayesian, ancient	R-YP360	ancestor
 grch37	non_udg	26	R-YP430	Heuristic	R-YP360	ancestor
 grch37	non_udg	26	R-YP430	Heuristic, ancient	R-YP358	ancestor
 grch37	non_udg	27	R-YP1172	Bayesian	R-YP1172	exact
-grch37	non_udg	27	R-YP1172	Bayesian, ancient	R-YP1172	exact
+grch37	non_udg	27	R-YP1172	Bayesian, ancient	R-YP555	ancestor
 grch37	non_udg	27	R-YP1172	Heuristic	R-Z645	ancestor
 grch37	non_udg	27	R-YP1172	Heuristic, ancient	R-YP555	ancestor
 grch37	non_udg	28	R-Y293819	Bayesian	R-Y293819	exact
@@ -328,7 +328,7 @@ grch37	non_udg	31	R-Y305589	Bayesian, ancient	R-L51	ancestor
 grch37	non_udg	31	R-Y305589	Heuristic	R-L51	ancestor
 grch37	non_udg	31	R-Y305589	Heuristic, ancient	R-L23	ancestor
 grch37	non_udg	32	N-Y510617	Bayesian	N-Y6075	ancestor
-grch37	non_udg	32	N-Y510617	Bayesian, ancient	N-Y6075	ancestor
+grch37	non_udg	32	N-Y510617	Bayesian, ancient	N-Z4908	ancestor
 grch37	non_udg	32	N-Y510617	Heuristic	N-Z4863	ancestor
 grch37	non_udg	32	N-Y510617	Heuristic, ancient	N-Z4908	ancestor
 grch37	non_udg	33	E-FTF34488	Bayesian	E-Y6172	ancestor
@@ -384,7 +384,7 @@ grch37	non_udg	45	R-Y170862	Bayesian, ancient	R-Y106006	ancestor
 grch37	non_udg	45	R-Y170862	Heuristic	R-Y106006	ancestor
 grch37	non_udg	45	R-Y170862	Heuristic, ancient	R-V1636	ancestor
 grch37	non_udg	46	I-Y255610	Bayesian	I-Y255543	descendant
-grch37	non_udg	46	I-Y255610	Bayesian, ancient	I-Y255543	descendant
+grch37	non_udg	46	I-Y255610	Bayesian, ancient	I-Y255610	exact
 grch37	non_udg	46	I-Y255610	Heuristic	I-Y255610	exact
 grch37	non_udg	46	I-Y255610	Heuristic, ancient	I-Y255610	exact
 grch37	non_udg	47	G-FTG91023	Bayesian	G-Y154380	ancestor
@@ -424,7 +424,7 @@ grch37	sparse_2pct	5	E-Y286665	Bayesian, ancient	E-M84	ancestor
 grch37	sparse_2pct	5	E-Y286665	Heuristic	E-M84	ancestor
 grch37	sparse_2pct	5	E-Y286665	Heuristic, ancient	E-M84	ancestor
 grch37	sparse_2pct	6	R-MF243249	Bayesian	R-M269	ancestor
-grch37	sparse_2pct	6	R-MF243249	Bayesian, ancient	R-L151	incompatible
+grch37	sparse_2pct	6	R-MF243249	Bayesian, ancient	R-M269	ancestor
 grch37	sparse_2pct	6	R-MF243249	Heuristic	R-M269	ancestor
 grch37	sparse_2pct	6	R-MF243249	Heuristic, ancient	R-M269	ancestor
 grch37	sparse_2pct	7	G-BY60759	Bayesian	G-BY60759	exact
@@ -464,7 +464,7 @@ grch37	sparse_2pct	15	Q-Y301203	Bayesian, ancient	Q-Y301203	exact
 grch37	sparse_2pct	15	Q-Y301203	Heuristic	Q-Y301203	exact
 grch37	sparse_2pct	15	Q-Y301203	Heuristic, ancient	Q-Y301203	exact
 grch37	sparse_2pct	16	O-Y170908	Bayesian	O-Y170877	ancestor
-grch37	sparse_2pct	16	O-Y170908	Bayesian, ancient	O-Y170877	ancestor
+grch37	sparse_2pct	16	O-Y170908	Bayesian, ancient	O-MF57591	ancestor
 grch37	sparse_2pct	16	O-Y170908	Heuristic	O-MF57591	ancestor
 grch37	sparse_2pct	16	O-Y170908	Heuristic, ancient	O-MF57591	ancestor
 grch37	sparse_2pct	17	E-Y245786	Bayesian	E-CTS4236	ancestor
@@ -535,7 +535,7 @@ grch37	sparse_2pct	33	E-FTF34488	Bayesian	E-F1382	ancestor
 grch37	sparse_2pct	33	E-FTF34488	Bayesian, ancient	E-F1382	ancestor
 grch37	sparse_2pct	33	E-FTF34488	Heuristic	E-M34	ancestor
 grch37	sparse_2pct	33	E-FTF34488	Heuristic, ancient	E-M34	ancestor
-grch37	sparse_2pct	34	J-BY66681	Bayesian	J-FGC29882	ancestor
+grch37	sparse_2pct	34	J-BY66681	Bayesian	J-Z2331	ancestor
 grch37	sparse_2pct	34	J-BY66681	Bayesian, ancient	J-Z2331	ancestor
 grch37	sparse_2pct	34	J-BY66681	Heuristic	J-Z2331	ancestor
 grch37	sparse_2pct	34	J-BY66681	Heuristic, ancient	J-Z2331	ancestor
@@ -587,7 +587,7 @@ grch37	sparse_2pct	46	I-Y255610	Bayesian	I-Y3259	ancestor
 grch37	sparse_2pct	46	I-Y255610	Bayesian, ancient	I-Y3259	ancestor
 grch37	sparse_2pct	46	I-Y255610	Heuristic	I-Y3259	ancestor
 grch37	sparse_2pct	46	I-Y255610	Heuristic, ancient	I-Y3259	ancestor
-grch37	sparse_2pct	47	G-FTG91023	Bayesian	G-Y154380	ancestor
+grch37	sparse_2pct	47	G-FTG91023	Bayesian	G-L1259	ancestor
 grch37	sparse_2pct	47	G-FTG91023	Bayesian, ancient	G-L1259	ancestor
 grch37	sparse_2pct	47	G-FTG91023	Heuristic	G-L1259	ancestor
 grch37	sparse_2pct	47	G-FTG91023	Heuristic, ancient	G-L1259	ancestor
@@ -603,8 +603,8 @@ grch37	udg	0	J-Y312889	Bayesian	J-Y85182	ancestor
 grch37	udg	0	J-Y312889	Bayesian, ancient	J-Z2331	ancestor
 grch37	udg	0	J-Y312889	Heuristic	J-Y85182	ancestor
 grch37	udg	0	J-Y312889	Heuristic, ancient	J-Z2331	ancestor
-grch37	udg	1	I-FT398145	Bayesian	I-FT308967	incompatible
-grch37	udg	1	I-FT398145	Bayesian, ancient	I-Y5596	ancestor
+grch37	udg	1	I-FT398145	Bayesian	I-Y5596	ancestor
+grch37	udg	1	I-FT398145	Bayesian, ancient	I-Y3120	ancestor
 grch37	udg	1	I-FT398145	Heuristic	I-Y3120	ancestor
 grch37	udg	1	I-FT398145	Heuristic, ancient	I-Y3120	ancestor
 grch37	udg	2	N-Y34038	Bayesian	N-L550	ancestor
@@ -644,7 +644,7 @@ grch37	udg	10	E-Y141382	Bayesian, ancient	E-Y141382	exact
 grch37	udg	10	E-Y141382	Heuristic	E-Y90932	ancestor
 grch37	udg	10	E-Y141382	Heuristic, ancient	E-Y90932	ancestor
 grch37	udg	11	R-FT225319	Bayesian	R-FT161980	ancestor
-grch37	udg	11	R-FT225319	Bayesian, ancient	R-FT161980	ancestor
+grch37	udg	11	R-FT225319	Bayesian, ancient	R-M269	ancestor
 grch37	udg	11	R-FT225319	Heuristic	R-M269	ancestor
 grch37	udg	11	R-FT225319	Heuristic, ancient	R-Y99470	ancestor
 grch37	udg	12	J-BY166063	Bayesian	J-FGC20280	ancestor
@@ -784,7 +784,7 @@ grch37	udg	45	R-Y170862	Bayesian, ancient	R-Y98084	ancestor
 grch37	udg	45	R-Y170862	Heuristic	R-Y98084	ancestor
 grch37	udg	45	R-Y170862	Heuristic, ancient	R-Y98084	ancestor
 grch37	udg	46	I-Y255610	Bayesian	I-Y255610	exact
-grch37	udg	46	I-Y255610	Bayesian, ancient	I-Y255610	exact
+grch37	udg	46	I-Y255610	Bayesian, ancient	I-BY157473	ancestor
 grch37	udg	46	I-Y255610	Heuristic	I-BY157473	ancestor
 grch37	udg	46	I-Y255610	Heuristic, ancient	I-L126	ancestor
 grch37	udg	47	G-FTG91023	Bayesian	G-Y154380	ancestor
@@ -844,7 +844,7 @@ grch38	modern_full	10	E-Y140978	Bayesian, ancient	E-Y140978	exact
 grch38	modern_full	10	E-Y140978	Heuristic	E-Y140978	exact
 grch38	modern_full	10	E-Y140978	Heuristic, ancient	E-Y140978	exact
 grch38	modern_full	11	R-FT198060	Bayesian	R-FT198060	exact
-grch38	modern_full	11	R-FT198060	Bayesian, ancient	R-FT198060	exact
+grch38	modern_full	11	R-FT198060	Bayesian, ancient	R-FT23148	ancestor
 grch38	modern_full	11	R-FT198060	Heuristic	R-FT23148	ancestor
 grch38	modern_full	11	R-FT198060	Heuristic, ancient	R-FT23148	ancestor
 grch38	modern_full	12	J-BY157361	Bayesian	J-BY157361	exact
@@ -880,7 +880,7 @@ grch38	modern_full	19	E-Z39377	Bayesian, ancient	E-Z39377	exact
 grch38	modern_full	19	E-Z39377	Heuristic	E-Z29042	ancestor
 grch38	modern_full	19	E-Z39377	Heuristic, ancient	E-Z29042	ancestor
 grch38	modern_full	20	R-Y128532	Bayesian	R-Y128532	exact
-grch38	modern_full	20	R-Y128532	Bayesian, ancient	R-Y128532	exact
+grch38	modern_full	20	R-Y128532	Bayesian, ancient	R-A9884	ancestor
 grch38	modern_full	20	R-Y128532	Heuristic	R-A9884	ancestor
 grch38	modern_full	20	R-Y128532	Heuristic, ancient	R-A9884	ancestor
 grch38	modern_full	21	O-Y434150	Bayesian	O-Y434150	exact
@@ -992,7 +992,7 @@ grch38	modern_full	47	G-FTF47877	Bayesian, ancient	G-FTF47877	exact
 grch38	modern_full	47	G-FTF47877	Heuristic	G-FTF47877	exact
 grch38	modern_full	47	G-FTF47877	Heuristic, ancient	G-FTF47877	exact
 grch38	modern_full	48	R-Y272622	Bayesian	R-Y272622	exact
-grch38	modern_full	48	R-Y272622	Bayesian, ancient	R-Y272622	exact
+grch38	modern_full	48	R-Y272622	Bayesian, ancient	R-FT49638	ancestor
 grch38	modern_full	48	R-Y272622	Heuristic	R-FT49638	ancestor
 grch38	modern_full	48	R-Y272622	Heuristic, ancient	R-FT49638	ancestor
 grch38	modern_full	49	R-Y213793	Bayesian	R-Y213793	exact
@@ -1124,7 +1124,7 @@ grch38	non_udg	30	R-Y245247	Bayesian, ancient	R-FGC70095	ancestor
 grch38	non_udg	30	R-Y245247	Heuristic	R-YP371	ancestor
 grch38	non_udg	30	R-Y245247	Heuristic, ancient	R-Z283	ancestor
 grch38	non_udg	31	R-Y296356	Bayesian	R-Y225901	descendant
-grch38	non_udg	31	R-Y296356	Bayesian, ancient	R-Y225901	descendant
+grch38	non_udg	31	R-Y296356	Bayesian, ancient	R-Y204087	ancestor
 grch38	non_udg	31	R-Y296356	Heuristic	R-BY15590	ancestor
 grch38	non_udg	31	R-Y296356	Heuristic, ancient	R-BY15590	ancestor
 grch38	non_udg	32	N-Y36833	Bayesian	N-Y23184	ancestor
@@ -1148,7 +1148,7 @@ grch38	non_udg	36	R-Y14503	Bayesian, ancient	R-M417	ancestor
 grch38	non_udg	36	R-Y14503	Heuristic	R-M417	ancestor
 grch38	non_udg	36	R-Y14503	Heuristic, ancient	R-M417	ancestor
 grch38	non_udg	37	I-BY142355	Bayesian	I-BY1089	ancestor
-grch38	non_udg	37	I-BY142355	Bayesian, ancient	I-Y44128	ancestor
+grch38	non_udg	37	I-BY142355	Bayesian, ancient	I-BY1089	ancestor
 grch38	non_udg	37	I-BY142355	Heuristic	I-BY1089	ancestor
 grch38	non_udg	37	I-BY142355	Heuristic, ancient	I-BY1089	ancestor
 grch38	non_udg	38	J-Y12599	Bayesian	J-Y12599	exact
@@ -1223,7 +1223,7 @@ grch38	sparse_2pct	5	E-Y281013	Bayesian	E-V13	ancestor
 grch38	sparse_2pct	5	E-Y281013	Bayesian, ancient	E-V13	ancestor
 grch38	sparse_2pct	5	E-Y281013	Heuristic	E-V13	ancestor
 grch38	sparse_2pct	5	E-Y281013	Heuristic, ancient	E-V13	ancestor
-grch38	sparse_2pct	6	R-L1308	Bayesian	R-S844	ancestor
+grch38	sparse_2pct	6	R-L1308	Bayesian	R-M269	ancestor
 grch38	sparse_2pct	6	R-L1308	Bayesian, ancient	R-M269	ancestor
 grch38	sparse_2pct	6	R-L1308	Heuristic	R-S844	ancestor
 grch38	sparse_2pct	6	R-L1308	Heuristic, ancient	R-S844	ancestor
@@ -1239,7 +1239,7 @@ grch38	sparse_2pct	9	R-Y282351	Bayesian	R-L151	ancestor
 grch38	sparse_2pct	9	R-Y282351	Bayesian, ancient	R-L151	ancestor
 grch38	sparse_2pct	9	R-Y282351	Heuristic	R-L151	ancestor
 grch38	sparse_2pct	9	R-Y282351	Heuristic, ancient	R-L151	ancestor
-grch38	sparse_2pct	10	E-Y140978	Bayesian	E-BY10527	incompatible
+grch38	sparse_2pct	10	E-Y140978	Bayesian	E-M84	ancestor
 grch38	sparse_2pct	10	E-Y140978	Bayesian, ancient	E-M84	ancestor
 grch38	sparse_2pct	10	E-Y140978	Heuristic	E-M84	ancestor
 grch38	sparse_2pct	10	E-Y140978	Heuristic, ancient	E-M84	ancestor
@@ -1252,7 +1252,7 @@ grch38	sparse_2pct	12	J-BY157361	Bayesian, ancient	J-Z2331	ancestor
 grch38	sparse_2pct	12	J-BY157361	Heuristic	J-P58	ancestor
 grch38	sparse_2pct	12	J-BY157361	Heuristic, ancient	J-P58	ancestor
 grch38	sparse_2pct	13	E-FT2066	Bayesian	E-FT2066	exact
-grch38	sparse_2pct	13	E-FT2066	Bayesian, ancient	E-FT2066	exact
+grch38	sparse_2pct	13	E-FT2066	Bayesian, ancient	E-M250	ancestor
 grch38	sparse_2pct	13	E-FT2066	Heuristic	E-FT2066	exact
 grch38	sparse_2pct	13	E-FT2066	Heuristic, ancient	E-FT2066	exact
 grch38	sparse_2pct	14	E-Y83041	Bayesian	E-CTS1273	ancestor
@@ -1260,7 +1260,7 @@ grch38	sparse_2pct	14	E-Y83041	Bayesian, ancient	E-CTS1273	ancestor
 grch38	sparse_2pct	14	E-Y83041	Heuristic	E-L539	ancestor
 grch38	sparse_2pct	14	E-Y83041	Heuristic, ancient	E-L539	ancestor
 grch38	sparse_2pct	15	Q-Y18330	Bayesian	Q-L330	ancestor
-grch38	sparse_2pct	15	Q-Y18330	Bayesian, ancient	Q-YP1102	incompatible
+grch38	sparse_2pct	15	Q-Y18330	Bayesian, ancient	Q-L330	ancestor
 grch38	sparse_2pct	15	Q-Y18330	Heuristic	Q-L330	ancestor
 grch38	sparse_2pct	15	Q-Y18330	Heuristic, ancient	Q-L330	ancestor
 grch38	sparse_2pct	16	O-Y153578	Bayesian	O-Y101407	ancestor
@@ -1268,7 +1268,7 @@ grch38	sparse_2pct	16	O-Y153578	Bayesian, ancient	O-Y101407	ancestor
 grch38	sparse_2pct	16	O-Y153578	Heuristic	O-PF5573	ancestor
 grch38	sparse_2pct	16	O-Y153578	Heuristic, ancient	O-PF5573	ancestor
 grch38	sparse_2pct	17	E-Y240395	Bayesian	E-Y240064	ancestor
-grch38	sparse_2pct	17	E-Y240395	Bayesian, ancient	E-Y240064	ancestor
+grch38	sparse_2pct	17	E-Y240395	Bayesian, ancient	E-V2403	ancestor
 grch38	sparse_2pct	17	E-Y240395	Heuristic	E-V2403	ancestor
 grch38	sparse_2pct	17	E-Y240395	Heuristic, ancient	E-V2403	ancestor
 grch38	sparse_2pct	18	J-FGC88852	Bayesian	J-S21237	ancestor
@@ -1276,7 +1276,7 @@ grch38	sparse_2pct	18	J-FGC88852	Bayesian, ancient	J-S21237	ancestor
 grch38	sparse_2pct	18	J-FGC88852	Heuristic	J-S21237	ancestor
 grch38	sparse_2pct	18	J-FGC88852	Heuristic, ancient	J-S21237	ancestor
 grch38	sparse_2pct	19	E-Z39377	Bayesian	E-FT151749	ancestor
-grch38	sparse_2pct	19	E-Z39377	Bayesian, ancient	E-FT151749	ancestor
+grch38	sparse_2pct	19	E-Z39377	Bayesian, ancient	E-CTS1273	ancestor
 grch38	sparse_2pct	19	E-Z39377	Heuristic	E-L540	ancestor
 grch38	sparse_2pct	19	E-Z39377	Heuristic, ancient	E-L540	ancestor
 grch38	sparse_2pct	20	R-Y128532	Bayesian	R-M269	ancestor
@@ -1284,10 +1284,10 @@ grch38	sparse_2pct	20	R-Y128532	Bayesian, ancient	R-M269	ancestor
 grch38	sparse_2pct	20	R-Y128532	Heuristic	R-M269	ancestor
 grch38	sparse_2pct	20	R-Y128532	Heuristic, ancient	R-M269	ancestor
 grch38	sparse_2pct	21	O-Y434150	Bayesian	O-F19039	ancestor
-grch38	sparse_2pct	21	O-Y434150	Bayesian, ancient	O-F923	ancestor
+grch38	sparse_2pct	21	O-Y434150	Bayesian, ancient	O-F1252	ancestor
 grch38	sparse_2pct	21	O-Y434150	Heuristic	O-F923	ancestor
 grch38	sparse_2pct	21	O-Y434150	Heuristic, ancient	O-F923	ancestor
-grch38	sparse_2pct	22	E-Y145773	Bayesian	E-Y145773	exact
+grch38	sparse_2pct	22	E-Y145773	Bayesian	E-A12255	ancestor
 grch38	sparse_2pct	22	E-Y145773	Bayesian, ancient	E-CTS5265	ancestor
 grch38	sparse_2pct	22	E-Y145773	Heuristic	E-A12255	ancestor
 grch38	sparse_2pct	22	E-Y145773	Heuristic, ancient	E-A12255	ancestor
@@ -1320,7 +1320,7 @@ grch38	sparse_2pct	29	E-Y16733	Bayesian, ancient	E-CTS1273	ancestor
 grch38	sparse_2pct	29	E-Y16733	Heuristic	E-L618	ancestor
 grch38	sparse_2pct	29	E-Y16733	Heuristic, ancient	E-L618	ancestor
 grch38	sparse_2pct	30	R-Y245247	Bayesian	R-YP371	ancestor
-grch38	sparse_2pct	30	R-Y245247	Bayesian, ancient	R-YP371	ancestor
+grch38	sparse_2pct	30	R-Y245247	Bayesian, ancient	R-YP340	ancestor
 grch38	sparse_2pct	30	R-Y245247	Heuristic	R-YP340	ancestor
 grch38	sparse_2pct	30	R-Y245247	Heuristic, ancient	R-YP340	ancestor
 grch38	sparse_2pct	31	R-Y296356	Bayesian	R-P297	ancestor
@@ -1332,11 +1332,11 @@ grch38	sparse_2pct	32	N-Y36833	Bayesian, ancient	N-Z1928	ancestor
 grch38	sparse_2pct	32	N-Y36833	Heuristic	N-L1026	ancestor
 grch38	sparse_2pct	32	N-Y36833	Heuristic, ancient	N-L1026	ancestor
 grch38	sparse_2pct	33	E-FTE24024	Bayesian	E-Y28100	ancestor
-grch38	sparse_2pct	33	E-FTE24024	Bayesian, ancient	E-Y28100	ancestor
+grch38	sparse_2pct	33	E-FTE24024	Bayesian, ancient	E-Y28099	ancestor
 grch38	sparse_2pct	33	E-FTE24024	Heuristic	E-Y28099	ancestor
 grch38	sparse_2pct	33	E-FTE24024	Heuristic, ancient	E-Y28099	ancestor
 grch38	sparse_2pct	34	J-BY57159	Bayesian	J-PH1795	ancestor
-grch38	sparse_2pct	34	J-BY57159	Bayesian, ancient	J-PH1795	ancestor
+grch38	sparse_2pct	34	J-BY57159	Bayesian, ancient	J-PF5016	ancestor
 grch38	sparse_2pct	34	J-BY57159	Heuristic	J-PH1795	ancestor
 grch38	sparse_2pct	34	J-BY57159	Heuristic, ancient	J-PH1795	ancestor
 grch38	sparse_2pct	35	E-FTA97699	Bayesian	E-Y5876	ancestor
@@ -1420,7 +1420,7 @@ grch38	udg	4	E-FTC5921	Bayesian, ancient	E-Y19643	ancestor
 grch38	udg	4	E-FTC5921	Heuristic	E-Y19643	ancestor
 grch38	udg	4	E-FTC5921	Heuristic, ancient	E-Y19643	ancestor
 grch38	udg	5	E-Y281013	Bayesian	E-A10665	ancestor
-grch38	udg	5	E-Y281013	Bayesian, ancient	E-A10665	ancestor
+grch38	udg	5	E-Y281013	Bayesian, ancient	E-BY4642	ancestor
 grch38	udg	5	E-Y281013	Heuristic	E-BY4642	ancestor
 grch38	udg	5	E-Y281013	Heuristic, ancient	E-BY4642	ancestor
 grch38	udg	6	R-L1308	Bayesian	R-S844	ancestor
@@ -1447,7 +1447,7 @@ grch38	udg	11	R-FT198060	Bayesian	R-YP340	ancestor
 grch38	udg	11	R-FT198060	Bayesian, ancient	R-YP340	ancestor
 grch38	udg	11	R-FT198060	Heuristic	R-YP340	ancestor
 grch38	udg	11	R-FT198060	Heuristic, ancient	R-YP340	ancestor
-grch38	udg	12	J-BY157361	Bayesian	J-BY157361	exact
+grch38	udg	12	J-BY157361	Bayesian	J-S20171	ancestor
 grch38	udg	12	J-BY157361	Bayesian, ancient	J-Z2331	ancestor
 grch38	udg	12	J-BY157361	Heuristic	J-S20171	ancestor
 grch38	udg	12	J-BY157361	Heuristic, ancient	J-S20171	ancestor
@@ -1455,12 +1455,12 @@ grch38	udg	13	E-FT2066	Bayesian	E-FT2066	exact
 grch38	udg	13	E-FT2066	Bayesian, ancient	E-BY49208	ancestor
 grch38	udg	13	E-FT2066	Heuristic	E-BY49208	ancestor
 grch38	udg	13	E-FT2066	Heuristic, ancient	E-BY49208	ancestor
-grch38	udg	14	E-Y83041	Bayesian	E-Y83041	exact
+grch38	udg	14	E-Y83041	Bayesian	E-Y18675	ancestor
 grch38	udg	14	E-Y83041	Bayesian, ancient	E-Y18675	ancestor
 grch38	udg	14	E-Y83041	Heuristic	E-V13	ancestor
 grch38	udg	14	E-Y83041	Heuristic, ancient	E-V13	ancestor
 grch38	udg	15	Q-Y18330	Bayesian	Q-Y18330	exact
-grch38	udg	15	Q-Y18330	Bayesian, ancient	Q-Y18330	exact
+grch38	udg	15	Q-Y18330	Bayesian, ancient	Q-L330	ancestor
 grch38	udg	15	Q-Y18330	Heuristic	Q-L330	ancestor
 grch38	udg	15	Q-Y18330	Heuristic, ancient	Q-L330	ancestor
 grch38	udg	16	O-Y153578	Bayesian	O-Y153578	exact
@@ -1568,7 +1568,7 @@ grch38	udg	41	R-S10957	Bayesian, ancient	R-PF6538	ancestor
 grch38	udg	41	R-S10957	Heuristic	R-L52	ancestor
 grch38	udg	41	R-S10957	Heuristic, ancient	R-L52	ancestor
 grch38	udg	42	G-Z39928	Bayesian	G-Z39928	exact
-grch38	udg	42	G-Z39928	Bayesian, ancient	G-Z39928	exact
+grch38	udg	42	G-Z39928	Bayesian, ancient	G-Z31475	ancestor
 grch38	udg	42	G-Z39928	Heuristic	G-Z31475	ancestor
 grch38	udg	42	G-Z39928	Heuristic, ancient	G-Z31475	ancestor
 grch38	udg	43	R-Y210959	Bayesian	R-Y106645	ancestor
@@ -1584,7 +1584,7 @@ grch38	udg	45	R-Y160632	Bayesian, ancient	R-Y160632	exact
 grch38	udg	45	R-Y160632	Heuristic	R-Y160632	exact
 grch38	udg	45	R-Y160632	Heuristic, ancient	R-Y160632	exact
 grch38	udg	46	I-Y247812	Bayesian	I-CTS10228	ancestor
-grch38	udg	46	I-Y247812	Bayesian, ancient	I-Y5596	ancestor
+grch38	udg	46	I-Y247812	Bayesian, ancient	I-CTS10228	ancestor
 grch38	udg	46	I-Y247812	Heuristic	I-CTS10228	ancestor
 grch38	udg	46	I-Y247812	Heuristic, ancient	I-CTS10228	ancestor
 grch38	udg	47	G-FTF47877	Bayesian	G-FTF47877	exact
@@ -1592,7 +1592,7 @@ grch38	udg	47	G-FTF47877	Bayesian, ancient	G-FTF47877	exact
 grch38	udg	47	G-FTF47877	Heuristic	G-FTF47877	exact
 grch38	udg	47	G-FTF47877	Heuristic, ancient	G-FTF47877	exact
 grch38	udg	48	R-Y272622	Bayesian	R-Y272622	exact
-grch38	udg	48	R-Y272622	Bayesian, ancient	R-Y272622	exact
+grch38	udg	48	R-Y272622	Bayesian, ancient	R-FT49638	ancestor
 grch38	udg	48	R-Y272622	Heuristic	R-FT49638	ancestor
 grch38	udg	48	R-Y272622	Heuristic, ancient	R-FT49638	ancestor
 grch38	udg	49	R-Y213793	Bayesian	R-M417	ancestor
@@ -1600,7 +1600,7 @@ grch38	udg	49	R-Y213793	Bayesian, ancient	R-M417	ancestor
 grch38	udg	49	R-Y213793	Heuristic	R-M417	ancestor
 grch38	udg	49	R-Y213793	Heuristic, ancient	R-M417	ancestor
 t2t	modern_full	0	J-Y321175	Bayesian	J-Y321175	exact
-t2t	modern_full	0	J-Y321175	Bayesian, ancient	J-Y321175	exact
+t2t	modern_full	0	J-Y321175	Bayesian, ancient	J-Y269383	ancestor
 t2t	modern_full	0	J-Y321175	Heuristic	J-Y201462	ancestor
 t2t	modern_full	0	J-Y321175	Heuristic, ancient	J-Y201462	ancestor
 t2t	modern_full	1	I-FT423935	Bayesian	I-FT423935	exact
@@ -1803,7 +1803,7 @@ t2t	non_udg	0	J-Y321175	Bayesian	J-Y71064	ancestor
 t2t	non_udg	0	J-Y321175	Bayesian, ancient	J-Y6957	ancestor
 t2t	non_udg	0	J-Y321175	Heuristic	J-Y6957	ancestor
 t2t	non_udg	0	J-Y321175	Heuristic, ancient	J-Y3020	ancestor
-t2t	non_udg	1	I-FT423935	Bayesian	I-FT423935	exact
+t2t	non_udg	1	I-FT423935	Bayesian	I-Y6228	ancestor
 t2t	non_udg	1	I-FT423935	Bayesian, ancient	I-Y6228	ancestor
 t2t	non_udg	1	I-FT423935	Heuristic	I1	ancestor
 t2t	non_udg	1	I-FT423935	Heuristic, ancient	I-Y6228	ancestor
@@ -1819,12 +1819,12 @@ t2t	non_udg	4	E-FTC82036	Bayesian	E-Y21945	ancestor
 t2t	non_udg	4	E-FTC82036	Bayesian, ancient	E-Y21945	ancestor
 t2t	non_udg	4	E-FTC82036	Heuristic	E-V13	ancestor
 t2t	non_udg	4	E-FTC82036	Heuristic, ancient	E-CTS9320	ancestor
-t2t	non_udg	5	E-Y2875	Bayesian	E-BY8536	incompatible
+t2t	non_udg	5	E-Y2875	Bayesian	E-FGC2188	ancestor
 t2t	non_udg	5	E-Y2875	Bayesian, ancient	E-FGC2188	ancestor
 t2t	non_udg	5	E-Y2875	Heuristic	E-CTS6667	ancestor
 t2t	non_udg	5	E-Y2875	Heuristic, ancient	E-CTS6667	ancestor
 t2t	non_udg	6	R-PF7590	Bayesian	R-PF7592	ancestor
-t2t	non_udg	6	R-PF7590	Bayesian, ancient	R-PF7592	ancestor
+t2t	non_udg	6	R-PF7590	Bayesian, ancient	R-FGC12521	ancestor
 t2t	non_udg	6	R-PF7590	Heuristic	R-M269	ancestor
 t2t	non_udg	6	R-PF7590	Heuristic, ancient	R-Z2116	ancestor
 t2t	non_udg	7	G-BY77376	Bayesian	G-PF3148	ancestor
@@ -1864,7 +1864,7 @@ t2t	non_udg	15	Q-Y6794	Bayesian, ancient	Q-Y6794	exact
 t2t	non_udg	15	Q-Y6794	Heuristic	Q-Y6794	exact
 t2t	non_udg	15	Q-Y6794	Heuristic, ancient	Q-Y6794	exact
 t2t	non_udg	16	O-Y189432	Bayesian	O-Y189432	exact
-t2t	non_udg	16	O-Y189432	Bayesian, ancient	O-Y189432	exact
+t2t	non_udg	16	O-Y189432	Bayesian, ancient	O-M111	ancestor
 t2t	non_udg	16	O-Y189432	Heuristic	O-Y147564	ancestor
 t2t	non_udg	16	O-Y189432	Heuristic, ancient	O-F2924	ancestor
 t2t	non_udg	17	E-Y246509	Bayesian	E-Z5009	ancestor
@@ -1879,7 +1879,7 @@ t2t	non_udg	19	E-Z5967	Bayesian	E-M4694	ancestor
 t2t	non_udg	19	E-Z5967	Bayesian, ancient	E-M4694	ancestor
 t2t	non_udg	19	E-Z5967	Heuristic	E-M4694	ancestor
 t2t	non_udg	19	E-Z5967	Heuristic, ancient	E-M2	ancestor
-t2t	non_udg	20	R-Y137476	Bayesian	R-FGC66322	incompatible
+t2t	non_udg	20	R-Y137476	Bayesian	R-FGC66333	incompatible
 t2t	non_udg	20	R-Y137476	Bayesian, ancient	R-L1029	ancestor
 t2t	non_udg	20	R-Y137476	Heuristic	R-M417	ancestor
 t2t	non_udg	20	R-Y137476	Heuristic, ancient	R-CTS11962	ancestor
@@ -1919,7 +1919,7 @@ t2t	non_udg	29	E-Y168965	Bayesian	E-Y14891	ancestor
 t2t	non_udg	29	E-Y168965	Bayesian, ancient	E-Y14891	ancestor
 t2t	non_udg	29	E-Y168965	Heuristic	E-Y14891	ancestor
 t2t	non_udg	29	E-Y168965	Heuristic, ancient	E-Y14891	ancestor
-t2t	non_udg	30	R-Y26630	Bayesian	R-Y26630	exact
+t2t	non_udg	30	R-Y26630	Bayesian	R-V3714	ancestor
 t2t	non_udg	30	R-Y26630	Bayesian, ancient	R-Y8727	ancestor
 t2t	non_udg	30	R-Y26630	Heuristic	R-Y8727	ancestor
 t2t	non_udg	30	R-Y26630	Heuristic, ancient	P-P337	ancestor
@@ -1956,7 +1956,7 @@ t2t	non_udg	38	J-Y134186	Bayesian, ancient	J-Y134183	ancestor
 t2t	non_udg	38	J-Y134186	Heuristic	J-Y134183	ancestor
 t2t	non_udg	38	J-Y134186	Heuristic, ancient	J-Y134179	ancestor
 t2t	non_udg	39	O-Y221239	Bayesian	O-MF14611	incompatible
-t2t	non_udg	39	O-Y221239	Bayesian, ancient	O-Z23503	ancestor
+t2t	non_udg	39	O-Y221239	Bayesian, ancient	O-Z23496	ancestor
 t2t	non_udg	39	O-Y221239	Heuristic	O-K642	ancestor
 t2t	non_udg	39	O-Y221239	Heuristic, ancient	O-K642	ancestor
 t2t	non_udg	40	I-FT104489	Bayesian	I-BY35422	ancestor
@@ -1996,7 +1996,7 @@ t2t	non_udg	48	R-Y292410	Bayesian, ancient	R-Z645	ancestor
 t2t	non_udg	48	R-Y292410	Heuristic	R-Y292410	exact
 t2t	non_udg	48	R-Y292410	Heuristic, ancient	R-M417	ancestor
 t2t	non_udg	49	R-Y230351	Bayesian	R-Y230351	exact
-t2t	non_udg	49	R-Y230351	Bayesian, ancient	R-Y230351	exact
+t2t	non_udg	49	R-Y230351	Bayesian, ancient	R-L1029	ancestor
 t2t	non_udg	49	R-Y230351	Heuristic	R-Y230351	exact
 t2t	non_udg	49	R-Y230351	Heuristic, ancient	R-Y230351	exact
 t2t	sparse_2pct	0	J-Y321175	Bayesian	J-Y3612	ancestor
@@ -2008,14 +2008,14 @@ t2t	sparse_2pct	1	I-FT423935	Bayesian, ancient	I-L121	ancestor
 t2t	sparse_2pct	1	I-FT423935	Heuristic	I1	ancestor
 t2t	sparse_2pct	1	I-FT423935	Heuristic, ancient	I1	ancestor
 t2t	sparse_2pct	2	N-Y45494	Bayesian	N-Y5005	ancestor
-t2t	sparse_2pct	2	N-Y45494	Bayesian, ancient	N-Y5005	ancestor
+t2t	sparse_2pct	2	N-Y45494	Bayesian, ancient	N-VL29	ancestor
 t2t	sparse_2pct	2	N-Y45494	Heuristic	N-Z1979	ancestor
 t2t	sparse_2pct	2	N-Y45494	Heuristic, ancient	N-Z1979	ancestor
 t2t	sparse_2pct	3	T-Y231412	Bayesian	T-Y231374	ancestor
 t2t	sparse_2pct	3	T-Y231412	Bayesian, ancient	T-Y231374	ancestor
 t2t	sparse_2pct	3	T-Y231412	Heuristic	T-Y13280	ancestor
 t2t	sparse_2pct	3	T-Y231412	Heuristic, ancient	T-Y13280	ancestor
-t2t	sparse_2pct	4	E-FTC82036	Bayesian	E-FTC82036	exact
+t2t	sparse_2pct	4	E-FTC82036	Bayesian	E-V13	ancestor
 t2t	sparse_2pct	4	E-FTC82036	Bayesian, ancient	E-V13	ancestor
 t2t	sparse_2pct	4	E-FTC82036	Heuristic	E-FT70714	ancestor
 t2t	sparse_2pct	4	E-FTC82036	Heuristic, ancient	E-FT70714	ancestor
@@ -2031,7 +2031,7 @@ t2t	sparse_2pct	7	G-BY77376	Bayesian	G-BY133179	ancestor
 t2t	sparse_2pct	7	G-BY77376	Bayesian, ancient	G-PF3148	ancestor
 t2t	sparse_2pct	7	G-BY77376	Heuristic	G-PF3148	ancestor
 t2t	sparse_2pct	7	G-BY77376	Heuristic, ancient	G-PF3148	ancestor
-t2t	sparse_2pct	8	J-ZS8539	Bayesian	J-FGC5422	ancestor
+t2t	sparse_2pct	8	J-ZS8539	Bayesian	J-Y4349	ancestor
 t2t	sparse_2pct	8	J-ZS8539	Bayesian, ancient	J-Y4349	ancestor
 t2t	sparse_2pct	8	J-ZS8539	Heuristic	J-Y4349	ancestor
 t2t	sparse_2pct	8	J-ZS8539	Heuristic, ancient	J-Y4349	ancestor
@@ -2047,7 +2047,7 @@ t2t	sparse_2pct	11	R-FT25271	Bayesian	R-YP4131	ancestor
 t2t	sparse_2pct	11	R-FT25271	Bayesian, ancient	R1a	ancestor
 t2t	sparse_2pct	11	R-FT25271	Heuristic	R-YP4132	ancestor
 t2t	sparse_2pct	11	R-FT25271	Heuristic, ancient	R-YP4132	ancestor
-t2t	sparse_2pct	12	J-BY178009	Bayesian	J-Y62442	ancestor
+t2t	sparse_2pct	12	J-BY178009	Bayesian	J-PF7412	ancestor
 t2t	sparse_2pct	12	J-BY178009	Bayesian, ancient	J-PF7412	ancestor
 t2t	sparse_2pct	12	J-BY178009	Heuristic	J-Z500	ancestor
 t2t	sparse_2pct	12	J-BY178009	Heuristic, ancient	J-Z500	ancestor
@@ -2064,7 +2064,7 @@ t2t	sparse_2pct	15	Q-Y6794	Bayesian, ancient	Q-Y6794	exact
 t2t	sparse_2pct	15	Q-Y6794	Heuristic	Q-Y6794	exact
 t2t	sparse_2pct	15	Q-Y6794	Heuristic, ancient	Q-Y6794	exact
 t2t	sparse_2pct	16	O-Y189432	Bayesian	O-Y189432	exact
-t2t	sparse_2pct	16	O-Y189432	Bayesian, ancient	O-Y189432	exact
+t2t	sparse_2pct	16	O-Y189432	Bayesian, ancient	O-Y147564	ancestor
 t2t	sparse_2pct	16	O-Y189432	Heuristic	O-Y147564	ancestor
 t2t	sparse_2pct	16	O-Y189432	Heuristic, ancient	O-Y147564	ancestor
 t2t	sparse_2pct	17	E-Y246509	Bayesian	E-CTS4236	ancestor
@@ -2080,7 +2080,7 @@ t2t	sparse_2pct	19	E-Z5967	Bayesian, ancient	E-V43	ancestor
 t2t	sparse_2pct	19	E-Z5967	Heuristic	E-M2	ancestor
 t2t	sparse_2pct	19	E-Z5967	Heuristic, ancient	E-M2	ancestor
 t2t	sparse_2pct	20	R-Y137476	Bayesian	R-CTS11962	ancestor
-t2t	sparse_2pct	20	R-Y137476	Bayesian, ancient	R-CTS11962	ancestor
+t2t	sparse_2pct	20	R-Y137476	Bayesian, ancient	R-M417	ancestor
 t2t	sparse_2pct	20	R-Y137476	Heuristic	R-M417	ancestor
 t2t	sparse_2pct	20	R-Y137476	Heuristic, ancient	R-M417	ancestor
 t2t	sparse_2pct	21	Q-A14048	Bayesian	Q-L804	ancestor
@@ -2160,7 +2160,7 @@ t2t	sparse_2pct	39	O-Y221239	Bayesian, ancient	O-F492	ancestor
 t2t	sparse_2pct	39	O-Y221239	Heuristic	O-CTS2458	ancestor
 t2t	sparse_2pct	39	O-Y221239	Heuristic, ancient	O-CTS2458	ancestor
 t2t	sparse_2pct	40	I-FT104489	Bayesian	I-S1167	ancestor
-t2t	sparse_2pct	40	I-FT104489	Bayesian, ancient	I-L287	ancestor
+t2t	sparse_2pct	40	I-FT104489	Bayesian, ancient	I-CTS7676	ancestor
 t2t	sparse_2pct	40	I-FT104489	Heuristic	I-L287	ancestor
 t2t	sparse_2pct	40	I-FT104489	Heuristic, ancient	I-L287	ancestor
 t2t	sparse_2pct	41	R-S5168	Bayesian	R-M417	ancestor
@@ -2204,7 +2204,7 @@ t2t	udg	0	J-Y321175	Bayesian, ancient	J-Y3620	ancestor
 t2t	udg	0	J-Y321175	Heuristic	J-Y3620	ancestor
 t2t	udg	0	J-Y321175	Heuristic, ancient	J-Y3620	ancestor
 t2t	udg	1	I-FT423935	Bayesian	I-FT423935	exact
-t2t	udg	1	I-FT423935	Bayesian, ancient	I-FT423935	exact
+t2t	udg	1	I-FT423935	Bayesian, ancient	I-S2077	ancestor
 t2t	udg	1	I-FT423935	Heuristic	I-FT423935	exact
 t2t	udg	1	I-FT423935	Heuristic, ancient	I-FT423935	exact
 t2t	udg	2	N-Y45494	Bayesian	N-Y45494	exact
@@ -2228,14 +2228,14 @@ t2t	udg	6	R-PF7590	Bayesian, ancient	R-L52	incompatible
 t2t	udg	6	R-PF7590	Heuristic	R-L52	incompatible
 t2t	udg	6	R-PF7590	Heuristic, ancient	R-L52	incompatible
 t2t	udg	7	G-BY77376	Bayesian	G-BY77376	exact
-t2t	udg	7	G-BY77376	Bayesian, ancient	G-BY77376	exact
+t2t	udg	7	G-BY77376	Bayesian, ancient	G-FGC34725	ancestor
 t2t	udg	7	G-BY77376	Heuristic	G-FGC34725	ancestor
 t2t	udg	7	G-BY77376	Heuristic, ancient	G-FGC34725	ancestor
 t2t	udg	8	J-ZS8539	Bayesian	J-FGC22259	ancestor
-t2t	udg	8	J-ZS8539	Bayesian, ancient	J-FGC5419	ancestor
+t2t	udg	8	J-ZS8539	Bayesian, ancient	J-Y5322	ancestor
 t2t	udg	8	J-ZS8539	Heuristic	J-FGC5419	ancestor
 t2t	udg	8	J-ZS8539	Heuristic, ancient	J-S21237	ancestor
-t2t	udg	9	R-Y29890	Bayesian	R-Y29890	exact
+t2t	udg	9	R-Y29890	Bayesian	R-Y222029	ancestor
 t2t	udg	9	R-Y29890	Bayesian, ancient	R-L151	ancestor
 t2t	udg	9	R-Y29890	Heuristic	R-L151	ancestor
 t2t	udg	9	R-Y29890	Heuristic, ancient	R-L151	ancestor
@@ -2275,7 +2275,7 @@ t2t	udg	18	J-FT112756	Bayesian	J-FGC54321	ancestor
 t2t	udg	18	J-FT112756	Bayesian, ancient	J-S21237	ancestor
 t2t	udg	18	J-FT112756	Heuristic	J-S21237	ancestor
 t2t	udg	18	J-FT112756	Heuristic, ancient	J-S21237	ancestor
-t2t	udg	19	E-Z5967	Bayesian	E-Y14724	incompatible
+t2t	udg	19	E-Z5967	Bayesian	E-M4670	ancestor
 t2t	udg	19	E-Z5967	Bayesian, ancient	E-M4670	ancestor
 t2t	udg	19	E-Z5967	Heuristic	E-M4670	ancestor
 t2t	udg	19	E-Z5967	Heuristic, ancient	E-M4670	ancestor
@@ -2320,11 +2320,11 @@ t2t	udg	29	E-Y168965	Bayesian, ancient	E-Y14891	ancestor
 t2t	udg	29	E-Y168965	Heuristic	E-Y14891	ancestor
 t2t	udg	29	E-Y168965	Heuristic, ancient	E-Y14891	ancestor
 t2t	udg	30	R-Y26630	Bayesian	R-Y26630	exact
-t2t	udg	30	R-Y26630	Bayesian, ancient	R-Y26630	exact
+t2t	udg	30	R-Y26630	Bayesian, ancient	R-Y8763	ancestor
 t2t	udg	30	R-Y26630	Heuristic	R-Y8763	ancestor
 t2t	udg	30	R-Y26630	Heuristic, ancient	R-Y8763	ancestor
 t2t	udg	31	R-Y31296	Bayesian	R-Y31296	exact
-t2t	udg	31	R-Y31296	Bayesian, ancient	R-DF27	ancestor
+t2t	udg	31	R-Y31296	Bayesian, ancient	R-P312	ancestor
 t2t	udg	31	R-Y31296	Heuristic	R-Y31300	ancestor
 t2t	udg	31	R-Y31296	Heuristic, ancient	R-Y31300	ancestor
 t2t	udg	32	N-Y636891	Bayesian	N-Y636891	exact
@@ -2340,7 +2340,7 @@ t2t	udg	34	J-BY75447	Bayesian, ancient	J-ZS4452	ancestor
 t2t	udg	34	J-BY75447	Heuristic	J-ZS4452	ancestor
 t2t	udg	34	J-BY75447	Heuristic, ancient	J-ZS4452	ancestor
 t2t	udg	35	E-FTB22565	Bayesian	E-FTB22565	exact
-t2t	udg	35	E-FTB22565	Bayesian, ancient	E-FTB22565	exact
+t2t	udg	35	E-FTB22565	Bayesian, ancient	E-BY14150	ancestor
 t2t	udg	35	E-FTB22565	Heuristic	E-BY14150	ancestor
 t2t	udg	35	E-FTB22565	Heuristic, ancient	E-BY14150	ancestor
 t2t	udg	36	R-Y160010	Bayesian	R-Y2902	ancestor
@@ -2376,7 +2376,7 @@ t2t	udg	43	R-Y22895	Bayesian, ancient	R-M269	ancestor
 t2t	udg	43	R-Y22895	Heuristic	R-M269	ancestor
 t2t	udg	43	R-Y22895	Heuristic, ancient	R-M269	ancestor
 t2t	udg	44	J-Y207603	Bayesian	J-FT344576	ancestor
-t2t	udg	44	J-Y207603	Bayesian, ancient	J-FT344576	ancestor
+t2t	udg	44	J-Y207603	Bayesian, ancient	J-S21237	ancestor
 t2t	udg	44	J-Y207603	Heuristic	J-FT344576	ancestor
 t2t	udg	44	J-Y207603	Heuristic, ancient	J-FT344576	ancestor
 t2t	udg	45	R-Y177023	Bayesian	R-Y177023	exact
