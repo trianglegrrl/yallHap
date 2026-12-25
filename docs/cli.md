@@ -60,9 +60,11 @@ Options:
   --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
                                   [0.0<=x<0.5]
   --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
-                                  with a GQ in a well-covered VCF]  [x>=0]
+                                  with a GQ in a well-covered VCF if --min-quality isn't given
+                                  either]  [x>=0]
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
-                                  for calls with a depth in a well-covered VCF]  [x>=0]
+                                  for calls with a depth in a well-covered VCF if --min-depth isn't
+                                  given either]  [x>=0]
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
                                   the main process loaded; on macOS and Windows each loads its own
@@ -169,9 +171,11 @@ Options:
                                   Rescale quality scores for potentially damaged variants [default:
                                   none]
   --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
-                                  with a GQ in a well-covered VCF]  [x>=0]
+                                  with a GQ in a well-covered VCF if --min-quality isn't given
+                                  either]  [x>=0]
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
-                                  for calls with a depth in a well-covered VCF]  [x>=0]
+                                  for calls with a depth in a well-covered VCF if --min-depth isn't
+                                  given either]  [x>=0]
   --bayesian                      Use the Bayesian engine: posteriors over the tree, using allelic
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch

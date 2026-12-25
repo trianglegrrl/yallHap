@@ -255,14 +255,14 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
-    "well-covered VCF]",
+    "well-covered VCF if --min-quality isn't given either]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or for calls with "
-    "a depth in a well-covered VCF]",
+    "a depth in a well-covered VCF if --min-depth isn't given either]",
 )
 @click.option(
     "--output",

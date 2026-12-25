@@ -32,7 +32,8 @@
   `--damage-rescale` also keep the minimums they had. So does a run with `--min-depth` or
   `--min-quality`: `--min-depth 10 --min-quality 20` gives the old filters.
   The setting was chosen on 922 gnomAD 1000 Genomes men and checked on 554 HGDP men.
-  There it took 17 Bayesian and 20 heuristic calls deeper and none shallower. No man moved
+  There it took 17 Bayesian and 20 heuristic calls deeper and none shallower; with the
+  change above as well, 16 Bayesian calls are deeper than before and 4 shallower. No man moved
   to another lineage, and 3 of 545 differed from their label before and after.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as

@@ -670,8 +670,8 @@ def read_batches(
 
     The classifiers must share a tree, SNP database and reference (so the same sites);
     their depth and quality filters may differ. Each record is converted once and each
-    distinct call filtered once per classifier, so the cost of a second filter setting
-    is a dictionary entry per kept call, not a second pass over the VCF.
+    distinct call checked once per classifier, then each sample's calls as a whole, so
+    the cost of a second filter setting isn't a second pass over the VCF.
     """
     if not classifiers:
         return []
@@ -692,10 +692,10 @@ def read_batches(
                     if clf._filter.may_pass(variant):
                         for name in names:
                             sample_variants[name][variant.position] = variant
-    return [
-        {name: clf._filter.keep(calls) for name, calls in samples_calls.items()}
-        for clf, samples_calls in zip(classifiers, out, strict=True)
-    ]
+    for clf, sample_variants in zip(classifiers, out, strict=True):
+        for name in samples:  # one at a time, so only one sample's calls are held twice
+            sample_variants[name] = clf._filter.keep(sample_variants[name])
+    return out
 
 
 def classify(

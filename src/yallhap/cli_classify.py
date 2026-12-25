@@ -105,14 +105,14 @@ from yallhap.vcf import Variant
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
-    "well-covered VCF]",
+    "well-covered VCF if --min-quality isn't given either]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
     help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or for calls with "
-    "a depth in a well-covered VCF]",
+    "a depth in a well-covered VCF if --min-depth isn't given either]",
 )
 @click.option(
     "--bayesian",
@@ -368,8 +368,15 @@ def classify(
             )
         contamination = None
         if estimate_contamination:
-            # A VCF's calls have passed the filters; a pileup's sites haven't
-            min_reads = classifier.min_depth if is_bam else 1
+            # A VCF's calls have passed the depth filter if they have a depth
+            min_reads = classifier.min_depth
+            if not is_bam:
+                variants = {
+                    pos: v
+                    for pos, v in variants.items()
+                    if v.depth is not None or sum(v.allele_depth or ()) >= min_reads
+                }
+                min_reads = 1
             contamination = _estimate_contamination(
                 classifier,
                 result,

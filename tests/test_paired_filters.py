@@ -234,3 +234,44 @@ def test_contamination_is_estimated_from_the_reads_the_call_used(tmp_path) -> No
     record = json.loads(out.read_text())
     assert record["contamination_sites"] > 0
     assert record["contamination_rate"] == pytest.approx(0.25, abs=0.05)
+
+
+@pytest.mark.parametrize(("flags", "sites"), [((), 0), (("--min-depth", "3"), 281)])
+def test_contamination_needs_the_minimum_reads_where_a_call_has_no_depth(
+    tmp_path, flags: tuple[str, ...], sites: int
+) -> None:
+    clf = _classifier()
+    alleles = site_alleles(clf)
+    positions = sorted({pos for pos, _ in clf.lineage_sites("R-L21")})
+    rows = [
+        "##fileformat=VCFv4.2",
+        "##contig=<ID=chrY,length=57227415>",
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="x">',
+        '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="x">',
+        "\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT", "S1"]),
+    ]
+    rows += [
+        "\t".join(["chrY", str(p), ".", *alleles[p], ".", "PASS", ".", "GT:AD", "1:0,3"])
+        for p in positions
+    ]
+    out = tmp_path / "out.json"
+
+    result = CliRunner().invoke(
+        cli.main,
+        [
+            "classify",
+            str(_index(tmp_path / "s.vcf", rows)),
+            "--tree",
+            str(MINITREE_DIR / "tree.json"),
+            "--snp-db",
+            str(MINITREE_DIR / "snps_grch38.csv"),
+            "--output",
+            str(out),
+            "--estimate-contamination",
+            *flags,
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    record = json.loads(out.read_text())
+    assert (record["haplogroup"], record["contamination_sites"]) == ("R-L21", sites)
