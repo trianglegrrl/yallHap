@@ -9,13 +9,13 @@ import pytest
 from minitree import load_snp_db, load_tree, site_alleles, true_calls
 
 from yallhap.classifier import HaplogroupClassifier, read_batches
-from yallhap.vcf import Variant, merge_split_records
+from yallhap.vcf import Variant, VCFReader, merge_split_records
 
 BASES = "ACGT"
 
 
-def _snp(alt: str, genotype: int | None, ref: str = "G", depth: int = 15) -> Variant:
-    return Variant("Y", 100, ref, (alt,), genotype=genotype, depth=depth, quality=45)
+def _snp(alt: str, genotype: int | None, quality: int = 45) -> Variant:
+    return Variant("Y", 100, "G", (alt,), genotype=genotype, depth=15, quality=quality)
 
 
 class TestMergeSplitRecords:
@@ -27,6 +27,15 @@ class TestMergeSplitRecords:
     def test_reference_on_every_record_is_reference(self) -> None:
         merged = merge_split_records([_snp("C", 0), _snp("A", 0)])
         assert merged is not None and merged.called_allele == "G"
+
+    def test_weakest_reference_record_counts_in_either_order(self) -> None:
+        weak, strong = _snp("C", 0, quality=5), _snp("A", 0, quality=99)
+        assert merge_split_records([weak, strong]) is weak
+        assert merge_split_records([strong, weak]) is weak
+
+    def test_spanning_deletion_is_neither_allele(self) -> None:
+        merged = merge_split_records([_snp("C", 0), _snp("*", 1)])
+        assert merged is not None and merged.called_allele == "*"
 
     def test_a_missing_record_does_not_hide_a_call(self) -> None:
         called = _snp("C", 0)
@@ -57,14 +66,16 @@ def clf() -> HaplogroupClassifier:
     return HaplogroupClassifier(load_tree(), load_snp_db(), reference="grch38")
 
 
-def _write(path: Path, rows: list[str]) -> Path:
+def _write(path: Path, rows: list[str], samples: tuple[str, ...] = ("man",)) -> Path:
     head = [
         "##fileformat=VCFv4.2",
         "##contig=<ID=chrY,length=57227415>",
         '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">',
         '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="DP">',
         '##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="GQ">',
-        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tman",
+        "\t".join(
+            ["#CHROM", *["POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT"], *samples]
+        ),
     ]
     path.write_text("\n".join(head + rows) + "\n")
     pysam.tabix_index(str(path), preset="vcf", force=True)
@@ -108,6 +119,23 @@ def test_batch_reads_split_records_too(
     }
 
 
+def test_each_man_keeps_his_own_allele(clf: HaplogroupClassifier, tmp_path: Path) -> None:
+    pos = min(site_alleles(clf))
+    rows = [
+        f"chrY\t{pos}\t.\tG\tC\t.\tPASS\t.\tGT:DP:GQ\t1:30:99\t0:30:99\t0:30:99\t.:.:.",
+        f"chrY\t{pos}\t.\tG\tA\t.\tPASS\t.\tGT:DP:GQ\t0:30:99\t1:30:99\t0:30:99\t.:.:.",
+    ]
+    men = {"c": "C", "a": "A", "g": "G", "none": None}
+    vcf = _write(tmp_path / "men.vcf", rows, tuple(men))
+    batch = read_batches([clf], vcf, list(men))[0]
+    for man, allele in men.items():
+        assert batch[man][pos].called_allele == allele
+        assert clf._read_vcf_variants(vcf, man)[0][pos].called_allele == allele
+        with VCFReader(vcf, man) as reader:
+            found = reader.get_variant_at_position(pos)
+        assert found is not None and found.called_allele == allele
+
+
 def test_low_quality_alt_is_not_read_as_reference(
     clf: HaplogroupClassifier, tmp_path: Path
 ) -> None:
@@ -117,4 +145,6 @@ def test_low_quality_alt_is_not_read_as_reference(
         f"chrY\t{pos}\t.\t{anc}\t{der}\t.\tPASS\t.\tGT:DP:GQ\t1:30:5",
         f"chrY\t{pos}\t.\t{anc}\t{other}\t.\tPASS\t.\tGT:DP:GQ\t0:30:99",
     ]
-    assert read_batches([clf], _write(tmp_path / "low.vcf", rows), ["man"])[0]["man"] == {}
+    vcf = _write(tmp_path / "low.vcf", rows)
+    assert read_batches([clf], vcf, ["man"])[0]["man"] == {}
+    assert clf._read_vcf_variants(vcf)[0] == {}

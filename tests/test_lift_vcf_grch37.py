@@ -73,3 +73,22 @@ class TestLift:
         )
         assert [r[1] for r in _records(out)] == ["110"]
         assert summary["ref_mismatch"] == 1
+
+    def test_split_site_is_joined(self, tmp_path: Path) -> None:
+        vcf = _vcf(tmp_path / "in.vcf")
+        rows = [
+            "chrY\t30\t.\tG\tC\t.\tPASS\t.\tGT:DP\t1:15\t0:15\t0/1:15",
+            "chrY\t30\t.\tG\tA\t.\tPASS\t.\tGT:DP\t0:15\t1:15\t0:15",
+            "chrY\t40\t.\tG\tC\t.\tPASS\t.\tGT:DP\t1:15\t0:15\t.:.",
+            "chrY\t40\t.\tG\tA\t.\tPASS\t.\tGT:DP\t1:15\t0:15\t0:15",
+            "chrY\t40\t.\tGA\tG\t.\tPASS\t.\tGT:DP\t0:15\t1:15\t0:15",
+        ]
+        vcf.write_text(vcf.read_text() + "\n".join(rows) + "\n")
+        out = tmp_path / "out.vcf.gz"
+        _load().lift(vcf, _chain(tmp_path / "c.chain"), out)
+        records = [(r[1], r[3], r[4], r[9:]) for r in _records(out)][-3:]
+        assert records == [
+            ("130", "G", "C,A", ["1", "2", "."]),
+            ("140", "GA", "G", ["0", "1", "0"]),
+            ("140", "G", "C,A", [".", "0", "0"]),
+        ]

@@ -33,7 +33,11 @@
   as ancestral. An ALT call now wins over a reference call and any call over a missing
   one; two different ALT calls at a position are a no-call. Files with one record per
   position, and BAM input, give the same calls as before. New:
-  `yallhap.vcf.merge_split_records`.
+  `yallhap.vcf.merge_split_records`. `VCFReader.get_variant_at_position`, which returned
+  the first record, does the same.
+- `scripts/lift_vcf_grch37.py` joins such records, because yhaplo also keeps a position's
+  last one. The HGDP labels were made from split records: 6 of 545 differ from yhaplo's
+  calls on joined ones.
 
 ### Added
 

@@ -340,10 +340,11 @@ class VCFReader:
         if self._y_chrom is None:
             raise RuntimeError("Y chromosome not detected")
 
-        for record in self._records(position - 1, position):
-            if record.pos == position:
-                return self._record_to_variant(record)
-        return None
+        records = [r for r in self._records(position - 1, position) if r.pos == position]
+        variants = [v for r in records if (v := self._record_to_variant(r)) is not None]
+        if len(variants) > 1:
+            return merge_split_records(variants) or variants[0]
+        return variants[0] if variants else None
 
     def _records(
         self, start: int | None = None, stop: int | None = None
@@ -462,15 +463,16 @@ def merge_split_records(records: Iterable[Variant]) -> Variant | None:
     gnomAD and `bcftools norm -m -` write one record per ALT, and a carrier of one ALT
     reads as genotype 0 on the others: "not this allele", not "the reference". So an ALT
     call wins, then an unresolved heterozygous call, then a reference call, then a missing
-    one. Two different ALT calls contradict each other on haploid chrY and give a no-call.
-    Only SNP records count.
+    one; of equals, the one with the lowest quality, so the order of the records doesn't
+    matter. Two different ALT calls contradict each other on haploid chrY and give a
+    no-call. Only SNP records count.
 
     Returns None if no record is a SNP.
     """
     snps = [record for record in records if record.is_snp]
     if not snps:
         return None
-    best = max(snps, key=_evidence_rank)  # the first of equals
+    best = max(snps, key=lambda v: (_evidence_rank(v), -(v.quality or 0)))
     if len({record.called_allele for record in snps if record.genotype}) > 1:
         return replace(best, genotype=None, heterozygous=True)
     return best
