@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import permutations
 from pathlib import Path
 
 import pysam
@@ -14,50 +15,84 @@ from yallhap.vcf import Variant, VCFReader, merge_split_records
 BASES = "ACGT"
 
 
-def _snp(alt: str, genotype: int | None, quality: int = 45) -> Variant:
-    return Variant("Y", 100, "G", (alt,), genotype=genotype, depth=15, quality=quality)
+def _snp(
+    alt: str,
+    genotype: int | None,
+    quality: int | None = 45,
+    depth: int | None = 15,
+    reads: tuple[int, ...] | None = None,
+) -> Variant:
+    return Variant("Y", 100, "G", (alt,), genotype, depth, quality, reads)
+
+
+def _merge(*records: Variant) -> Variant:
+    """The merged call, checked to be the same for every order of the records."""
+    merged = [merge_split_records(order) for order in permutations(records)]
+    assert merged[0] is not None and all(m == merged[0] for m in merged)
+    return merged[0]
 
 
 class TestMergeSplitRecords:
-    def test_alt_wins_in_either_order(self) -> None:
-        carrier, other = _snp("C", 1), _snp("A", 0)
-        for records in ([carrier, other], [other, carrier]):
-            assert merge_split_records(records) is carrier
+    def test_alt_wins(self) -> None:
+        merged = _merge(_snp("C", 1), _snp("A", 0), _snp("T", 0))
+        assert merged.called_allele == "C" and merged.alt == ("A", "C", "T")
 
     def test_reference_on_every_record_is_reference(self) -> None:
-        merged = merge_split_records([_snp("C", 0), _snp("A", 0)])
-        assert merged is not None and merged.called_allele == "G"
-
-    def test_weakest_reference_record_counts_in_either_order(self) -> None:
-        weak, strong = _snp("C", 0, quality=5), _snp("A", 0, quality=99)
-        assert merge_split_records([weak, strong]) is weak
-        assert merge_split_records([strong, weak]) is weak
-
-    def test_spanning_deletion_is_neither_allele(self) -> None:
-        merged = merge_split_records([_snp("C", 0), _snp("*", 1)])
-        assert merged is not None and merged.called_allele == "*"
+        assert _merge(_snp("C", 0), _snp("A", 0)).called_allele == "G"
 
     def test_a_missing_record_does_not_hide_a_call(self) -> None:
-        called = _snp("C", 0)
-        assert merge_split_records([called, _snp("A", None)]) is called
-        assert merge_split_records([_snp("A", None), called]) is called
+        merged = _merge(_snp("C", 0), _snp("A", None, quality=None, depth=None))
+        assert (merged.called_allele, merged.quality, merged.depth) == ("G", 45, 15)
+
+    def test_lowest_quality_and_depth_of_the_calling_records_count(self) -> None:
+        merged = _merge(_snp("C", 0, 5, 9), _snp("A", 0, 99, 30), _snp("T", 0, None, None))
+        assert (merged.quality, merged.depth) == (5, 9)
+        carrier = _merge(_snp("C", 1, 60, 20), _snp("A", 0, 5, 9))
+        assert (carrier.quality, carrier.depth) == (60, 20)
 
     def test_two_different_alts_are_no_call(self) -> None:
-        merged = merge_split_records([_snp("C", 1), _snp("A", 1), _snp("T", 0)])
-        assert merged is not None and merged.called_allele is None and merged.heterozygous
+        merged = _merge(_snp("C", 1), _snp("A", 1), _snp("T", 0))
+        assert merged.called_allele is None and merged.heterozygous
+
+    def test_two_alts_with_a_clear_majority_of_reads_are_the_larger(self) -> None:
+        merged = _merge(_snp("C", 1, reads=(0, 15)), _snp("A", 1, reads=(0, 3)))
+        assert merged.called_allele == "C" and merged.heterozygous
 
     def test_an_unresolved_call_is_not_read_as_reference(self) -> None:
-        unresolved = Variant("Y", 100, "G", ("C",), depth=15, quality=45, heterozygous=True)
-        assert merge_split_records([unresolved, _snp("A", 0)]) is unresolved
+        unresolved = Variant("Y", 100, "G", ("C",), None, 15, 45, heterozygous=True)
+        merged = _merge(unresolved, _snp("A", 0))
+        assert merged.called_allele is None and merged.heterozygous
 
     def test_repeated_alt_is_that_alt(self) -> None:
-        merged = merge_split_records([_snp("C", 1), _snp("C", 1)])
-        assert merged is not None and merged.called_allele == "C"
+        merged = _merge(_snp("C", 1), _snp("C", 1))
+        assert merged.called_allele == "C" and merged.alt == ("C",)
 
-    def test_indels_are_left_out(self) -> None:
+    @pytest.mark.parametrize("other_reference", [15, 0], ids=["gnomAD", "subset"])
+    def test_reads_of_a_carrier(self, other_reference: int) -> None:
+        # gnomAD counts the C reads as reference on the A record
+        merged = _merge(_snp("C", 1, reads=(0, 15)), _snp("A", 0, reads=(other_reference, 0)))
+        assert merged.allele_depth == (0, 0, 15) and merged.support_ratio == 1.0
+
+    def test_reads_of_a_reference_call_keep_every_alt(self) -> None:
+        merged = _merge(_snp("C", 0, reads=(24, 6)), _snp("A", 0, reads=(30, 0)))
+        assert (merged.alt, merged.allele_depth) == (("A", "C"), (24, 0, 6))
+
+    def test_reads_are_unknown_when_the_calling_record_has_none(self) -> None:
+        merged = _merge(_snp("C", 1), _snp("A", 0, reads=(15, 0)))
+        assert merged.called_allele == "C" and merged.allele_depth is None
+
+    def test_a_record_without_reads_keeps_the_callers_reads(self) -> None:
+        merged = _merge(_snp("C", 1, reads=(1, 14)), _snp("A", None))
+        assert (merged.alt, merged.allele_depth) == (("C",), (1, 14))
+
+    def test_spanning_deletion_is_neither_allele(self) -> None:
+        assert _merge(_snp("C", 0), _snp("*", 1)).called_allele == "*"
+
+    def test_one_snp_record_is_returned_as_it_is(self) -> None:
         indel = Variant("Y", 100, "GA", ("G",), genotype=1, depth=15, quality=45)
         snp = _snp("C", 0)
         assert merge_split_records([snp, indel]) is snp
+        assert merge_split_records([indel, snp]) is snp
         assert merge_split_records([indel]) is None
 
 

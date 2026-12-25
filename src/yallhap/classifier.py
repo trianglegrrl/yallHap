@@ -642,8 +642,12 @@ def _join_records(
         for variant, names in groups:
             for name in names:
                 calls.setdefault(name, []).append(variant)
-    merged = ((merge_split_records(variants), name) for name, variants in calls.items())
-    return [(variant, [name]) for variant, name in merged if variant is not None]
+    # Samples with the same records share one joined Variant, as they do for one record
+    same: dict[tuple[int, ...], tuple[list[Variant], list[str]]] = {}
+    for name, variants in calls.items():
+        same.setdefault(tuple(map(id, variants)), (variants, []))[1].append(name)
+    joined = ((merge_split_records(variants), names) for variants, names in same.values())
+    return [(variant, names) for variant, names in joined if variant is not None]
 
 
 def read_batches(

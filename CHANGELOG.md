@@ -31,13 +31,14 @@
   `bcftools norm -m -` write one record per ALT, and a man with one ALT has genotype 0 on
   the others. yallHap kept the position's last record, so it could read a derived allele
   as ancestral. An ALT call now wins over a reference call and any call over a missing
-  one; two different ALT calls at a position are a no-call. Files with one record per
-  position, and BAM input, give the same calls as before. New:
-  `yallhap.vcf.merge_split_records`. `VCFReader.get_variant_at_position`, which returned
-  the first record, does the same.
-- `scripts/lift_vcf_grch37.py` joins such records, because yhaplo also keeps a position's
-  last one. The HGDP labels were made from split records: 6 of 545 differ from yhaplo's
-  calls on joined ones.
+  one, and the site keeps every ALT's reads. Two different ALT calls are resolved by
+  their reads, as a heterozygous call is, or are a no-call. The order of the records
+  doesn't matter. Files with one record per position, and BAM input, give the same calls
+  as before. New: `yallhap.vcf.merge_split_records`.
+  `VCFReader.get_variant_at_position`, which returned the first record, does the same.
+- `scripts/lift_vcf_grch37.py` joins such records and drops records other than SNPs,
+  because yhaplo keeps a position's last record. The HGDP labels were made from split
+  records: 6 of 545 differ from yhaplo's calls on joined ones.
 
 ### Added
 

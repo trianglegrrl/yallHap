@@ -463,19 +463,56 @@ def merge_split_records(records: Iterable[Variant]) -> Variant | None:
     gnomAD and `bcftools norm -m -` write one record per ALT, and a carrier of one ALT
     reads as genotype 0 on the others: "not this allele", not "the reference". So an ALT
     call wins, then an unresolved heterozygous call, then a reference call, then a missing
-    one; of equals, the one with the lowest quality, so the order of the records doesn't
-    matter. Two different ALT calls contradict each other on haploid chrY and give a
-    no-call. Only SNP records count.
+    one. The result is the record an unsplit file would hold: every ALT with its reads, and
+    the lowest depth and quality among the records that make the call. Two different ALT
+    calls are resolved like a heterozygous call. Only SNP records count, and their order
+    doesn't matter.
 
     Returns None if no record is a SNP.
     """
     snps = [record for record in records if record.is_snp]
-    if not snps:
-        return None
-    best = max(snps, key=lambda v: (_evidence_rank(v), -(v.quality or 0)))
-    if len({record.called_allele for record in snps if record.genotype}) > 1:
-        return replace(best, genotype=None, heterozygous=True)
-    return best
+    if len(snps) < 2:
+        return snps[0] if snps else None
+    rank = max(map(_evidence_rank, snps))
+    callers = [record for record in snps if _evidence_rank(record) == rank]
+    depths = _joined_depths(snps) if all(_has_depths(r) for r in callers) else None
+    # Records without read counts add no ALT to a site whose call has them
+    alts = tuple(depths)[1:] if depths else tuple(sorted({a for r in snps for a in r.alt}))
+    allele_depth = tuple(depths.values()) if depths else None
+    called = sorted({alts.index(str(r.called_allele)) + 1 for r in callers if r.genotype})
+    genotype: int | None = called[0] if called else callers[0].genotype
+    if len(called) > 1:
+        genotype = _resolve_heterozygous(called, allele_depth)
+    return replace(
+        callers[0],
+        alt=alts,
+        genotype=genotype,
+        depth=min((r.depth for r in callers if r.depth is not None), default=None),
+        quality=min((r.quality for r in callers if r.quality is not None), default=None),
+        allele_depth=allele_depth,
+        heterozygous=len(called) > 1 or any(r.heterozygous for r in callers),
+    )
+
+
+def _has_depths(variant: Variant) -> bool:
+    """Whether a record gives a read count for each of its alleles."""
+    return variant.allele_depth is not None and len(variant.allele_depth) == len(variant.alt) + 1
+
+
+def _joined_depths(records: list[Variant]) -> dict[str, int]:
+    """
+    Reads per allele over a site's split records, the reference first.
+
+    Some splitters add the other ALTs' reads to a record's reference count (gnomAD), so
+    the lowest reference count is the one nearest the unsplit record's.
+    """
+    usable = [r for r in records if _has_depths(r)]
+    reads: dict[str, int] = {}
+    for record in usable:
+        for alt, count in zip(record.alt, (record.allele_depth or ())[1:], strict=True):
+            reads[alt] = max(count, reads.get(alt, 0))
+    reference = min((r.allele_depth or (0,))[0] for r in usable)
+    return {usable[0].ref: reference} | {alt: reads[alt] for alt in sorted(reads)}
 
 
 def _evidence_rank(variant: Variant) -> int:

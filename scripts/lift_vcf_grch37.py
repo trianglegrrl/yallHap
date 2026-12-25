@@ -10,7 +10,9 @@ map it to exactly one place on Y, or, with --fasta, when the GRCh37 base there
 isn't the REF allele.
 
 Only genotypes are kept. chrY is haploid, so a homozygous call becomes its one
-allele and a heterozygous call becomes missing. SNP records that split one site's ALTs
+allele and a heterozygous call becomes missing. Records other than SNPs are dropped:
+yhaplo places only SNPs, and would read an insertion's genotype 0 as the reference base,
+over the SNP's call. SNP records that split one site's ALTs
 (gnomAD, `bcftools norm -m -`) are joined into one, since yhaplo keeps only a
 position's last record: an ALT call wins over the other records' reference calls, and
 two different ALT calls become missing.
@@ -45,20 +47,19 @@ HET = "h"  # a heterozygous call, until it is written as missing
 
 
 class Row(NamedTuple):
-    """A lifted record: `gts` holds each sample's allele number, HET or "."."""
+    """
+    A lifted record. `gts` is each sample's allele number, HET or ".", tab-separated:
+    every record is held until it is sorted, and one string is far smaller than a tuple.
+    """
 
     pos: int
     name: str
     ref: str
     alts: tuple[str, ...]
-    gts: tuple[str, ...]
-
-    @property
-    def is_snp(self) -> bool:
-        return all(len(allele) == 1 for allele in (self.ref, *self.alts))
+    gts: str
 
     def line(self) -> str:
-        gts = "\t".join("." if gt == HET else gt for gt in self.gts)
+        gts = self.gts.replace(HET, ".")
         alt = ",".join(self.alts) or "."
         return f"Y\t{self.pos}\t{self.name}\t{self.ref}\t{alt}\t.\tPASS\t.\tGT\t{gts}\n"
 
@@ -79,23 +80,22 @@ def join_gts(calls: list[str]) -> str:
     return next((c for c in (HET, "0") if c in calls), ".")
 
 
-def join_split(rows: list[Row]) -> list[Row]:
-    """One position's rows with its SNP records joined into one; other records are kept."""
-    snps = [r for r in rows if r.is_snp]
+def join_split(snps: list[Row]) -> list[Row]:
+    """One position's SNP rows as one row."""
     if len(snps) < 2 or len({r.ref for r in snps}) > 1:
-        return rows
+        return snps
     alts = tuple(dict.fromkeys(alt for r in snps for alt in r.alts))
     numbers = [
         {"0": "0", ".": ".", HET: HET}
         | {str(i): str(alts.index(alt) + 1) for i, alt in enumerate(r.alts, start=1)}
         for r in snps
     ]
-    gts = tuple(
+    gts = "\t".join(
         join_gts([number[gt] for number, gt in zip(numbers, calls, strict=True)])
-        for calls in zip(*(r.gts for r in snps), strict=True)
+        for calls in zip(*(r.gts.split("\t") for r in snps), strict=True)
     )
     joined = Row(snps[0].pos, snps[0].name, snps[0].ref, alts, gts)
-    return [r for r in rows if not r.is_snp] + [joined]
+    return [joined]
 
 
 def lift(
@@ -108,13 +108,16 @@ def lift(
     """Write the lifted, position-sorted VCF (bgzipped, indexed); return counts."""
     lo = LiftOver(str(chain))
     ref_seq = pysam.FastaFile(str(fasta)) if fasta else None
-    summary = {"lifted": 0, "unmapped": 0, "ref_mismatch": 0}
+    summary = {"lifted": 0, "unmapped": 0, "ref_mismatch": 0, "not_snp": 0}
     rows: list[Row] = []
     with pysam.VariantFile(str(vcf)) as f:
         if samples is not None:
             f.subset_samples(samples)
         names = list(f.header.samples)
         for rec in f:
+            if any(len(allele) != 1 for allele in (rec.ref, *(rec.alts or ()))):
+                summary["not_snp"] += 1
+                continue
             hits = lo.convert_coordinate(rec.chrom, rec.pos - 1)
             if not hits or len(hits) != 1 or hits[0][0] not in ("chrY", "Y") or hits[0][2] != "+":
                 summary["unmapped"] += 1
@@ -125,7 +128,7 @@ def lift(
                 if ref_seq.fetch(contig, pos - 1, pos).upper() != rec.ref.upper():
                     summary["ref_mismatch"] += 1
                     continue
-            gts = tuple(haploid_gt(rec.samples[s]["GT"]) for s in names)
+            gts = "\t".join(haploid_gt(rec.samples[s]["GT"]) for s in names)
             rows.append(Row(pos, rec.id or ".", rec.ref, tuple(rec.alts or ()), gts))
             summary["lifted"] += 1
     rows.sort(key=lambda r: r.pos)
