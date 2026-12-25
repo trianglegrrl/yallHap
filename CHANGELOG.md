@@ -7,7 +7,7 @@
 - **Bayesian calls have a posterior floor, 0.7 by default.** A `--bayesian` call whose own
   posterior is under `--min-posterior` steps up to the nearest ancestor that has it, or to
   `NA`, `low_evidence`, if only the root does. Some `--bayesian` calls are therefore
-  broader than before; `--min-posterior 0` gives the old calls. The heuristic is unchanged.
+  broader than before; `--min-posterior 0` turns the floor off. The heuristic is unchanged.
   The floor was chosen on half of the labelled AADR v66.p1 men and tested once on the other
   5,517. There it changed 379 calls and cut those that left the label's lineage from 157
   (2.85%) to 116 (2.10%). Exact matches went from 33.6% to 32.6%. Dated men were run with
@@ -16,6 +16,13 @@
   on a wrong lineage before and after, and exact matches fell from 550 to 545.
   With `--ancient`, a last branch whose only SNP is C>T or G>A is now normally called at an
   ancestor, even at full coverage, because damage can make the same change.
+- **A Bayesian call no longer ends on a branch whose own markers don't favour it.** When as
+  many of a branch's usable markers are ancestral as derived, or more, the call steps up to
+  the nearest ancestor that qualifies. The evidence used to cancel out and the prior
+  decided, which favours branches with many descendants. On the labelled AADR v66.p1 men
+  used for tuning (5,476), 48 calls changed: wrong lineages went from 120 to 119 and exact
+  matches from 2,041 to 2,046. With `--ancient` on all of them, 87 changed: 94 to 89 and
+  1,848 to 1,859. The simulations lost no exact calls. The heuristic is unchanged.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later

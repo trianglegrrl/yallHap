@@ -11,7 +11,7 @@ Provides true probabilistic classification with:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -416,20 +416,43 @@ class BayesianClassifier:
             if haplogroup not in reached:
                 branch_likelihoods[haplogroup] = BranchLikelihood(haplogroup, 0.0, 0, 0)
                 continue
-            snps = self._haplogroup_snps.get(haplogroup, [])
-            bl = compute_branch_likelihood(
-                branch_id=haplogroup,
-                snps=snps,
-                variants=variants,
-                error_rate=self.error_rate,
-                damage_rate=self.damage_rate if is_ancient else 0.0,
-                is_ancient=is_ancient,
-                reference=self.reference,
-                site_filter=self.site_filter,
+            branch_likelihoods[haplogroup] = self._branch_likelihood(
+                haplogroup, variants, is_ancient
             )
-            branch_likelihoods[haplogroup] = bl
 
         return branch_likelihoods
+
+    def _branch_likelihood(
+        self, haplogroup: str, variants: dict[int, Variant], is_ancient: bool
+    ) -> BranchLikelihood:
+        """One branch's likelihood ratio and counts, with this classifier's options."""
+        return compute_branch_likelihood(
+            branch_id=haplogroup,
+            snps=self._haplogroup_snps.get(haplogroup, []),
+            variants=variants,
+            error_rate=self.error_rate,
+            damage_rate=self.damage_rate if is_ancient else 0.0,
+            is_ancient=is_ancient,
+            reference=self.reference,
+            site_filter=self.site_filter,
+        )
+
+    def contested_branches(
+        self,
+        posteriors: list[tuple[str, float]],
+        variants: dict[int, Variant],
+        is_ancient: bool = False,
+    ) -> frozenset[str]:
+        """
+        The branches from the most probable node to the root that a call can't end on.
+
+        A branch is contested when a call that counts as evidence is ancestral there and
+        the derived ones don't outnumber such calls. The branch's likelihoods then cancel
+        and the prior, which grows with the size of the subtree, would decide.
+        """
+        path = self.tree.path_to_root(posteriors[0][0]) if posteriors else []
+        counts = ((name, self._branch_likelihood(name, variants, is_ancient)) for name in path)
+        return frozenset(name for name, bl in counts if 0 < bl.ancestral_count >= bl.derived_count)
 
     def compute_posteriors(
         self,
@@ -564,13 +587,15 @@ class BayesianClassifier:
         self,
         posteriors: list[tuple[str, float]],
         min_lineage: float = MIN_LINEAGE_POSTERIOR,
+        contested: Collection[str] = (),
     ) -> tuple[str, float]:
         """
         The call and its clade posterior: the most probable node, or the nearest
         ancestor with a region of its own (an observed node, or the root) that has
         at least min_lineage of the posterior on its lineage. If that node's clade
         posterior is under self.min_posterior, the call steps up to the nearest
-        ancestor whose clade posterior reaches it.
+        ancestor whose clade posterior reaches it. It steps over a contested branch
+        (see contested_branches) in the same way.
 
         A node's lineage mass is its clade (the posterior of every region in its
         subtree) plus its ancestors' own regions: the chance the call is the true
@@ -583,6 +608,7 @@ class BayesianClassifier:
         Args:
             posteriors: compute_posteriors' output, highest first
             min_lineage: Lineage mass the call must reach
+            contested: Branches the call can't end on
 
         Returns:
             (haplogroup, posterior that the man is at it or below it)
@@ -599,6 +625,8 @@ class BayesianClassifier:
             clade += in_subtree[k]
             above -= own.get(name, 0.0)
             on_lineage = on_lineage or (name in own and clade + above >= min_lineage - 1e-12)
+            if name in contested:
+                continue
             if on_lineage and clade >= self.min_posterior - 1e-12:
                 return name, min(clade, 1.0)
         return path[-1], 1.0
@@ -650,7 +678,8 @@ class BayesianClassifier:
         if not posteriors:
             return (self.tree.root.name, 0.0, [self.tree.root.name])
 
-        best_hg, best_prob = self.lineage_call(posteriors)
+        contested = self.contested_branches(posteriors, variants, is_ancient)
+        best_hg, best_prob = self.lineage_call(posteriors, contested=contested)
         credible_set = self.get_credible_set(posteriors, threshold=0.95)
 
         return (best_hg, best_prob, credible_set)

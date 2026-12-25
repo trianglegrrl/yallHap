@@ -185,6 +185,11 @@ that much, which can be an unobserved intermediate. A call that would step up to
 `NA`, `low_evidence`. The deeper candidates stay in `alternatives`. `--min-posterior 0`
 turns the floor off.
 
+Split branches. A call never ends on a branch where as many of its own markers are ancestral
+as derived, or more. There the evidence cancels out and the prior, which favours branches
+with many descendants, would decide. The call steps up to the nearest ancestor that
+qualifies. A branch further up the path may be split when the ones below it are supported.
+
 The
 `posterior` reported is the called node's clade posterior: the sum over every region in
 its subtree. `alternatives` and `credible_set_95` list regions, so their probabilities are

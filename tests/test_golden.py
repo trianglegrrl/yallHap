@@ -187,22 +187,22 @@ class TestBayesianGolden:
         #   root    385 x 1                       -> 0.0077
         #   E-M5479   3 x exp(3u)                 -> 0.0063
         #
-        # with the normaliser 18 e^5u + 385 + 3 e^5u + 3 e^3u. E-P177's lineage holds
-        # all of it, so the call stands (M3). The 95% credible set is the first two
-        # (0.8452 + 0.1409 = 0.9861).
+        # with the normaliser 18 e^5u + 385 + 3 e^5u + 3 e^3u. E-P177 leads only by its
+        # 18 nodes: its two markers disagree, so the call steps up to E-P147, whose
+        # clade holds 0.8452 + 0.1409 = 0.9861 (also the 95% credible set).
         clf = _classifier(tree, snp_db, bayesian=True, min_quality=0)
         vcf = self._sample(clf, tmp_path, quality=10)
 
         call = clf.classify(vcf)
 
         root = tree.root.name
-        assert call.haplogroup == "E-P177"
+        assert call.haplogroup == "E-P147"
         assert call.confidence_type == "posterior"
-        assert call.posterior == pytest.approx(0.8452, abs=5e-5)
+        assert call.posterior == pytest.approx(0.9861, abs=1e-4)
         assert call.credible_set_95 == ["E-P177", "E-P147"]
-        assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
+        assert [hg for hg, _ in call.alternatives] == ["E-P177", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
-            [0.1409, 0.0077, 0.0063], abs=5e-5
+            [0.8452, 0.0077, 0.0063], abs=5e-5
         )
 
     @pytest.mark.parametrize("ancient", [False, True])
@@ -218,7 +218,7 @@ class TestBayesianGolden:
         with_gq = clf.classify(self._sample(clf, tmp_path / "gq", quality=99))
         without = clf.classify(self._sample(clf, tmp_path / "nogq", quality=None))
 
-        assert with_gq.haplogroup == without.haplogroup == "E-P177"
+        assert with_gq.haplogroup == without.haplogroup == "E-P147"
         assert with_gq.posterior == pytest.approx(without.posterior)
         assert with_gq.credible_set_95 == without.credible_set_95
         assert [hg for hg, _ in with_gq.alternatives] == [hg for hg, _ in without.alternatives]
@@ -243,17 +243,18 @@ class TestBayesianGolden:
         # paths have the same LL (5u), so they split the mass 165 : 24.5 and the
         # other branches (e^-2u and e^-5u smaller) add nothing at four places:
         #   E-P177 165 / 189.5 = 0.8707,  E-P147 24.5 / 189.5 = 0.1293
-        # (a zero-length weight of 0 would give 0.8710, of 1 0.8705).
+        # (a zero-length weight of 0 would give 0.8710, of 1 0.8705). E-P177's two
+        # markers disagree, so the call is E-P147, with both shares.
         clf = _classifier(tree, snp_db, bayesian=True, prior_type="edge-length")
         vcf = self._sample(clf, tmp_path, quality=99)
 
         call = clf.classify(vcf)
 
-        assert call.haplogroup == "E-P177"
-        assert call.posterior == pytest.approx(0.8707, abs=5e-5)
+        assert call.haplogroup == "E-P147"
+        assert call.posterior == pytest.approx(1.0, abs=1e-4)
         assert call.credible_set_95 == ["E-P177", "E-P147"]
-        assert [hg for hg, _ in call.alternatives] == ["E-P147", "E-M5479", tree.root.name]
-        assert call.alternatives[0][1] == pytest.approx(0.1293, abs=5e-5)
+        assert [hg for hg, _ in call.alternatives] == ["E-P177", "E-M5479", tree.root.name]
+        assert call.alternatives[0][1] == pytest.approx(0.8707, abs=5e-5)
         assert call.alternatives[1][1] == pytest.approx(0.0, abs=5e-5)
 
     def test_ancient_error_floor_of_one_percent(self, tree, snp_db, tmp_path: Path) -> None:
@@ -270,19 +271,20 @@ class TestBayesianGolden:
         #   E-M5479   3 x exp(u)                 -> 0.0002
         #
         # The old floor of 0.05 gave 0.8259 and 0.0343 for the root, none (0.001)
-        # 0.8571 and 0.0000: only 0.01 gives these four places.
+        # 0.8571 and 0.0000: only 0.01 gives these four places. E-P177's two markers
+        # disagree, so the call is E-P147, with 0.8560 + 0.1427.
         clf = _classifier(tree, snp_db, bayesian=True, ancient_mode=True)
         vcf = self._sample(clf, tmp_path, quality=99, transversions=True)
 
         call = clf.classify(vcf)
 
         root = tree.root.name
-        assert call.haplogroup == "E-P177"
-        assert call.posterior == pytest.approx(0.8560, abs=5e-5)
+        assert call.haplogroup == "E-P147"
+        assert call.posterior == pytest.approx(0.9987, abs=1e-4)
         assert call.credible_set_95 == ["E-P177", "E-P147"]
-        assert [hg for hg, _ in call.alternatives] == ["E-P147", root, "E-M5479"]
+        assert [hg for hg, _ in call.alternatives] == ["E-P177", root, "E-M5479"]
         assert [p for _, p in call.alternatives] == pytest.approx(
-            [0.1427, 0.0011, 0.0002], abs=5e-5
+            [0.8560, 0.0011, 0.0002], abs=5e-5
         )
 
 

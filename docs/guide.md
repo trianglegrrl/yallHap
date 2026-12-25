@@ -367,7 +367,8 @@ likelihoods, using allelic depths (AD) when the VCF has them, and calls the most
 one, or, when under 0.9 of the posterior lies on that one's lineage, the nearest ancestor
 with a region of its own (an observed node, or the root) that has 0.9 there. If the
 posterior of that haplogroup is under 0.7, the call steps up to the nearest ancestor that
-has 0.7:
+has 0.7. It also steps up from a branch where as many of its own markers are ancestral as
+derived, or more:
 
 ```bash
 yallhap classify sample.vcf.gz \

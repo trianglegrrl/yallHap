@@ -42,7 +42,8 @@ observed node, or the root) that has 0.9 there; calling an unobserved intermedia
 only moved calls from an ancestor of the true node to another lineage in simulation. One or
 two damaged or erroneous derived calls can make a large sibling clade the most probable
 region; the call then stops at the clade's parent. A call whose posterior is still under
-`--min-posterior` (default 0.7) steps up to the nearest ancestor that has it. `alternatives` and `credible_set_95`
+`--min-posterior` (default 0.7) steps up to the nearest ancestor that has it, and so does a call on a branch where as many
+of its own markers are ancestral as derived, or more. `alternatives` and `credible_set_95`
 list regions, not clades. A site's error is `--error-rate` (at least 0.01 with
 `--ancient`) or 10^(-GQ/10), whichever is larger; a call at GQ 3 or below (an error of 0.5 or worse) counts as no evidence. GQ
 never makes a site count for more than a call without GQ. Without AD (most AADR and 1000

@@ -512,13 +512,17 @@ class HaplogroupClassifier(_HeuristicEngine):
             return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
 
         # The call backs off from the most probable node until the posterior puts
-        # MIN_LINEAGE_POSTERIOR on its lineage, then until its clade holds min_posterior;
+        # MIN_LINEAGE_POSTERIOR on its lineage, then until its clade holds min_posterior
+        # and its own branch isn't contested;
         # its confidence is its clade's mass.
         # The root holds the prior mass of every branch the data doesn't reach,
         # so a root call says only that the sample is a man; a call with fewer
         # derived calls on its path than the floor places him no better. (A tree
         # with no SNP names has no sites to count, so only the root rule applies.)
-        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors)
+        contested = self._bayesian_classifier.contested_branches(
+            posteriors, variants, is_ancient=self.ancient_mode
+        )
+        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors, contested=contested)
         if best_hg == self.tree.root.name or self._below_floor(best_hg, scores):
             return self._no_call(
                 sample_name,

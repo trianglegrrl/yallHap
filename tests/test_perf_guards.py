@@ -223,10 +223,14 @@ def _count_branch_likelihoods(tree, monkeypatch):
 
 
 def test_branch_likelihoods_cover_whole_tree_today(tree, monkeypatch):
-    """Pinned: one object per tree node today, reached or not (F4 cuts it to reached nodes)."""
+    """Pinned: one object per tree node today, reached or not (F4 cuts it to reached nodes).
+
+    The tie rule then looks again at the branches on the call's path, and only those.
+    """
     created, reached = _count_branch_likelihoods(tree, monkeypatch)
     assert len(reached) < len(tree.nodes)
-    assert len(created) == len(tree.nodes)
+    assert created[: len(tree.nodes)] == list(tree.nodes)
+    assert created[len(tree.nodes) :] == tree.path_to_root(TARGET)
 
 
 @pytest.mark.xfail(
