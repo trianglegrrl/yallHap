@@ -25,6 +25,22 @@
   rows don't match the count and sha256 its first line records. When the table can't be
   written beside the database, `classify` and `batch` say so once per run.
 
+### Fixed
+
+- A position split over several VCF records is now read as one call. gnomAD and
+  `bcftools norm -m -` write one record per ALT, and a man with one ALT has genotype 0 on
+  the others. yallHap kept the position's last record, so it could read a derived allele
+  as ancestral. An ALT call now wins over a reference call and any call over a missing
+  one, and the site keeps every ALT's reads. A record whose genotype is missing although
+  its reads show the ALT makes the site a no-call. Two different ALT calls are resolved by
+  their reads, as a heterozygous call is, or are a no-call. The order of the records
+  doesn't matter. Files with one record per position, and BAM input, give the same calls
+  as before. New: `yallhap.vcf.merge_split_records`.
+  `VCFReader.get_variant_at_position`, which returned the first record, does the same.
+- `scripts/lift_vcf_grch37.py` joins such records and drops records other than SNPs,
+  because yhaplo keeps a position's last record. The HGDP labels were made from split
+  records: 6 of 545 differ from yhaplo's calls on joined ones.
+
 ### Added
 
 - `--snp-table PATH` on `classify` and `batch`, and `yallhap snp-table -t TREE -s CSV -o
