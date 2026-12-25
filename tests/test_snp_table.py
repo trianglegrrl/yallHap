@@ -8,6 +8,7 @@ size below which no table is written lowered to 0 (the fixture CSVs are small).
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -200,6 +201,118 @@ class TestStale:
         assert snp_table.read_metadata(table) is not None
 
 
+class TestIntegrity:
+    """The metadata records the rows' count and sha256, so a damaged body is rebuilt."""
+
+    @staticmethod
+    def _table(data: Path, tree: Tree) -> Path:
+        snp_table.load_for_tree(_csv(data), tree)
+        (table,) = _tables(data)
+        return table
+
+    @staticmethod
+    def _full_loads(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+        calls: list[Path] = []
+        load = SNPDatabase.load.__func__  # type: ignore[attr-defined]
+
+        def spy(cls: type[SNPDatabase], path: Path | str) -> SNPDatabase:
+            calls.append(Path(path))
+            return load(cls, path)
+
+        monkeypatch.setattr(SNPDatabase, "load", classmethod(spy))
+        return calls
+
+    def _assert_rebuilt(
+        self, data: Path, tree: Tree, table: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        full = SNPDatabase.load(_csv(data))
+        calls = self._full_loads(monkeypatch)
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert calls == [_csv(data)]
+        _same(db, full, tree, "grch38")
+        meta = snp_table.read_metadata(table)
+        body = table.read_bytes().split(b"\n", 1)[1]
+        assert meta is not None and meta["body_sha256"] == hashlib.sha256(body).hexdigest()
+        _no_full_load(monkeypatch)  # the rebuilt table is trusted
+        _same(snp_table.load_for_tree(_csv(data), tree), full, tree, "grch38")
+
+    def test_metadata_records_the_rows(self, data: Path, tree: Tree) -> None:
+        table = self._table(data, tree)
+        meta = snp_table.read_metadata(table)
+        first, body = table.read_bytes().split(b"\n", 1)
+
+        assert meta is not None
+        assert len(first) + 1 == snp_table.METADATA_WIDTH
+        assert meta["rows"] == body.count(b"\n") - 1  # the CSV header isn't a row
+        assert meta["body_sha256"] == hashlib.sha256(body).hexdigest()
+
+    def test_a_truncated_body_is_rebuilt(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._table(data, tree)
+        content = table.read_bytes()
+        table.write_bytes(content[: len(content) // 2])
+
+        self._assert_rebuilt(data, tree, table, monkeypatch)
+
+    def test_an_edited_row_is_rebuilt(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._table(data, tree)
+        lines = table.read_text().splitlines(keepends=True)
+        lines[5] = lines[5].replace('"A"', '"T"', 1).replace('"G"', '"C"', 1)
+        table.write_text("".join(lines))
+
+        self._assert_rebuilt(data, tree, table, monkeypatch)
+
+    def test_a_row_count_that_disagrees_is_rebuilt(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._table(data, tree)
+        meta = snp_table.read_metadata(table)
+        assert meta is not None
+        _rewrite_metadata(table, rows=meta["rows"] - 1)
+
+        self._assert_rebuilt(data, tree, table, monkeypatch)
+
+    def test_a_valid_table_is_not_rebuilt(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._table(data, tree)
+        before = table.read_bytes()
+        _no_full_load(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert table.read_bytes() == before
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+    def test_the_table_has_the_mode_open_would_give(self, data: Path, tree: Tree) -> None:
+        mask = os.umask(0o027)
+        try:
+            table = self._table(data, tree)
+        finally:
+            os.umask(mask)
+
+        assert table.stat().st_mode & 0o777 == 0o640
+        assert not list(data.glob("*.part"))
+
+    def test_a_failed_write_leaves_no_temporary_file(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def fail(*_: object) -> int:
+            raise OSError("disk full")
+
+        monkeypatch.setattr(snp_table, "_copy_named_rows", fail)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert _tables(data) == []
+        assert not list(data.glob("*.part"))
+
+
 class TestFallbacks:
     @pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs chmod")
     def test_an_unwritable_directory_loads_without_a_table(self, data: Path, tree: Tree) -> None:
@@ -389,7 +502,7 @@ class TestBuildTables:
     def test_builds_one_for_each_snp_file_and_removes_old_ones(self, data: Path) -> None:
         old = data / "ybrowse_snps_grch38.tree-000000000000.csv"
         old.write_text("old")
-        leftover = data / "ybrowse_snps_grch38.tree-000000000000.csv.123.part"
+        leftover = data / "ybrowse_snps_grch38.tree-000000000000.csv.k3j_x9q2.part"
         leftover.write_text("partial")
 
         built = snp_table.build_tables(data)

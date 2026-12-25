@@ -7,8 +7,10 @@ just the rows whose SNP the tree names, from a table written the first time besi
 the CSV as `<csv stem>.tree-<first 12 of the tree's sha256>.csv`. The table's first
 line is `# yallhap-snp-table ` and a JSON object: the format version, the CSV's name
 and sha256, the tree's sha256, the yallHap that wrote it, and the full CSV's
-`lifted_from` and `skipped`. A table whose format, CSV sha256 or tree sha256 differs
-is rebuilt.
+`lifted_from` and `skipped`, and the count and sha256 of the rows after that line
+(the line is padded with spaces to METADATA_WIDTH bytes). A table whose format, CSV
+sha256 or tree sha256 differs, or whose rows don't match their count and sha256, is
+rebuilt.
 
 A database loaded from a table records the CSV (its path, name and sha256) as its
 source, with the CSV's `lifted_from` and `skipped`, so a result's `reference_data` and
@@ -24,20 +26,25 @@ from __future__ import annotations
 
 import csv
 import glob
+import hashlib
+import io
 import json
 import logging
 import os
+import tempfile
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from yallhap.checksum import file_sha256
 from yallhap.snps import SNPDatabase, is_ybrowse_csv, refuse_unpublished_chain
 from yallhap.tree import Tree
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 MAGIC = "# yallhap-snp-table "
+# Bytes of the metadata line, newline included: it is padded with spaces to this width
+METADATA_WIDTH = 1024
 # A smaller CSV loads in well under a second, so no table is written for it
 MIN_SOURCE_BYTES = 8 << 20
 # The files 'yallhap download' writes, and the tree they are cut to
@@ -86,7 +93,7 @@ def _worth_a_table(path: Path) -> bool:
 def read_metadata(table: Path) -> dict[str, Any] | None:
     """A table's metadata line, or None if the file is missing or isn't a table."""
     try:
-        with open(table) as f:
+        with open(table, encoding="utf-8") as f:
             line = f.readline()
     except (OSError, ValueError):  # ValueError: UnicodeDecodeError
         return None
@@ -104,28 +111,69 @@ def _read_table(
 ) -> SNPDatabase | None:
     """The database in `table` if it is current for `source` and the tree, else None."""
     meta = read_metadata(table)
-    if meta is None:
-        return None
-    lifted_from, skipped = meta.get("lifted_from"), meta.get("skipped")
-    if (
-        (meta.get("format"), meta.get("source_sha256"), meta.get("tree_sha256"))
-        != (FORMAT_VERSION, source_sha256, tree_sha256)
-        or not isinstance(skipped, dict)
-        or not (lifted_from is None or isinstance(lifted_from, str))
-    ):
+    if meta is None or not _current(meta, source_sha256, tree_sha256):
         return None
     db = SNPDatabase()
     try:
-        with open(table, newline="") as f:
-            f.readline()
-            db.add_ybrowse_rows(csv.DictReader(f))
+        rows, body_sha256 = _read_body(table, db)
     except (OSError, ValueError, csv.Error) as e:
         _log.info("SNP table %s could not be read (%s); loading %s", table, e, source.name)
         return None
+    if (rows, body_sha256) != (meta["rows"], meta["body_sha256"]):
+        _log.info("SNP table %s is damaged; loading %s", table, source.name)
+        return None
     db.source_path, db.source_name, db.source_sha256 = source, source.name, source_sha256
-    db.lifted_from = lifted_from
-    db.skipped = Counter(skipped)
+    db.lifted_from = meta["lifted_from"]
+    db.skipped = Counter(meta["skipped"])
     return db
+
+
+def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool:
+    """Whether a table's metadata is this format's, for this CSV and tree, and well formed."""
+    lifted_from = meta.get("lifted_from")
+    return (
+        (meta.get("format"), meta.get("source_sha256"), meta.get("tree_sha256"))
+        == (FORMAT_VERSION, source_sha256, tree_sha256)
+        and isinstance(meta.get("skipped"), dict)
+        and isinstance(meta.get("rows"), int)
+        and isinstance(meta.get("body_sha256"), str)
+        and (lifted_from is None or isinstance(lifted_from, str))
+    )
+
+
+class _HashingReader(io.RawIOBase):
+    """Reads a binary file, hashing every byte read."""
+
+    def __init__(self, raw: BinaryIO) -> None:
+        self._raw = raw
+        self.digest = hashlib.sha256()
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        n = self._raw.readinto(buffer)  # type: ignore[attr-defined]
+        self.digest.update(memoryview(buffer)[:n])
+        return int(n)
+
+
+def _read_body(table: Path, db: SNPDatabase) -> tuple[int, str]:
+    """Add a table's rows to `db` in one pass; (rows read, sha256 of the bytes after line 1)."""
+    rows = 0
+
+    def counted(reader: Iterator[dict[str, str]]) -> Iterator[dict[str, str]]:
+        nonlocal rows
+        for row in reader:
+            rows += 1
+            yield row
+
+    with open(table, "rb") as f:
+        f.readline()
+        hashing = _HashingReader(f)
+        text = io.TextIOWrapper(io.BufferedReader(hashing), encoding="utf-8", newline="")
+        db.add_ybrowse_rows(counted(csv.DictReader(text)))
+        text.read()  # the hash covers every byte, whatever the CSV reader left
+    return rows, hashing.digest.hexdigest()
 
 
 def _try_write_table(
@@ -139,10 +187,53 @@ def _try_write_table(
     _log.debug("SNP table %s: %d rows", table, rows)
 
 
+class _HashingWriter:
+    """Text written to a binary file as UTF-8, hashed as it goes (for csv.writer)."""
+
+    def __init__(self, raw: BinaryIO) -> None:
+        self._raw = raw
+        self.digest = hashlib.sha256()
+
+    def write(self, text: str) -> int:
+        data = text.encode("utf-8")
+        self.digest.update(data)
+        self._raw.write(data)
+        return len(text)
+
+
 def _write_table(
     table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
 ) -> int:
-    """Write `source`'s rows for `names` to `table` (none if no row is kept); the count."""
+    """
+    Write `source`'s rows for `names` to `table` (none if no row is kept); the count.
+
+    The rows go to a new temporary file beside the table, after a blank metadata line
+    as wide as METADATA_WIDTH; the metadata, which includes the rows' count and
+    sha256, is written over it last, and the file then replaces the table.
+    """
+    fd, name = tempfile.mkstemp(dir=table.parent, prefix=table.name + ".", suffix=".part")
+    part = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(b" " * (METADATA_WIDTH - 1) + b"\n")
+            body = _HashingWriter(out)
+            with open(source, newline="") as src:
+                writer = csv.writer(body, quoting=csv.QUOTE_ALL, lineterminator="\n")
+                rows = _copy_named_rows(csv.reader(src), writer, names)
+            out.seek(0)
+            out.write(_metadata_line(source, db, tree_sha256, rows, body.digest.hexdigest()))
+        if rows:
+            part.chmod(0o666 & ~_umask())
+            os.replace(part, table)
+        return rows
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def _metadata_line(
+    source: Path, db: SNPDatabase, tree_sha256: str, rows: int, body_sha256: str
+) -> bytes:
+    """The table's first line, padded with spaces to METADATA_WIDTH bytes."""
     from yallhap import __version__
 
     meta = {
@@ -153,18 +244,20 @@ def _write_table(
         "yallhap": __version__,
         "lifted_from": db.lifted_from,
         "skipped": dict(db.skipped),
+        "rows": rows,
+        "body_sha256": body_sha256,
     }
-    part = table.with_name(f"{table.name}.{os.getpid()}.part")
-    try:
-        with open(source, newline="") as src, open(part, "w", newline="") as out:
-            out.write(MAGIC + json.dumps(meta, sort_keys=True) + "\n")
-            writer = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\n")
-            rows = _copy_named_rows(csv.reader(src), writer, names)
-        if rows:
-            os.replace(part, table)
-        return rows
-    finally:
-        part.unlink(missing_ok=True)
+    line = (MAGIC + json.dumps(meta, sort_keys=True)).encode("utf-8")
+    if len(line) >= METADATA_WIDTH:
+        raise ValueError(f"table metadata is {len(line)} bytes, over {METADATA_WIDTH - 1}")
+    return line.ljust(METADATA_WIDTH - 1) + b"\n"
+
+
+def _umask() -> int:
+    """The process's umask (reading it means setting it, so it is set straight back)."""
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
 
 
 def _copy_named_rows(reader: Iterator[list[str]], writer: Any, names: set[str]) -> int:
