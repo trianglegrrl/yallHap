@@ -365,7 +365,9 @@ a VCF without GQ.
 `--bayesian` computes a posterior probability for every haplogroup from per-site
 likelihoods, using allelic depths (AD) when the VCF has them, and calls the most probable
 one, or, when under 0.9 of the posterior lies on that one's lineage, the nearest ancestor
-with a region of its own (an observed node, or the root) that has 0.9 there:
+with a region of its own (an observed node, or the root) that has 0.9 there. If the
+posterior of that haplogroup is under 0.7, the call steps up to the nearest ancestor that
+has 0.7:
 
 ```bash
 yallhap classify sample.vcf.gz \
@@ -379,6 +381,13 @@ yallhap classify sample.vcf.gz \
 the likelihood. `--prior` is `uniform` or `edge-length`, which weights each haplogroup by
 the length of its branch. On AADR v66.p1 the two matched the labels equally often: 46
 men matched exactly under each prior only (McNemar p = 1).
+
+`--min-posterior` (default 0.7) sets that floor, and 0 turns it off. A higher floor gives
+fewer wrong lineages and broader calls. It was chosen on half of the labelled AADR v66.p1
+men and tested once on the other half, 5,517 men. There it cut the calls that left the
+label's lineage from 157 to 116 and took the exact matches from 1,853 to 1,800. Nearly all
+of that was in the 4,732 dated men, who were run with `--ancient`: 155 to 114, and 1,303 to
+1,255. The 785 others showed no benefit, with 2 wrong calls before and after. The other AADR figures on this page are from before the floor.
 
 The posterior is not calibrated. The reported `posterior` is the called node's clade
 posterior, the probability that the sample is that haplogroup or one below it; the

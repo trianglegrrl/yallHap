@@ -30,6 +30,7 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 | `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
 | `--estimate-contamination` | off | Estimate contamination by another man's DNA, with a 95% interval; a lower bound. A VCF needs AD |
 | `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
+| `--min-posterior` | 0.7 | Least posterior a `--bayesian` call may have; a call with less steps up to the nearest haplogroup that has it. 0 turns it off |
 | `--branch-p-value` | 0.001 | Heuristic ancient mode drops a haplogroup when a branch of its path has ancestral calls whose chance at `--branch-error-rate` is below this |
 | `--branch-error-rate` | 0.05 | The error rate `--branch-p-value` assumes; raise it for data noisier than 0.05 |
 | `--isogg` | off | Add an ISOGG name; see [isogg](isogg.md) |

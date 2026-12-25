@@ -28,7 +28,7 @@ from yallhap.call import SUPPORT_SCORE as SUPPORT_SCORE
 from yallhap.call import HaplogroupCall as HaplogroupCall
 from yallhap.call import QCScores as QCScores
 from yallhap.call import SNPStats as SNPStats
-from yallhap.config import DEFAULTS
+from yallhap.config import DEFAULTS, check_min_posterior
 from yallhap.errors import InputError
 from yallhap.heuristic import A_MAJOR_CLADES as A_MAJOR_CLADES
 from yallhap.heuristic import BRANCH_MIN_DERIVED as BRANCH_MIN_DERIVED
@@ -100,6 +100,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
         branch_error_rate: float = BRANCH_ERROR_RATE,
         min_path_derived: int | None = None,
+        min_posterior: float = DEFAULTS.min_posterior,
     ):
         """
         Initialize classifier.
@@ -125,11 +126,14 @@ class HaplogroupClassifier(_HeuristicEngine):
             min_path_derived: Fewest derived calls on the path from the root to
                 a called haplogroup; with fewer the result is NA, low_evidence.
                 None: 3 for the heuristic, 1 for the Bayesian engine
+            min_posterior: Least posterior a Bayesian call may have; a call with less
+                steps up to the nearest ancestor that has it. 0 turns it off
         """
         if min_path_derived is None:
             min_path_derived = default_min_path_derived(bayesian)
         if min_path_derived < 1:
             raise InputError(f"min_path_derived must be at least 1, not {min_path_derived}")
+        check_min_posterior(min_posterior)
         self.tree = tree
         self.snp_db = snp_db
         # Refuses a tree and SNP database from different bundles (see yallhap.bundle)
@@ -150,6 +154,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         self.branch_p_value = branch_p_value
         self.branch_error_rate = branch_error_rate
         self.min_path_derived = min_path_derived
+        self.min_posterior = min_posterior
 
         # Build position -> haplogroup mapping
         self._build_position_index()
@@ -168,6 +173,7 @@ class HaplogroupClassifier(_HeuristicEngine):
                 prior_type=prior_type,  # type: ignore
                 site_filter=self._site_usable,
                 snp_names=self._snp_name_to_snp,
+                min_posterior=min_posterior,
             )
 
     def _build_position_index(self) -> None:
@@ -506,7 +512,8 @@ class HaplogroupClassifier(_HeuristicEngine):
             return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
 
         # The call backs off from the most probable node until the posterior puts
-        # MIN_LINEAGE_POSTERIOR on its lineage; its confidence is its clade's mass.
+        # MIN_LINEAGE_POSTERIOR on its lineage, then until its clade holds min_posterior;
+        # its confidence is its clade's mass.
         # The root holds the prior mass of every branch the data doesn't reach,
         # so a root call says only that the sample is a man; a call with fewer
         # derived calls on its path than the floor places him no better. (A tree
@@ -702,6 +709,7 @@ def classify(
     branch_p_value: float = DEFAULT_BRANCH_P_VALUE,
     branch_error_rate: float = BRANCH_ERROR_RATE,
     min_path_derived: int | None = None,
+    min_posterior: float = DEFAULTS.min_posterior,
 ) -> HaplogroupCall:
     """
     Classify one sample from a VCF or BAM, with the defaults of `yallhap classify`.
@@ -734,6 +742,8 @@ def classify(
         min_path_derived: Fewest derived calls on the path to a called
             haplogroup; with fewer the result is NA, low_evidence. None: 3 for
             the heuristic, 1 for the Bayesian engine
+        min_posterior: Least posterior a Bayesian call may have; a call with less
+            steps up to the nearest ancestor that has it. 0 turns it off
 
     Returns:
         HaplogroupCall with classification result
@@ -763,6 +773,7 @@ def classify(
         branch_p_value=branch_p_value,
         branch_error_rate=branch_error_rate,
         min_path_derived=min_path_derived,
+        min_posterior=min_posterior,
     )
 
     if Path(input_path).suffix.lower() == ".bam":

@@ -87,14 +87,20 @@ def test_ancient_below_plain_at_full_coverage_fails() -> None:
     assert _failed(cells) == {"ancient_not_below:Heuristic"}
 
 
-def test_ancient_may_trail_plain_by_two_exact_calls_in_100() -> None:
-    at = _cells(**{"b__modern_full__Bayesian_ancient": _counts(exact=98, ancestor=2)})
-    below = _cells(**{"b__modern_full__Bayesian_ancient": _counts(exact=97, ancestor=3)})
-    assert _failed(at) == set()
-    assert _failed(below) == {"ancient_not_below:Bayesian"}
-    gate = next(g for g in sim_tier.evaluate_gates(at) if g["name"] == "ancient_not_below:Bayesian")
-    assert gate["measured"] == pytest.approx(-0.02)
-    assert gate["threshold"] == -sim_tier.ANCIENT_EXACT_SHORTFALL == -0.02
+@pytest.mark.parametrize(("engine", "allowed"), [("Heuristic", 2), ("Bayesian", 8)])
+def test_ancient_may_trail_plain_by_so_many_exact_calls_in_100(engine: str, allowed: int) -> None:
+    name = f"ancient_not_below:{engine}"
+
+    def cells(short: int) -> dict:
+        exact = {f"b__modern_full__{engine}": _counts(exact=100)}
+        ancient = {f"b__modern_full__{engine}_ancient": _counts(exact=100 - short, ancestor=short)}
+        return _cells(**exact, **ancient)
+
+    assert _failed(cells(allowed)) == set()
+    assert _failed(cells(allowed + 1)) == {name}
+    gate = next(g for g in sim_tier.evaluate_gates(cells(allowed)) if g["name"] == name)
+    assert gate["measured"] == pytest.approx(-allowed / 100)
+    assert gate["threshold"] == -sim_tier.ANCIENT_EXACT_SHORTFALL[engine] == -allowed / 100
 
 
 def test_ancient_equal_to_plain_passes() -> None:

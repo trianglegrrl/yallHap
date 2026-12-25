@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from yallhap.config import DEFAULTS, check_min_posterior
 from yallhap.errors import InputError
 from yallhap.scoring import DAMAGE_TRANSITIONS, score_variant_with_ad
 from yallhap.snps import SNP, ReferenceGenome, SNPDatabase, consistent_sites, snps_by_name
@@ -307,6 +308,7 @@ class BayesianClassifier:
         prior_type: PriorType = "uniform",
         site_filter: SiteFilter | None = None,
         snp_names: Mapping[str, SNP] | None = None,
+        min_posterior: float = DEFAULTS.min_posterior,
     ):
         """
         Initialize Bayesian classifier.
@@ -323,11 +325,14 @@ class BayesianClassifier:
             snp_names: The tree's names -> SNPs (yallhap.snps.snps_by_name) on
                 `reference`, built already; HaplogroupClassifier passes its own so
                 the database is read once. Built here when not given.
+            min_posterior: Least clade posterior a call may have (see lineage_call)
         """
         if not 0.0 < error_rate < 0.5:
             raise InputError(f"error_rate must be between 0 and 0.5, got {error_rate}")
         if not 0.0 <= damage_rate < 0.5:
             raise InputError(f"damage_rate must be at least 0 and below 0.5, got {damage_rate}")
+        check_min_posterior(min_posterior)
+        self.min_posterior = min_posterior
         self.tree = tree
         self.snp_db = snp_db
         self.error_rate = error_rate
@@ -535,6 +540,26 @@ class BayesianClassifier:
                 representative[node.name] = representative[node.parent_name]
         return representative
 
+    def _mass_by_ancestor(
+        self, path: list[str], posteriors: list[tuple[str, float]]
+    ) -> list[float]:
+        """The posterior each node of a path to the root adds to its clade.
+
+        Each region counts once, at the deepest node of the path at or above it.
+        """
+        attach = {name: k for k, name in enumerate(path)}
+        mass = [0.0] * len(path)
+        for hg, prob in posteriors:
+            chain = []
+            node = hg
+            while node not in attach:
+                chain.append(node)
+                node = self.tree.get(node).parent_name  # type: ignore[assignment]
+            k = attach[node]
+            attach.update(dict.fromkeys(chain, k))
+            mass[k] += prob
+        return mass
+
     def lineage_call(
         self,
         posteriors: list[tuple[str, float]],
@@ -543,14 +568,17 @@ class BayesianClassifier:
         """
         The call and its clade posterior: the most probable node, or the nearest
         ancestor with a region of its own (an observed node, or the root) that has
-        at least min_lineage of the posterior on its lineage.
+        at least min_lineage of the posterior on its lineage. If that node's clade
+        posterior is under self.min_posterior, the call steps up to the nearest
+        ancestor whose clade posterior reaches it.
 
         A node's lineage mass is its clade (the posterior of every region in its
         subtree) plus its ancestors' own regions: the chance the call is the true
         node, an ancestor or a descendant of it. An unobserved intermediate is not a
-        candidate: on the K6b simulation (seed 7, the batch, harsh cells and the
-        grch38 grid) allowing it only moved calls from an ancestor of the true node
-        to another lineage, and raised the on-lineage calibration error.
+        candidate for the lineage rule: on the K6b simulation (seed 7, the batch,
+        harsh cells and the grch38 grid) allowing it only moved calls from an ancestor
+        of the true node to another lineage, and raised the on-lineage calibration
+        error. The floor may stop at one, since its clade alone must hold min_posterior.
 
         Args:
             posteriors: compute_posteriors' output, highest first
@@ -561,26 +589,17 @@ class BayesianClassifier:
         """
         best = posteriors[0][0]
         path = self.tree.path_to_root(best)  # best first, the root last
-        # Each region attaches to the deepest node of the path above or at it
-        attach = {name: k for k, name in enumerate(path)}
-        in_subtree = [0.0] * len(path)
-        for hg, prob in posteriors:
-            chain = []
-            node = hg
-            while node not in attach:
-                chain.append(node)
-                node = self.tree.get(node).parent_name  # type: ignore[assignment]
-            k = attach[node]
-            attach.update(dict.fromkeys(chain, k))
-            in_subtree[k] += prob
+        in_subtree = self._mass_by_ancestor(path, posteriors)
 
         own = dict(posteriors)
         clade = 0.0
         above = sum(own.get(name, 0.0) for name in path)
+        on_lineage = False
         for k, name in enumerate(path):
             clade += in_subtree[k]
             above -= own.get(name, 0.0)
-            if name in own and clade + above >= min_lineage - 1e-12:
+            on_lineage = on_lineage or (name in own and clade + above >= min_lineage - 1e-12)
+            if on_lineage and clade >= self.min_posterior - 1e-12:
                 return name, min(clade, 1.0)
         return path[-1], 1.0
 

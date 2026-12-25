@@ -550,7 +550,8 @@ def _three(values: list[int]) -> str:
 
 
 def _regeneration_sentences() -> dict[str, list[str]]:
-    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    # The release these sentences describe; sim_tier_batch.json has since been rerun
+    batch = json.loads((RESULTS / "simulation" / "sim_tier_batch_2.2.json").read_text())
     grid = json.loads((RESULTS / "sim_tier_grid.json").read_text())
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
     branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
@@ -710,8 +711,10 @@ def test_the_regeneration_claims_hold() -> None:
     """What the regenerated sentences say beyond their figures: "21 gates, all passed", "as
     many as the plain heuristic", "no man on another lineage", "one call", "none with
     `--ancient` or without GQ", and the seeds behind Decision 21."""
-    batch = json.loads((RESULTS / "sim_tier_batch.json").read_text())
-    assert len(batch["gates"]) == 21 and all(g["passed"] for g in batch["gates"])
+    now = json.loads((RESULTS / "sim_tier_batch.json").read_text())
+    batch = json.loads((RESULTS / "simulation" / "sim_tier_batch_2.2.json").read_text())
+    for run in (now, batch):
+        assert len(run["gates"]) == 21 and all(g["passed"] for g in run["gates"])
 
     def per_build(scenario: str, config: str, relation: str) -> list[int]:
         return [batch["cells"][f"{b}|{scenario}|{config}"][relation] for b in BUILD_ORDER]
@@ -883,16 +886,29 @@ def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:
     }
 
 
-def test_the_golden_change_record_is_every_change_from_the_previous_golden() -> None:
-    """golden_ybrowse_2026-12-14.json lists each golden call that differs from the golden
-    before it, with that golden's call, and no other."""
-    record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
-    named = record["previous_golden"]
+# Each time the golden was regenerated, oldest first: the calls that changed, and why
+GOLDEN_CHANGES = ("golden_ybrowse_2026-12-14.json", "golden_posterior_floor.json")
+
+
+def _golden_before(name: str) -> str:
+    """The golden a change record started from, checked against its sha256."""
+    named = json.loads((RESULTS / "simulation" / name).read_text())["previous_golden"]
     raw = read_git_object(named["git_blob"])
     assert hashlib.sha256(raw).hexdigest() == named["sha256"]
-    previous = raw.decode()
-    old = _golden_rows(previous)
-    new = _golden_rows((RESULTS / "sim_tier_golden.tsv").read_text())
+    return raw.decode()
+
+
+@pytest.mark.parametrize("index", range(len(GOLDEN_CHANGES)), ids=GOLDEN_CHANGES)
+def test_the_golden_change_record_is_every_change_from_the_previous_golden(index: int) -> None:
+    """A record lists each golden call that differs from the golden before it, with that
+    golden's call, and no other. The next record starts from its golden; the last one's is
+    the golden in use."""
+    record = json.loads((RESULTS / "simulation" / GOLDEN_CHANGES[index]).read_text())
+    old = _golden_rows(_golden_before(GOLDEN_CHANGES[index]))
+    if index + 1 < len(GOLDEN_CHANGES):
+        new = _golden_rows(_golden_before(GOLDEN_CHANGES[index + 1]))
+    else:
+        new = _golden_rows((RESULTS / "sim_tier_golden.tsv").read_text())
     assert set(old) == set(new) and len(new) == record["golden_calls"]
     differ = {
         k: (old[k]["called"], old[k]["relation"], new[k]["called"], new[k]["relation"])

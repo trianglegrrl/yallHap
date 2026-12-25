@@ -70,6 +70,9 @@ Options:
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
                                   low_evidence [default: 3; 1 with --bayesian]  [x>=1]
+  --min-posterior FLOAT RANGE     Least posterior a Bayesian call may have; a call with less steps
+                                  up the tree to the nearest haplogroup that has it. 0 turns this
+                                  off  [default: 0.7; 0.0<=x<=1.0]
   --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
                                   path has so many ancestral calls that, at --branch-error-rate,
                                   their chance is below this; the Bayesian engine weighs
@@ -184,6 +187,9 @@ Options:
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
                                   low_evidence [default: 3; 1 with --bayesian]  [x>=1]
+  --min-posterior FLOAT RANGE     Least posterior a Bayesian call may have; a call with less steps
+                                  up the tree to the nearest haplogroup that has it. 0 turns this
+                                  off  [default: 0.7; 0.0<=x<=1.0]
   --branch-p-value FLOAT RANGE    Heuristic ancient mode drops a haplogroup when a branch of its
                                   path has so many ancestral calls that, at --branch-error-rate,
                                   their chance is below this; the Bayesian engine weighs

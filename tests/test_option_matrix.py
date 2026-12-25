@@ -53,10 +53,11 @@ FLAGS = {
     "branch_p_value": "--branch-p-value",
     "branch_error_rate": "--branch-error-rate",
     "min_path_derived": "--min-path-derived",
+    "min_posterior": "--min-posterior",
 }
 BOOLEAN = {"estimate_contamination", "ancient", "transversions_only", "bayesian"}
 # The extra keys `classify` writes beside the call
-CLI_ONLY = ("branch_p_value", "branch_error_rate", "min_path_derived")
+CLI_ONLY = ("branch_p_value", "branch_error_rate", "min_path_derived", "min_posterior")
 
 Opts = dict[str, Any]
 
@@ -90,6 +91,7 @@ def _config(opts: Opts) -> Opts:
             "min_path_derived",
             yallhap.classifier.default_min_path_derived(opts.get("bayesian", False)),
         ),
+        "min_posterior": opts.get("min_posterior", 0.7),
     }
 
 
@@ -180,6 +182,7 @@ VCF_CASES = [
         {"ancient": True},
     ),
     ("min-path-derived", "hq", {"min_path_derived": 500}, {}),
+    ("min-posterior", "hq", {"bayesian": True, "min_posterior": 1.0}, {"bayesian": True}),
 ]
 BAM_CASES = [
     ("ancient", "bam_contam", {"ancient": True}, {}),
@@ -196,6 +199,7 @@ BAM_CASES = [
     ("min-depth", "bam_lowdp", {"min_depth": 3}, {}),
     ("branch-p-value", "bam_flipped", {"ancient": True, "branch_p_value": 1.0}, {"ancient": True}),
     ("min-path-derived", "bam_hq", {"min_path_derived": 500}, {}),
+    ("min-posterior", "bam_hq", {"bayesian": True, "min_posterior": 1.0}, {"bayesian": True}),
 ]
 
 

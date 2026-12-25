@@ -119,7 +119,9 @@ class TestClassifyExtras:
     DEEP = ContaminationResult(0.12, 0.04, 0.3, 5, 50)
 
     def test_it_is_frozen(self) -> None:
-        extras = ClassifyExtras(branch_p_value=0.001, branch_error_rate=0.05, min_path_derived=3)
+        extras = ClassifyExtras(
+            branch_p_value=0.001, branch_error_rate=0.05, min_path_derived=3, min_posterior=0.7
+        )
 
         with pytest.raises(AttributeError):
             extras.min_path_derived = 1  # type: ignore[misc]
@@ -129,6 +131,7 @@ class TestClassifyExtras:
             branch_p_value=0.001,
             branch_error_rate=0.05,
             min_path_derived=3,
+            min_posterior=0.7,
             isogg=IsoggLabel("R1b1a1b1a1a2c1", "exact"),
             contamination=(self.WHOLE, self.DEEP),
         )
@@ -137,6 +140,7 @@ class TestClassifyExtras:
             "branch_p_value": 0.001,
             "branch_error_rate": 0.05,
             "min_path_derived": 3,
+            "min_posterior": 0.7,
             "isogg_haplogroup": "R1b1a1b1a1a2c1",
             "isogg_status": "exact",
             "contamination_rate": 0.1,
@@ -149,17 +153,18 @@ class TestClassifyExtras:
             "contamination_deep_ci_high": 0.3,
             "contamination_deep_sites": 5,
         }
-        assert list(extras.as_dict())[5:] == list(CONTAMINATION_FIELDS)
+        assert list(extras.as_dict())[6:] == list(CONTAMINATION_FIELDS)
 
     def test_isogg_asked_for_without_a_label_writes_none(self) -> None:
-        extras = ClassifyExtras(0.001, 0.05, 3, isogg=IsoggLabel(None, None))
+        extras = ClassifyExtras(0.001, 0.05, 3, 0.7, isogg=IsoggLabel(None, None))
 
         assert extras.as_dict()["isogg_haplogroup"] is None
         assert "contamination_rate" not in extras.as_dict()
 
     def test_without_isogg_or_contamination_only_the_options(self) -> None:
-        assert list(ClassifyExtras(0.001, 0.05, 3).as_dict()) == [
+        assert list(ClassifyExtras(0.001, 0.05, 3, 0.7).as_dict()) == [
             "branch_p_value",
             "branch_error_rate",
             "min_path_derived",
+            "min_posterior",
         ]

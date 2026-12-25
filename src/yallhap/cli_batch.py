@@ -287,6 +287,14 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     f"[default: {DEFAULT_MIN_PATH_DERIVED}; {DEFAULT_MIN_PATH_DERIVED_BAYESIAN} with --bayesian]",
 )
 @click.option(
+    "--min-posterior",
+    type=click.FloatRange(min=0.0, max=1.0),
+    default=DEFAULTS.min_posterior,
+    show_default=True,
+    help="Least posterior a Bayesian call may have; a call with less steps up the tree to "
+    "the nearest haplogroup that has it. 0 turns this off",
+)
+@click.option(
     "--branch-p-value",
     type=click.FloatRange(min=0.0, max=1.0),
     default=DEFAULTS.branch_p_value,
@@ -331,6 +339,7 @@ def batch(
     branch_error_rate: float,
     max_tolerance: int | None,
     min_path_derived: int | None,
+    min_posterior: float,
     snp_table: Path | None,
     data_dir: Path,
 ) -> None:
@@ -367,6 +376,7 @@ def batch(
             "branch_p_value": branch_p_value,
             "branch_error_rate": branch_error_rate,
             "min_path_derived": min_path_derived,
+            "min_posterior": min_posterior,
         }
 
         # One outcome per input file, in input order: a call, or the error it raised
