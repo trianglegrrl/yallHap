@@ -254,15 +254,15 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     "--min-depth",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
-    help="Minimum read depth [default: 10, or 1 for a VCF call that also has a GQ; "
-    "1 with --ancient]",
+    help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
+    "well-covered VCF]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
-    help="Minimum genotype quality (GQ) [default: 20, or 0 for a VCF call that also has "
-    "a depth; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or for calls with "
+    "a depth in a well-covered VCF]",
 )
 @click.option(
     "--output",

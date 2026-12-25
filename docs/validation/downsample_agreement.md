@@ -14,8 +14,8 @@ shows what losing sites costs, not whether the full-coverage call is right. The
   random without replacement, 3 replicates each; and the man's calls at the 1240K
   capture's chrY sites (AADR v66.p1, lifted from GRCh37 with UCSC's hg19 to hg38 chain).
   Each draw is seeded by the run's seed, the man, the site count and the replicate.
-- **Engines.** The heuristic and the Bayesian engine (`--bayesian`), at the defaults of
-  `yallhap classify`: depth 10 and quality 20. Each is scored against its own
+- **Engines.** The heuristic and the Bayesian engine (`--bayesian`), at the defaults
+  `yallhap classify` had for this run: depth 10 and quality 20. Each is scored against its own
   full-coverage call.
 - **Men.** gnomAD calls chrY for every sample; a woman's calls there are missing. A
   sample counts as a man when it has a call at half or more of the chrY records at tree

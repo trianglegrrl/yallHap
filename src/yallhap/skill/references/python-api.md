@@ -48,8 +48,9 @@ results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"
 
 - `classifier.classify()` reads VCFs only; for a BAM, use `classify_from_bam()`.
 - `HaplogroupClassifier` filters as the command line does: 10 reads and GQ 20, or 1 and 0
-  for a VCF call that has both a depth and a GQ, or with `ancient_mode=True`
-  (`yallhap.config.DEFAULTS`). `min_depth` and `min_quality` apply to every call. Before 2.2 it defaulted
+  with `ancient_mode=True` (`yallhap.config.DEFAULTS`). A VCF call with both a depth and a
+  GQ needs only one read if at least half of the sample's such calls meet 10 and 20. Giving
+  `min_depth` or `min_quality` turns that off. Before 2.2 it defaulted
   to 1 and 20, also in ancient mode.
 - `yallhap.classify()` relaxes them the same way with `ancient=True`, as `--ancient` does.
 - `classify_batch()` reads a multi-sample VCF once and gives the same calls as

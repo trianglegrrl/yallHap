@@ -87,20 +87,11 @@ class _HeuristicEngine:
     ancient_mode: bool
     transversions_only: bool
     damage_rescale: DamageRescaleMode
-    min_depth: int
     min_quality: int
-    _paired_min_depth: int
-    _paired_min_quality: int
     branch_p_value: float
     branch_error_rate: float
     _node_to_snp_info: dict[str, list[tuple[int, str]]]
     _sites_at_pos: dict[int, list[tuple[str, SNP]]]
-
-    def _filters_for(self, variant: Variant) -> tuple[int, int]:
-        """(min_depth, min_quality) for a variant: looser defaults when it has both fields."""
-        if variant.depth is not None and variant.quality is not None:
-            return self._paired_min_depth, self._paired_min_quality
-        return self.min_depth, self.min_quality
 
     def _score_haplogroups(
         self, variants: dict[int, Variant], damage_filter: bool | None = None
@@ -283,7 +274,7 @@ class _HeuristicEngine:
                 rescaled = apply_damage_rescale(
                     variant.quality, snp.derived, called, mode=self.damage_rescale
                 )
-            if rescaled < self._filters_for(variant)[1]:
+            if rescaled < self.min_quality:
                 return False
         return True
 

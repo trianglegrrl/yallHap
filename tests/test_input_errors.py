@@ -376,7 +376,7 @@ def test_a_value_error_raised_while_reading_our_own_code_is_not_input(
 ) -> None:
     """Only the parser's ValueError is input: a bug in filtering calls is 99."""
     bug: Callable[..., None] = _raise_value_error
-    monkeypatch.setattr("yallhap.classifier.HaplogroupClassifier._passes_filters", bug)
+    monkeypatch.setattr("yallhap.filters.CallFilter.may_pass", bug)
     res = _classify(inputs["good"])
 
     assert res.exit_code == 99, res.output

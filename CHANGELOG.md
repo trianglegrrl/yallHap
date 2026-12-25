@@ -18,18 +18,20 @@
   ancestor, even at full coverage, because damage can make the same change.
 - **A Bayesian call no longer ends on a branch whose own markers don't favour it.** When as
   many of a branch's usable markers are ancestral as derived, or more, the call steps up to
-  the nearest ancestor that qualifies. The evidence used to cancel out and the prior
+  the nearest ancestor whose own markers favour it. The evidence used to cancel out and the prior
   decided, which favours branches with many descendants. On the labelled AADR v66.p1 men
-  used for tuning (5,476), 48 calls changed: wrong lineages went from 120 to 119 and exact
-  matches from 2,041 to 2,046. With `--ancient` on all of them, 87 changed: 94 to 89 and
-  1,848 to 1,859. The simulations lost no exact calls. The heuristic is unchanged.
-- **A VCF call with both a depth (DP) and a genotype quality (GQ) no longer needs 10 reads
-  and GQ 20.** It needs one read. A 30x genome has about 15 reads on chrY, and the old
-  minimums dropped sites that decide the last branch. The Bayesian engine already weighs a
-  call by its GQ. A VCF call with only one of the two fields, BAM input, `--ancient` and
-  `--damage-rescale` keep the minimums they had. `--min-depth` and `--min-quality` apply to
-  every call, so `--min-depth 10 --min-quality 20` gives the old filters.
-  The setting was chosen on 922 gnomAD 1000 Genomes men and tested once on 554 HGDP men.
+  used for tuning (5,476), 49 calls changed: wrong lineages went from 120 to 119 and exact
+  matches from 2,041 to 2,050. With `--ancient` on all of them, 90 changed: 94 to 84 and
+  1,848 to 1,870. The simulations lost no exact calls. The heuristic is unchanged.
+- **In a well-covered VCF, a call with both a depth (DP) and a genotype quality (GQ) no
+  longer needs 10 reads and GQ 20.** It needs one read. A 30x genome has about 15 reads on
+  chrY, and the old minimums dropped sites that decide the last branch. The Bayesian engine
+  already weighs a call by its GQ. This applies to a sample in which at least half of such
+  calls meet the old minimums, so a shallow genome or a woman's stray reads are treated as
+  before. A VCF call with only one of the two fields, BAM input, `--ancient` and
+  `--damage-rescale` also keep the minimums they had. So does a run with `--min-depth` or
+  `--min-quality`: `--min-depth 10 --min-quality 20` gives the old filters.
+  The setting was chosen on 922 gnomAD 1000 Genomes men and checked on 554 HGDP men.
   There it took 17 Bayesian and 20 heuristic calls deeper and none shallower. No man moved
   to another lineage, and 3 of 545 differed from their label before and after.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run

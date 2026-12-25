@@ -227,12 +227,10 @@ class TestMain:
 
         assert self._rates(summary, "heuristic")["descendant"] == 1.0
 
-    def test_the_default_filters_keep_a_call_with_both_depth_and_quality(
-        self, tmp_path: Path
-    ) -> None:
+    def test_the_default_filters_drop_a_sample_of_shallow_calls(self, tmp_path: Path) -> None:
         summary = self._run(tmp_path, {"heuristic": {}}, ["heuristic"], depth=5, quality=10)
 
-        assert self._rates(summary, "heuristic")["exact"] == 1.0
+        assert self._rates(summary, "heuristic")["exact"] == 0.0
 
     def test_filters_recorded_in_summary_json_win(self, tmp_path: Path) -> None:
         configs = {"heuristic": {"min_depth": 1, "min_quality": 0}}

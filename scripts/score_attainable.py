@@ -121,7 +121,7 @@ def counted_nodes(clf: HaplogroupClassifier, variants: dict[int, Variant]) -> se
     in the heuristic's --ancient, its damage filter (H1b). The Bayesian engine
     models damage instead and counts every usable site.
     """
-    kept = {pos: v for pos, v in variants.items() if clf._passes_filters(v)}
+    kept = clf._filter.keep(variants)
     damage_filter = clf.ancient_mode and not clf.bayesian
     scores = clf._score_haplogroups(kept, damage_filter=damage_filter)
     return {node for node, c in scores.items() if c["derived"] + c["ancestral"] > 0}

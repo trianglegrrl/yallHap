@@ -30,6 +30,7 @@ from yallhap.call import QCScores as QCScores
 from yallhap.call import SNPStats as SNPStats
 from yallhap.config import DEFAULTS, check_min_posterior
 from yallhap.errors import InputError
+from yallhap.filters import CallFilter
 from yallhap.heuristic import A_MAJOR_CLADES as A_MAJOR_CLADES
 from yallhap.heuristic import BRANCH_MIN_DERIVED as BRANCH_MIN_DERIVED
 from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RATIO
@@ -109,12 +110,11 @@ class HaplogroupClassifier(_HeuristicEngine):
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use a variant. Default (None): 10, or 1 for a
-                VCF call that also has a genotype quality; 1 with ancient_mode. A value
-                applies to every variant
-            min_quality: Minimum genotype quality to use a variant. Default (None): 20, or 0
-                for a VCF call that also has a depth; 0 with ancient_mode. A value applies
-                to every variant
+            min_depth: Minimum read depth to use a variant (default 10; 1 with ancient_mode)
+            min_quality: Minimum genotype quality to use a variant (default 20; 0 with
+                ancient_mode). With neither given, no ancient_mode and no damage_rescale, a
+                VCF call with both a depth and a genotype quality needs one read and any
+                quality, in a sample where at least half of such calls meet 10 and 20
             ancient_mode: Enable ancient DNA damage filtering (C>T, G>A)
             transversions_only: Only use transversions (strictest ancient mode)
             damage_rescale: Quality score rescaling for potentially damaged variants
@@ -148,14 +148,10 @@ class HaplogroupClassifier(_HeuristicEngine):
         default_depth, default_quality = DEFAULTS.filters(ancient_mode)
         self.min_depth = default_depth if min_depth is None else min_depth
         self.min_quality = default_quality if min_quality is None else min_quality
-        # Damage rescaling works by pushing calls under the quality minimum, so with it
-        # every call keeps the stricter defaults
-        loose = damage_rescale == "none"
-        self._paired_min_depth = (
-            DEFAULTS.paired_min_depth if loose and min_depth is None else self.min_depth
-        )
-        self._paired_min_quality = (
-            DEFAULTS.paired_min_quality if loose and min_quality is None else self.min_quality
+        # Damage rescaling works by pushing calls under the minimums, so they stay with it
+        loose = min_depth is None and min_quality is None and not ancient_mode
+        self._filter = CallFilter(
+            self.min_depth, self.min_quality, loose and damage_rescale == "none"
         )
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
@@ -627,15 +623,6 @@ class HaplogroupClassifier(_HeuristicEngine):
             reference_data=self.reference_data,
         )
 
-    def _passes_filters(self, variant: Variant) -> bool:
-        """Apply the depth, quality and SNP-only filters shared by every entry point."""
-        min_depth, min_quality = self._filters_for(variant)
-        if variant.depth is not None and variant.depth < min_depth:
-            return False
-        if variant.quality is not None and variant.quality < min_quality:
-            return False
-        return variant.is_snp
-
     def _read_vcf_variants(
         self, vcf_path: Path | str, sample: str | None = None
     ) -> tuple[dict[int, Variant], str]:
@@ -651,9 +638,9 @@ class HaplogroupClassifier(_HeuristicEngine):
             by_position = groupby(reader.iter_variants(self._sites_at_pos), lambda v: v.position)
             for position, records in by_position:
                 variant = merge_split_records(records)
-                if variant is not None and self._passes_filters(variant):
+                if variant is not None and self._filter.may_pass(variant):
                     variants[position] = variant
-            return variants, reader.sample
+            return self._filter.keep(variants), reader.sample
 
 
 def _join_records(
@@ -702,10 +689,13 @@ def read_batches(
         for _, at_position in groupby(records, lambda groups: groups[0][0].position):
             for variant, names in _join_records(list(at_position)):
                 for clf, sample_variants in zip(classifiers, out, strict=True):
-                    if clf._passes_filters(variant):
+                    if clf._filter.may_pass(variant):
                         for name in names:
                             sample_variants[name][variant.position] = variant
-    return out
+    return [
+        {name: clf._filter.keep(calls) for name, calls in samples_calls.items()}
+        for clf, samples_calls in zip(classifiers, out, strict=True)
+    ]
 
 
 def classify(
@@ -747,8 +737,9 @@ def classify(
         ancient: Ancient DNA mode
         transversions_only: Use transversions only
         damage_rescale: Quality rescaling for damage-like calls
-        min_depth: Minimum read depth (default 10, or 1 for a VCF call with a GQ; 1 with ancient)
-        min_quality: Minimum GQ (default 20, or 0 for a VCF call with a depth; 0 with ancient)
+        min_depth: Minimum read depth (default 10; 1 with ancient)
+        min_quality: Minimum genotype quality (default 20; 0 with ancient). With neither
+            given, see HaplogroupClassifier for VCF calls that have both fields
         bayesian: Use the Bayesian engine
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine
