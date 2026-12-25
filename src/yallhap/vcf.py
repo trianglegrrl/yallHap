@@ -7,8 +7,8 @@ both single-sample and multi-sample VCFs.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Iterator
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import TracebackType
 
@@ -453,6 +453,34 @@ def _resolve_heterozygous(alleles: list[int], allele_depth: tuple[int, ...] | No
         return None
     best = max(depths, key=lambda a: depths[a])
     return best if depths[best] / total >= HET_MAJORITY else None
+
+
+def merge_split_records(records: Iterable[Variant]) -> Variant | None:
+    """
+    One sample's call at a position whose alleles are split over several records.
+
+    gnomAD and `bcftools norm -m -` write one record per ALT, and a carrier of one ALT
+    reads as genotype 0 on the others: "not this allele", not "the reference". So an ALT
+    call wins, then an unresolved heterozygous call, then a reference call, then a missing
+    one. Two different ALT calls contradict each other on haploid chrY and give a no-call.
+    Only SNP records count.
+
+    Returns None if no record is a SNP.
+    """
+    snps = [record for record in records if record.is_snp]
+    if not snps:
+        return None
+    best = max(snps, key=_evidence_rank)  # the first of equals
+    if len({record.called_allele for record in snps if record.genotype}) > 1:
+        return replace(best, genotype=None, heterozygous=True)
+    return best
+
+
+def _evidence_rank(variant: Variant) -> int:
+    """How much a split record says about the site: ALT 3, unresolved 2, reference 1, missing 0."""
+    if variant.genotype is None:
+        return 2 if variant.heterozygous else 0
+    return 3 if variant.genotype > 0 else 1
 
 
 def read_vcf(path: Path | str, sample: str | None = None) -> list[Variant]:

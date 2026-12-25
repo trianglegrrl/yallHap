@@ -25,6 +25,16 @@
   rows don't match the count and sha256 its first line records. When the table can't be
   written beside the database, `classify` and `batch` say so once per run.
 
+### Fixed
+
+- A position split over several VCF records is now read as one call. gnomAD and
+  `bcftools norm -m -` write one record per ALT, and a man with one ALT has genotype 0 on
+  the others. yallHap kept the position's last record, so it could read a derived allele
+  as ancestral. An ALT call now wins over a reference call and any call over a missing
+  one; two different ALT calls at a position are a no-call. Files with one record per
+  position, and BAM input, give the same calls as before. New:
+  `yallhap.vcf.merge_split_records`.
+
 ### Added
 
 - `--snp-table PATH` on `classify` and `batch`, and `yallhap snp-table -t TREE -s CSV -o

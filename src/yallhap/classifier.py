@@ -10,6 +10,7 @@ posteriors over the tree.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from itertools import groupby
 from pathlib import Path
 from typing import get_args
 
@@ -46,7 +47,7 @@ from yallhap.snps import (
 )
 from yallhap.tolerance import BRANCH_ERROR_RATE
 from yallhap.tree import Node, Tree
-from yallhap.vcf import Variant, VCFReader
+from yallhap.vcf import Variant, VCFReader, merge_split_records
 
 # Fewest derived calls on the path from the root to a called haplogroup, by engine.
 # From the full-tree simulation (200 men, 0.1% of sites called, 1% error): a floor
@@ -621,12 +622,28 @@ class HaplogroupClassifier(_HeuristicEngine):
         """
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            variants = {
-                v.position: v
-                for v in reader.iter_variants(self._sites_at_pos)
-                if self._passes_filters(v)
-            }
+            variants: dict[int, Variant] = {}
+            by_position = groupby(reader.iter_variants(self._sites_at_pos), lambda v: v.position)
+            for position, records in by_position:
+                variant = merge_split_records(records)
+                if variant is not None and self._passes_filters(variant):
+                    variants[position] = variant
             return variants, reader.sample
+
+
+def _join_records(
+    records: list[list[tuple[Variant, list[str]]]],
+) -> list[tuple[Variant, list[str]]]:
+    """The calls of one position's records as one record's (see merge_split_records)."""
+    if len(records) == 1:
+        return records[0]
+    calls: dict[str, list[Variant]] = {}
+    for groups in records:
+        for variant, names in groups:
+            for name in names:
+                calls.setdefault(name, []).append(variant)
+    merged = ((merge_split_records(variants), name) for name, variants in calls.items())
+    return [(variant, [name]) for variant, name in merged if variant is not None]
 
 
 def read_batches(
@@ -652,8 +669,9 @@ def read_batches(
     out: list[dict[str, dict[int, Variant]]] = [{s: {} for s in samples} for _ in classifiers]
     with VCFReader(vcf_path) as reader:
         check_chry_length(reader.y_contig_length, first.reference, f"VCF {vcf_path}")
-        for groups in reader.iter_sample_calls(samples, first._sites_at_pos):
-            for variant, names in groups:
+        records = reader.iter_sample_calls(samples, first._sites_at_pos)
+        for _, at_position in groupby(records, lambda groups: groups[0][0].position):
+            for variant, names in _join_records(list(at_position)):
                 for clf, sample_variants in zip(classifiers, out, strict=True):
                     if clf._passes_filters(variant):
                         for name in names:
