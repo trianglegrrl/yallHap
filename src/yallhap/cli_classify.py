@@ -268,7 +268,7 @@ def classify(
 
         # Load SNP database (auto-detect format)
         click.echo(f"Loading SNP database from {snp_db}...", err=True)
-        snp_db_obj = _load_snp_database(snp_db)
+        snp_db_obj = _load_snp_database(snp_db, tree_obj)
 
         # Handle T2T reference: need to liftover positions
         if reference == "t2t":

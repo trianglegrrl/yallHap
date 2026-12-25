@@ -80,7 +80,7 @@ def _build_classifier(
 ) -> HaplogroupClassifier:
     """Load the tree and SNP database (lifting it for T2T) and build a classifier."""
     tree = _load_tree(tree_path)
-    snp_db = _load_snp_database(snp_db_path)
+    snp_db = _load_snp_database(snp_db_path, tree)
     if classifier_config.get("reference") == "t2t":
         snp_db = _prepare_t2t_database(snp_db, data_dir)
     return HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)

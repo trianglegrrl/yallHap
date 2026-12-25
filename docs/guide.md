@@ -18,6 +18,11 @@ This writes these files into `data/`:
 - `liftover/hg38ToHg19.over.chain.gz`: the UCSC chain used for that lift.
 - `isogg_snps_grch37.txt`, `isogg_snps_grch38.txt`: ISOGG SNP lists, for `--isogg`.
 - `MANIFEST.json`: the source, size and sha256 of each file.
+- `ybrowse_snps_grch38.tree-<sha>.csv` and one for each other SNP file: the rows for the
+  SNPs the tree names (~80 MB), named by the first 12 characters of the tree's sha256.
+  `classify` and `batch` load this in about 2 s instead of parsing the whole file
+  (about 11 s and 2 GB). If one is missing or out of date, `classify` loads the whole file
+  and writes it; deleting it is safe.
 
 Add `--t2t` for T2T-CHM13v2.0 (`ybrowse_snps_t2t.csv` and its chains).
 

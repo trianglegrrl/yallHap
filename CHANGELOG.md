@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
+  with a tree writes their rows beside the SNP database, as
+  `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later
+  runs read that file instead of the whole database. For YFull 14.08.0 and the GRCh38
+  database the table holds 482,808 SNPs in 76 MB, against 3.2 million rows in 457 MB, and
+  loading it took 1.9 s and 552 MB rather than 11.3 s and 2.5 GB. The run that writes it
+  takes about 3.5 s longer. `yallhap download` writes the tables and deletes those made for
+  other trees. A table whose first line doesn't record the database's sha256, the tree's
+  sha256 and the current table format is rebuilt. When the directory can't be written,
+  the whole database is loaded each time, as before.
+  Calls and every field of a result are the same, `reference_data` included: the database
+  records the original CSV as its source, with that file's `lifted_from` and `skipped`.
+  Only the database's size changes: `len()`, `positions` and iteration cover the tree's
+  SNPs, and so do the counts the T2T lift prints and the number of positions in the
+  warning about YBrowse's 2017 hg19 export. `yallhap.classify()` given a path loads the
+  same way. `SNPDatabase.load` is unchanged; `yallhap.snp_table.load_for_tree(path, tree)`
+  is the new loader. A tree that names no SNPs, a simple-format CSV and a file under 8 MB
+  are loaded whole.
+
 ## 2.2.0 (2026-12-17)
 
 2.1.0 was never released (Decision 15): its version number reached `main`, but no tag or

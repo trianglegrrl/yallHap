@@ -417,6 +417,27 @@ class TestDownloadCommand:
         assert not list(tmp_path.rglob("*.part")) + list(tmp_path.rglob("*.part.meta"))
         assert keep.exists()
 
+    def test_tables_of_the_trees_snps_are_written(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer())
+        built: list = []
+        monkeypatch.setattr(cli, "_build_snp_tables", built.append)
+        args = ["download", "--data-dir", str(tmp_path)]
+
+        first = CliRunner().invoke(cli.main, args)
+        again = CliRunner().invoke(cli.main, args)  # every file present
+
+        assert first.exit_code == again.exit_code == 0, first.output + again.output
+        assert built == [tmp_path, tmp_path]
+
+    def test_a_tree_that_cant_be_read_writes_no_table(self, tmp_path, monkeypatch) -> None:
+        _serve(monkeypatch, FakeServer())  # its tree isn't YFull JSON
+
+        res = CliRunner().invoke(cli.main, ["download", "--data-dir", str(tmp_path)])
+
+        assert res.exit_code == 0, res.output
+        assert "classify writes them on its first run" in res.output
+        assert not list(tmp_path.glob("*.tree-*"))
+
     def test_failure_says_rerun_fetches_only_the_rest(self, tmp_path, monkeypatch) -> None:
         _serve(monkeypatch, FakeServer(truncate_first=99))
 

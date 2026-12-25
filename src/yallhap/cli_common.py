@@ -19,6 +19,7 @@ from yallhap.errors import InputError
 from yallhap.liftover import (
     YBROWSE_HG19_FROZEN,
 )
+from yallhap.snp_table import load_for_tree
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
@@ -44,17 +45,19 @@ def _load_tree(path: Path) -> Tree:
         raise InputError(f"{path} is not a YFull tree JSON file: {e}") from e
 
 
-def _load_snp_database(path: Path) -> SNPDatabase:
+def _load_snp_database(path: Path, tree: Tree | None = None) -> SNPDatabase:
     """
     Load a SNP database (see SNPDatabase.load), warning about YBrowse's frozen hg19 export.
 
     Args:
         path: Path to SNP database file
+        tree: The tree it is used with: loads only the SNPs it names, from the table
+            cached beside the file (see yallhap.snp_table)
 
     Returns:
         Populated SNPDatabase instance
     """
-    db = SNPDatabase.load(path)
+    db = SNPDatabase.load(path) if tree is None else load_for_tree(path, tree)
     if db.positions["grch37"] and db.lifted_from is None:
         click.echo(
             f"Warning: {path.name} is YBrowse's hg19 export, frozen on {YBROWSE_HG19_FROZEN} "

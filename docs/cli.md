@@ -228,6 +228,9 @@ Usage: yallhap download [OPTIONS]
     isogg_snps_grch37.txt      ISOGG SNP lists, for --isogg
     isogg_snps_grch38.txt
     MANIFEST.json              source, size and sha256 of each file
+    ybrowse_snps_*.tree-<sha>.csv
+                               each SNP database cut to the tree's SNPs,
+                               which classify and batch read in its place
   With --t2t, also the T2T-CHM13v2 chains and ybrowse_snps_t2t.csv.
 
   Use the SNP database that matches your input's reference:

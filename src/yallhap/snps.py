@@ -89,6 +89,24 @@ def _csv_rows(path: Path) -> Iterator[dict[str, str]]:
         yield from csv.DictReader(f)
 
 
+def is_ybrowse_csv(path: Path) -> bool:
+    """Whether a SNP database file is YBrowse's GFF-style CSV (first column `seqid`)."""
+    with open(path, newline="") as f, parsing():  # e.g. a binary file
+        header = next(csv.reader(f), [])
+    return bool(header) and header[0].strip('"') == "seqid"
+
+
+def refuse_unpublished_chain(path: Path) -> None:
+    """Raise InputError if MANIFEST.json says `path` was lifted with an unpublished chain."""
+    chain = unpublished_chain(path)
+    if chain is not None:
+        rebuild = "yallhap download --t2t" if "chm13" in chain else "yallhap download"
+        raise InputError(
+            f"{path.name} was lifted with {chain}, which is not the published chain, so its "
+            f"positions may be wrong. Run '{rebuild}' to rebuild it."
+        )
+
+
 def _position(row: dict[str, str], column: str) -> int | None:
     """A simple-format row's position in `column`; one that isn't a number raises InputError."""
     value = row.get(column)
@@ -138,20 +156,10 @@ class SNPDatabase:
                 a chain other than the published one
         """
         path = Path(path)
-        chain = unpublished_chain(path)
-        if chain is not None:
-            rebuild = "yallhap download --t2t" if "chm13" in chain else "yallhap download"
-            raise InputError(
-                f"{path.name} was lifted with {chain}, which is not the published chain, so its "
-                f"positions may be wrong. Run '{rebuild}' to rebuild it."
-            )
-        with open(path, newline="") as f, parsing():  # e.g. a binary file
-            header = next(csv.reader(f), [])
+        refuse_unpublished_chain(path)
+        ybrowse = is_ybrowse_csv(path)
         try:
-            if header and header[0].strip('"') == "seqid":
-                db = cls.from_ybrowse_gff_csv(path)
-            else:
-                db = cls.from_csv(path)
+            db = cls.from_ybrowse_gff_csv(path) if ybrowse else cls.from_csv(path)
         except (KeyError, csv.Error) as e:
             raise InputError(f"No SNPs with positions loaded from {path}: {e!r}") from e
 
@@ -241,21 +249,23 @@ class SNPDatabase:
         db = cls()
         path = Path(path)
         db._record_source(path)
+        db.add_ybrowse_rows(_csv_rows(path))
+        return db
 
-        for row in _csv_rows(path):
+    def add_ybrowse_rows(self, rows: Iterable[dict[str, str]]) -> None:
+        """Add YBrowse GFF-style CSV rows, counting those not loaded in `skipped`."""
+        for row in rows:
             if (row.get("seqid") or "").strip().lower() not in _YBROWSE_SEQIDS:
-                db.skipped["other_assembly"] += 1
+                self.skipped["other_assembly"] += 1
                 continue
             source = (row.get("source") or "").strip()
-            if db.lifted_from is None and source.startswith(LIFTED_PREFIX):
-                db.lifted_from = source.removeprefix(LIFTED_PREFIX)
-            snp = cls._parse_ybrowse_gff_row(row)
+            if self.lifted_from is None and source.startswith(LIFTED_PREFIX):
+                self.lifted_from = source.removeprefix(LIFTED_PREFIX)
+            snp = self._parse_ybrowse_gff_row(row)
             if snp:
-                db._add_snp(snp)
+                self._add_snp(snp)
             else:
-                db.skipped["invalid"] += 1
-
-        return db
+                self.skipped["invalid"] += 1
 
     def _record_source(self, path: Path) -> None:
         self.source_path = path
