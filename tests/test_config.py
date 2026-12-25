@@ -76,10 +76,12 @@ class TestEveryEntryPointUsesIt:
         for option, name in {**CLI_FIELDS, **CLASSIFY_ONLY}.items():
             if option in helps and "[default: " in helps[option]:
                 assert f"[default: {getattr(DEFAULTS, name)}" in helps[option], option
-        assert f"or {DEFAULTS.paired_min_depth} for a VCF call" in helps["min_depth"]
-        assert f"or {DEFAULTS.paired_min_quality} for a VCF call" in helps["min_quality"]
-        assert f"; {DEFAULTS.ancient_min_depth} with --ancient]" in helps["min_depth"]
-        assert f"; {DEFAULTS.ancient_min_quality} with --ancient]" in helps["min_quality"]
+        for option, ancient, paired in (
+            ("min_depth", DEFAULTS.ancient_min_depth, DEFAULTS.paired_min_depth),
+            ("min_quality", DEFAULTS.ancient_min_quality, DEFAULTS.paired_min_quality),
+        ):
+            assert ancient == paired  # the help gives one number for both
+            assert f"; {ancient} with --ancient, or for calls with a" in helps[option]
 
     @pytest.mark.parametrize("ancient", [False, True])
     def test_the_cli_ancient_filters(self, ancient: bool) -> None:
