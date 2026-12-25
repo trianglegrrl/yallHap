@@ -32,6 +32,7 @@ from yallhap.cli_common import (
     _prepare_t2t_database,
     _refuse_max_tolerance,
     data_dir_option,
+    snp_table_option,
 )
 from yallhap.config import DEFAULTS
 from yallhap.contamination import DEEP_BRANCHES, ContaminationResult, deepest_branch_sites
@@ -180,6 +181,7 @@ from yallhap.vcf import Variant
     is_flag=True,
     help="Include ISOGG haplogroup name in output",
 )
+@snp_table_option
 @data_dir_option
 @click.option(
     "--isogg-db",
@@ -231,6 +233,7 @@ def classify(
     max_tolerance: int | None,
     min_path_derived: int | None,
     isogg: bool,
+    snp_table: Path | None,
     data_dir: Path,
     isogg_db: Path | None,
     output: Path | None,
@@ -268,7 +271,7 @@ def classify(
 
         # Load SNP database (auto-detect format)
         click.echo(f"Loading SNP database from {snp_db}...", err=True)
-        snp_db_obj = _load_snp_database(snp_db)
+        snp_db_obj = _load_snp_database(snp_db, tree_obj, snp_table)
 
         # Handle T2T reference: need to liftover positions
         if reference == "t2t":

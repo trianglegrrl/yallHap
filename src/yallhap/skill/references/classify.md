@@ -33,6 +33,7 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 | `--branch-p-value` | 0.001 | Heuristic ancient mode drops a haplogroup when a branch of its path has ancestral calls whose chance at `--branch-error-rate` is below this |
 | `--branch-error-rate` | 0.05 | The error rate `--branch-p-value` assumes; raise it for data noisier than 0.05 |
 | `--isogg` | off | Add an ISOGG name; see [isogg](isogg.md) |
+| `--snp-table` | beside --snp-db | The table of the tree's SNPs from `-s`, for a pipeline that keeps it elsewhere or read-only: used if current, else written there; one that can't be written is an error. See [snp-table](snp-table.md) |
 | `--data-dir` | ./data | Where `download` put the ISOGG lists and liftover chains; also `YALLHAP_DATA` |
 | `--isogg-db` | none | An ISOGG SNP file (pathPhynder format); implies `--isogg` |
 | `-o`, `--output` | stdout | Output file |

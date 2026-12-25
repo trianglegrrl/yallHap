@@ -35,6 +35,7 @@ from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RAT
 from yallhap.heuristic import BRANCH_SUPPORT_K as BRANCH_SUPPORT_K
 from yallhap.heuristic import _HeuristicEngine
 from yallhap.heuristic import is_major_clade as is_major_clade
+from yallhap.snp_table import load_for_tree
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -689,9 +690,10 @@ def classify(
     Args:
         input_path: Indexed VCF, or indexed BAM (by its .bam extension)
         tree: YFull tree, or the path of its JSON file
-        snp_db: SNP database, or the path of its CSV file (see SNPDatabase.load).
-            For reference="t2t" it must hold T2T positions, as
-            ybrowse_snps_t2t.csv from 'yallhap download --t2t' does.
+        snp_db: SNP database, or the path of its CSV file (see SNPDatabase.load;
+            only the SNPs the tree names are loaded, see yallhap.snp_table). For
+            reference="t2t" it must hold T2T positions, as ybrowse_snps_t2t.csv
+            from 'yallhap download --t2t' does.
         reference: Reference genome of the input: grch37, grch38 or t2t
         sample: Sample name in a multi-sample VCF (default: the first)
         ancient: Ancient DNA mode
@@ -722,9 +724,10 @@ def classify(
         if value not in allowed:
             raise InputError(f"{name} must be one of {', '.join(allowed)}; got {value!r}")
 
+    tree_obj = tree if isinstance(tree, Tree) else Tree.from_json(tree)
     classifier = HaplogroupClassifier(
-        tree=tree if isinstance(tree, Tree) else Tree.from_json(tree),
-        snp_db=snp_db if isinstance(snp_db, SNPDatabase) else SNPDatabase.load(snp_db),
+        tree=tree_obj,
+        snp_db=snp_db if isinstance(snp_db, SNPDatabase) else load_for_tree(snp_db, tree_obj),
         reference=reference,
         min_depth=min_depth,
         min_quality=min_quality,

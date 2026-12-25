@@ -33,6 +33,7 @@ COMMAND_FILES = {
     ("download",): "download.md",
     ("bundle", "create"): "download.md",
     ("install-skill",): "install-skill.md",
+    ("snp-table",): "snp-table.md",
 }
 ROW = re.compile(r"^\| ((?:`[^`]+`(?:, )?)+) \| ([^|]+) \|", re.M)
 
