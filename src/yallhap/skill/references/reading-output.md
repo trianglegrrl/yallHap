@@ -73,7 +73,9 @@ calls on a consistent path, backbone 0.7 or more, its fallback can name one, and
 with no ancestral call on any branch between (those branches may be untested, so treat it
 as the deepest candidate, not a proven placement). The call is on the right lineage, just
 not as deep. If the user needs terminal branches, run `--bayesian`, which has
-no such floor.
+no such rule. With `--ancient`, though, its posterior floor
+(`--min-posterior`) often puts a man above a last branch whose only SNP is C>T or G>A, most
+of all when the VCF has no allelic depths. `--min-posterior 0` turns that off.
 
 ## A call above or below another tool's
 

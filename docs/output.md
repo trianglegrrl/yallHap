@@ -99,7 +99,9 @@ lineage, behind a branch the sample is ancestral at, is never named. Of several 
 branches the deepest is named, ties by name. The floor trades terminal branches
 for fewer wrong lineages: in the simulation behind it, dropping the floor put 16 of 150
 samples on the wrong lineage at an ancient-DNA error rate. For terminal branches, use `--bayesian`, which
-has no such floor (its `stopped_above` is always `null`).
+has no such rule (its `stopped_above` is always `null`). With `--ancient`, though, its posterior floor
+(`--min-posterior`) often puts a man above a last branch whose only SNP is C>T or G>A, most
+of all when the VCF has no allelic depths. `--min-posterior 0` turns that off.
 
 ## Reproducibility
 

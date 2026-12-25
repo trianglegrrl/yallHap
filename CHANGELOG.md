@@ -10,8 +10,12 @@
   broader than before; `--min-posterior 0` gives the old calls. The heuristic is unchanged.
   The floor was chosen on half of the labelled AADR v66.p1 men and tested once on the other
   5,517. There it changed 379 calls and cut those that left the label's lineage from 157
-  (2.85%) to 116 (2.10%); none moved to a wrong lineage. Exact matches went from 33.6% to
-  32.6%.
+  (2.85%) to 116 (2.10%). Exact matches went from 33.6% to 32.6%. Dated men were run with
+  `--ancient`, and nearly all the change is theirs: of 4,732, wrong lineages fell from 155
+  to 114 and exact matches from 1,303 to 1,255. Of the 785 others, run without it, 2 were
+  on a wrong lineage before and after, and exact matches fell from 550 to 545.
+  With `--ancient`, a last branch whose only SNP is C>T or G>A is now normally called at an
+  ancestor, even at full coverage, because damage can make the same change.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later

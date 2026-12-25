@@ -385,8 +385,9 @@ men matched exactly under each prior only (McNemar p = 1).
 `--min-posterior` (default 0.7) sets that floor, and 0 turns it off. A higher floor gives
 fewer wrong lineages and broader calls. It was chosen on half of the labelled AADR v66.p1
 men and tested once on the other half, 5,517 men. There it cut the calls that left the
-label's lineage from 157 to 116, put no man on a wrong lineage, and took the exact matches
-from 1,853 to 1,800. The other AADR figures on this page are from before the floor.
+label's lineage from 157 to 116 and took the exact matches from 1,853 to 1,800. Nearly all
+of that was in the 4,732 dated men, who were run with `--ancient`: 155 to 114, and 1,303 to
+1,255. The 785 others showed no benefit, with 2 wrong calls before and after. The other AADR figures on this page are from before the floor.
 
 The posterior is not calibrated. The reported `posterior` is the called node's clade
 posterior, the probability that the sample is that haplogroup or one below it; the
