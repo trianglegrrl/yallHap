@@ -25,6 +25,7 @@ Commands:
   classify       Classify Y-chromosome haplogroup from VCF or BAM.
   download       Download YFull tree and SNP databases for all reference genomes.
   install-skill  Install the yallHap agent skill for Claude Code and other agents.
+  snp-table      Write the table of the tree's SNPs from a SNP database.
 ```
 
 ## `yallhap batch`
@@ -77,6 +78,9 @@ Options:
   --branch-error-rate FLOAT RANGE
                                   The error rate --branch-p-value assumes; raise it for data noisier
                                   than 0.05  [default: 0.05; 0.0<x<1.0]
+  --snp-table FILE                Where the table of the tree's SNPs from --snp-db is kept: used if
+                                  current, else written there, and an error if it can't be (beside
+                                  --snp-db it is skipped instead) [default: beside --snp-db]
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
   -h, --help                      Show this message and exit.
@@ -189,6 +193,9 @@ Options:
                                   The error rate --branch-p-value assumes; raise it for data noisier
                                   than 0.05  [default: 0.05; 0.0<x<1.0]
   --isogg                         Include ISOGG haplogroup name in output
+  --snp-table FILE                Where the table of the tree's SNPs from --snp-db is kept: used if
+                                  current, else written there, and an error if it can't be (beside
+                                  --snp-db it is skipped instead) [default: beside --snp-db]
   --data-dir DIRECTORY            Directory of files from 'yallhap download' (ISOGG list, liftover
                                   chains) [env: YALLHAP_DATA; default: ./data]
   --isogg-db FILE                 Path to ISOGG SNP database file (pathPhynder format); implies
@@ -277,4 +284,33 @@ Options:
                personal skills  [default: ~/.claude/skills/yallhap]
   --force      Replace an earlier copy of the yallHap skill at --dest
   -h, --help   Show this message and exit.
+```
+
+## `yallhap snp-table`
+
+```
+Usage: yallhap snp-table [OPTIONS]
+
+  Write the table of the tree's SNPs from a SNP database.
+
+  classify and batch read only the rows of --snp-db for the SNPs the tree names, from this table.
+  They keep one beside --snp-db by themselves; this writes one where a pipeline wants it, to pass
+  with --snp-table (and the same -t and -s). A table is used only with the tree, SNP database and
+  yallHap version that made it.
+
+Options:
+  -t, --tree FILE    Path to YFull tree JSON file  [required]
+  -s, --snp-db FILE  Path to the YBrowse SNP database CSV  [required]
+  -o, --output FILE  Where to write the table  [required]
+  -h, --help         Show this message and exit.
+
+  Exit codes:
+    0    success
+    1    classify: no call (NA); batch: at least one file failed
+    2    usage error, including a path that doesn't exist or can't be written
+    10   a file needed while running is missing (e.g. the T2T chains)
+    11   invalid input: a bad VCF/BAM, tree, SNP database, bundle or liftover chain;
+         wrong build or sample
+    99   internal error (rerun with --debug for the traceback)
+    130  interrupted (Ctrl-C)
 ```

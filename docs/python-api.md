@@ -59,10 +59,12 @@ result = classifier.classify_from_bam(
 
 `classify()` reads VCFs; for a BAM, call `classify_from_bam()`.
 
-`SNPDatabase.load` parses the whole YBrowse file, about 11 s for GRCh38. The command line
-loads only the SNPs the tree names, from a table it keeps beside the file, in about 2 s;
-the calls are the same. To do the same, load the database with
-`yallhap.snp_table.load_for_tree("data/ybrowse_snps_grch38.csv", tree)`.
+`SNPDatabase.load` parses the whole YBrowse file, about 11 s for GRCh38. The command line,
+and `yallhap.classify()` given the SNP database's path, load only the SNPs the tree names,
+from a table kept beside the file, in about 2 s; the calls are the same. Each writes the
+table when it is missing or out of date. To do the same, load the database with
+`yallhap.snp_table.load_for_tree("data/ybrowse_snps_grch38.csv", tree)`, adding
+`table="refs/grch38.snp-table.csv"` to keep the table elsewhere (as `--snp-table` does).
 
 `HaplogroupClassifier` filters as the command line does: by default `min_depth=10` and
 `min_quality=20`, or 1 and 0 with `ancient_mode=True`. Every entry point takes these from

@@ -35,6 +35,7 @@ from yallhap.cli_common import (
     _prepare_t2t_database,
     _refuse_max_tolerance,
     data_dir_option,
+    snp_table_option,
 )
 from yallhap.config import DEFAULTS
 from yallhap.errors import InputError
@@ -52,6 +53,7 @@ def _init_worker(
     snp_db_path: Path,
     classifier_config: dict[str, Any],
     data_dir: Path,
+    snp_table: Path | None = None,
 ) -> None:
     """
     Initialize classifier in worker process.
@@ -64,10 +66,13 @@ def _init_worker(
         snp_db_path: Path to SNP database CSV file
         classifier_config: Configuration dict for HaplogroupClassifier
         data_dir: Directory of downloaded reference files (for T2T chains)
+        snp_table: --snp-table, which the parent has already written
     """
     global _worker_classifier, _worker_error
     try:
-        _worker_classifier = _build_classifier(tree_path, snp_db_path, classifier_config, data_dir)
+        _worker_classifier = _build_classifier(
+            tree_path, snp_db_path, classifier_config, data_dir, snp_table
+        )
     except Exception as e:  # raised per file by _classify_file
         _worker_error = e
 
@@ -77,10 +82,11 @@ def _build_classifier(
     snp_db_path: Path,
     classifier_config: dict[str, Any],
     data_dir: Path,
+    snp_table: Path | None = None,
 ) -> HaplogroupClassifier:
     """Load the tree and SNP database (lifting it for T2T) and build a classifier."""
     tree = _load_tree(tree_path)
-    snp_db = _load_snp_database(snp_db_path, tree)
+    snp_db = _load_snp_database(snp_db_path, tree, snp_table)
     if classifier_config.get("reference") == "t2t":
         snp_db = _prepare_t2t_database(snp_db, data_dir)
     return HaplogroupClassifier(tree=tree, snp_db=snp_db, **classifier_config)
@@ -104,7 +110,7 @@ def _classify_in_pool(
     vcf_files: tuple[Path, ...],
     threads: int,
     shared: HaplogroupClassifier | None,
-    initargs: tuple[Path, Path, dict[str, Any], Path],
+    initargs: tuple[Path, Path, dict[str, Any], Path, Path | None],
 ) -> list[HaplogroupCall | Exception]:
     """
     Each file's call, or the error it raised, from `threads` worker processes.
@@ -303,6 +309,7 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     hidden=True,
     help="Removed in 2.2; replaced by --branch-p-value",
 )
+@snp_table_option
 @data_dir_option
 def batch(
     vcf_files: tuple[Path, ...],
@@ -324,6 +331,7 @@ def batch(
     branch_error_rate: float,
     max_tolerance: int | None,
     min_path_derived: int | None,
+    snp_table: Path | None,
     data_dir: Path,
 ) -> None:
     """
@@ -367,7 +375,7 @@ def batch(
         # unusable database, missing T2T chains) exits with its own code and message
         # rather than as a worker pool that "terminated abruptly"
         classifier: HaplogroupClassifier | None = _build_classifier(
-            tree, snp_db, classifier_config, data_dir
+            tree, snp_db, classifier_config, data_dir, snp_table
         )
         actual_threads = min(threads, len(vcf_files))
         if actual_threads == 1:
@@ -390,7 +398,10 @@ def batch(
                 # a bound method of its owner), so dropping the name doesn't free it
                 gc.collect()
             outcomes = _classify_in_pool(
-                vcf_files, actual_threads, shared, (tree, snp_db, classifier_config, data_dir)
+                vcf_files,
+                actual_threads,
+                shared,
+                (tree, snp_db, classifier_config, data_dir, snp_table),
             )
 
         _write_batch_tsv(output, vcf_files, outcomes)

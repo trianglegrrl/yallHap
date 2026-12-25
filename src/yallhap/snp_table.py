@@ -8,9 +8,10 @@ the CSV as `<csv stem>.tree-<first 12 of the tree's sha256>.csv`. The table's fi
 line is `# yallhap-snp-table ` and a JSON object: the format version, the CSV's name
 and sha256, the tree's sha256, the yallHap that wrote it, and the full CSV's
 `lifted_from` and `skipped`, and the count and sha256 of the rows after that line
-(the line is padded with spaces to METADATA_WIDTH bytes). A table whose format, CSV
-sha256 or tree sha256 differs, or whose rows don't match their count and sha256, is
-rebuilt.
+(the line is padded with spaces to METADATA_WIDTH bytes). A table whose format,
+yallHap version, CSV sha256 or tree sha256 differs, or whose rows don't match their
+count and sha256, is rebuilt. A caller can keep the table elsewhere (`table=`,
+`--snp-table`); `build_table` writes one (`yallhap snp-table`).
 
 A database loaded from a table records the CSV (its path, name and sha256) as its
 source, with the CSV's `lifted_from` and `skipped`, so a result's `reference_data` and
@@ -18,8 +19,8 @@ every call are the same as with the whole file. What differs is its size: `len()
 positions in `positions` and iterating it cover only the tree's SNPs, and so do the
 counts a T2T lift reports.
 
-Writing the table is best effort: a directory that can't be written loads the whole
-CSV each time.
+Writing the table beside the CSV is best effort: a directory that can't be written
+loads the whole CSV each time. A table the caller placed must be current or writable.
 """
 
 from __future__ import annotations
@@ -32,12 +33,14 @@ import json
 import logging
 import os
 import tempfile
+import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, BinaryIO
 
 from yallhap.checksum import file_sha256
+from yallhap.errors import InputError
 from yallhap.snps import SNPDatabase, is_ybrowse_csv, refuse_unpublished_chain
 from yallhap.tree import Tree
 
@@ -50,6 +53,8 @@ MIN_SOURCE_BYTES = 8 << 20
 # The files 'yallhap download' writes, and the tree they are cut to
 SNP_FILES = ("ybrowse_snps_grch38.csv", "ybrowse_snps_grch37.csv", "ybrowse_snps_t2t.csv")
 TREE_FILE = "yfull_tree.json"
+# A partial table older than this is left from a run that died, not one still writing
+STALE_PART_SECONDS = 3600
 
 _log = logging.getLogger(__name__)
 
@@ -59,28 +64,110 @@ def table_path(source: Path, tree_sha256: str) -> Path:
     return source.with_name(f"{source.stem}.tree-{tree_sha256[:12]}.csv")
 
 
-def load_for_tree(path: Path | str, tree: Tree) -> SNPDatabase:
+def load_for_tree(
+    path: Path | str,
+    tree: Tree,
+    table: Path | str | None = None,
+    on_unwritten: Callable[[Path, Exception], None] | None = None,
+) -> SNPDatabase:
     """
     Load a SNP database for `tree`: its table when one is current, else the whole file.
 
-    Loading the whole file writes the table for the next time. A tree that names no
-    SNPs (the Bayesian engine then reads every SNP's haplogroup), a tree built in
-    memory, a file in the simple CSV format and a small file are loaded whole, with
-    no table. Every check `SNPDatabase.load` makes of the file applies.
+    Loading the whole file writes the table for the next time. Every check
+    `SNPDatabase.load` makes of the file applies, and the database records the file,
+    not the table, as its source.
+
+    Args:
+        path: The YBrowse SNP CSV
+        tree: The tree whose SNPs to load
+        table: Where the table is kept. None: beside `path` (see `table_path`); a
+            tree that names no SNPs (the Bayesian engine then reads every SNP's
+            haplogroup), a tree built in memory, a simple-format CSV and a small file
+            are then loaded whole, and a table that can't be written is skipped. Given,
+            the table is always used: one that can't be made raises InputError.
+            Reading a current table needs no write access.
+        on_unwritten: Called with the table and the error when the table beside
+            `path` can't be written
+
+    Raises:
+        InputError: As `SNPDatabase.load`, or when a given `table` can't be made
     """
     path = Path(path)
+    if table is not None:
+        return _load_with_table(path, tree, Path(table))
     names = tree.snp_names()
     tree_sha256 = tree.sha256
     if not names or tree_sha256 is None or not _worth_a_table(path):
         return SNPDatabase.load(path)
     refuse_unpublished_chain(path)
-    table = table_path(path, tree_sha256)
+    beside = table_path(path, tree_sha256)
+    db = _read_table(beside, path, file_sha256(path), tree_sha256)
+    if db is not None:
+        return db
+    db = SNPDatabase.load(path)
+    try:
+        _write_table(beside, path, db, names, tree_sha256)
+    except (OSError, ValueError, csv.Error) as e:
+        _log.info("SNP table %s not written: %s", beside, e)
+        if on_unwritten is not None:
+            on_unwritten(beside, e)
+    return db
+
+
+def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
+    """load_for_tree with a table the caller placed: used if current, else built there."""
+    names, tree_sha256 = _check_table_request(path, tree, table)
+    refuse_unpublished_chain(path)
     db = _read_table(table, path, file_sha256(path), tree_sha256)
     if db is not None:
         return db
     db = SNPDatabase.load(path)
-    _try_write_table(table, path, db, names, tree_sha256)
+    _write_or_raise(table, path, db, names, tree_sha256)
     return db
+
+
+def build_table(path: Path | str, tree: Tree, table: Path | str) -> dict[str, Any]:
+    """
+    Write the table of `path` cut to `tree`'s SNPs at `table`, and return its metadata.
+
+    Raises:
+        InputError: As `SNPDatabase.load` (an unpublished chain included), or when
+            the table can't be made or written
+    """
+    path, table = Path(path), Path(table)
+    names, tree_sha256 = _check_table_request(path, tree, table)
+    db = SNPDatabase.load(path)
+    _write_or_raise(table, path, db, names, tree_sha256)
+    meta = read_metadata(table)
+    if meta is None:
+        raise InputError(f"the SNP table {table} was written but can't be read back")
+    return meta
+
+
+def _check_table_request(path: Path, tree: Tree, table: Path) -> tuple[set[str], str]:
+    """The tree's SNP names and sha256, or InputError when no table can be made."""
+    names, tree_sha256 = tree.snp_names(), tree.sha256
+    if tree_sha256 is None:
+        raise InputError("a SNP table needs a tree loaded from a file")
+    if not names:
+        raise InputError(f"the tree names no SNPs, so there is no SNP table of {path.name}")
+    inputs = {path.resolve()} | ({tree.source_path.resolve()} if tree.source_path else set())
+    if table.resolve() in inputs:
+        raise InputError(f"the SNP table {table} would overwrite an input; give it its own path")
+    if not is_ybrowse_csv(path):
+        raise InputError(f"{path.name} is not a YBrowse CSV; a SNP table is made only from one")
+    return names, tree_sha256
+
+
+def _write_or_raise(
+    table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
+) -> None:
+    try:
+        rows = _write_table(table, source, db, names, tree_sha256)
+    except (OSError, ValueError, csv.Error) as e:
+        raise InputError(f"can't write the SNP table {table}: {e}") from e
+    if not rows:
+        raise InputError(f"no SNP the tree names is in {source.name}, so no SNP table was written")
 
 
 def _worth_a_table(path: Path) -> bool:
@@ -129,11 +216,18 @@ def _read_table(
 
 
 def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool:
-    """Whether a table's metadata is this format's, for this CSV and tree, and well formed."""
+    """
+    Whether a table's metadata is this format's and this yallHap's, for this CSV and
+    tree, and well formed. A table another yallHap wrote is rebuilt, since what it
+    holds may have changed even when the format number didn't.
+    """
+    from yallhap import __version__
+
     lifted_from = meta.get("lifted_from")
     return (
-        (meta.get("format"), meta.get("source_sha256"), meta.get("tree_sha256"))
-        == (FORMAT_VERSION, source_sha256, tree_sha256)
+        (meta.get("format"), meta.get("yallhap"), meta.get("source_sha256"))
+        == (FORMAT_VERSION, __version__, source_sha256)
+        and meta.get("tree_sha256") == tree_sha256
         and isinstance(meta.get("skipped"), dict)
         and isinstance(meta.get("rows"), int)
         and isinstance(meta.get("body_sha256"), str)
@@ -176,17 +270,6 @@ def _read_body(table: Path, db: SNPDatabase) -> tuple[int, str]:
     return rows, hashing.digest.hexdigest()
 
 
-def _try_write_table(
-    table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
-) -> None:
-    try:
-        rows = _write_table(table, source, db, names, tree_sha256)
-    except (OSError, ValueError, csv.Error) as e:
-        _log.info("SNP table %s not written: %s", table, e)
-        return
-    _log.debug("SNP table %s: %d rows", table, rows)
-
-
 class _HashingWriter:
     """Text written to a binary file as UTF-8, hashed as it goes (for csv.writer)."""
 
@@ -225,6 +308,7 @@ def _write_table(
         if rows:
             part.chmod(0o666 & ~_umask())
             os.replace(part, table)
+            _remove_stale_parts(table)
         return rows
     finally:
         part.unlink(missing_ok=True)
@@ -251,6 +335,18 @@ def _metadata_line(
     if len(line) >= METADATA_WIDTH:
         raise ValueError(f"table metadata is {len(line)} bytes, over {METADATA_WIDTH - 1}")
     return line.ljust(METADATA_WIDTH - 1) + b"\n"
+
+
+def _remove_stale_parts(table: Path) -> None:
+    """Delete partial tables left beside `table` over STALE_PART_SECONDS ago (not a
+    concurrent writer's)."""
+    cutoff = time.time() - STALE_PART_SECONDS
+    for part in table.parent.glob(f"{glob.escape(table.name)}.*.part"):
+        try:
+            if part.stat().st_mtime < cutoff:
+                part.unlink()
+        except OSError:
+            continue
 
 
 def _umask() -> int:

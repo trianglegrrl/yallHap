@@ -39,6 +39,23 @@ YBrowse and rebuilds the lifted ones. YBrowse updates daily. When a file no long
 the bundle, `download` prints a note, and results made with it name no bundle. Check
 `reference_data.bundle` in a result: `null` means the files weren't all the bundle's.
 
+### In a pipeline
+
+A pipeline that stages its inputs read-only can make the table once and pass it with the
+tree and SNP database it was made from:
+
+```bash
+yallhap snp-table -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv \
+    -o grch38.snp-table.csv
+yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv \
+    --snp-table grch38.snp-table.csv -r grch38 -o result.json
+```
+
+`--snp-table` works the same way with `batch`. A table is used only with the tree, SNP
+database and yallHap version that made it, and reading it needs no write access. If it is
+missing or out of date, `classify` writes it there, and stops with an error if it can't.
+`-s` is still needed: results record the SNP database's sha256, never the table's.
+
 ## Classifying samples
 
 ### One sample

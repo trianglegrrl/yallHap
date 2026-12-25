@@ -37,6 +37,7 @@ from yallhap.cli_common import EXIT_NO_CALL as EXIT_NO_CALL
 from yallhap.cli_common import T2T_CHAINS as T2T_CHAINS
 from yallhap.cli_common import _ancient_filter_defaults as _ancient_filter_defaults
 from yallhap.cli_common import _atomic_write as _atomic_write
+from yallhap.cli_common import _exit_on_error, _load_tree
 from yallhap.cli_common import _is_bam_file as _is_bam_file
 from yallhap.cli_common import _load_snp_database as _load_snp_database
 from yallhap.cli_common import _prepare_t2t_database as _prepare_t2t_database
@@ -522,6 +523,49 @@ def bundle_create(data_dir: Path, name: str, base_urls: tuple[str, ...]) -> None
         + ", ".join(base_urls),
         err=True,
     )
+
+
+@main.command(name="snp-table", epilog=EXIT_CODES_HELP)
+@click.option(
+    "--tree",
+    "-t",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="Path to YFull tree JSON file",
+)
+@click.option(
+    "--snp-db",
+    "-s",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="Path to the YBrowse SNP database CSV",
+)
+@click.option(
+    "--output",
+    "-o",
+    type=click.Path(dir_okay=False, path_type=Path),
+    required=True,
+    help="Where to write the table",
+)
+def snp_table_command(tree: Path, snp_db: Path, output: Path) -> None:
+    """
+    Write the table of the tree's SNPs from a SNP database.
+
+    classify and batch read only the rows of --snp-db for the SNPs the tree names,
+    from this table. They keep one beside --snp-db by themselves; this writes one
+    where a pipeline wants it, to pass with --snp-table (and the same -t and -s).
+    A table is used only with the tree, SNP database and yallHap version that made it.
+    """
+    try:
+        meta = snp_table.build_table(snp_db, _load_tree(tree), output)
+    except (Exception, KeyboardInterrupt) as e:
+        _exit_on_error(e)
+    click.echo(f"Wrote {output}")
+    click.echo(f"  rows:          {meta['rows']:,}")
+    click.echo(f"  rows sha256:   {meta['body_sha256']}")
+    click.echo(f"  SNP database:  {meta['source']} (sha256 {meta['source_sha256']})")
+    click.echo(f"  tree sha256:   {meta['tree_sha256']}")
+    click.echo(f"  yallhap:       {meta['yallhap']}")
 
 
 main.add_command(install_skill)

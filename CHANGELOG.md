@@ -21,7 +21,19 @@
   warning about YBrowse's 2017 hg19 export. `yallhap.classify()` given a path loads the
   same way. `SNPDatabase.load` is unchanged; `yallhap.snp_table.load_for_tree(path, tree)`
   is the new loader. A tree that names no SNPs, a simple-format CSV and a file under 8 MB
-  are loaded whole.
+  are loaded whole. A table is rebuilt when another yallHap version wrote it, or when its
+  rows don't match the count and sha256 its first line records. When the table can't be
+  written beside the database, `classify` and `batch` say so once per run.
+
+### Added
+
+- `--snp-table PATH` on `classify` and `batch`, and `yallhap snp-table -t TREE -s CSV -o
+  PATH`, for pipelines that keep the table of the tree's SNPs where they choose, or stage
+  it read-only. `--snp-table` reads a current table at PATH, needing no write access, or
+  writes one there; one that can't be written is an error (exit 11), not a silent full
+  load. `-s` is still required, since results record the SNP database's sha256.
+  `yallhap snp-table` prints the table's row count and checksums. In Python,
+  `load_for_tree(path, tree, table=...)`.
 
 ## 2.2.0 (2026-12-17)
 

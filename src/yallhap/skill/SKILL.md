@@ -28,6 +28,7 @@ authoritative; reinstall the matching skill with `yallhap install-skill --force`
 | An ISOGG name such as R1b1a1b1a1a2c1 | `--isogg` | [isogg](references/isogg.md) |
 | Run it in Nextflow or Snakemake | | [pipelines](references/pipelines.md) |
 | It failed, returned `NA`, or exited non-zero | | [troubleshooting](references/troubleshooting.md) |
+| Make the table of the tree's SNPs for a pipeline (`--snp-table`) | `yallhap snp-table` | [snp-table](references/snp-table.md) |
 | Install this skill for Claude Code | `yallhap install-skill` | [install-skill](references/install-skill.md) |
 
 Read only the files the task needs.

@@ -13,12 +13,14 @@ import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 from minitree import MINITREE_DIR, site_alleles, true_calls, write_vcf
 
+import yallhap
 from yallhap import cli, snp_table
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
@@ -189,6 +191,30 @@ class TestStale:
         meta = snp_table.read_metadata(_tables(data)[0])
         assert meta is not None and meta["format"] == snp_table.FORMAT_VERSION
 
+    def test_a_table_written_by_another_yallhap_is_rebuilt(self, data: Path, tree: Tree) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        (table,) = _tables(data)
+        _rewrite_metadata(table, yallhap="0.0.1")
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        meta = snp_table.read_metadata(table)
+        assert meta is not None and meta["yallhap"] == yallhap.__version__
+
+    def test_old_partial_tables_are_deleted_and_fresh_ones_kept(
+        self, data: Path, tree: Tree
+    ) -> None:
+        table = snp_table.table_path(_csv(data), tree.sha256 or "")
+        old, fresh = (table.with_name(f"{table.name}.{tag}.part") for tag in ("ab12", "cd34"))
+        for part in (old, fresh):
+            part.write_text("partial")
+        hours_ago = time.time() - 2 * 3600
+        os.utime(old, (hours_ago, hours_ago))
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert table.exists() and not old.exists() and fresh.exists()
+
     @pytest.mark.parametrize("content", [b"", b"not a table\n", b"\xff\xfe\x00binary"])
     def test_a_damaged_table_is_rebuilt(self, data: Path, tree: Tree, content: bytes) -> None:
         full = SNPDatabase.load(_csv(data))
@@ -343,6 +369,8 @@ class TestFallbacks:
         assert res.exit_code == 0, res.output
         assert json.loads(out.read_text())["haplogroup"] == "R-L21"
         assert _tables(data) == []
+        (notice,) = [line for line in res.output.splitlines() if "SNP table" in line]
+        assert str(data) in notice and "every run" in notice and "--snp-table" in notice
 
     def test_a_tree_without_snp_names_uses_the_whole_database(
         self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
@@ -489,13 +517,19 @@ class TestEquivalence:
         cold = run(tmp_path / "cold.json")
         assert len(_tables(data)) == 1
         warm = run(tmp_path / "warm.json")
+        explicit_table = tmp_path / "elsewhere" / "table.csv"
+        explicit_table.parent.mkdir()
+        extra = [*extra, "--snp-table", str(explicit_table)]
+        explicit = run(tmp_path / "explicit.json")
+        assert snp_table.read_metadata(explicit_table) is not None
+        extra = extra[:-2]
         for table in _tables(data):
             table.unlink()
         snp_table.MIN_SOURCE_BYTES = 1 << 30  # restored by the autouse fixture
         whole = run(tmp_path / "whole.json")
 
         assert _tables(data) == []
-        assert cold == warm == whole
+        assert cold == warm == explicit == whole
 
 
 class TestBuildTables:
@@ -528,3 +562,228 @@ class TestBuildTables:
         cli._build_snp_tables(data)
 
         assert seen == [data]
+
+
+needs_chmod = pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs chmod")
+
+
+class TestExplicitTable:
+    """A table at a path the caller chooses: used if current, else built there, or an error."""
+
+    @staticmethod
+    def _at(tmp_path: Path) -> Path:
+        d = tmp_path / "tables"
+        d.mkdir(exist_ok=True)
+        return d / "grch38.table.csv"
+
+    def test_missing_is_built_there_and_nothing_beside_the_csv(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(snp_table, "MIN_SOURCE_BYTES", 1 << 30)  # not for an explicit one
+        table = self._at(tmp_path)
+        full = SNPDatabase.load(_csv(data))
+
+        db = snp_table.load_for_tree(_csv(data), tree, table=table)
+
+        _same(db, full, tree, "grch38")
+        assert snp_table.read_metadata(table) is not None
+        assert _tables(data) == []
+
+    def test_a_current_one_is_used_without_the_full_load(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._at(tmp_path)
+        full = SNPDatabase.load(_csv(data))
+        snp_table.load_for_tree(_csv(data), tree, table=table)
+        _no_full_load(monkeypatch)
+
+        db = snp_table.load_for_tree(_csv(data), tree, table=table)
+
+        _same(db, full, tree, "grch38")
+        assert db.source_path == _csv(data)
+        assert db.source_sha256 == file_sha256(_csv(data))
+
+    @pytest.mark.parametrize("change", ["source", "tree", "version"])
+    def test_a_stale_one_is_rebuilt(
+        self, data: Path, tree: Tree, tmp_path: Path, change: str
+    ) -> None:
+        table = self._at(tmp_path)
+        snp_table.load_for_tree(_csv(data), tree, table=table)
+        if change == "source":
+            with _csv(data).open("a") as f:
+                f.write(_row("chrY", 13, "EXTRA", "EXTRA"))
+        elif change == "tree":
+            _rewrite_metadata(table, tree_sha256="0" * 64)
+        else:
+            _rewrite_metadata(table, yallhap="0.0.1")
+
+        snp_table.load_for_tree(_csv(data), tree, table=table)
+
+        meta = snp_table.read_metadata(table)
+        assert meta is not None
+        assert meta["source_sha256"] == file_sha256(_csv(data))
+        assert meta["tree_sha256"] == tree.sha256
+        assert meta["yallhap"] == yallhap.__version__
+
+    @needs_chmod
+    def test_an_unwritable_one_is_an_error(self, data: Path, tree: Tree, tmp_path: Path) -> None:
+        table = self._at(tmp_path)
+        table.parent.chmod(0o555)
+        try:
+            with pytest.raises(InputError, match="SNP table"):
+                snp_table.load_for_tree(_csv(data), tree, table=table)
+        finally:
+            table.parent.chmod(0o755)
+
+    @needs_chmod
+    def test_a_current_one_in_a_read_only_directory_is_used(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = self._at(tmp_path)
+        snp_table.load_for_tree(_csv(data), tree, table=table)
+        table.chmod(0o444)
+        table.parent.chmod(0o555)
+        data.chmod(0o555)
+        _no_full_load(monkeypatch)
+        try:
+            db = snp_table.load_for_tree(_csv(data), tree, table=table)
+        finally:
+            table.parent.chmod(0o755)
+            data.chmod(0o755)
+
+        assert db.source_sha256 == file_sha256(_csv(data))
+
+    def test_the_csv_itself_is_refused(self, data: Path, tree: Tree) -> None:
+        before = _csv(data).read_bytes()
+
+        with pytest.raises(InputError, match="SNP table"):
+            snp_table.load_for_tree(_csv(data), tree, table=_csv(data))
+
+        assert _csv(data).read_bytes() == before
+
+    def test_a_tree_without_snp_names_is_refused(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(Tree, "snp_names", lambda _self: set())
+
+        with pytest.raises(InputError, match="names no SNPs"):
+            snp_table.load_for_tree(_csv(data), tree, table=self._at(tmp_path))
+
+    def test_a_simple_format_csv_is_refused(self, data: Path, tree: Tree, tmp_path: Path) -> None:
+        simple = data / "simple.csv"
+        simple.write_text(
+            "name,aliases,grch37_pos,grch38_pos,ancestral,derived,haplogroup\n"
+            "M269,,22739367,20577481,T,C,R-M269\n"
+        )
+
+        with pytest.raises(InputError, match="YBrowse"):
+            snp_table.load_for_tree(simple, tree, table=self._at(tmp_path))
+
+
+class TestSnpTableOption:
+    """--snp-table on classify and batch."""
+
+    @staticmethod
+    def _args(command: str, data: Path, vcf: Path, table: Path) -> list[str]:
+        return [
+            command, str(vcf), "-t", str(data / "yfull_tree.json"), "-s", str(_csv(data)),
+            "-r", "grch38", "--snp-table", str(table),
+        ]  # fmt: skip
+
+    @needs_chmod
+    def test_classify_exits_with_a_message_when_it_cant_be_written(
+        self, data: Path, l21_vcf: Path, tmp_path: Path
+    ) -> None:
+        table = tmp_path / "ro" / "t.csv"
+        table.parent.mkdir()
+        table.parent.chmod(0o555)
+        try:
+            res = CliRunner().invoke(cli.main, self._args("classify", data, l21_vcf, table))
+        finally:
+            table.parent.chmod(0o755)
+
+        assert res.exit_code == 11, res.output
+        assert "SNP table" in res.output and str(table) in res.output
+
+    @pytest.mark.parametrize("threads", ["1", "2"])
+    def test_batch_builds_it_once_and_uses_it(
+        self, data: Path, l21_vcf: Path, tmp_path: Path, threads: str
+    ) -> None:
+        table, out = tmp_path / "t.csv", tmp_path / "b.tsv"
+        args = self._args("batch", data, l21_vcf, table)
+        args += [str(l21_vcf), "-o", str(out), "--threads", threads]
+
+        res = CliRunner().invoke(cli.main, args)
+
+        assert res.exit_code == 0, res.output
+        assert snp_table.read_metadata(table) is not None
+        assert _tables(data) == []
+        rows = list(csv.DictReader(out.read_text().splitlines(), delimiter="\t"))
+        assert [r["haplogroup"] for r in rows] == ["R-L21", "R-L21"]
+
+    def test_batch_reads_a_current_one(
+        self, data: Path, l21_vcf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table, out = tmp_path / "t.csv", tmp_path / "b.tsv"
+        snp_table.load_for_tree(_csv(data), Tree.from_json(data / "yfull_tree.json"), table=table)
+        _no_full_load(monkeypatch)
+        args = [*self._args("batch", data, l21_vcf, table), "-o", str(out)]
+
+        res = CliRunner().invoke(cli.main, args)
+
+        assert res.exit_code == 0, res.output
+
+
+class TestSnpTableCommand:
+    """yallhap snp-table: build a table where a pipeline wants it."""
+
+    @staticmethod
+    def _run(data: Path, out: Path, build: str = "grch38") -> object:
+        args = ["snp-table", "-t", str(data / "yfull_tree.json"), "-s", str(_csv(data, build))]
+        return CliRunner().invoke(cli.main, [*args, "-o", str(out)])
+
+    def test_builds_the_table_and_reports_it(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(snp_table, "MIN_SOURCE_BYTES", 1 << 30)
+        out = tmp_path / "table.csv"
+
+        res = self._run(data, out)
+
+        assert res.exit_code == 0, res.output  # type: ignore[attr-defined]
+        meta = snp_table.read_metadata(out)
+        assert meta is not None
+        text = res.output  # type: ignore[attr-defined]
+        assert str(out) in text and f"{meta['rows']:,}" in text
+        for checksum in (meta["body_sha256"], meta["source_sha256"], meta["tree_sha256"]):
+            assert checksum in text
+        _no_full_load(monkeypatch)
+        db = snp_table.load_for_tree(_csv(data), tree, table=out)
+        _same(db, SNPDatabase.from_ybrowse_gff_csv(_csv(data)), tree, "grch38")
+
+    def test_a_bad_csv_fails(self, data: Path, tmp_path: Path) -> None:
+        _csv(data).write_text('"seqid","source"\n"chrY","point"\n')
+        out = tmp_path / "table.csv"
+
+        res = self._run(data, out)
+
+        assert res.exit_code == 11, res.output  # type: ignore[attr-defined]
+        assert not out.exists()
+
+    def test_an_unpublished_chain_is_refused(self, data: Path, tmp_path: Path) -> None:
+        (data / "MANIFEST.json").write_text(
+            json.dumps(
+                {
+                    "ybrowse_snps_grch37.csv": {
+                        "derived_from": {"liftover/hg38ToHg19.over.chain.gz": "0" * 64}
+                    }
+                }
+            )
+        )
+        out = tmp_path / "table.csv"
+
+        res = self._run(data, out, "grch37")
+
+        assert res.exit_code == 11
+        assert "not the published chain" in res.output  # type: ignore[attr-defined]
+        assert not out.exists()

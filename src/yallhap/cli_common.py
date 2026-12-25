@@ -45,19 +45,25 @@ def _load_tree(path: Path) -> Tree:
         raise InputError(f"{path} is not a YFull tree JSON file: {e}") from e
 
 
-def _load_snp_database(path: Path, tree: Tree | None = None) -> SNPDatabase:
+def _load_snp_database(
+    path: Path, tree: Tree | None = None, snp_table: Path | None = None
+) -> SNPDatabase:
     """
     Load a SNP database (see SNPDatabase.load), warning about YBrowse's frozen hg19 export.
 
     Args:
         path: Path to SNP database file
         tree: The tree it is used with: loads only the SNPs it names, from the table
-            cached beside the file (see yallhap.snp_table)
+            kept beside the file (see yallhap.snp_table)
+        snp_table: Where the table is kept instead (--snp-table), with a tree
 
     Returns:
         Populated SNPDatabase instance
     """
-    db = SNPDatabase.load(path) if tree is None else load_for_tree(path, tree)
+    if tree is None:
+        db = SNPDatabase.load(path)
+    else:
+        db = load_for_tree(path, tree, table=snp_table, on_unwritten=_table_not_written)
     if db.positions["grch37"] and db.lifted_from is None:
         click.echo(
             f"Warning: {path.name} is YBrowse's hg19 export, frozen on {YBROWSE_HG19_FROZEN} "
@@ -66,6 +72,24 @@ def _load_snp_database(path: Path, tree: Tree | None = None) -> SNPDatabase:
             err=True,
         )
     return db
+
+
+def _table_not_written(table: Path, error: Exception) -> None:
+    click.echo(
+        f"Note: can't write the SNP table in {table.parent} ({error}), so every run will "
+        "load the whole SNP database (about 10 s). Pass --snp-table to keep it elsewhere.",
+        err=True,
+    )
+
+
+snp_table_option = click.option(
+    "--snp-table",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Where the table of the tree's SNPs from --snp-db is kept: used if current, else "
+    "written there, and an error if it can't be (beside --snp-db it is skipped instead) "
+    "[default: beside --snp-db]",
+)
 
 
 def _ancient_filter_defaults(ancient: bool, min_depth: int, min_quality: int) -> tuple[int, int]:
