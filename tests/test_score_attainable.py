@@ -220,12 +220,19 @@ class TestMain:
 
     @pytest.mark.parametrize(("depth", "quality"), [(5, 99), (30, 10)])
     def test_a_modern_filter_drops_the_call(self, tmp_path: Path, depth, quality) -> None:
-        # the plain heuristic runs at min-depth 10 and min-quality 20, so it never sees
-        # this call: the label's only site is not attainable for it
-        configs = {"heuristic": {}}
+        # a run recorded at min-depth 10 and min-quality 20 never saw this call: the
+        # label's only site is not attainable for it
+        configs = {"heuristic": {"min_depth": 10, "min_quality": 20}}
         summary = self._run(tmp_path, configs, ["heuristic"], depth=depth, quality=quality)
 
         assert self._rates(summary, "heuristic")["descendant"] == 1.0
+
+    def test_the_default_filters_keep_a_call_with_both_depth_and_quality(
+        self, tmp_path: Path
+    ) -> None:
+        summary = self._run(tmp_path, {"heuristic": {}}, ["heuristic"], depth=5, quality=10)
+
+        assert self._rates(summary, "heuristic")["exact"] == 1.0
 
     def test_filters_recorded_in_summary_json_win(self, tmp_path: Path) -> None:
         configs = {"heuristic": {"min_depth": 1, "min_quality": 0}}

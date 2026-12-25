@@ -38,7 +38,7 @@ from yallhap.tree import Tree
 tree = Tree.from_json("data/yfull_tree.json")
 snp_db = SNPDatabase.load("data/ybrowse_snps_grch38.csv")
 classifier = HaplogroupClassifier(
-    tree=tree, snp_db=snp_db, reference="grch38", min_depth=10, min_quality=20
+    tree=tree, snp_db=snp_db, reference="grch38"
 )
 
 result = classifier.classify("sample.vcf.gz")
@@ -47,8 +47,9 @@ results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"
 ```
 
 - `classifier.classify()` reads VCFs only; for a BAM, use `classify_from_bam()`.
-- `HaplogroupClassifier` filters as the command line does: `min_depth=10`, `min_quality=20`,
-  or 1 and 0 with `ancient_mode=True` (`yallhap.config.DEFAULTS`). Before 2.2 it defaulted
+- `HaplogroupClassifier` filters as the command line does: 10 reads and GQ 20, or 1 and 0
+  for a VCF call that has both a depth and a GQ, or with `ancient_mode=True`
+  (`yallhap.config.DEFAULTS`). `min_depth` and `min_quality` apply to every call. Before 2.2 it defaulted
   to 1 and 20, also in ancient mode.
 - `yallhap.classify()` relaxes them the same way with `ancient=True`, as `--ancient` does.
 - `classify_batch()` reads a multi-sample VCF once and gives the same calls as

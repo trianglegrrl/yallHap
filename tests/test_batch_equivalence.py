@@ -103,7 +103,7 @@ def test_read_batch_shares_one_variant_per_distinct_call(tree, snp_db, tmp_path)
 
 def test_read_batches_gives_each_classifier_its_read_batch(tree, snp_db, varied_vcf) -> None:
     """One pass for several filter settings, as the validation harness reads (K13)."""
-    modern = HaplogroupClassifier(tree, snp_db, reference="grch38")
+    modern = HaplogroupClassifier(tree, snp_db, reference="grch38", min_depth=10, min_quality=20)
     ancient = HaplogroupClassifier(tree, snp_db, reference="grch38", ancient_mode=True)
 
     both = read_batches([modern, ancient], varied_vcf, SAMPLES)

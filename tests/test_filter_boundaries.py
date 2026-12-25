@@ -257,7 +257,7 @@ class TestDamageRescale:
 
 
 class TestAncientQualityDefault:
-    """Task K7: `classify --ancient` alone sets --min-quality 0 (cli.py `_ancient_filter_defaults`)."""
+    """Task K7: `classify --ancient` alone sets --min-quality 0 (cli.py `_filter_options`)."""
 
     def test_gq_below_the_modern_default_is_kept(self, tree, snp_db, tmp_path) -> None:
         clf = _classifier(tree, snp_db)

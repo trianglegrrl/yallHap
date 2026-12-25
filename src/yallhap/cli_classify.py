@@ -22,10 +22,10 @@ from yallhap.cli_common import (
     ERROR_RATE,
     EXIT_CODES_HELP,
     EXIT_NO_CALL,
-    _ancient_filter_defaults,
     _atomic_write,
     _check_writable,
     _exit_on_error,
+    _filter_options,
     _is_bam_file,
     _load_snp_database,
     _load_tree,
@@ -104,13 +104,15 @@ from yallhap.vcf import Variant
     "--min-depth",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
+    help="Minimum read depth [default: 10, or 1 for a VCF call that also has a GQ; "
+    "1 with --ancient]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20, or 0 for a VCF call that also has "
+    "a depth; 0 with --ancient]",
 )
 @click.option(
     "--bayesian",
@@ -271,7 +273,7 @@ def classify(
                 "is the same file as --output; give the TSV its own path",
                 param_hint="'--tsv-out'",
             )
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
+        depth_filter, quality_filter = _filter_options(ancient, min_depth, min_quality)
         bgzf.require_complete(input_file)
 
         # Load tree
@@ -291,8 +293,8 @@ def classify(
             tree=tree_obj,
             snp_db=snp_db_obj,
             reference=reference,  # type: ignore
-            min_depth=min_depth,
-            min_quality=min_quality,
+            min_depth=depth_filter,
+            min_quality=quality_filter,
             ancient_mode=ancient,
             transversions_only=transversions_only,
             damage_rescale=damage_rescale,  # type: ignore

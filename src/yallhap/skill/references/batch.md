@@ -24,8 +24,8 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--prior` | uniform | `uniform` or `edge-length` |
 | `--error-rate` | 0.001 | Sequencing error rate in the Bayesian likelihood |
 | `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
-| `--min-depth` | 10; 1 with --ancient | Minimum read depth |
-| `--min-quality` | 20; 0 with --ancient | Minimum genotype quality (GQ) |
+| `--min-depth` | 10, or 1 for a VCF call that also has a GQ; 1 with --ancient | Minimum read depth |
+| `--min-quality` | 20, or 0 for a VCF call that also has a depth; 0 with --ancient | Minimum genotype quality (GQ) |
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
 | `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |

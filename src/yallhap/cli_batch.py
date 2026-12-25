@@ -25,10 +25,10 @@ from yallhap.cli_common import (
     ERROR_RATE,
     EXIT_CODES_HELP,
     EXIT_FILES_FAILED,
-    _ancient_filter_defaults,
     _atomic_write,
     _check_writable,
     _exit_on_error,
+    _filter_options,
     _is_bam_file,
     _load_snp_database,
     _load_tree,
@@ -254,13 +254,15 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     "--min-depth",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
+    help="Minimum read depth [default: 10, or 1 for a VCF call that also has a GQ; "
+    "1 with --ancient]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20, or 0 for a VCF call that also has "
+    "a depth; 0 with --ancient]",
 )
 @click.option(
     "--output",
@@ -356,7 +358,7 @@ def batch(
         if not vcf_files:
             raise click.UsageError("batch needs at least one VCF file")
         _check_writable(output, reads=[*vcf_files, tree, snp_db])
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
+        depth_filter, quality_filter = _filter_options(ancient, min_depth, min_quality)
 
         # Process files
         click.echo(f"Processing {len(vcf_files)} files...", err=True)
@@ -371,8 +373,8 @@ def batch(
             "prior_type": prior_type,
             "error_rate": error_rate,
             "damage_rate": damage_rate,
-            "min_depth": min_depth,
-            "min_quality": min_quality,
+            "min_depth": depth_filter,
+            "min_quality": quality_filter,
             "branch_p_value": branch_p_value,
             "branch_error_rate": branch_error_rate,
             "min_path_derived": min_path_derived,

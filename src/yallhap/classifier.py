@@ -109,8 +109,12 @@ class HaplogroupClassifier(_HeuristicEngine):
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use variant (default 10; 1 with ancient_mode)
-            min_quality: Minimum genotype quality to use variant (default 20; 0 with ancient_mode)
+            min_depth: Minimum read depth to use a variant. Default (None): 10, or 1 for a
+                VCF call that also has a genotype quality; 1 with ancient_mode. A value
+                applies to every variant
+            min_quality: Minimum genotype quality to use a variant. Default (None): 20, or 0
+                for a VCF call that also has a depth; 0 with ancient_mode. A value applies
+                to every variant
             ancient_mode: Enable ancient DNA damage filtering (C>T, G>A)
             transversions_only: Only use transversions (strictest ancient mode)
             damage_rescale: Quality score rescaling for potentially damaged variants
@@ -144,6 +148,15 @@ class HaplogroupClassifier(_HeuristicEngine):
         default_depth, default_quality = DEFAULTS.filters(ancient_mode)
         self.min_depth = default_depth if min_depth is None else min_depth
         self.min_quality = default_quality if min_quality is None else min_quality
+        # Damage rescaling works by pushing calls under the quality minimum, so with it
+        # every call keeps the stricter defaults
+        loose = damage_rescale == "none"
+        self._paired_min_depth = (
+            DEFAULTS.paired_min_depth if loose and min_depth is None else self.min_depth
+        )
+        self._paired_min_quality = (
+            DEFAULTS.paired_min_quality if loose and min_quality is None else self.min_quality
+        )
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
         self.damage_rescale = damage_rescale
@@ -616,9 +629,10 @@ class HaplogroupClassifier(_HeuristicEngine):
 
     def _passes_filters(self, variant: Variant) -> bool:
         """Apply the depth, quality and SNP-only filters shared by every entry point."""
-        if variant.depth is not None and variant.depth < self.min_depth:
+        min_depth, min_quality = self._filters_for(variant)
+        if variant.depth is not None and variant.depth < min_depth:
             return False
-        if variant.quality is not None and variant.quality < self.min_quality:
+        if variant.quality is not None and variant.quality < min_quality:
             return False
         return variant.is_snp
 
@@ -733,8 +747,8 @@ def classify(
         ancient: Ancient DNA mode
         transversions_only: Use transversions only
         damage_rescale: Quality rescaling for damage-like calls
-        min_depth: Minimum read depth (default 10; 1 with ancient)
-        min_quality: Minimum genotype quality (default 20; 0 with ancient)
+        min_depth: Minimum read depth (default 10, or 1 for a VCF call with a GQ; 1 with ancient)
+        min_quality: Minimum GQ (default 20, or 0 for a VCF call with a depth; 0 with ancient)
         bayesian: Use the Bayesian engine
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine

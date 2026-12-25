@@ -178,9 +178,8 @@ def test_each_man_keeps_his_own_allele(clf: HaplogroupClassifier, tmp_path: Path
         assert found is not None and found.called_allele == allele
 
 
-def test_low_quality_alt_is_not_read_as_reference(
-    clf: HaplogroupClassifier, tmp_path: Path
-) -> None:
+def test_low_quality_alt_is_not_read_as_reference(tmp_path: Path) -> None:
+    clf = HaplogroupClassifier(load_tree(), load_snp_db(), reference="grch38", min_quality=20)
     pos, (anc, der) = next(iter(sorted(site_alleles(clf).items())))
     other = next(b for b in BASES if b not in (anc, der))
     rows = [

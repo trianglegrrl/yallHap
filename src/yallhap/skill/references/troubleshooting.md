@@ -27,9 +27,10 @@
 was derived after the filters, `low_evidence` when some were but too few or too inconsistent.
 In order of likelihood:
 
-1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
-   need depth 10 and GQ 20. For low coverage, lower `--min-depth`; for ancient DNA use
-   `--ancient`, which sets depth 1 and GQ 0.
+1. Too few sites passed the filters. `snp_stats` counts are all near 0. BAM
+   sites need depth 10, and so do VCF calls without a GQ; VCF calls without a depth need GQ
+   20. For low coverage, lower `--min-depth`; for ancient DNA use `--ancient`, which sets
+   depth 1 and GQ 0.
 2. Wrong build. The header gives no chrY length, or one yallHap doesn't recognize, and
    `-r` doesn't match the data.
 3. A female sample (its VCF usually still declares chrY), or a VCF with only chrY sites

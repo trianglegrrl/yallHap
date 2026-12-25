@@ -47,8 +47,6 @@ classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
     reference="grch38",
-    min_depth=10,
-    min_quality=20,
 )
 
 result = classifier.classify("sample.vcf.gz")
@@ -66,9 +64,11 @@ table when it is missing or out of date. To do the same, load the database with
 `yallhap.snp_table.load_for_tree("data/ybrowse_snps_grch38.csv", tree)`, adding
 `table="refs/grch38.snp-table.csv"` to keep the table elsewhere (as `--snp-table` does).
 
-`HaplogroupClassifier` filters as the command line does: by default `min_depth=10` and
-`min_quality=20`, or 1 and 0 with `ancient_mode=True`. Every entry point takes these from
-`yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
+`HaplogroupClassifier` filters as the command line does. By default a VCF call that has both
+a depth and a genotype quality needs one read and any quality. A call with only one of the
+two, or a BAM site, needs 10 reads or GQ 20. With `ancient_mode=True` the minimums are 1 and
+0. `min_depth=` and `min_quality=` apply to every call; `min_depth=10, min_quality=20` gives
+the filters of 2.2. Every entry point takes the defaults from `yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
 `min_quality=20`, also in ancient mode; pass those to reproduce older results.
 
 ## Every sample of one VCF

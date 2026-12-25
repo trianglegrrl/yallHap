@@ -82,7 +82,7 @@ class TestClassify:
             site_alleles(clf),
             {"S1": true_calls(clf, "R-L21")},
             depth=1,
-            quality=3,
+            quality=None,
         )
 
         assert yallhap.classify(shallow, TREE, SNPS).haplogroup == "NA"

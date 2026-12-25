@@ -357,7 +357,8 @@ yallhap classify ancient.vcf.gz \
 | `aggressive` | Cut by 75% for C>T and G>A calls, 50% for other transitions |
 
 It has an effect only when `--min-quality` is above 0. `--ancient` lowers that default to
-0, so set it, as above. It needs genotype qualities (GQ), so it does nothing on a BAM or on
+0, so set it, as above. Without `--ancient`, rescaling keeps the minimums at 10 reads and GQ
+20 for every call. It needs genotype qualities (GQ), so it does nothing on a BAM or on
 a VCF without GQ.
 
 ## The Bayesian engine

@@ -23,6 +23,15 @@
   used for tuning (5,476), 48 calls changed: wrong lineages went from 120 to 119 and exact
   matches from 2,041 to 2,046. With `--ancient` on all of them, 87 changed: 94 to 89 and
   1,848 to 1,859. The simulations lost no exact calls. The heuristic is unchanged.
+- **A VCF call with both a depth (DP) and a genotype quality (GQ) no longer needs 10 reads
+  and GQ 20.** It needs one read. A 30x genome has about 15 reads on chrY, and the old
+  minimums dropped sites that decide the last branch. The Bayesian engine already weighs a
+  call by its GQ. A VCF call with only one of the two fields, BAM input, `--ancient` and
+  `--damage-rescale` keep the minimums they had. `--min-depth` and `--min-quality` apply to
+  every call, so `--min-depth 10 --min-quality 20` gives the old filters.
+  The setting was chosen on 922 gnomAD 1000 Genomes men and tested once on 554 HGDP men.
+  There it took 17 Bayesian and 20 heuristic calls deeper and none shallower. No man moved
+  to another lineage, and 3 of 545 differed from their label before and after.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later

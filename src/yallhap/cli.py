@@ -35,9 +35,9 @@ from yallhap.cli_common import EXIT_INTERRUPTED as EXIT_INTERRUPTED
 from yallhap.cli_common import EXIT_INVALID_INPUT as EXIT_INVALID_INPUT
 from yallhap.cli_common import EXIT_NO_CALL as EXIT_NO_CALL
 from yallhap.cli_common import T2T_CHAINS as T2T_CHAINS
-from yallhap.cli_common import _ancient_filter_defaults as _ancient_filter_defaults
 from yallhap.cli_common import _atomic_write as _atomic_write
 from yallhap.cli_common import _exit_on_error, _load_tree
+from yallhap.cli_common import _filter_options as _filter_options
 from yallhap.cli_common import _is_bam_file as _is_bam_file
 from yallhap.cli_common import _load_snp_database as _load_snp_database
 from yallhap.cli_common import _prepare_t2t_database as _prepare_t2t_database

@@ -82,11 +82,18 @@ def config_filters(
     return options
 
 
-def filter_groups(options: dict[str, dict[str, object]]) -> dict[tuple[int, int], list[str]]:
+def _minimum(value: object) -> int | None:
+    """A recorded filter: a number, or None for the classifier's own default."""
+    return None if value is None else int(value)  # type: ignore[call-overload]
+
+
+def filter_groups(
+    options: dict[str, dict[str, object]],
+) -> dict[tuple[int | None, int | None], list[str]]:
     """Configurations by (min_depth, min_quality): each group shares one read of the VCF."""
-    groups: dict[tuple[int, int], list[str]] = {}
+    groups: dict[tuple[int | None, int | None], list[str]] = {}
     for config, own in options.items():
-        key = (int(own["min_depth"]), int(own["min_quality"]))  # type: ignore[call-overload]
+        key = (_minimum(own["min_depth"]), _minimum(own["min_quality"]))
         groups.setdefault(key, []).append(config)
     return groups
 
@@ -99,8 +106,8 @@ def config_classifier(
         tree,
         db,
         reference=reference,  # type: ignore[arg-type]
-        min_depth=int(options["min_depth"]),  # type: ignore[call-overload]
-        min_quality=int(options["min_quality"]),  # type: ignore[call-overload]
+        min_depth=_minimum(options["min_depth"]),
+        min_quality=_minimum(options["min_quality"]),
         ancient_mode=bool(options.get("ancient_mode")),
         transversions_only=bool(options.get("transversions_only")),
         bayesian=bool(options.get("bayesian")),
