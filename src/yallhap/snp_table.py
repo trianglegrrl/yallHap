@@ -121,6 +121,7 @@ def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     db = _read_table(table, path, file_sha256(path), tree_sha256)
     if db is not None:
         return db
+    _refuse_unwritable(table)
     db = SNPDatabase.load(path)
     _write_or_raise(table, path, db, names, tree_sha256)
     return db
@@ -136,6 +137,7 @@ def build_table(path: Path | str, tree: Tree, table: Path | str) -> dict[str, An
     """
     path, table = Path(path), Path(table)
     names, tree_sha256 = _check_table_request(path, tree, table)
+    _refuse_unwritable(table)
     db = SNPDatabase.load(path)
     _write_or_raise(table, path, db, names, tree_sha256)
     meta = read_metadata(table)
@@ -159,13 +161,28 @@ def _check_table_request(path: Path, tree: Tree, table: Path) -> tuple[set[str],
     return names, tree_sha256
 
 
+def _refuse_unwritable(table: Path) -> None:
+    """InputError now, before the full load, if `table` plainly can't be written."""
+    parent = table.parent
+    if table.is_dir():
+        reason = "it is a directory"
+    elif not parent.is_dir():
+        reason = f"{parent} is not a directory" if parent.exists() else f"{parent} doesn't exist"
+    elif not os.access(parent, os.W_OK | os.X_OK):
+        reason = f"{parent} can't be written"
+    else:
+        return
+    raise InputError(f"can't write the SNP table {table}: {reason}")
+
+
 def _write_or_raise(
     table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
 ) -> None:
     try:
         rows = _write_table(table, source, db, names, tree_sha256)
     except (OSError, ValueError, csv.Error) as e:
-        raise InputError(f"can't write the SNP table {table}: {e}") from e
+        reason = e.strerror if isinstance(e, OSError) and e.strerror else str(e)
+        raise InputError(f"can't write the SNP table {table}: {reason}") from e
     if not rows:
         raise InputError(f"no SNP the tree names is in {source.name}, so no SNP table was written")
 

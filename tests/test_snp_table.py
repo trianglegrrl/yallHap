@@ -653,6 +653,30 @@ class TestExplicitTable:
 
         assert db.source_sha256 == file_sha256(_csv(data))
 
+    @pytest.mark.parametrize("where", ["missing parent", "read-only parent", "a directory"])
+    def test_an_unwritable_one_fails_before_the_full_load(
+        self,
+        data: Path,
+        tree: Tree,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        where: str,
+    ) -> None:
+        table = _unwritable(tmp_path, where)
+        _no_full_load(monkeypatch)
+        try:
+            with pytest.raises(InputError) as raised:
+                snp_table.load_for_tree(_csv(data), tree, table=table)
+            with pytest.raises(InputError) as built:
+                snp_table.build_table(_csv(data), tree, table)
+        finally:
+            _restore(tmp_path)
+
+        for error in (raised.value, built.value):
+            message = str(error)
+            assert message.startswith(f"can't write the SNP table {table}: ")
+            assert ".part" not in message
+
     def test_the_csv_itself_is_refused(self, data: Path, tree: Tree) -> None:
         before = _csv(data).read_bytes()
 
@@ -761,6 +785,21 @@ class TestSnpTableCommand:
         db = snp_table.load_for_tree(_csv(data), tree, table=out)
         _same(db, SNPDatabase.from_ybrowse_gff_csv(_csv(data)), tree, "grch38")
 
+    @pytest.mark.parametrize("where", ["missing parent", "read-only parent"])
+    def test_an_unwritable_output_fails_before_the_full_load(
+        self, data: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, where: str
+    ) -> None:
+        out = _unwritable(tmp_path, where)
+        _no_full_load(monkeypatch)
+        try:
+            res = self._run(data, out)
+        finally:
+            _restore(tmp_path)
+
+        assert res.exit_code == 11, res.output  # type: ignore[attr-defined]
+        assert f"can't write the SNP table {out}: " in res.output  # type: ignore[attr-defined]
+        assert ".part" not in res.output  # type: ignore[attr-defined]
+
     def test_a_bad_csv_fails(self, data: Path, tmp_path: Path) -> None:
         _csv(data).write_text('"seqid","source"\n"chrY","point"\n')
         out = tmp_path / "table.csv"
@@ -787,3 +826,23 @@ class TestSnpTableCommand:
         assert res.exit_code == 11
         assert "not the published chain" in res.output  # type: ignore[attr-defined]
         assert not out.exists()
+
+
+def _unwritable(tmp_path: Path, where: str) -> Path:
+    """A table path that can't be written: its directory missing or read-only, or a directory."""
+    if where == "missing parent":
+        return tmp_path / "no-such-dir" / "t.csv"
+    if where == "a directory":
+        (tmp_path / "a-dir").mkdir()
+        return tmp_path / "a-dir"
+    if sys.platform == "win32" or os.geteuid() == 0:
+        pytest.skip("needs chmod")
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    ro.chmod(0o555)
+    return ro / "t.csv"
+
+
+def _restore(tmp_path: Path) -> None:
+    if (tmp_path / "ro").exists():
+        (tmp_path / "ro").chmod(0o755)
