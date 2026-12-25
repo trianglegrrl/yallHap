@@ -63,6 +63,13 @@ class TestMergeSplitRecords:
         merged = _merge(unresolved, _snp("A", 0))
         assert merged.called_allele is None and merged.heterozygous
 
+    def test_a_withheld_call_with_alt_reads_is_not_read_as_reference(self) -> None:
+        # HG01051, chrY:11214389 in gnomAD v3.1.2: G>A "./." with reads 3,15; G>T 0 with 18,0
+        withheld = _snp("A", None, reads=(3, 15))
+        assert _merge(withheld, _snp("T", 0, reads=(18, 0))).called_allele is None
+        no_alt_reads = _snp("A", None, reads=(18, 0))
+        assert _merge(no_alt_reads, _snp("T", 0, reads=(18, 0))).called_allele == "G"
+
     def test_repeated_alt_is_that_alt(self) -> None:
         merged = _merge(_snp("C", 1), _snp("C", 1))
         assert merged.called_allele == "C" and merged.alt == ("C",)

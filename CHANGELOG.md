@@ -31,7 +31,8 @@
   `bcftools norm -m -` write one record per ALT, and a man with one ALT has genotype 0 on
   the others. yallHap kept the position's last record, so it could read a derived allele
   as ancestral. An ALT call now wins over a reference call and any call over a missing
-  one, and the site keeps every ALT's reads. Two different ALT calls are resolved by
+  one, and the site keeps every ALT's reads. A record whose genotype is missing although
+  its reads show the ALT makes the site a no-call. Two different ALT calls are resolved by
   their reads, as a heterozygous call is, or are a no-call. The order of the records
   doesn't matter. Files with one record per position, and BAM input, give the same calls
   as before. New: `yallhap.vcf.merge_split_records`.

@@ -462,11 +462,11 @@ def merge_split_records(records: Iterable[Variant]) -> Variant | None:
 
     gnomAD and `bcftools norm -m -` write one record per ALT, and a carrier of one ALT
     reads as genotype 0 on the others: "not this allele", not "the reference". So an ALT
-    call wins, then an unresolved heterozygous call, then a reference call, then a missing
-    one. The result is the record an unsplit file would hold: every ALT with its reads, and
-    the lowest depth and quality among the records that make the call. Two different ALT
-    calls are resolved like a heterozygous call. Only SNP records count, and their order
-    doesn't matter.
+    call wins, then an unresolved one (heterozygous, or withheld although reads show the
+    ALT), then a reference call, then a missing one. The result is the record an unsplit
+    file would hold: every ALT with its reads, and the lowest depth and quality among the
+    records that make the call. Two different ALT calls are resolved like a heterozygous
+    call. Only SNP records count, and their order doesn't matter.
 
     Returns None if no record is a SNP.
     """
@@ -516,9 +516,15 @@ def _joined_depths(records: list[Variant]) -> dict[str, int]:
 
 
 def _evidence_rank(variant: Variant) -> int:
-    """How much a split record says about the site: ALT 3, unresolved 2, reference 1, missing 0."""
+    """
+    How much a split record says about the site: ALT 3, unresolved 2, reference 1, missing 0.
+
+    A caller can withhold a genotype whose reads show the ALT (gnomAD writes "./." with
+    reads 3,15). That is unresolved too: another record's reference call can't settle it.
+    """
     if variant.genotype is None:
-        return 2 if variant.heterozygous else 0
+        alt_reads = any((variant.allele_depth or ())[1:])
+        return 2 if variant.heterozygous or alt_reads else 0
     return 3 if variant.genotype > 0 else 1
 
 
