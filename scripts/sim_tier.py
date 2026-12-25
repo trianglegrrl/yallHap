@@ -77,9 +77,10 @@ ANCIENT_CONFIGS = ("Heuristic, ancient", "Bayesian, ancient")
 MIN_BAYESIAN_EXACT = 0.99
 MAX_OFF_LINEAGE = 0.02
 # At full coverage --ancient may trail plain mode by this share of exact calls (the
-# owner's choice, 2.2): its error floor of 0.01 leaves the Bayesian call 1-2 in 100 above
-# the true node, never off lineage
-ANCIENT_EXACT_SHORTFALL = 0.02
+# owner's choice: 0.02 in 2.2, 0.08 for the Bayesian engine since its posterior floor of
+# 0.7). The floor leaves a man above a last branch whose only SNP is C>T or G>A, which
+# damage could have made: 3-8 in 100 without allelic depths, never off lineage
+ANCIENT_EXACT_SHORTFALL = {HEURISTIC: 0.02, BAYESIAN: 0.08}
 GOLDEN_MEN = 50
 CHUNK = 25
 CALL_COLUMNS = ("build", "scenario", "man", "target", "config", "called", "relation")
@@ -169,9 +170,9 @@ def evaluate_gates(cells: dict[str, dict[str, int]]) -> list[dict[str, Any]]:
                         "name": f"ancient_not_below:{plain}",
                         "build": build,
                         "measured": measured,
-                        "threshold": -ANCIENT_EXACT_SHORTFALL,
+                        "threshold": -ANCIENT_EXACT_SHORTFALL[plain],
                         # 1e-9: 0.98 - 1.0 is a hair below -0.02 in floating point
-                        "passed": measured >= -ANCIENT_EXACT_SHORTFALL - 1e-9,
+                        "passed": measured >= -ANCIENT_EXACT_SHORTFALL[plain] - 1e-9,
                     }
                 )
     return results
