@@ -35,6 +35,17 @@
   There it took 17 Bayesian and 20 heuristic calls deeper and none shallower; with the
   change above as well, 16 Bayesian calls are deeper than before and 4 shallower. No man moved
   to another lineage.
+- **`classify` and `batch` are faster.** Calls are scored as arrays, a plain-text VCF is
+  read as text for all its samples in one pass, a BAM is piled up by the samtools mpileup
+  built into pysam, and `batch` classifies every sample of a multi-sample VCF in one read.
+  On a GCP `c3-highcpu-44` with one thread and the SNP table already written, 100 men in
+  one gnomAD VCF of 579,630 records took 7.4 s with the heuristic and 9.9 s with
+  `--bayesian`, one man 2.0 and 2.1 s, and 10 ancient BAMs 53 s (6.0 s with
+  `--threads 40`). Peak memory was about 540 MB for the VCF and 330 MB for the BAMs.
+  The calls are the same as before these changes on the four concordance sets, the
+  father–son pairs, the thinned sons and the ancient BAMs. One difference is possible: at a site with more
+  than 8,000 reads the BAM counts can differ, with more reads counted. A BCF, or a VCF
+  whose text isn't plain enough, is read through pysam as before.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later

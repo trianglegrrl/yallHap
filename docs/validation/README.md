@@ -24,8 +24,9 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 - **1000 Genomes.** Both engines stay on yhaplo's lineage for almost every man, and
   usually call deeper than yhaplo does (79% heuristic, 86% Bayesian), so exact matches
   are rare. The two engines don't differ significantly.
-- **AADR.** AADR's labels were called from whole BAMs; the 1240K VCF has only its chrY
-  capture sites, so for 4,219 of the 10,993 men no call from this data can reach the
+- **AADR.** The method AADR's annotation cites for its labels (Lazaridis et al. 2022,
+  Supplementary Text S5) reads off-target as well as capture sites from the aligned
+  reads; the 1240K VCF has only its chrY capture sites, so for 4,219 of the 10,993 men no call from this data can reach the
   label. Scored instead against the deepest node on the label's path that each man has a
   called site at (the attainable node), the Bayesian engine reaches it for 69.7% of men
   and the heuristic for 44.7%. The Bayesian engine's deeper calls leave the label's

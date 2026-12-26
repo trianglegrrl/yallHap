@@ -18,7 +18,7 @@ not accuracy against an independent truth.
 Each call is scored by its relation to the label's node in the tree: exact, ancestor
 (with how many levels short), descendant, other lineage, or no call, with 95% Wilson
 intervals. Configurations are compared on the same men with exact McNemar tests,
-Holm-adjusted. For AADR, whose labels were called from whole BAMs, calls are also scored
+Holm-adjusted. For AADR, whose labels come from a method that also reads off-target sites, calls are also scored
 against the attainable node: the deepest node on the label's path that the man has a
 called site at.
 
