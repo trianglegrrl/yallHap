@@ -449,7 +449,9 @@ def test_published_tables_are_what_the_script_renders(dataset) -> None:
     with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
         rendered += "\n" + script.render_reliability(list(csv.DictReader(f, delimiter="\t")))
 
-    assert (REPO / "docs" / "validation" / f"{dataset}.md").read_text() == rendered, (
+    assert (
+        REPO / "docs" / "validation" / f"{dataset}.md"
+    ).read_text() == rendered, (
         f"docs/validation/{dataset}.md is out of date: run scripts/render_validation.py"
     )
 

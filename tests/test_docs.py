@@ -104,7 +104,9 @@ class TestCliReference:
     def test_is_what_help_prints_now(self) -> None:
         rendered = _renderer().render()
 
-        assert (REPO / "docs" / "cli.md").read_text() == rendered, (
+        assert (
+            REPO / "docs" / "cli.md"
+        ).read_text() == rendered, (
             "docs/cli.md is out of date: run python scripts/render_cli_reference.py"
         )
 

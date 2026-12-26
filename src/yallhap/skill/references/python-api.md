@@ -6,7 +6,7 @@
 import yallhap
 
 result = yallhap.classify(
-    "sample.vcf.gz",  # or an indexed .bam
+    "sample.vcf.gz",                    # or an indexed .bam
     "data/yfull_tree.json",
     "data/ybrowse_snps_grch38.csv",
     reference="grch38",
@@ -37,7 +37,9 @@ from yallhap.tree import Tree
 
 tree = Tree.from_json("data/yfull_tree.json")
 snp_db = SNPDatabase.load("data/ybrowse_snps_grch38.csv")
-classifier = HaplogroupClassifier(tree=tree, snp_db=snp_db, reference="grch38")
+classifier = HaplogroupClassifier(
+    tree=tree, snp_db=snp_db, reference="grch38"
+)
 
 result = classifier.classify("sample.vcf.gz")
 result = classifier.classify_from_bam("sample.bam", min_base_quality=20, min_mapping_quality=20)
