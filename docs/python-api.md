@@ -55,7 +55,9 @@ result = classifier.classify_from_bam(
 )
 ```
 
-`classify()` reads VCFs; for a BAM, call `classify_from_bam()`.
+`classify()` reads VCFs; for a BAM, call `classify_from_bam()`. Pass it `threads=4` for a
+large BAM: the threads past the first decompress it, which about halves the time, and the
+call is the same.
 
 `SNPDatabase.load` parses the whole YBrowse file, about 11 s for GRCh38. The command line,
 and `yallhap.classify()` given the SNP database's path, load only the SNPs the tree names,

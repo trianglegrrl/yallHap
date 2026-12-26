@@ -26,6 +26,7 @@ from yallhap.cli_common import (
     _check_writable,
     _exit_on_error,
     _filter_options,
+    _hint_bam_threads,
     _is_bam_file,
     _load_snp_database,
     _load_tree,
@@ -40,6 +41,10 @@ from yallhap.contamination import estimate_contamination as estimate_contaminati
 from yallhap.report import ClassifyExtras, IsoggLabel, write_result
 from yallhap.snps import SNP
 from yallhap.vcf import Variant
+
+BAM_THREADS_HINT = (
+    "--threads 4 about halves the time a large BAM takes to read, and gives the same call"
+)
 
 
 @click.command(epilog=EXIT_CODES_HELP)
@@ -82,6 +87,16 @@ from yallhap.vcf import Variant
     type=click.IntRange(min=0),
     default=DEFAULTS.min_mapping_quality,
     help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
+)
+@click.option(
+    "--threads",
+    type=click.IntRange(min=1),
+    default=1,
+    help=(
+        "Threads for reading a BAM: those past the first decompress it (up to 4 of them), "
+        "which about halves the time a large BAM takes. The call is the same "
+        "(BAM input only) [default: 1]"
+    ),
 )
 @click.option(
     "--ancient",
@@ -228,6 +243,7 @@ def classify(
     sample: str | None,
     min_base_quality: int,
     min_mapping_quality: int,
+    threads: int,
     ancient: bool,
     transversions_only: bool,
     damage_rescale: str,
@@ -345,12 +361,16 @@ def classify(
                     "genotype quality to rescale. Use --ancient or --transversions-only",
                     err=True,
                 )
+            if threads == 1:
+                _hint_bam_threads([input_file], BAM_THREADS_HINT)
             # One pileup serves the call and --estimate-contamination
             calls, sample_name = classifier._read_bam_calls(
-                input_file, min_base_quality, min_mapping_quality
+                input_file, min_base_quality, min_mapping_quality, threads
             )
             result = classifier._classify_bam_calls(calls, sample_name)
         else:
+            if threads > 1:
+                click.echo("Note: --threads is ignored for VCF input; one reads it", err=True)
             calls, sample_name = classifier._read_vcf_calls(input_file, sample)
             result = classifier._classify_calls(calls, sample_name)
 

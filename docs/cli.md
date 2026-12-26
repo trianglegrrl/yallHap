@@ -76,8 +76,9 @@ Options:
                                   first
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
-                                  the main process loaded; on macOS and Windows each loads its own
-                                  [default: 1]  [x>=1]
+                                  the main process loaded; on macOS and Windows each loads its own.
+                                  Threads beyond one a file decompress the BAMs (up to 4 more each),
+                                  which about halves the time a large BAM takes [default: 1]  [x>=1]
   --min-path-derived INTEGER RANGE
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
@@ -171,6 +172,9 @@ Options:
   --min-mapping-quality INTEGER RANGE
                                   Minimum mapping quality for BAM pileup (BAM input only) [default:
                                   20]  [x>=0]
+  --threads INTEGER RANGE         Threads for reading a BAM: those past the first decompress it (up
+                                  to 4 of them), which about halves the time a large BAM takes. The
+                                  call is the same (BAM input only) [default: 1]  [x>=1]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
                                   have produced (C>T, G>A); the Bayesian engine models damage in its
                                   likelihood

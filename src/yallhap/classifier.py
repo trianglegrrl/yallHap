@@ -377,6 +377,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         bam_path: Path | str,
         min_base_quality: int = DEFAULTS.min_base_quality,
         min_mapping_quality: int = DEFAULTS.min_mapping_quality,
+        threads: int = 1,
     ) -> HaplogroupCall:
         """
         Classify a sample's Y-chromosome haplogroup directly from BAM file.
@@ -390,12 +391,14 @@ class HaplogroupClassifier(_HeuristicEngine):
             bam_path: Path to BAM file (must be indexed with .bai)
             min_base_quality: Minimum base quality to count (default 20)
             min_mapping_quality: Minimum mapping quality to count (default 20)
+            threads: Those past the first decompress the BAM (up to 4 of them), which
+                about halves the time a large BAM takes. The call is the same.
 
         Returns:
             HaplogroupCall with classification result
         """
         return self._classify_bam_calls(
-            *self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality)
+            *self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality, threads)
         )
 
     def _classify_bam_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
@@ -410,6 +413,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         bam_path: Path | str,
         min_base_quality: int = 20,
         min_mapping_quality: int = 20,
+        threads: int = 1,
     ) -> tuple[dict[int, Variant], str]:
         """
         Pile up a BAM at the tree's sites, before the depth filter.
@@ -422,11 +426,17 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             (position -> Variant, sample name from the BAM read groups)
         """
-        calls, sample = self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality)
+        calls, sample = self._read_bam_calls(
+            bam_path, min_base_quality, min_mapping_quality, threads
+        )
         return calls.variants(), sample
 
     def _read_bam_calls(
-        self, bam_path: Path | str, min_base_quality: int, min_mapping_quality: int
+        self,
+        bam_path: Path | str,
+        min_base_quality: int,
+        min_mapping_quality: int,
+        threads: int = 1,
     ) -> tuple[SampleCalls, str]:
         """read_bam_variants' calls, as numbers."""
         from yallhap.bam import BAMReader
@@ -440,7 +450,7 @@ class HaplogroupClassifier(_HeuristicEngine):
             min_mapping_quality=min_mapping_quality,
         ) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
-            numbers = read_bam_calls(reader, self._index, self._site_alleles, self._table)
+            numbers = read_bam_calls(reader, self._index, self._site_alleles, self._table, threads)
             return SampleCalls.of(numbers, self._table, self._index), reader.sample
 
     def _classify_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:

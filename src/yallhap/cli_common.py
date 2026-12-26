@@ -23,6 +23,21 @@ from yallhap.snp_table import load_for_tree
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
+# A BAM this large is worth a hint that threads would read it sooner
+LARGE_BAM_BYTES = 100_000_000
+
+
+def _hint_bam_threads(paths: Iterable[Path], hint: str) -> None:
+    """Print `hint` once if any of these BAMs, each read with one thread, is large."""
+    for path in paths:
+        try:
+            large = path.stat().st_size >= LARGE_BAM_BYTES
+        except OSError:  # reading the file reports it
+            continue
+        if large:
+            click.echo(f"Tip: {hint}", err=True)
+            return
+
 
 def _is_bam_file(path: Path) -> bool:
     """

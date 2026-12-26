@@ -119,6 +119,23 @@ it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype qu
 `--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads BAMs too, one
 row each, which saves loading the reference data for every file.
 
+Most of the time a large BAM takes goes to decompressing it. `--threads` gives that to
+other threads while the first counts the reads, and the call is the same:
+
+```bash
+yallhap classify sample.bam --threads 4 \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --output result.json
+```
+
+On a GCP `c3-highcpu-44`, a 354 MB BAM took 8.7 s with one thread, 6.3 s with two, 4.3 s
+with four and 4.0 s with five, which is the most yallHap uses for one BAM. A 22 MB BAM
+went from 1.9 s to 1.6 s. In `batch`, each BAM is one worker's, and threads beyond one a
+file are shared out the same way, so `--threads 40` on 10 BAMs gives each BAM four. When
+a large BAM is read with one thread, yallHap prints a tip saying so. `--threads` does
+nothing for a VCF.
+
 ### Many files, or many samples
 
 `batch` classifies the first sample of each VCF, and each BAM, and writes one TSV:
@@ -147,7 +164,8 @@ yallhap batch multi_sample.vcf.gz --all-samples \
 
 ### Parallel batches
 
-`--threads` runs several worker processes:
+`--threads` runs several worker processes (and decompresses BAMs with any to spare; see
+[BAM input](#bam-input)):
 
 ```bash
 yallhap batch samples/*.vcf.gz \

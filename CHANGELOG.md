@@ -95,6 +95,12 @@
 
 ### Added
 
+- **`--threads` decompresses BAMs.** `classify` has a new `--threads`, and in `batch` the
+  threads beyond one a file do the same: those past a BAM's first decompress it, up to 4 of
+  them. On a GCP `c3-highcpu-44` a 354 MB BAM took 4.3 s with `--threads 4` against 8.7 s
+  with one, and a 22 MB BAM 1.6 s against 1.9 s. The calls are the same.
+  `classify_from_bam()` and `read_bam_variants()` take `threads=`. A BAM of 100 MB or more
+  read with one thread prints a tip about it.
 - `--min-posterior` on `classify` and `batch`, and `min_posterior` on `yallhap.classify()`,
   `HaplogroupClassifier` and `BayesianClassifier`. `classify` writes the value in force as
   `min_posterior`, as a JSON field and a TSV column.

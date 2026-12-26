@@ -19,6 +19,7 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 | `--sample` | first sample | Sample to classify in a multi-sample VCF; ignored for BAM |
 | `--min-base-quality` | 20 | Minimum base quality in the BAM pileup |
 | `--min-mapping-quality` | 20 | Minimum mapping quality in the BAM pileup |
+| `--threads` | 1 | Threads for reading a BAM; those past the first decompress it, up to 4 of them |
 | `--ancient` | off | Ancient DNA mode; see [ancient-dna](ancient-dna.md) |
 | `--transversions-only` | off | Ignore every transition |
 | `--damage-rescale` | none | `none`, `moderate` or `aggressive`: lower the quality of calls that could be damage |
@@ -68,3 +69,6 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 - Exit 1 means `NA`; the result is still written.
 - Loading the full tree and SNP database takes most of the run time, so looping
   `classify` over a large cohort is slow; use `batch --threads` or Python instead.
+- For a large BAM, pass `--threads 4`. Most of a BAM's time is decompressing it, and the
+  extra threads do that: a 354 MB BAM's pileup took 4.3 s instead of 8.7 s (GCP
+  `c3-highcpu-44`), with the same call. A small BAM gains little, and a VCF nothing.

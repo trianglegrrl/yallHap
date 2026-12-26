@@ -31,6 +31,8 @@ from yallhap.cli_common import (
     _check_writable,
     _exit_on_error,
     _filter_options,
+    _hint_bam_threads,
+    _is_bam_file,
     _load_snp_database,
     _load_tree,
     _prepare_t2t_database,
@@ -40,6 +42,11 @@ from yallhap.cli_common import (
 )
 from yallhap.config import DEFAULTS
 from yallhap.report import CALL_COLUMNS, call_row
+
+BAM_THREADS_HINT = (
+    "with more --threads than files, the spare ones decompress the BAMs, which about "
+    "halves the time a large BAM takes and gives the same calls"
+)
 
 # A job's calls, or the error it raised
 Outcome = list[HaplogroupCall] | Exception
@@ -276,7 +283,9 @@ def _classify_file(job: Job) -> list[HaplogroupCall]:
     default=1,
     help=(
         "Number of worker processes. On Linux they share the reference data the main "
-        "process loaded; on macOS and Windows each loads its own [default: 1]"
+        "process loaded; on macOS and Windows each loads its own. Threads beyond one a "
+        "file decompress the BAMs (up to 4 more each), which about halves the time a "
+        "large BAM takes [default: 1]"
     ),
 )
 @click.option(
@@ -396,6 +405,9 @@ def batch(
             _note_unread_samples(input_files, samples)
         quality = (min_base_quality, min_mapping_quality)
         jobs = plan(input_files, samples, all_samples, threads, *quality)
+        _hint_bam_threads(
+            (j.path for j in jobs if j.threads == 1 and _is_bam_file(j.path)), BAM_THREADS_HINT
+        )
         actual_threads = min(threads, len(jobs))
         if actual_threads == 1:
             assert classifier is not None

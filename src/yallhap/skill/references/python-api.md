@@ -46,7 +46,8 @@ result = classifier.classify_from_bam("sample.bam", min_base_quality=20, min_map
 results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"])
 ```
 
-- `classifier.classify()` reads VCFs only; for a BAM, use `classify_from_bam()`.
+- `classifier.classify()` reads VCFs only; for a BAM, use `classify_from_bam()`. Its
+  `threads=4` about halves the time a large BAM takes; the call is the same.
 - `HaplogroupClassifier` filters as the command line does: 10 reads and GQ 20, or 1 and 0
   with `ancient_mode=True` (`yallhap.config.DEFAULTS`). A VCF call with both a depth and a
   GQ needs only one read if at least half of the sample's such calls meet 10 and 20. Giving

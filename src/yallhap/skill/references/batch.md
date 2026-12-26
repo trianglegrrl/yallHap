@@ -31,7 +31,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--min-mapping-quality` | 20 | Minimum mapping quality in a BAM's pileup |
 | `--all-samples` | off | Classify every sample of each VCF, one row each, rather than its first |
 | `-o`, `--output` | required | Output TSV |
-| `--threads` | 1 | Worker processes |
+| `--threads` | 1 | Worker processes; threads beyond one a file decompress the BAMs, up to 4 more each |
 | `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
 | `--min-posterior` | 0.7 | Least posterior a `--bayesian` call may have; a call with less steps up to the nearest haplogroup that has it. 0 turns it off |
 | `--branch-p-value` | 0.001 | Heuristic ancient mode drops a haplogroup when a branch of its path has ancestral calls whose chance at `--branch-error-rate` is below this |
@@ -69,5 +69,8 @@ the whole batch with exit 2 before any file runs, and no TSV is written.
 - On Linux the workers share the tree and SNP database the main process loaded, at about
   1 GB each on top of its 2.1 GB (full GRCh38 YBrowse file, measured on GCP). On macOS
   and Windows each worker loads its own copy. Set `--threads` to fit the machine's memory.
+- For BAMs, give more `--threads` than files where the machine has them: each BAM is one
+  worker's, and the spare threads decompress it, which about halves the time a large BAM
+  takes (see [classify](classify.md)). The calls are the same.
 - `batch` has no `--isogg`, `--sample` or `--estimate-contamination`; use `classify` for
   those.

@@ -5,7 +5,7 @@ What `yallhap batch` has to do, as jobs a worker process can take one at a time.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier
@@ -26,12 +26,13 @@ class Job:
     min_base_quality: int = DEFAULTS.min_base_quality
     min_mapping_quality: int = DEFAULTS.min_mapping_quality
     file: int = 0  # which of the input files, since one can be given twice
+    threads: int = 1  # those past the first decompress a BAM; a VCF uses one
 
     def run(self, classifier: HaplogroupClassifier) -> list[HaplogroupCall]:
         """This job's calls, in the order of its samples."""
         if _is_bam_file(self.path):
             quality = (self.min_base_quality, self.min_mapping_quality)
-            return [classifier.classify_from_bam(self.path, *quality)]
+            return [classifier.classify_from_bam(self.path, *quality, self.threads)]
         if self.samples is None:
             return [classifier.classify(self.path)]
         return classifier.classify_batch(self.path, list(self.samples))
@@ -60,7 +61,12 @@ def plan(
     min_base_quality: int,
     min_mapping_quality: int,
 ) -> list[Job]:
-    """The jobs for these files, in order; a file's samples are shared among `threads`."""
+    """
+    The jobs for these files, in order; a file's samples are shared among `threads`.
+
+    Each job is a worker's. Where there are more threads than jobs, each job has an equal
+    share of them, and a BAM's decompress it.
+    """
     jobs = []
     for n, (path, names) in enumerate(zip(paths, samples, strict=True)):
         parts: list[tuple[str, ...] | None] = [None]
@@ -68,4 +74,5 @@ def plan(
             size = max(MIN_SAMPLES_PER_JOB, -(-len(names) // threads))
             parts = [tuple(names[i : i + size]) for i in range(0, len(names), size)]
         jobs += [Job(path, part, min_base_quality, min_mapping_quality, n) for part in parts]
-    return jobs
+    share = max(1, threads // max(1, len(jobs)))
+    return [replace(job, threads=share) for job in jobs]
