@@ -1037,3 +1037,75 @@ def _rewrite_all(table: Path, first: bytes, body: bytes) -> None:
     meta["body_sha256"] = hashlib.sha256(body).hexdigest()
     meta["sections"] = [old[0], len(body) - old[0] - old[2], old[2]]
     table.write_bytes((snp_table.MAGIC + json.dumps(meta)).encode() + b"\n" + body)
+
+
+class TestSourceStat:
+    """The CSV is hashed again only when its size or modification time has changed."""
+
+    @staticmethod
+    def _count_hashes(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+        hashed: list[Path] = []
+        real = snp_table.file_sha256
+
+        def counted(path: Path | str) -> str:
+            hashed.append(Path(path))
+            return real(path)
+
+        monkeypatch.setattr(snp_table, "file_sha256", counted)
+        return hashed
+
+    def test_an_unchanged_csv_isnt_hashed_again(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        again = snp_table.load_for_tree(_csv(data), tree)
+
+        assert not hashed
+        assert again.source_sha256 == first.source_sha256 == snp_table.file_sha256(_csv(data))
+
+    def test_a_touched_csv_is_hashed_once_and_the_table_kept(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        table = _tables(data)[0]
+        body = table.read_bytes()[snp_table.METADATA_WIDTH :]
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(3):
+            db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)]
+        assert isinstance(db, snp_table.TableDatabase)
+        assert table.read_bytes()[snp_table.METADATA_WIDTH :] == body
+
+    def test_a_csv_rewritten_at_the_same_size_is_read_anew(self, data: Path, tree: Tree) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        text = _csv(data).read_text()
+        changed = text.replace('"NOTREE1"', '"NOTREX1"', 1)
+        assert changed != text and len(changed) == len(text)
+        _csv(data).write_text(changed)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert db.source_sha256 == snp_table.file_sha256(_csv(data))
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_sha256"] == db.source_sha256
+
+    def test_a_touched_csv_beside_a_table_that_cant_be_rewritten_still_loads(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = snp_table.load_for_tree(_csv(data), tree)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+
+        def refuse(*_: object, **__: object) -> None:
+            raise OSError("read-only")
+
+        monkeypatch.setattr(snp_table.os, "replace", refuse)
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert isinstance(db, snp_table.TableDatabase)
+        assert db.source_sha256 == first.source_sha256

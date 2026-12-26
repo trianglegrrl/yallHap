@@ -10,7 +10,9 @@ and sha256, the tree's sha256, the yallHap that wrote it, and the full CSV's
 `lifted_from` and `skipped`, and the count and sha256 of the rows after that line
 (the line is padded with spaces to METADATA_WIDTH bytes). A table whose format,
 yallHap version, CSV sha256 or tree sha256 differs, or whose rows don't match their
-count and sha256, is rebuilt. A caller can keep the table elsewhere (`table=`,
+count and sha256, is rebuilt. The line also records the CSV's size and modification
+time: while both are unchanged the CSV isn't hashed again, and its sha256 is the one
+recorded. A caller can keep the table elsewhere (`table=`,
 `--snp-table`); `build_table` writes one (`yallhap snp-table`).
 
 A database loaded from a table records the CSV (its path, name and sha256) as its
@@ -116,7 +118,7 @@ def load_for_tree(
         return SNPDatabase.load(path)
     refuse_unpublished_chain(path)
     beside = table_path(path, tree_sha256)
-    db = _read_table(beside, path, file_sha256(path), tree, tree_sha256)
+    db = _read_table(beside, path, tree, tree_sha256)
     if db is not None:
         return db
     db = SNPDatabase.load(path)
@@ -133,7 +135,7 @@ def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     """load_for_tree with a table the caller placed: used if current, else built there."""
     tree_sha256 = _check_table_request(path, tree, table)
     refuse_unpublished_chain(path)
-    db = _read_table(table, path, file_sha256(path), tree, tree_sha256)
+    db = _read_table(table, path, tree, tree_sha256)
     if db is not None:
         return db
     _refuse_unwritable(table)
@@ -232,12 +234,26 @@ def read_metadata(table: Path) -> dict[str, Any] | None:
     return meta if isinstance(meta, dict) else None
 
 
-def _read_table(
-    table: Path, source: Path, source_sha256: str, tree: Tree, tree_sha256: str
-) -> SNPDatabase | None:
-    """The database in `table` if it is current for `source` and the tree, else None."""
+def _stat_of(source: Path) -> list[int]:
+    """A file's size and modification time, which a table records for its CSV."""
+    stat = source.stat()
+    return [stat.st_size, stat.st_mtime_ns]
+
+
+def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPDatabase | None:
+    """
+    The database in `table` if it is current for `source` and the tree, else None.
+
+    The CSV is hashed only when its size or modification time isn't the one the table
+    recorded with the sha256; a table still current for it then records the new ones.
+    """
     meta = read_metadata(table)
-    if meta is None or not _current(meta, source_sha256, tree_sha256):
+    if meta is None:
+        return None
+    as_recorded = meta.get("source_stat") == _stat_of(source)
+    recorded = meta.get("source_sha256")
+    source_sha256 = recorded if as_recorded and isinstance(recorded, str) else file_sha256(source)
+    if not _current(meta, source_sha256, tree_sha256):
         return None
     content = tree.content_sha256()
     if meta.get("tree_content") != content:
@@ -259,7 +275,17 @@ def _read_table(
     db.source_path, db.source_name, db.source_sha256 = source, source.name, source_sha256
     db.lifted_from = meta["lifted_from"]
     db.skipped = Counter(meta["skipped"])
+    if not as_recorded:
+        _record_stat(table, meta, body, source)
     return db
+
+
+def _record_stat(table: Path, meta: dict[str, Any], body: bytes, source: Path) -> None:
+    """Write the table again with the CSV's size and time as they are now, if it can be."""
+    try:
+        _replace_table(table, _padded({**meta, "source_stat": _stat_of(source)}) + body)
+    except (OSError, ValueError) as e:
+        _log.info("SNP table %s keeps its record of %s: %s", table, source.name, e)
 
 
 def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool:
@@ -463,15 +489,20 @@ def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sh
     sizes = [len(section) for section in sections]
     trees = (tree_sha256, tree.content_sha256())
     metadata = _metadata_line(source, db, trees, rows, digest, reference, sizes)
+    _replace_table(table, metadata + body)
+    return rows
+
+
+def _replace_table(table: Path, content: bytes) -> None:
+    """Write `content` to a new temporary file beside `table`, which then replaces it."""
     fd, name = tempfile.mkstemp(dir=table.parent, prefix=table.name + ".", suffix=".part")
     part = Path(name)
     try:
         with os.fdopen(fd, "wb") as out:
-            out.write(metadata + body)
+            out.write(content)
         part.chmod(0o666 & ~_umask())
         os.replace(part, table)
         _remove_stale_parts(table)
-        return rows
     finally:
         part.unlink(missing_ok=True)
 
@@ -492,6 +523,7 @@ def _metadata_line(
         "format": FORMAT_VERSION,
         "source": source.name,
         "source_sha256": db.source_sha256,
+        "source_stat": _stat_of(source),
         "tree_sha256": trees[0],
         "tree_content": trees[1],
         "yallhap": __version__,
@@ -502,6 +534,11 @@ def _metadata_line(
         "sections": sections,
         "body_sha256": body_sha256,
     }
+    return _padded(meta)
+
+
+def _padded(meta: dict[str, Any]) -> bytes:
+    """A table's first line from its metadata, padded with spaces to METADATA_WIDTH bytes."""
     line = (MAGIC + json.dumps(meta, sort_keys=True)).encode("utf-8")
     if len(line) >= METADATA_WIDTH:
         raise ValueError(f"table metadata is {len(line)} bytes, over {METADATA_WIDTH - 1}")
