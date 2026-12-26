@@ -41,11 +41,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, get_args
 
-import numpy as np
-
+from yallhap import stored_index
 from yallhap.checksum import file_sha256
 from yallhap.errors import InputError
-from yallhap.site_index import FlatSites, flatten, tree_sites
+from yallhap.site_index import flatten, tree_sites
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -53,16 +52,15 @@ from yallhap.snps import (
     is_ybrowse_csv,
     refuse_unpublished_chain,
 )
+from yallhap.stored_index import StoredIndex
 from yallhap.tree import Tree
 
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 # The rows' columns, tab-separated under a header line: what a SNP holds
 COLUMNS = ("name", "position", "ancestral", "derived", "haplogroup")
 # After the SNPs, the tree's evidence sites in the order they are summed in (node is a
 # node's place in the tree file), then the positions left out of them
-SITE_COLUMNS = ("node", "position", "ancestral", "derived")
-CONFLICT_COLUMNS = ("node", "position")
-SECTIONS = (COLUMNS, SITE_COLUMNS, CONFLICT_COLUMNS)
+SECTIONS = ("snps", *stored_index.SECTIONS)
 MAGIC = "# yallhap-snp-table "
 # Bytes of the metadata line, newline included: it is padded with spaces to this width
 METADATA_WIDTH = 1024
@@ -278,9 +276,9 @@ def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPD
             body = f.read()
         if hashlib.sha256(body).hexdigest() != meta["body_sha256"]:
             raise ValueError("it is damaged")
-        rows, sites, conflicts = _split(body, meta["sections"])
-        stored = _parse_sites(sites, conflicts, list(tree.nodes))
-        db = TableDatabase(_parse_body(rows), meta["reference"], stored, content)
+        sections = dict(zip(SECTIONS, _split(body, meta["sections"]), strict=True))
+        stored = stored_index.unpack(sections, list(tree.nodes))
+        db = TableDatabase(_parse_body(sections["snps"]), meta["reference"], stored, content)
         if len(db) != meta["rows"]:
             raise ValueError("it is damaged")
     except (OSError, ValueError) as e:
@@ -343,7 +341,7 @@ class TableDatabase(SNPDatabase):
         self,
         columns: dict[str, list[str]],
         reference: ReferenceGenome,
-        sites: FlatSites | None = None,
+        sites: StoredIndex | None = None,
         tree_content: str | None = None,
     ) -> None:
         super().__init__()
@@ -382,9 +380,9 @@ class TableDatabase(SNPDatabase):
         pairs = zip(columns["ancestral"], columns["derived"], strict=True)
         return dict(zip(columns["name"], zip(self._position, pairs, strict=True), strict=True))
 
-    def stored_sites(self, tree: Tree, reference: ReferenceGenome) -> FlatSites | None:
+    def stored_index(self, tree: Tree, reference: ReferenceGenome) -> StoredIndex | None:
         """
-        The table's sites, for a tree whose nodes are as they were when it was read, while
+        The table's index, for a tree whose nodes are as they were when it was read, while
         the SNPs are as it had them.
         """
         if self._columns is None or reference != self._reference or self._sites is None:
@@ -435,40 +433,11 @@ def _section(columns: tuple[str, ...], *values: list[Any]) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def _sites_sections(tree: Tree, db: SNPDatabase, reference: ReferenceGenome) -> list[bytes]:
-    """The tree's sites on `reference` and the positions left out, as two sections."""
+def _index_sections(tree: Tree, db: SNPDatabase, reference: ReferenceGenome) -> list[bytes]:
+    """The tree's index on `reference`, as the sections after the SNPs' rows."""
     sites = flatten(tree, *tree_sites(tree, db.markers(tree, reference)))
-    number = {name: i for i, name in enumerate(tree.nodes)}
-    left_out = [(number[name], pos) for name, found in sites.conflicts.items() for pos in found]
-    return [
-        _section(
-            SITE_COLUMNS,
-            sites.node.tolist(),
-            sites.position.tolist(),
-            sites.ancestral,
-            sites.derived,
-        ),
-        _section(CONFLICT_COLUMNS, [n for n, _ in left_out], [p for _, p in left_out]),
-    ]
-
-
-def _parse_sites(sites: bytes, conflicts: bytes, tree_nodes: list[str]) -> FlatSites:
-    """The sites two sections hold; ValueError if they aren't whole or name no such node."""
-    found = _parse_body(sites, SITE_COLUMNS)
-    node = np.array(found["node"], dtype=np.int64)
-    if len(node) and not 0 <= int(np.min(node)) <= int(np.max(node)) < len(tree_nodes):
-        raise ValueError("its sites aren't the tree's")
-    left_out: dict[str, list[int]] = {}
-    out = _parse_body(conflicts, CONFLICT_COLUMNS)
-    for number, position in zip(out["node"], out["position"], strict=True):
-        left_out.setdefault(tree_nodes[int(number)], []).append(int(position))
-    return FlatSites(
-        node=node,
-        position=np.array(found["position"], dtype=np.int64),
-        ancestral=found["ancestral"],
-        derived=found["derived"],
-        conflicts=left_out,
-    )
+    packed = stored_index.pack(stored_index.compute(tree, sites))
+    return [packed[name] for name in stored_index.SECTIONS]
 
 
 def _table_rows(db: SNPDatabase, names: set[str]) -> tuple[bytes, int, ReferenceGenome]:
@@ -503,7 +472,7 @@ def _write_table(
     snps, rows, reference = _table_rows(db, tree.snp_names())
     if not rows:
         return 0
-    sections = [snps, *_sites_sections(tree, db, reference)]
+    sections = [snps, *_index_sections(tree, db, reference)]
     body = b"".join(sections)
     digest = hashlib.sha256(body).hexdigest()
     sizes = [len(section) for section in sections]

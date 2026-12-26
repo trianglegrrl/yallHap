@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any
 
 import numpy as np
@@ -27,12 +28,16 @@ class SiteIndex:
     """Every site of a tree on one reference build."""
 
     positions: Array  # the distinct positions, ascending
-    at: dict[int, int]  # position -> its index in positions
     pairs: tuple[tuple[str, str], ...]  # the distinct (ancestral, derived) pairs
     site_position: Array  # per site: index in positions
     site_node: Array  # per site: node number
     site_pair: Array  # per site: index in pairs
     n_sites: Array  # per node: how many sites its branch has
+
+    @cached_property
+    def at(self) -> dict[int, int]:
+        """Position -> its index in positions."""
+        return dict(zip(self.positions.tolist(), range(len(self.positions)), strict=True))
 
     def alleles(self) -> list[tuple[str, ...]]:
         """
@@ -127,7 +132,6 @@ def build_site_index(n_nodes: int, sites: FlatSites) -> SiteIndex:
     ]
     return SiteIndex(
         positions=positions,
-        at=dict(zip(positions.tolist(), range(len(positions)), strict=True)),
         pairs=tuple(pair_number),
         site_position=site_position.reshape(-1),
         site_node=sites.node,

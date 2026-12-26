@@ -290,11 +290,11 @@ class TestIntegrity:
         self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         table = self._table(data, tree)
-        lines = table.read_text().splitlines(keepends=True)
+        lines = table.read_bytes().split(b"\n")
         row = lines[5]
-        lines[5] = row.replace("\tA\t", "\tT\t", 1).replace("\tG\t", "\tC\t", 1)
+        lines[5] = row.replace(b"\tA\t", b"\tT\t", 1).replace(b"\tG\t", b"\tC\t", 1)
         assert lines[5] != row
-        table.write_text("".join(lines))
+        table.write_bytes(b"\n".join(lines))
 
         self._assert_rebuilt(data, tree, table, monkeypatch)
 
@@ -437,10 +437,9 @@ class TestFallbacks:
 
 
 def _rewrite_metadata(table: Path, **changes: object) -> None:
-    lines = table.read_text().splitlines(keepends=True)
-    meta = json.loads(lines[0].removeprefix(snp_table.MAGIC))
-    lines[0] = snp_table.MAGIC + json.dumps({**meta, **changes}) + "\n"
-    table.write_text("".join(lines))
+    first, body = table.read_bytes().split(b"\n", 1)
+    meta = json.loads(first.decode().removeprefix(snp_table.MAGIC))
+    table.write_bytes((snp_table.MAGIC + json.dumps({**meta, **changes})).encode() + b"\n" + body)
 
 
 @pytest.fixture
@@ -880,7 +879,7 @@ class TestStoredSites:
     ) -> None:
         full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data, build)), reference=build)
         cached = self._from_table(data, tree, build)
-        assert cached.stored_sites(tree, build) is not None
+        assert cached.stored_index(tree, build) is not None
 
         def refuse(*_: object) -> None:
             raise AssertionError("the sites were worked out again")
@@ -906,7 +905,7 @@ class TestStoredSites:
         self._move_snps_up(tree)
         full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
 
-        assert cached.stored_sites(tree, "grch38") is None
+        assert cached.stored_index(tree, "grch38") is None
         from_table = HaplogroupClassifier(tree, cached, reference="grch38")
         assert self._index(from_table) == self._index(full)
 
@@ -964,32 +963,49 @@ class TestStoredSites:
     def test_another_tree_or_build_gets_none(self, data: Path, tree: Tree) -> None:
         cached = self._from_table(data, tree)
 
-        assert cached.stored_sites(Tree.from_dict({"ROOT": ["A"]}), "grch38") is None
-        assert cached.stored_sites(tree, "grch37") is None
+        assert cached.stored_index(Tree.from_dict({"ROOT": ["A"]}), "grch38") is None
+        assert cached.stored_index(tree, "grch37") is None
 
     def test_they_go_once_the_snps_can_have_been_changed(self, data: Path, tree: Tree) -> None:
         cached = self._from_table(data, tree)
         full = SNPDatabase.load(_csv(data))
 
         assert list(cached)  # makes the SNP objects, which a caller can then edit
-        assert cached.stored_sites(tree, "grch38") is None
+        assert cached.stored_index(tree, "grch38") is None
         after = HaplogroupClassifier(tree, cached, reference="grch38")
         assert self._index(after) == self._index(
             HaplogroupClassifier(tree, full, reference="grch38")
         )
 
-    @pytest.mark.parametrize("section", [1, 2])
-    def test_a_damaged_section_is_rebuilt(
-        self, data: Path, tree: Tree, section: int, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        self._from_table(data, tree)
-        (table,) = _tables(data)
+    @staticmethod
+    def _sections(table: Path) -> tuple[bytes, dict[str, bytes]]:
+        """A table's first line and its sections by name."""
         meta = snp_table.read_metadata(table)
         assert meta is not None
         first, body = table.read_bytes().split(b"\n", 1)
-        start = sum(meta["sections"][:section])
-        body = body[:start] + b"x" + body[start + 1 :]  # its header's first letter
-        _rewrite_all(table, first, body)
+        parts = snp_table._split(body, meta["sections"])
+        return first, dict(zip(snp_table.SECTIONS, parts, strict=True))
+
+    @pytest.mark.parametrize(
+        ("section", "damage"),
+        [
+            ("pairs", lambda b: b.replace(b"\t", b" ", 1)),  # a line with one field
+            ("conflicts", lambda b: b"x\t1\n" + b),  # a node that isn't a number
+            ("site_node", lambda b: b[:-1]),  # an array that isn't whole
+            ("site_pair", lambda b: b[8:]),  # one site short
+            ("parent", lambda b: b + b"\0" * 8),  # one node too many
+            ("positions", lambda b: b[8:16] + b[:8] + b[16:]),  # out of order
+        ],
+        ids=lambda v: v if isinstance(v, str) else "",
+    )
+    def test_a_damaged_section_is_rebuilt(
+        self, data: Path, tree: Tree, section: str, damage, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        first, sections = self._sections(table)
+        assert damage(sections[section]) != sections[section]
+        _rewrite_all(table, first, sections | {section: damage(sections[section])})
         full = SNPDatabase.load(_csv(data))
         loads = TestIntegrity._full_loads(monkeypatch)
 
@@ -998,10 +1014,15 @@ class TestStoredSites:
         assert loads == [_csv(data)]
         _same(db, full, tree, "grch38")
 
-    @pytest.mark.parametrize("sections", [None, [1, 2], [-1, 5, 5], "1,2,3", [10**9, 0, 0]])
+    @pytest.mark.parametrize(
+        "sections",
+        [None, [1, 2], [-1, *[5] * 13], "1,2,3", [10**9, *[0] * 13], [1.5, *[0] * 13]],
+        ids=str,
+    )
     def test_sizes_that_cant_be_the_sections_are_rebuilt(
         self, data: Path, tree: Tree, sections: object, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        assert len(snp_table.SECTIONS) == 14
         self._from_table(data, tree)
         (table,) = _tables(data)
         _rewrite_metadata(table, sections=sections)
@@ -1011,18 +1032,15 @@ class TestStoredSites:
 
         assert loads == [_csv(data)]
 
-    def test_a_site_of_a_node_the_tree_doesnt_have_is_rebuilt(
-        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize("section", ["site_node", "site_position", "site_pair", "by_level"])
+    def test_a_number_past_what_it_points_into_is_rebuilt(
+        self, data: Path, tree: Tree, section: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         self._from_table(data, tree)
         (table,) = _tables(data)
-        meta = snp_table.read_metadata(table)
-        assert meta is not None
-        first, body = table.read_bytes().split(b"\n", 1)
-        snps, sites, conflicts = snp_table._split(body, meta["sections"])
-        lines = sites.split(b"\n")
-        lines[1] = str(len(tree.nodes)).encode() + lines[1][lines[1].index(b"\t") :]
-        _rewrite_all(table, first, snps + b"\n".join(lines) + conflicts)
+        first, sections = self._sections(table)
+        too_big = (10**6).to_bytes(8, "little")
+        _rewrite_all(table, first, sections | {section: too_big + sections[section][8:]})
         loads = TestIntegrity._full_loads(monkeypatch)
 
         snp_table.load_for_tree(_csv(data), tree)
@@ -1030,12 +1048,12 @@ class TestStoredSites:
         assert loads == [_csv(data)]
 
 
-def _rewrite_all(table: Path, first: bytes, body: bytes) -> None:
-    """Write a table whose metadata matches a changed body, so only the change is wrong."""
+def _rewrite_all(table: Path, first: bytes, sections: dict[str, bytes]) -> None:
+    """Write a table whose metadata matches changed sections, so only the change is wrong."""
     meta = json.loads(first.decode().removeprefix(snp_table.MAGIC))
-    old = meta["sections"]
+    body = b"".join(sections[name] for name in snp_table.SECTIONS)
     meta["body_sha256"] = hashlib.sha256(body).hexdigest()
-    meta["sections"] = [old[0], len(body) - old[0] - old[2], old[2]]
+    meta["sections"] = [len(sections[name]) for name in snp_table.SECTIONS]
     table.write_bytes((snp_table.MAGIC + json.dumps(meta)).encode() + b"\n" + body)
 
 
