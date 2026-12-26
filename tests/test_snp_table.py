@@ -1109,3 +1109,44 @@ class TestSourceStat:
 
         assert isinstance(db, snp_table.TableDatabase)
         assert db.source_sha256 == first.source_sha256
+
+    def test_a_csv_changed_while_it_was_hashed_isnt_recorded_as_seen(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        real = snp_table.file_sha256
+
+        def hash_then_touch(path: Path | str) -> str:
+            found = real(path)
+            os.utime(path, ns=(1_800_000_000_000_000_000, 1_800_000_000_000_000_000))
+            return found
+
+        with monkeypatch.context() as during:
+            during.setattr(snp_table, "file_sha256", hash_then_touch)
+            snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)]
+
+    def test_a_csv_changed_while_it_was_loaded_isnt_recorded_as_seen(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = SNPDatabase.load
+
+        def load_then_touch(path: Path | str) -> SNPDatabase:
+            db = real(path)
+            os.utime(path, ns=(1_800_000_000_000_000_000, 1_800_000_000_000_000_000))
+            return db
+
+        with monkeypatch.context() as during:
+            during.setattr(SNPDatabase, "load", staticmethod(load_then_touch))
+            snp_table.load_for_tree(_csv(data), tree)
+
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_stat"] is None
+        hashed = self._count_hashes(monkeypatch)
+        snp_table.load_for_tree(_csv(data), tree)
+        assert hashed == [_csv(data)]

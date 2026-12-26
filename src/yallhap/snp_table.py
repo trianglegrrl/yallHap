@@ -121,9 +121,10 @@ def load_for_tree(
     db = _read_table(beside, path, tree, tree_sha256)
     if db is not None:
         return db
+    seen = _stat_of(path)
     db = SNPDatabase.load(path)
     try:
-        _write_table(beside, path, db, tree, tree_sha256)
+        _write_table(beside, path, db, tree, tree_sha256, seen)
     except (OSError, ValueError, csv.Error) as e:
         _log.info("SNP table %s not written: %s", beside, e)
         if on_unwritten is not None:
@@ -139,8 +140,9 @@ def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     if db is not None:
         return db
     _refuse_unwritable(table)
+    seen = _stat_of(path)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, tree, tree_sha256)
+    _write_or_raise(table, path, db, tree, tree_sha256, seen)
     return db
 
 
@@ -155,8 +157,9 @@ def build_table(path: Path | str, tree: Tree, table: Path | str) -> dict[str, An
     path, table = Path(path), Path(table)
     tree_sha256 = _check_table_request(path, tree, table)
     _refuse_unwritable(table)
+    seen = _stat_of(path)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, tree, tree_sha256)
+    _write_or_raise(table, path, db, tree, tree_sha256, seen)
     meta = read_metadata(table)
     if meta is None:
         raise InputError(f"the SNP table {table} was written but can't be read back")
@@ -200,10 +203,10 @@ def _refuse_unwritable(table: Path) -> None:
 
 
 def _write_or_raise(
-    table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str
+    table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str, seen: list[int]
 ) -> None:
     try:
-        rows = _write_table(table, source, db, tree, tree_sha256)
+        rows = _write_table(table, source, db, tree, tree_sha256, seen)
     except (OSError, ValueError, csv.Error) as e:
         reason = e.strerror if isinstance(e, OSError) and e.strerror else str(e)
         raise InputError(f"can't write the SNP table {table}: {reason}") from e
@@ -240,6 +243,16 @@ def _stat_of(source: Path) -> list[int]:
     return [stat.st_size, stat.st_mtime_ns]
 
 
+def _unchanged(source: Path, seen: list[int]) -> list[int] | None:
+    """
+    `seen`, a CSV's size and time from before it was hashed, if they are still so.
+
+    Otherwise None: the file changed while it was read, the sha256 may be of either
+    version, and a table that recorded the pair would vouch for the wrong one.
+    """
+    return seen if _stat_of(source) == seen else None
+
+
 def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPDatabase | None:
     """
     The database in `table` if it is current for `source` and the tree, else None.
@@ -250,7 +263,8 @@ def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPD
     meta = read_metadata(table)
     if meta is None:
         return None
-    as_recorded = meta.get("source_stat") == _stat_of(source)
+    seen = _stat_of(source)
+    as_recorded = meta.get("source_stat") == seen
     recorded = meta.get("source_sha256")
     source_sha256 = recorded if as_recorded and isinstance(recorded, str) else file_sha256(source)
     if not _current(meta, source_sha256, tree_sha256):
@@ -276,16 +290,20 @@ def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPD
     db.lifted_from = meta["lifted_from"]
     db.skipped = Counter(meta["skipped"])
     if not as_recorded:
-        _record_stat(table, meta, body, source)
+        _record_stat(table, meta, body, _unchanged(source, seen))
     return db
 
 
-def _record_stat(table: Path, meta: dict[str, Any], body: bytes, source: Path) -> None:
-    """Write the table again with the CSV's size and time as they are now, if it can be."""
+def _record_stat(
+    table: Path, meta: dict[str, Any], body: bytes, source_stat: list[int] | None
+) -> None:
+    """Write the table again with the CSV's size and time as it was hashed, if it can be."""
+    if meta.get("source_stat") == source_stat:
+        return
     try:
-        _replace_table(table, _padded({**meta, "source_stat": _stat_of(source)}) + body)
+        _replace_table(table, _padded({**meta, "source_stat": source_stat}) + body)
     except (OSError, ValueError) as e:
-        _log.info("SNP table %s keeps its record of %s: %s", table, source.name, e)
+        _log.info("SNP table %s keeps its record of its CSV: %s", table, e)
 
 
 def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool:
@@ -473,7 +491,9 @@ def _table_rows(db: SNPDatabase, names: set[str]) -> tuple[bytes, int, Reference
     return ("\n".join(lines) + "\n").encode("utf-8"), len(kept), build
 
 
-def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str) -> int:
+def _write_table(
+    table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str, seen: list[int]
+) -> int:
     """
     Write the SNPs of `source` that `tree` names, and the tree's sites, to `table` (nothing
     if no SNP is kept); the count of SNPs.
@@ -488,7 +508,8 @@ def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sh
     digest = hashlib.sha256(body).hexdigest()
     sizes = [len(section) for section in sections]
     trees = (tree_sha256, tree.content_sha256())
-    metadata = _metadata_line(source, db, trees, rows, digest, reference, sizes)
+    stat = _unchanged(source, seen)
+    metadata = _metadata_line(source, db, trees, rows, digest, reference, sizes, stat)
     _replace_table(table, metadata + body)
     return rows
 
@@ -515,6 +536,7 @@ def _metadata_line(
     body_sha256: str,
     reference: ReferenceGenome,
     sections: list[int],
+    source_stat: list[int] | None,
 ) -> bytes:
     """The table's first line, padded with spaces to METADATA_WIDTH bytes."""
     from yallhap import __version__
@@ -523,7 +545,7 @@ def _metadata_line(
         "format": FORMAT_VERSION,
         "source": source.name,
         "source_sha256": db.source_sha256,
-        "source_stat": _stat_of(source),
+        "source_stat": source_stat,
         "tree_sha256": trees[0],
         "tree_content": trees[1],
         "yallhap": __version__,
