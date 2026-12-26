@@ -15,7 +15,7 @@ shows what losing sites costs, not whether the full-coverage call is right. The
   capture's chrY sites (AADR v66.p1, lifted from GRCh37 with UCSC's hg19 to hg38 chain).
   Each draw is seeded by the run's seed, the man, the site count and the replicate.
 - **Engines.** The heuristic and the Bayesian engine (`--bayesian`), at the defaults
-  `yallhap classify` had for this run: depth 10 and quality 20. Each is scored against its own
+  of `yallhap classify`. Each is scored against its own
   full-coverage call.
 - **Men.** gnomAD calls chrY for every sample; a woman's calls there are missing. A
   sample counts as a man when it has a call at half or more of the chrY records at tree
@@ -36,20 +36,20 @@ shows what losing sites costs, not whether the full-coverage call is right. The
 
 Generated from `results/downsample_agreement/summary.json` by
 `python scripts/downsample_agreement.py table --summary results/downsample_agreement/summary.json --doc docs/validation/downsample_agreement.md`;
-`scripts/downsample_agreement.sh` is the job that made it, at `fa790da` (after G11),
+`scripts/downsample_agreement.sh` is the job that made it, at `cc603d1`,
 with `DATA=` the private copy of YBrowse's 2026-12-14 files and YFull 14.06.0 that every
-2.2.0 validation run reads (see the SNP database line below). Every number on this page
+2.2.0 and 2.3.0 validation run reads (see the SNP database line below). Every number on this page
 is from that run; `run` recorded the tree and the SNP file it read.
 
-The previous run, at `21a178b`, predated G11, which changed the heuristic's calls: a
-long backbone branch with 3 or more derived calls no longer stops the call above the
-branches below it. On the same 2,220 men its heuristic reached the major clade of the
-man's own full-coverage call at 1,000 sites in 36.5% of draws, against this run's 90.4%.
-Its Bayesian numbers are this run's, to the last digit. Its summary is git blob
-`987a961c03347ed2ead61abcc288e4adb5204096`.
+The previous run was yallHap 2.2.0 at `fa790da`, on the same men. Its Bayesian engine left
+the lineage of the man's own full-coverage call in 0.8% of draws at 100 sites, against this
+run's 0.1%, and matched that call exactly at 1,000 sites in 6.9%, against this run's 6.1%.
+Since then the engine has a posterior floor and no longer ends on a branch whose own markers
+don't favour it. The filters also keep more calls now, so the two runs' draws aren't the
+same sites. The earlier summary is git blob `84ae5ce70ccdec8d540541741b3345c647b809e0`.
 
 <!-- downsample-agreement:start -->
-- yallHap 2.2.0 at `fa790da`, seed 20261213; intervals: 95% percentile bootstrap over men, 2000 resamples, seed 20261213.
+- yallHap 2.3.0 at `cc603d1b4492`, seed 20261213; intervals: 95% percentile bootstrap over men, 2000 resamples, seed 20261213.
 - 2,220 men, 3 replicates per site count; the 1240K sites are one fixed set, so they have one.
 - Men: the 2,220 of 4,151 samples with a call at 50% or more of the 109,081 chrY records at tree sites (1,931 below).
 - 1240K: 32,658 of 32,670 chrY sites lift to GRCh38 (12 unmapped, 0 to several places); 21,516 are tree sites.
@@ -60,20 +60,20 @@ Its Bayesian numbers are this run's, to the last digit. Its summary is git blob
 
 | Engine | Sites | Men | Exact | Same major clade | On lineage, above the major clade | Off-lineage | No call |
 |---|---|---|---|---|---|---|---|
-| heuristic | 10 | 2,220 | 0.0% (0.0-0.0) | 0.1% (0.0-0.1) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 99.9% (99.8-100.0) |
-| heuristic | 30 | 2,220 | 0.0% (0.0-0.0) | 0.7% (0.5-0.9) | 0.4% (0.3-0.5) | 0.0% (0.0-0.0) | 98.9% (98.6-99.1) |
-| heuristic | 100 | 2,220 | 0.5% (0.3-0.6) | 12.0% (11.3-12.8) | 8.5% (7.8-9.2) | 0.6% (0.5-0.8) | 79.0% (78.0-79.9) |
-| heuristic | 300 | 2,220 | 1.7% (1.4-2.1) | 50.6% (49.4-51.8) | 34.3% (33.2-35.5) | 0.9% (0.7-1.2) | 14.3% (13.4-15.1) |
-| heuristic | 1000 | 2,220 | 2.7% (2.2-3.2) | 90.4% (89.7-91.1) | 9.6% (8.9-10.3) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
-| heuristic | 1240K (median 18270) | 2,220 | 21.7% (20.1-23.5) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
-| bayesian | 10 | 2,220 | 0.0% (0.0-0.0) | 3.6% (3.1-4.1) | 11.2% (10.5-12.0) | 0.1% (0.0-0.2) | 85.1% (84.2-86.0) |
-| bayesian | 30 | 2,220 | 0.0% (0.0-0.0) | 10.2% (9.4-11.0) | 27.8% (26.7-28.9) | 0.3% (0.2-0.4) | 61.7% (60.5-62.9) |
-| bayesian | 100 | 2,220 | 0.2% (0.1-0.4) | 30.5% (29.3-31.6) | 48.2% (47.0-49.4) | 0.8% (0.6-1.0) | 20.7% (19.7-21.7) |
-| bayesian | 300 | 2,220 | 1.5% (1.1-1.8) | 70.0% (68.7-71.1) | 29.0% (27.9-30.2) | 0.7% (0.5-0.9) | 0.7% (0.5-0.9) |
-| bayesian | 1000 | 2,220 | 6.9% (6.2-7.7) | 97.7% (97.3-98.1) | 2.3% (1.9-2.6) | 0.3% (0.2-0.5) | 0.0% (0.0-0.0) |
-| bayesian | 1240K (median 18270) | 2,220 | 23.9% (22.1-25.6) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.2% (0.0-0.4) | 0.0% (0.0-0.0) |
+| heuristic | 10 | 2,220 | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 100.0% (99.9-100.0) |
+| heuristic | 30 | 2,220 | 0.0% (0.0-0.0) | 0.9% (0.6-1.1) | 0.4% (0.2-0.5) | 0.1% (0.0-0.1) | 98.7% (98.5-99.0) |
+| heuristic | 100 | 2,220 | 0.9% (0.7-1.1) | 13.6% (12.8-14.5) | 8.2% (7.6-8.9) | 0.5% (0.3-0.6) | 77.8% (76.8-78.8) |
+| heuristic | 300 | 2,220 | 1.8% (1.5-2.2) | 53.3% (52.1-54.6) | 32.7% (31.5-33.9) | 0.7% (0.5-0.9) | 13.5% (12.7-14.3) |
+| heuristic | 1000 | 2,220 | 3.2% (2.7-3.8) | 93.0% (92.3-93.6) | 7.0% (6.4-7.7) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
+| heuristic | 1240K (median 18862) | 2,220 | 22.1% (20.5-23.9) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) | 0.0% (0.0-0.0) |
+| bayesian | 10 | 2,220 | 0.0% (0.0-0.0) | 2.9% (2.5-3.3) | 10.5% (9.7-11.2) | 0.0% (0.0-0.1) | 86.6% (85.8-87.4) |
+| bayesian | 30 | 2,220 | 0.0% (0.0-0.0) | 9.6% (8.9-10.3) | 26.7% (25.6-27.7) | 0.0% (0.0-0.1) | 63.7% (62.6-64.9) |
+| bayesian | 100 | 2,220 | 0.1% (0.0-0.2) | 28.7% (27.5-29.9) | 50.0% (48.7-51.3) | 0.1% (0.0-0.2) | 21.2% (20.2-22.1) |
+| bayesian | 300 | 2,220 | 1.1% (0.8-1.3) | 68.9% (67.6-70.1) | 30.5% (29.3-31.7) | 0.1% (0.0-0.2) | 0.6% (0.4-0.8) |
+| bayesian | 1000 | 2,220 | 6.1% (5.4-6.9) | 97.6% (97.2-98.0) | 2.4% (2.0-2.8) | 0.0% (0.0-0.1) | 0.0% (0.0-0.0) |
+| bayesian | 1240K (median 18862) | 2,220 | 24.0% (22.3-25.8) | 100.0% (100.0-100.0) | 0.0% (0.0-0.0) | 0.1% (0.0-0.2) | 0.0% (0.0-0.0) |
 
-Off-lineage calls inside the major clade count under both Same major clade and Off-lineage: at most 0.4% of a row's draws. Counted once, each row sums to 100%.
+Off-lineage calls inside the major clade count under both Same major clade and Off-lineage: at most 0.2% of a row's draws. Counted once, each row sums to 100%.
 
-At 300 sites the heuristic often stops on the backbone, most often at CT (756 draws), F (630) and BT (362). From the branch its tiers choose, it walks down (G11) into a child only when exactly one child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops where none does or more than one does. The Bayesian engine also stops above the major clade at 10 to 300 sites (up to 48.2% at 100), for lack of evidence, but by 1,000 sites only 2.3% of its calls do.
+At 300 sites the heuristic often stops on the backbone, most often at CT (762 draws), F (603) and BT (357). From the branch its tiers choose, it walks down (G11) into a child only when exactly one child's subtree holds 2 or more derived calls (`WALK_MIN_SUBTREE_DERIVED` in `src/yallhap/heuristic.py`), and stops where none does or more than one does. The Bayesian engine also stops above the major clade at 10 to 300 sites (up to 50.0% at 100), for lack of evidence, but by 1,000 sites only 2.4% of its calls do.
 <!-- downsample-agreement:end -->

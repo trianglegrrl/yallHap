@@ -11,15 +11,15 @@ same lineage (ancestor), below it (descendant), or on another lineage.
 | Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---:|---|---:|---:|---:|---:|
 | 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
-| | | Bayesian | 13.3% | 13.3% | 99.9% | 0.1% |
+| | | Bayesian | 13.6% | 13.6% | 99.9% | 0.1% |
 | AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
-| | | Bayesian | 36.5% | 69.7% | 97.2% | 2.6% |
+| | | Bayesian | 36.5% | 69.7% | 97.4% | 2.3% |
 | | | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
-| | | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
-| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
-| | | Bayesian | 8.8% | 9.3% | 99.9% | 0.1% |
-| gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| | | Bayesian | 2.9% | 3.1% | 99.4% | 0.6% |
+| | | Bayesian, ancient | 33.1% | 63.8% | 98.0% | 1.7% |
+| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.2% | 11.3% | 99.9% | 0.1% |
+| | | Bayesian | 9.1% | 9.2% | 99.9% | 0.1% |
+| gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 543 | Heuristic | 2.6% | 2.6% | 99.8% | 0.2% |
+| | | Bayesian | 2.9% | 2.9% | 99.8% | 0.2% |
 
 - **1000 Genomes.** Both engines stay on yhaplo's lineage for almost every man, and
   usually call deeper than yhaplo does (79% heuristic, 86% Bayesian), so exact matches
@@ -29,9 +29,10 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   label. Scored instead against the deepest node on the label's path that each man has a
   called site at (the attainable node), the Bayesian engine reaches it for 69.7% of men
   and the heuristic for 44.7%. The Bayesian engine's deeper calls leave the label's
-  lineage more often (2.6% of men against 1.3%, scored against the label). `--ancient`
-  lowers how often both reach it, to 65.5% and 44.3%, but that node can depend on sites
+  lineage more often (2.3% of men against 1.3%, scored against the label). `--ancient`
+  lowers how often both reach it, to 63.8% and 44.3%, but that node can depend on sites
   `--ancient` sets aside on purpose, so this doesn't show whether `--ancient` helps.
+  With the Bayesian engine it also leaves the label's lineage less often (1.7% against 2.3%).
   [simulation.md](simulation.md) tests that on simulated damage. Compared with 2.0.0, the
   heuristic's exact matches rose (22.3% to 28.5%) but it leaves the label's lineage more
   often (0.8% to 1.3%) and gives no call more often (0.2% to 0.7%); heuristic `--ancient`
@@ -40,15 +41,15 @@ same lineage (ancestor), below it (descendant), or on another lineage.
   figures.
 - **gnomAD, ~30x.** On high-coverage genomes of the same 1000 Genomes men, both engines
   stay on yhaplo's lineage for all but one man and call deeper than yhaplo more often
-  than at ~4x (84% heuristic, 90% Bayesian). The HGDP men were labelled with yhaplo from
+  than at ~4x (85% heuristic, 91% Bayesian). The HGDP men were labelled with yhaplo from
   the same genotypes (REFERENCE_DATA.md has how);
-  every configuration stays on those labels' lineage for 99.4% to 99.6% of them. On the
-  HGDP men the engines don't differ significantly; on the 1000 Genomes men the heuristic
-  matches the label exactly more often (60 men only the heuristic, 25 only the Bayesian
-  engine; Holm p = 0.002).
-- **Priors.** On AADR the edge-length and uniform priors matched the labels equally
-  often: 46 men matched exactly under the edge-length prior only and 46 under the uniform
-  prior only (McNemar p = 1).
+  every configuration stays on those labels' lineage for 99.8% of them, all but one. The
+  engines don't differ significantly on either set; on the 1000 Genomes men 56 match the
+  label exactly only with the heuristic and 31 only with the Bayesian engine (Holm p =
+  0.12).
+- **Priors.** On AADR the edge-length and uniform priors matched the labels about
+  equally often: 49 men matched exactly under the edge-length prior only and 72 under the
+  uniform prior only (Holm p = 0.09).
 
 The full tables, with 95% intervals, results by call density and paired McNemar tests
 with Holm adjustment, are in this directory. They are rendered from

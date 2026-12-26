@@ -34,7 +34,7 @@
   The setting was chosen on 922 gnomAD 1000 Genomes men and checked on 554 HGDP men.
   There it took 17 Bayesian and 20 heuristic calls deeper and none shallower; with the
   change above as well, 16 Bayesian calls are deeper than before and 4 shallower. No man moved
-  to another lineage, and 3 of 545 differed from their label before and after.
+  to another lineage.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later
@@ -70,7 +70,20 @@
   `VCFReader.get_variant_at_position`, which returned the first record, does the same.
 - `scripts/lift_vcf_grch37.py` joins such records and drops records other than SNPs,
   because yhaplo keeps a position's last record. The HGDP labels were made from split
-  records: 6 of 545 differ from yhaplo's calls on joined ones.
+  records: 6 of 545 differ from yhaplo's calls on joined ones. They are made again from
+  joined records. Two of the new names aren't in the tree, so 543 men are scored, and 2 of
+  the 3 men who were on another lineage than their label had a wrong label.
+
+### Validation
+
+- The four concordance sets and the down-sampling test are rerun with 2.3.0. Compared with
+  2.2.0's calls, no man in any configuration moved from the label's lineage to another one.
+  In the default Bayesian configuration 373 of 10,993 AADR calls changed: 25 left another
+  lineage, 88 became exact and 85 stopped being exact. With `--ancient`, 992 changed: 110
+  left another lineage, so 1.7% are on one instead of 2.7%, and exact matches fell from
+  34.1% to 33.1%. The heuristic's AADR and Phase 3 calls are unchanged; the new filters
+  changed 57 of its calls on gnomAD's 1,199 1000 Genomes men and 43 on the HGDP men, and
+  exact matches with yhaplo's broader labels fell by 7 and 2.
 
 ### Added
 
