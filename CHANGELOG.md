@@ -85,6 +85,14 @@
   changed 57 of its calls on gnomAD's 1,199 1000 Genomes men and 43 on the HGDP men, and
   exact matches with yhaplo's broader labels fell by 7 and 2.
 
+- The simulation grid is rerun on the same simulated men as 2.2.0's. The mean calibration
+  error of a cell fell from 0.052 to 0.039 with `--bayesian` and from 0.069 to 0.045 with
+  `--ancient --bayesian`, and calls on another lineage from 83 to 60 and from 20 to 6 of
+  2,700. Exact calls fell from 1,005 to 994 and from 908 to 835. The record fails 2 of its
+  436 gates: the calibration error rose past its limit in 2 of 216 cells of 25 men each,
+  where the calls' relations to the truth are the same as before.
+  2.2.0's record is kept as `results/simulation/sim_tier_grid_2.2.json`.
+
 ### Added
 
 - `--min-posterior` on `classify` and `batch`, and `min_posterior` on `yallhap.classify()`,
@@ -284,7 +292,7 @@ removed in 3.0 (Decision 22):
   site whose error plus `--damage-rate` reaches 1 minus its error would count against the
   call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
   this needed a damage rate of 0.9, which the API refused.)
-  In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
+  In 2.2, on the same grid (`results/simulation/sim_tier_grid_2.2.json`, seed 7, new draws), one call is
   confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
   damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
   GQ 99 cell that is 1 of 849 such calls, and none with `--ancient` or without GQ. The
@@ -371,7 +379,7 @@ removed in 3.0 (Decision 22):
   the K6b batch (seed 7) matches `results/sim_tier_batch.json` as committed then (058d234)
   in every cell and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
   gates (`results/simulation/m2_batch_check.json`). Heuristic grid cells move a few calls
-  and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
+  and their support scores (`results/simulation/sim_tier_grid_2.2.json`, re-run at M2). Bayesian calls are
   unchanged (M2).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use. It reads each man's calls with the configuration's own depth and quality filters and

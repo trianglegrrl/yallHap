@@ -559,9 +559,9 @@ def _three(values: list[int]) -> str:
 
 
 def _regeneration_sentences() -> dict[str, list[str]]:
-    # The release these sentences describe; sim_tier_batch.json has since been rerun
+    # The release these sentences describe; both have since been rerun
     batch = json.loads((RESULTS / "simulation" / "sim_tier_batch_2.2.json").read_text())
-    grid = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    grid = json.loads((RESULTS / "simulation" / "sim_tier_grid_2.2.json").read_text())
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
     branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
     men, full = batch["men"], batch["full_coverage_men"]
@@ -654,7 +654,7 @@ def _pooled(grid: dict) -> dict[str, dict]:
 
 
 def _seed_runs() -> dict[str, dict]:
-    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    seven = json.loads((RESULTS / "simulation" / "sim_tier_grid_2.2.json").read_text())
     others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
     return {"7": seven, **others}
 
