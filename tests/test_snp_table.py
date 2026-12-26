@@ -1058,7 +1058,7 @@ def _rewrite_all(table: Path, first: bytes, sections: dict[str, bytes]) -> None:
 
 
 class TestSourceStat:
-    """The CSV is hashed again only when its size or modification time has changed."""
+    """The CSV is hashed again only when its size or one of its times has changed."""
 
     @staticmethod
     def _count_hashes(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
@@ -1112,6 +1112,59 @@ class TestSourceStat:
         assert db.source_sha256 == snp_table.file_sha256(_csv(data))
         meta = snp_table.read_metadata(_tables(data)[0])
         assert meta is not None and meta["source_sha256"] == db.source_sha256
+
+    def test_a_csv_rewritten_at_the_same_size_with_its_old_time_is_read_anew(
+        self, data: Path, tree: Tree
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        before = _csv(data).stat()
+        text = _csv(data).read_text()
+        changed = text.replace('"NOTREE1"', '"NOTREX1"', 1)
+        assert changed != text and len(changed) == len(text)
+        time.sleep(0.01)  # so the change time moves on a coarse clock
+        _csv(data).write_text(changed)
+        os.utime(_csv(data), ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert _csv(data).stat().st_mtime_ns == before.st_mtime_ns
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert db.source_sha256 == snp_table.file_sha256(_csv(data))
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_sha256"] == db.source_sha256
+
+    def test_where_the_change_time_isnt_kept_the_csv_is_always_hashed(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(snp_table, "STAT_VOUCHES", False)
+        snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(2):
+            db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)] * 2
+        assert isinstance(db, snp_table.TableDatabase)
+
+    def test_a_table_the_caller_placed_is_never_rewritten_on_a_read(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = tmp_path / "kept" / "table.csv"
+        real.parent.mkdir()
+        snp_table.build_table(_csv(data), tree, real)
+        real.chmod(0o640)
+        link = tmp_path / "link.csv"
+        link.symlink_to(real)
+        content, inode = real.read_bytes(), real.stat().st_ino
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(2):
+            db = snp_table.load_for_tree(_csv(data), tree, table=link)
+
+        assert isinstance(db, snp_table.TableDatabase)
+        assert link.is_symlink() and real.read_bytes() == content
+        assert (real.stat().st_ino, real.stat().st_mode & 0o777) == (inode, 0o640)
+        assert hashed == [_csv(data)] * 2
 
     def test_a_touched_csv_beside_a_table_that_cant_be_rewritten_still_loads(
         self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch

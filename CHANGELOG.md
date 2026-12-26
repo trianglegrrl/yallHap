@@ -43,7 +43,10 @@
   loading it took 1.9 s and 552 MB rather than 11.3 s and 2.5 GB. The run that writes it
   takes about 3.5 s longer. `yallhap download` writes the tables and deletes those made for
   other trees. A table whose first line doesn't record the database's sha256, the tree's
-  sha256 and the current table format is rebuilt. When the directory can't be written,
+  sha256 and the current table format is rebuilt. The database itself is hashed again only
+  when its size, modification time or change time differs from the one the table
+  recorded (always on Windows, which keeps no change time), and a table given with
+  `--snp-table` is never rewritten by a run that only reads it. When the directory can't be written,
   the whole database is loaded each time, as before.
   Calls and every field of a result are the same, `reference_data` included: the database
   records the original CSV as its source, with that file's `lifted_from` and `skipped`.

@@ -10,9 +10,9 @@ and sha256, the tree's sha256, the yallHap that wrote it, and the full CSV's
 `lifted_from` and `skipped`, and the count and sha256 of the rows after that line
 (the line is padded with spaces to METADATA_WIDTH bytes). A table whose format,
 yallHap version, CSV sha256 or tree sha256 differs, or whose rows don't match their
-count and sha256, is rebuilt. The line also records the CSV's size and modification
-time: while both are unchanged the CSV isn't hashed again, and its sha256 is the one
-recorded. A caller can keep the table elsewhere (`table=`,
+count and sha256, is rebuilt. The line also records the CSV's size, modification time
+and change time: while all are unchanged the CSV isn't hashed again, and its sha256 is the
+one recorded. A caller can keep the table elsewhere (`table=`,
 `--snp-table`); `build_table` writes one (`yallhap snp-table`).
 
 A database loaded from a table records the CSV (its path, name and sha256) as its
@@ -134,7 +134,7 @@ def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     """load_for_tree with a table the caller placed: used if current, else built there."""
     tree_sha256 = _check_table_request(path, tree, table)
     refuse_unpublished_chain(path)
-    db = _read_table(table, path, tree, tree_sha256)
+    db = _read_table(table, path, tree, tree_sha256, record=False)
     if db is not None:
         return db
     _refuse_unwritable(table)
@@ -235,10 +235,21 @@ def read_metadata(table: Path) -> dict[str, Any] | None:
     return meta if isinstance(meta, dict) else None
 
 
+# Whether a file's size and times can vouch for its content. The change time is what a
+# rewrite can't put back; Windows has no such time (its st_ctime is the creation time)
+STAT_VOUCHES = os.name != "nt"
+
+
 def _stat_of(source: Path) -> list[int]:
-    """A file's size and modification time, which a table records for its CSV."""
+    """
+    A file's size, modification time and change time, which a table records for its CSV.
+
+    The change time moves when the content is written or the file replaced, and
+    os.utime can't set it, so a file rewritten at its old size and given its old
+    modification time still differs here. A copy has a new one, and costs one hash.
+    """
     stat = source.stat()
-    return [stat.st_size, stat.st_mtime_ns]
+    return [stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns]
 
 
 def _unchanged(source: Path, seen: list[int]) -> list[int] | None:
@@ -251,18 +262,21 @@ def _unchanged(source: Path, seen: list[int]) -> list[int] | None:
     return seen if _stat_of(source) == seen else None
 
 
-def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPDatabase | None:
+def _read_table(
+    table: Path, source: Path, tree: Tree, tree_sha256: str, record: bool = True
+) -> SNPDatabase | None:
     """
     The database in `table` if it is current for `source` and the tree, else None.
 
-    The CSV is hashed only when its size or modification time isn't the one the table
-    recorded with the sha256; a table still current for it then records the new ones.
+    The CSV is hashed only when its size or times aren't the ones the table recorded
+    with the sha256 (_stat_of). A table still current for it then records the new ones,
+    unless `record` is False: a table the caller placed is only ever read here.
     """
     meta = read_metadata(table)
     if meta is None:
         return None
     seen = _stat_of(source)
-    as_recorded = meta.get("source_stat") == seen
+    as_recorded = STAT_VOUCHES and meta.get("source_stat") == seen
     recorded = meta.get("source_sha256")
     source_sha256 = recorded if as_recorded and isinstance(recorded, str) else file_sha256(source)
     if not _current(meta, source_sha256, tree_sha256):
@@ -287,7 +301,7 @@ def _read_table(table: Path, source: Path, tree: Tree, tree_sha256: str) -> SNPD
     db.source_path, db.source_name, db.source_sha256 = source, source.name, source_sha256
     db.lifted_from = meta["lifted_from"]
     db.skipped = Counter(meta["skipped"])
-    if not as_recorded:
+    if record and STAT_VOUCHES and not as_recorded:
         _record_stat(table, meta, body, _unchanged(source, seen))
     return db
 
