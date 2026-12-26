@@ -346,13 +346,13 @@ def classify(
                     err=True,
                 )
             # One pileup serves the call and --estimate-contamination
-            variants, sample_name = classifier.read_bam_variants(
+            calls, sample_name = classifier._read_bam_calls(
                 input_file, min_base_quality, min_mapping_quality
             )
-            result = classifier._classify_bam_variants(variants, sample_name)
+            result = classifier._classify_bam_calls(calls, sample_name)
         else:
-            variants, sample_name = classifier._read_vcf_variants(input_file, sample)
-            result = classifier.classify_variants(variants, sample_name)
+            calls, sample_name = classifier._read_vcf_calls(input_file, sample)
+            result = classifier._classify_calls(calls, sample_name)
 
         # Fields the user asked for; each is written even when it has no value
         floor = min_path_derived or default_min_path_derived(bayesian)
@@ -369,6 +369,7 @@ def classify(
         contamination = None
         if estimate_contamination:
             # A VCF's calls have passed the depth filter if they have a depth
+            variants = calls.variants()
             min_reads = classifier.min_depth
             if not is_bam:
                 variants = {

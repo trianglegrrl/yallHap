@@ -33,32 +33,25 @@ def _requirement_names(requirements: list[str]) -> set[str]:
 
 
 def test_runtime_dependencies_are_the_ones_the_package_imports() -> None:
-    """numpy and pandas were required (~70 MB) though classification never imports them."""
+    """pandas was required though classification never imports it; numpy holds the calls."""
     project = _pyproject()["project"]
     assert _requirement_names(project["dependencies"]) == {
         "pysam",
         "click",
         "requests",
         "pyliftover",
+        "numpy",
     }
-    assert "numpy" in _requirement_names(project["optional-dependencies"]["analysis"])
 
 
-def test_cli_imports_without_the_analysis_extra() -> None:
-    """The CLI and classifier must load when numpy and pandas are not installed."""
-    blocked = "import sys; sys.modules['numpy'] = None; sys.modules['pandas'] = None; "
+def test_cli_imports_without_pandas() -> None:
+    """The CLI and classifier must load when pandas is not installed."""
+    blocked = "import sys; sys.modules['pandas'] = None; "
     modules = "yallhap, yallhap.cli, yallhap.classifier, yallhap.bayesian, yallhap.bam"
     done = subprocess.run(
         [sys.executable, "-c", f"{blocked}import {modules}"], capture_output=True, text=True
     )
     assert done.returncode == 0, done.stderr
-
-
-def test_eigenstrat_reader_says_how_to_get_numpy() -> None:
-    blocked = "import sys; sys.modules['numpy'] = None; import yallhap.eigenstrat"
-    done = subprocess.run([sys.executable, "-c", blocked], capture_output=True, text=True)
-    assert done.returncode != 0
-    assert "pip install 'yallhap[analysis]'" in done.stderr
 
 
 def test_licence_is_mit_everywhere_it_is_stated() -> None:

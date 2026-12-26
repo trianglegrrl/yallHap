@@ -72,8 +72,8 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier._read_vcf_variants.return_value = ({}, "test")
-        mock_classifier.classify_variants.return_value = HaplogroupCall(
+        mock_classifier._read_vcf_calls.return_value = ({}, "test")
+        mock_classifier._classify_calls.return_value = HaplogroupCall(
             sample="test",
             haplogroup="R1b",
             confidence=0.99,  # High confidence
@@ -118,8 +118,8 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier._read_vcf_variants.return_value = ({}, "test")
-        mock_classifier.classify_variants.return_value = HaplogroupCall(
+        mock_classifier._read_vcf_calls.return_value = ({}, "test")
+        mock_classifier._classify_calls.return_value = HaplogroupCall(
             sample="test",
             haplogroup="Q-L472",
             confidence=0.74,  # Low confidence - should still exit 0
@@ -160,8 +160,8 @@ class TestExitCodes:
 
         mock_classifier = MagicMock()
         mock_classifier_cls.return_value = mock_classifier
-        mock_classifier._read_vcf_variants.return_value = ({}, "test")
-        mock_classifier.classify_variants.return_value = HaplogroupCall(
+        mock_classifier._read_vcf_calls.return_value = ({}, "test")
+        mock_classifier._classify_calls.return_value = HaplogroupCall(
             sample="test",
             haplogroup="NA",  # Failed classification
             confidence=0.0,

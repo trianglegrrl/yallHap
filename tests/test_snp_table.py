@@ -288,7 +288,9 @@ class TestIntegrity:
     ) -> None:
         table = self._table(data, tree)
         lines = table.read_text().splitlines(keepends=True)
-        lines[5] = lines[5].replace('"A"', '"T"', 1).replace('"G"', '"C"', 1)
+        row = lines[5]
+        lines[5] = row.replace("\tA\t", "\tT\t", 1).replace("\tG\t", "\tC\t", 1)
+        assert lines[5] != row
         table.write_text("".join(lines))
 
         self._assert_rebuilt(data, tree, table, monkeypatch)
@@ -331,7 +333,7 @@ class TestIntegrity:
         def fail(*_: object) -> int:
             raise OSError("disk full")
 
-        monkeypatch.setattr(snp_table, "_copy_named_rows", fail)
+        monkeypatch.setattr(snp_table.os, "replace", fail)
 
         snp_table.load_for_tree(_csv(data), tree)
 
@@ -688,7 +690,7 @@ class TestExplicitTable:
     def test_a_tree_without_snp_names_is_refused(
         self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(Tree, "snp_names", lambda _self: set())
+        monkeypatch.setattr(snp_table, "_names_snps", lambda _tree: False)
 
         with pytest.raises(InputError, match="names no SNPs"):
             snp_table.load_for_tree(_csv(data), tree, table=self._at(tmp_path))

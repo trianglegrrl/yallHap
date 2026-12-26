@@ -1,7 +1,8 @@
 # yallhap batch
 
-Classify the first sample of each of many VCF files into one TSV, one row per file in
-input order. VCF only: classify BAMs one at a time with [classify](classify.md).
+Classify many VCF and BAM files into one TSV, one row per file in input order: each
+VCF's first sample, or with `--all-samples` every sample of each VCF, one row each. The
+reference data is loaded once, so this is much quicker than one `classify` per file.
 
 ## Synopsis
 
@@ -13,7 +14,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `VCF_FILES` | required | One or more indexed VCFs; each file's first sample is classified |
+| `INPUT_FILES` | required | One or more indexed VCFs or BAMs; a VCF's first sample is classified unless `--all-samples` is given |
 | `-t`, `--tree` | required | The YFull tree JSON |
 | `-s`, `--snp-db` | required | The YBrowse SNP CSV for the inputs' build |
 | `-r`, `--reference` | grch38 | `grch37`, `grch38` or `t2t` |
@@ -26,6 +27,9 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
 | `--min-depth` | 10; 1 with --ancient, or for calls with a GQ in a well-covered VCF if --min-quality isn't given either | Minimum read depth |
 | `--min-quality` | 20; 0 with --ancient, or for calls with a depth in a well-covered VCF if --min-depth isn't given either | Minimum genotype quality (GQ) |
+| `--min-base-quality` | 20 | Minimum base quality in a BAM's pileup |
+| `--min-mapping-quality` | 20 | Minimum mapping quality in a BAM's pileup |
+| `--all-samples` | off | Classify every sample of each VCF, one row each, rather than its first |
 | `-o`, `--output` | required | Output TSV |
 | `--threads` | 1 | Worker processes |
 | `--min-path-derived` | 3; 1 with --bayesian | Fewest derived calls on the path to a called haplogroup; fewer gives `NA`, `low_evidence` |
@@ -41,6 +45,12 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 yallhap batch samples/*.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv --threads 4 -o results.tsv
 ```
 
+Every man of a cohort VCF, its samples shared among four worker processes:
+
+```bash
+yallhap batch multi_sample.vcf.gz --all-samples -t data/yfull_tree.json -s data/ybrowse_snps_grch38.csv --threads 4 -o results.tsv
+```
+
 ## Reading the result
 
 Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample` to
@@ -50,7 +60,7 @@ Columns: `input`, `status`, the call columns of `classify --format tsv` (`sample
 
 `status` is the call's `call_status` (`ok`, `low_evidence` or `no_call`), or `error`
 with the reason in `error`.
-A file that fails, such as an unindexed VCF, doesn't stop the others, but the command
+A file that fails, such as an unindexed VCF, gets one row and doesn't stop the others, but the command
 then exits 1; a `low_evidence` or `no_call` row doesn't. A path that doesn't exist is different: it stops
 the whole batch with exit 2 before any file runs, and no TSV is written.
 

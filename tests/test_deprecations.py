@@ -259,13 +259,13 @@ class TestClassifyBatchThreads:
 
         clf, vcf, order = batch
         seen: list[tuple[str, int]] = []
-        classify_variants = clf._classify_variants
+        classify_calls = clf._classify_calls
 
-        def spy(variants, sample):
+        def spy(calls, sample):
             seen.append((sample, threading.get_ident()))
-            return classify_variants(variants, sample)
+            return classify_calls(calls, sample)
 
-        monkeypatch.setattr(clf, "_classify_variants", spy)
+        monkeypatch.setattr(clf, "_classify_calls", spy)
         progress: list[int] = []
         with pytest.deprecated_call():
             clf.classify_batch(vcf, order, threads=4, progress_callback=lambda: progress.append(1))

@@ -28,23 +28,30 @@ from __future__ import annotations
 import csv
 import glob
 import hashlib
-import io
 import json
 import logging
 import os
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, get_args
 
 from yallhap.checksum import file_sha256
 from yallhap.errors import InputError
-from yallhap.snps import SNPDatabase, is_ybrowse_csv, refuse_unpublished_chain
+from yallhap.snps import (
+    SNP,
+    ReferenceGenome,
+    SNPDatabase,
+    is_ybrowse_csv,
+    refuse_unpublished_chain,
+)
 from yallhap.tree import Tree
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
+# The rows' columns, tab-separated under a header line: what a SNP holds
+COLUMNS = ("name", "position", "ancestral", "derived", "haplogroup")
 MAGIC = "# yallhap-snp-table "
 # Bytes of the metadata line, newline included: it is padded with spaces to this width
 METADATA_WIDTH = 1024
@@ -95,9 +102,8 @@ def load_for_tree(
     path = Path(path)
     if table is not None:
         return _load_with_table(path, tree, Path(table))
-    names = tree.snp_names()
     tree_sha256 = tree.sha256
-    if not names or tree_sha256 is None or not _worth_a_table(path):
+    if not _names_snps(tree) or tree_sha256 is None or not _worth_a_table(path):
         return SNPDatabase.load(path)
     refuse_unpublished_chain(path)
     beside = table_path(path, tree_sha256)
@@ -106,7 +112,7 @@ def load_for_tree(
         return db
     db = SNPDatabase.load(path)
     try:
-        _write_table(beside, path, db, names, tree_sha256)
+        _write_table(beside, path, db, tree.snp_names(), tree_sha256)
     except (OSError, ValueError, csv.Error) as e:
         _log.info("SNP table %s not written: %s", beside, e)
         if on_unwritten is not None:
@@ -116,14 +122,14 @@ def load_for_tree(
 
 def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     """load_for_tree with a table the caller placed: used if current, else built there."""
-    names, tree_sha256 = _check_table_request(path, tree, table)
+    tree_sha256 = _check_table_request(path, tree, table)
     refuse_unpublished_chain(path)
     db = _read_table(table, path, file_sha256(path), tree_sha256)
     if db is not None:
         return db
     _refuse_unwritable(table)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, names, tree_sha256)
+    _write_or_raise(table, path, db, tree.snp_names(), tree_sha256)
     return db
 
 
@@ -136,29 +142,36 @@ def build_table(path: Path | str, tree: Tree, table: Path | str) -> dict[str, An
             the table can't be made or written
     """
     path, table = Path(path), Path(table)
-    names, tree_sha256 = _check_table_request(path, tree, table)
+    tree_sha256 = _check_table_request(path, tree, table)
     _refuse_unwritable(table)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, names, tree_sha256)
+    _write_or_raise(table, path, db, tree.snp_names(), tree_sha256)
     meta = read_metadata(table)
     if meta is None:
         raise InputError(f"the SNP table {table} was written but can't be read back")
     return meta
 
 
-def _check_table_request(path: Path, tree: Tree, table: Path) -> tuple[set[str], str]:
-    """The tree's SNP names and sha256, or InputError when no table can be made."""
-    names, tree_sha256 = tree.snp_names(), tree.sha256
+def _names_snps(tree: Tree) -> bool:
+    """Whether any node of the tree names a SNP."""
+    return any(
+        part.strip() for node in tree.nodes.values() for g in node.snps for part in g.split(",")
+    )
+
+
+def _check_table_request(path: Path, tree: Tree, table: Path) -> str:
+    """The tree's sha256, or InputError when no table can be made."""
+    tree_sha256 = tree.sha256
     if tree_sha256 is None:
         raise InputError("a SNP table needs a tree loaded from a file")
-    if not names:
+    if not _names_snps(tree):
         raise InputError(f"the tree names no SNPs, so there is no SNP table of {path.name}")
     inputs = {path.resolve()} | ({tree.source_path.resolve()} if tree.source_path else set())
     if table.resolve() in inputs:
         raise InputError(f"the SNP table {table} would overwrite an input; give it its own path")
     if not is_ybrowse_csv(path):
         raise InputError(f"{path.name} is not a YBrowse CSV; a SNP table is made only from one")
-    return names, tree_sha256
+    return tree_sha256
 
 
 def _refuse_unwritable(table: Path) -> None:
@@ -217,14 +230,17 @@ def _read_table(
     meta = read_metadata(table)
     if meta is None or not _current(meta, source_sha256, tree_sha256):
         return None
-    db = SNPDatabase()
     try:
-        rows, body_sha256 = _read_body(table, db)
-    except (OSError, ValueError, csv.Error) as e:
+        with open(table, "rb") as f:
+            f.readline()
+            body = f.read()
+        if hashlib.sha256(body).hexdigest() != meta["body_sha256"]:
+            raise ValueError("it is damaged")
+        db = TableDatabase(_parse_body(body), meta["reference"])
+        if len(db) != meta["rows"]:
+            raise ValueError("it is damaged")
+    except (OSError, ValueError) as e:
         _log.info("SNP table %s could not be read (%s); loading %s", table, e, source.name)
-        return None
-    if (rows, body_sha256) != (meta["rows"], meta["body_sha256"]):
-        _log.info("SNP table %s is damaged; loading %s", table, source.name)
         return None
     db.source_path, db.source_name, db.source_sha256 = source, source.name, source_sha256
     db.lifted_from = meta["lifted_from"]
@@ -247,58 +263,96 @@ def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool
         and meta.get("tree_sha256") == tree_sha256
         and isinstance(meta.get("skipped"), dict)
         and isinstance(meta.get("rows"), int)
+        and meta.get("reference") in get_args(ReferenceGenome)
         and isinstance(meta.get("body_sha256"), str)
         and (lifted_from is None or isinstance(lifted_from, str))
     )
 
 
-class _HashingReader(io.RawIOBase):
-    """Reads a binary file, hashing every byte read."""
+class TableDatabase(SNPDatabase):
+    """
+    A SNPDatabase read from a table, as columns until something asks for its SNPs.
 
-    def __init__(self, raw: BinaryIO) -> None:
-        self._raw = raw
-        self.digest = hashlib.sha256()
+    A classifier needs only `markers` and `positions`, which the columns give. The SNP
+    objects are made the first time anything else is used, and the columns then dropped,
+    since a caller can change the objects.
+    """
 
-    def readable(self) -> bool:
-        return True
+    _LAZY = ("_snps", "_by_position_grch37", "_by_position_grch38", "_by_position_t2t")
 
-    def readinto(self, buffer: Any) -> int:
-        n = self._raw.readinto(buffer)  # type: ignore[attr-defined]
-        self.digest.update(memoryview(buffer)[:n])
-        return int(n)
+    def __init__(self, columns: dict[str, list[str]], reference: ReferenceGenome) -> None:
+        super().__init__()
+        for name in self._LAZY:
+            delattr(self, name)
+        self._reference = reference
+        self._position = [int(p) for p in columns["position"]]
+        self._columns: dict[str, list[str]] | None = columns
+
+    def __getattr__(self, name: str) -> Any:
+        if name not in self._LAZY:
+            raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
+        columns, self._columns = self.__dict__["_columns"], None
+        for lazy in self._LAZY:
+            setattr(self, lazy, {})
+        skipped = self.skipped.copy()
+        alleles = (columns["ancestral"], columns["derived"], columns["haplogroup"])
+        placed = f"position_{self._reference}"
+        for snp, position, anc, der, haplogroup in zip(
+            columns["name"], self._position, *alleles, strict=True
+        ):
+            made = SNP(snp, ancestral=anc, derived=der, haplogroup=haplogroup)
+            setattr(made, placed, position)
+            self._add_snp(made)
+        self.skipped = skipped
+        return getattr(self, name)
+
+    def markers(
+        self, tree: Tree, reference: ReferenceGenome
+    ) -> dict[str, tuple[int, tuple[str, str]]]:
+        columns = self._columns
+        if columns is None or reference != self._reference:
+            return super().markers(tree, reference)
+        pairs = zip(columns["ancestral"], columns["derived"], strict=True)
+        return dict(zip(columns["name"], zip(self._position, pairs, strict=True), strict=True))
+
+    @property
+    def positions(self) -> dict[ReferenceGenome, set[int]]:
+        if self._columns is None:
+            return super().positions
+        empty: dict[ReferenceGenome, set[int]] = {"grch37": set(), "grch38": set(), "t2t": set()}
+        return empty | {self._reference: {p for p in self._position if p}}
+
+    def __len__(self) -> int:
+        return len(self._position) if self._columns is not None else super().__len__()
 
 
-def _read_body(table: Path, db: SNPDatabase) -> tuple[int, str]:
-    """Add a table's rows to `db` in one pass; (rows read, sha256 of the bytes after line 1)."""
-    rows = 0
-
-    def counted(reader: Iterator[dict[str, str]]) -> Iterator[dict[str, str]]:
-        nonlocal rows
-        for row in reader:
-            rows += 1
-            yield row
-
-    with open(table, "rb") as f:
-        f.readline()
-        hashing = _HashingReader(f)
-        text = io.TextIOWrapper(io.BufferedReader(hashing), encoding="utf-8", newline="")
-        db.add_ybrowse_rows(counted(csv.DictReader(text)))
-        text.read()  # the hash covers every byte, whatever the CSV reader left
-    return rows, hashing.digest.hexdigest()
+def _parse_body(body: bytes) -> dict[str, list[str]]:
+    """The columns of a table's rows; ValueError if they aren't whole."""
+    fields = body.decode("utf-8").replace("\n", "\t").split("\t")
+    width = len(COLUMNS)
+    if fields.pop() or len(fields) % width or tuple(fields[:width]) != COLUMNS:
+        raise ValueError("its rows aren't whole")
+    return {name: fields[width + i :: width] for i, name in enumerate(COLUMNS)}
 
 
-class _HashingWriter:
-    """Text written to a binary file as UTF-8, hashed as it goes (for csv.writer)."""
-
-    def __init__(self, raw: BinaryIO) -> None:
-        self._raw = raw
-        self.digest = hashlib.sha256()
-
-    def write(self, text: str) -> int:
-        data = text.encode("utf-8")
-        self.digest.update(data)
-        self._raw.write(data)
-        return len(text)
+def _table_rows(db: SNPDatabase, names: set[str]) -> tuple[bytes, int, ReferenceGenome]:
+    """The rows of `db`'s SNPs in `names` (their header first), their count and their build."""
+    kept = [snp for snp in db if snp.name in names]
+    builds: list[ReferenceGenome] = [
+        build
+        for build in get_args(ReferenceGenome)
+        if any(snp.get_position(build) is not None for snp in kept)
+    ]
+    if kept and len(builds) != 1:
+        raise ValueError(f"its SNPs have positions on {len(builds)} reference builds, not one")
+    build: ReferenceGenome = builds[0] if builds else "grch38"
+    lines = ["\t".join(COLUMNS)]
+    for snp in kept:
+        row = (snp.name, str(snp.get_position(build)), snp.ancestral, snp.derived, snp.haplogroup)
+        if any(c in field for field in row for c in "\t\n"):
+            raise ValueError(f"SNP {snp.name!r} has a tab or line break in a field")
+        lines.append("\t".join(row))
+    return ("\n".join(lines) + "\n").encode("utf-8"), len(kept), build
 
 
 def _write_table(
@@ -307,32 +361,33 @@ def _write_table(
     """
     Write `source`'s rows for `names` to `table` (none if no row is kept); the count.
 
-    The rows go to a new temporary file beside the table, after a blank metadata line
-    as wide as METADATA_WIDTH; the metadata, which includes the rows' count and
-    sha256, is written over it last, and the file then replaces the table.
+    The table is written to a new temporary file beside it, which then replaces it.
     """
+    body, rows, reference = _table_rows(db, names)
+    if not rows:
+        return 0
+    digest = hashlib.sha256(body).hexdigest()
+    metadata = _metadata_line(source, db, tree_sha256, rows, digest, reference)
     fd, name = tempfile.mkstemp(dir=table.parent, prefix=table.name + ".", suffix=".part")
     part = Path(name)
     try:
         with os.fdopen(fd, "wb") as out:
-            out.write(b" " * (METADATA_WIDTH - 1) + b"\n")
-            body = _HashingWriter(out)
-            with open(source, newline="") as src:
-                writer = csv.writer(body, quoting=csv.QUOTE_ALL, lineterminator="\n")
-                rows = _copy_named_rows(csv.reader(src), writer, names)
-            out.seek(0)
-            out.write(_metadata_line(source, db, tree_sha256, rows, body.digest.hexdigest()))
-        if rows:
-            part.chmod(0o666 & ~_umask())
-            os.replace(part, table)
-            _remove_stale_parts(table)
+            out.write(metadata + body)
+        part.chmod(0o666 & ~_umask())
+        os.replace(part, table)
+        _remove_stale_parts(table)
         return rows
     finally:
         part.unlink(missing_ok=True)
 
 
 def _metadata_line(
-    source: Path, db: SNPDatabase, tree_sha256: str, rows: int, body_sha256: str
+    source: Path,
+    db: SNPDatabase,
+    tree_sha256: str,
+    rows: int,
+    body_sha256: str,
+    reference: ReferenceGenome,
 ) -> bytes:
     """The table's first line, padded with spaces to METADATA_WIDTH bytes."""
     from yallhap import __version__
@@ -346,6 +401,7 @@ def _metadata_line(
         "lifted_from": db.lifted_from,
         "skipped": dict(db.skipped),
         "rows": rows,
+        "reference": reference,
         "body_sha256": body_sha256,
     }
     line = (MAGIC + json.dumps(meta, sort_keys=True)).encode("utf-8")
@@ -371,29 +427,6 @@ def _umask() -> int:
     mask = os.umask(0)
     os.umask(mask)
     return mask
-
-
-def _copy_named_rows(reader: Iterator[list[str]], writer: Any, names: set[str]) -> int:
-    """
-    Copy the header and each row whose SNP is in `names`; the count of rows copied.
-
-    A row's SNP is named as SNPDatabase reads it: `Name`, or `ID` when that is empty.
-    Every row of a kept name is kept, in order, so the same row wins a repeated name.
-    """
-    header = next(reader, None)
-    if header is None or "Name" not in header or "ID" not in header:
-        return 0
-    writer.writerow(header)
-    name_at, id_at = header.index("Name"), header.index("ID")
-    rows = 0
-    for row in reader:
-        name = row[name_at].strip() if len(row) > name_at else ""
-        if not name and len(row) > id_at:
-            name = row[id_at].strip()
-        if name in names:
-            writer.writerow(row)
-            rows += 1
-    return rows
 
 
 def build_tables(data_dir: Path) -> list[Path]:

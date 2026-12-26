@@ -19,6 +19,8 @@ from yallhap.damage_evidence import (
     read_support,
     reads_vouch,
 )
+from yallhap.engine import ANCESTRAL, DAMAGE, DERIVED, UNDECIDED, SiteOutcome
+from yallhap.named_sites import _NamedSites
 from yallhap.snps import SNP
 from yallhap.tolerance import binomial_tail
 from yallhap.tree import Tree
@@ -74,7 +76,7 @@ def _same_clade_ancestors(path: list[str]) -> list[str]:
     return []
 
 
-class _HeuristicEngine:
+class _HeuristicEngine(_NamedSites):
     """
     The heuristic engine's scoring, a base of HaplogroupClassifier.
 
@@ -90,8 +92,6 @@ class _HeuristicEngine:
     min_quality: int
     branch_p_value: float
     branch_error_rate: float
-    _node_to_snp_info: dict[str, list[tuple[int, str]]]
-    _sites_at_pos: dict[int, list[tuple[str, SNP]]]
 
     def _score_haplogroups(
         self, variants: dict[int, Variant], damage_filter: bool | None = None
@@ -142,28 +142,40 @@ class _HeuristicEngine:
             if sites is None or called is None:
                 continue
             for node_name, snp in sites:
-                if not self._site_usable(snp, variant):
-                    continue
-                if called not in (snp.derived, snp.ancestral):
-                    # Discordant genotype - neither ancestral nor derived
-                    continue
-                # Ancient DNA filter: a call that deamination (C>T, G>A) could
-                # have produced from the other allele is treated as missing,
-                # unless the data vouch for it (H1b, yallhap.damage_evidence)
-                is_derived = called == snp.derived
-                if damage_filter:
-                    verdict = self._damage_verdict(snp, variant, called)
-                    if verdict != COUNT:
-                        scores[node_name]["damage"] += 1
-                        if verdict == SAMPLE_DECIDES:
-                            set_aside[node_name] = set_aside.get(node_name, 0) + 1
-                        continue
+                outcome = self._site_outcome(snp, variant, damage_filter)
                 counts = scores[node_name]
-                counts["derived" if is_derived else "ancestral"] += 1
-                counts["missing"] -= 1
-                if damage_filter and self._is_damage_trial(snp, variant, called):
+                if outcome.kind in (DAMAGE, UNDECIDED):
+                    counts["damage"] += 1
+                    if outcome.kind == UNDECIDED:
+                        set_aside[node_name] = set_aside.get(node_name, 0) + 1
+                elif outcome.kind in (DERIVED, ANCESTRAL):
+                    counts["derived" if outcome.kind == DERIVED else "ancestral"] += 1
+                    counts["missing"] -= 1
+                if outcome.damage_trial:
                     exposed[node_name] = exposed.get(node_name, 0) + 1
         return scores, set_aside, exposed
+
+    def _site_outcome(self, snp: SNP, variant: Variant, damage_filter: bool) -> SiteOutcome:
+        """
+        What a call says at a site with this SNP's alleles.
+
+        A genotype that is neither allele says nothing. With the damage filter, a call
+        that deamination (C>T, G>A) could have produced from the other allele is set
+        aside, unless the data vouch for it (H1b, yallhap.damage_evidence).
+        """
+        called = variant.called_allele
+        if called is None or not self._site_usable(snp, variant):
+            return SiteOutcome()
+        if called not in (snp.derived, snp.ancestral):
+            return SiteOutcome()
+        if damage_filter:
+            verdict = self._damage_verdict(snp, variant, called)
+            if verdict != COUNT:
+                return SiteOutcome(UNDECIDED if verdict == SAMPLE_DECIDES else DAMAGE)
+        return SiteOutcome(
+            DERIVED if called == snp.derived else ANCESTRAL,
+            damage_trial=damage_filter and self._is_damage_trial(snp, variant, called),
+        )
 
     def _damage_verdict(self, snp: SNP, variant: Variant, called: str) -> Verdict:
         """
@@ -370,7 +382,7 @@ class _HeuristicEngine:
         # offer (up to BRANCH_SUPPORT_K) and is consistent; short branches therefore
         # need every called SNP derived. Fall back to the count tiers when none is.
         def branch_supported(c: tuple[str, float, QCScores, SNPStats]) -> bool:
-            n_positions = len(self._node_to_snp_info.get(c[0], ()))
+            n_positions = self._n_sites(c[0])
             needed = max(BRANCH_MIN_DERIVED, min(BRANCH_SUPPORT_K, n_positions))
             return (
                 (c[2].qc1_backbone or 0.0) >= 0.9
@@ -457,7 +469,7 @@ class _HeuristicEngine:
             node = strong[0]
             # G10's single-site floor: the walk passes through a branch with one SNP
             # but never stops on it, as no tier calls it either
-            if node in by_name and len(self._node_to_snp_info.get(node, ())) >= BRANCH_MIN_DERIVED:
+            if node in by_name and self._n_sites(node) >= BRANCH_MIN_DERIVED:
                 best = by_name[node]
 
     def _below(self, start: str, name: str, scores: dict[str, dict[str, int]]) -> list[str] | None:

@@ -92,7 +92,7 @@ def test_a_bam_site_still_needs_ten_reads() -> None:
             p: Variant("Y", p, alleles[p][0], (alleles[p][1],), genotype=1, depth=depth)
             for p in sites
         }
-        return clf._classify_bam_variants(pileup, "S1").haplogroup
+        return clf._classify_bam_calls(clf._as_calls(pileup), "S1").haplogroup
 
     assert call(9) == "NA"
     assert call(10) == "R-L21"

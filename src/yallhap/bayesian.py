@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Literal
 
 from yallhap.config import DEFAULTS, check_min_posterior
@@ -307,7 +308,7 @@ class BayesianClassifier:
         use_haplogroup_prior: bool = False,
         prior_type: PriorType = "uniform",
         site_filter: SiteFilter | None = None,
-        snp_names: Mapping[str, SNP] | None = None,
+        snp_names: Callable[[], Mapping[str, SNP]] | None = None,
         min_posterior: float = DEFAULTS.min_posterior,
     ):
         """
@@ -322,9 +323,9 @@ class BayesianClassifier:
             use_haplogroup_prior: Whether to use population-based priors (deprecated)
             prior_type: Type of prior to use ("uniform" or "coalescent")
             site_filter: Optional predicate deciding which observed sites count
-            snp_names: The tree's names -> SNPs (yallhap.snps.snps_by_name) on
-                `reference`, built already; HaplogroupClassifier passes its own so
-                the database is read once. Built here when not given.
+            snp_names: Gives the tree's names -> SNPs (yallhap.snps.snps_by_name) on
+                `reference`; HaplogroupClassifier passes its own so the database is
+                read once. Built here when not given.
             min_posterior: Least clade posterior a call may have (see lineage_call)
         """
         if not 0.0 < error_rate < 0.5:
@@ -344,15 +345,20 @@ class BayesianClassifier:
 
         # Compute prior based on prior_type
         self._prior = compute_coalescent_prior(tree, prior_type)
+        self._snp_names = snp_names
 
-        # Build mapping from haplogroup -> SNPs
-        # Strategy:
-        # 1. First try tree's SNP assignments (node.snps) - this is authoritative
-        # 2. Fall back to SNP database haplogroup field for test fixtures
-        self._haplogroup_snps: dict[str, list[SNP]] = {}
-
+    @cached_property
+    def _haplogroup_snps(self) -> dict[str, list[SNP]]:
+        """
+        Each haplogroup's SNPs, one per site: the tree's own, or, for a tree that names
+        none (test fixtures), those the database gives that haplogroup.
+        """
+        tree, snp_db, reference = self.tree, self.snp_db, self.reference
+        found: dict[str, list[SNP]] = {}
         snp_name_to_snp = (
-            snps_by_name(snp_db, tree.snp_names(), reference) if snp_names is None else snp_names
+            snps_by_name(snp_db, tree.snp_names(), reference)
+            if self._snp_names is None
+            else self._snp_names()
         )
 
         # Map each tree node's SNPs to SNP objects, one per site; sites whose
@@ -369,7 +375,7 @@ class BayesianClassifier:
                         named.append((name_part, snp_name_to_snp[name_part]))
             sites, _ = consistent_sites(named, reference)
             if sites:
-                self._haplogroup_snps[node.name] = [snp for _, _, snp in sites]
+                found[node.name] = [snp for _, _, snp in sites]
 
         # Fallback: if tree has no SNPs defined, use SNP database haplogroup field
         # This supports test fixtures and simple databases
@@ -377,16 +383,42 @@ class BayesianClassifier:
             for snp in snp_db:
                 hg = snp.haplogroup
                 if hg and hg in tree:
-                    if hg not in self._haplogroup_snps:
-                        self._haplogroup_snps[hg] = []
-                    self._haplogroup_snps[hg].append(snp)
+                    found.setdefault(hg, []).append(snp)
+        return found
 
-        # Position -> haplogroups with a SNP there, so a sample's likelihoods
-        # are computed only for branches its calls can reach
-        self._haplogroups_at_pos: dict[int, list[str]] = {}
+    @cached_property
+    def _haplogroups_at_pos(self) -> dict[int, list[str]]:
+        """
+        Position -> haplogroups with a SNP there, so a sample's likelihoods are computed
+        only for branches its calls can reach.
+        """
+        at: dict[int, list[str]] = {}
         for hg, snps in self._haplogroup_snps.items():
-            for pos in {snp.get_position(reference) for snp in snps} - {None}:
-                self._haplogroups_at_pos.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
+            for pos in {snp.get_position(self.reference) for snp in snps} - {None}:
+                at.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
+        return at
+
+    def database_sites(self) -> dict[str, list[tuple[int, tuple[str, str]]]]:
+        """Each haplogroup's sites as (position, alleles), the first SNP at each position."""
+        sites: dict[str, list[tuple[int, tuple[str, str]]]] = {}
+        for hg, snps in self._haplogroup_snps.items():
+            first: dict[int, tuple[str, str]] = {}
+            for snp in snps:
+                position = snp.get_position(self.reference)
+                if position is not None:
+                    first.setdefault(position, (snp.ancestral, snp.derived))
+            sites[hg] = list(first.items())
+        return sites
+
+    def log_prior(self) -> list[float]:
+        """The log of each node's prior, in the tree's order."""
+        even = 1.0 / len(self.tree.nodes)
+        priors = (self._prior.get(name, even) for name in self.tree.nodes)
+        return [math.log(p) if p > 0 else -100.0 for p in priors]
+
+    def site_evidence(self, snp: SNP, variant: Variant, is_ancient: bool) -> BranchLikelihood:
+        """What one call says at one site, as a branch with only that site."""
+        return self._likelihood("", [snp], {variant.position: variant}, is_ancient)
 
     def _compute_all_branch_likelihoods(
         self,
@@ -426,9 +458,15 @@ class BayesianClassifier:
         self, haplogroup: str, variants: dict[int, Variant], is_ancient: bool
     ) -> BranchLikelihood:
         """One branch's likelihood ratio and counts, with this classifier's options."""
+        snps = self._haplogroup_snps.get(haplogroup, [])
+        return self._likelihood(haplogroup, snps, variants, is_ancient)
+
+    def _likelihood(
+        self, haplogroup: str, snps: list[SNP], variants: dict[int, Variant], is_ancient: bool
+    ) -> BranchLikelihood:
         return compute_branch_likelihood(
             branch_id=haplogroup,
-            snps=self._haplogroup_snps.get(haplogroup, []),
+            snps=snps,
             variants=variants,
             error_rate=self.error_rate,
             damage_rate=self.damage_rate if is_ancient else 0.0,
@@ -573,6 +611,8 @@ class BayesianClassifier:
         attach = {name: k for k, name in enumerate(path)}
         mass = [0.0] * len(path)
         for hg, prob in posteriors:
+            if not prob:  # most of a large tree's; it adds nothing
+                continue
             chain = []
             node = hg
             while node not in attach:

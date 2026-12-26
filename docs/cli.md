@@ -20,7 +20,7 @@ Options:
   -h, --help  Show this message and exit.
 
 Commands:
-  batch          Batch classify multiple VCF files.
+  batch          Batch classify VCF and BAM files.
   bundle         Make versioned, checksummed reference bundles.
   classify       Classify Y-chromosome haplogroup from VCF or BAM.
   download       Download YFull tree and SNP databases for all reference genomes.
@@ -31,13 +31,14 @@ Commands:
 ## `yallhap batch`
 
 ```
-Usage: yallhap batch [OPTIONS] [VCF_FILES]...
+Usage: yallhap batch [OPTIONS] [INPUT_FILES]...
 
-  Batch classify multiple VCF files.
+  Batch classify VCF and BAM files.
 
-  Writes one TSV with a row per input file, in input order. Each file's first sample is classified.
-  The status column is the call's call_status (ok, low_evidence or no_call) or error; a file that
-  fails is recorded in its row and the others still run.
+  Writes one TSV with a row per input file, in input order, or with --all-samples a row per sample.
+  Without it each VCF's first sample is classified. The status column is the call's call_status (ok,
+  low_evidence or no_call) or error; a file that fails is recorded in its row and the others still
+  run.
 
 Options:
   -t, --tree FILE                 Path to YFull tree JSON file  [required]
@@ -65,6 +66,14 @@ Options:
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
                                   for calls with a depth in a well-covered VCF if --min-depth isn't
                                   given either]  [x>=0]
+  --min-base-quality INTEGER RANGE
+                                  Minimum base quality for BAM pileup (BAM input only) [default: 20]
+                                  [x>=0]
+  --min-mapping-quality INTEGER RANGE
+                                  Minimum mapping quality for BAM pileup (BAM input only) [default:
+                                  20]  [x>=0]
+  --all-samples                   Classify every sample of each VCF, one row each, rather than its
+                                  first
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
                                   the main process loaded; on macOS and Windows each loads its own

@@ -116,11 +116,12 @@ yallHap treats a file as a BAM by its `.bam` extension; it doesn't read CRAM. Th
 name comes from the `SM` tag of the BAM's first read group, or else the file name, and
 `--sample` is ignored. `--min-depth` applies to the reads counted at each site, so lower
 it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype quality, so
-`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads VCFs only.
+`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads BAMs too, one
+row each, which saves loading the reference data for every file.
 
-### Many VCFs
+### Many files, or many samples
 
-`batch` classifies the first sample of each VCF and writes one TSV:
+`batch` classifies the first sample of each VCF, and each BAM, and writes one TSV:
 
 ```bash
 yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
@@ -133,6 +134,16 @@ Rows follow the input order. A file that fails, such as a VCF with no index, get
 with `status` `error` and the reason. The other files still run, and the command exits 1.
 A path that doesn't exist stops the whole batch with exit 2 before any file runs, and no
 TSV is written. [TSV](output.md#tsv) lists the columns.
+
+For a VCF that holds many men, `--all-samples` classifies every one from a single pass
+over the file, a row each:
+
+```bash
+yallhap batch multi_sample.vcf.gz --all-samples \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --output results.tsv
+```
 
 ### Parallel batches
 

@@ -23,8 +23,7 @@ from minitree import (
     write_vcf,
 )
 
-from yallhap import cli
-from yallhap.bam import BAMReader
+from yallhap import cli, fast_bam
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.contamination import ContaminationResult
 from yallhap.report import CONTAMINATION_FIELDS, ClassifyExtras, IsoggLabel
@@ -57,7 +56,7 @@ def _classify(path: Path, *args: str) -> Result:
     return CliRunner().invoke(cli.main, argv)
 
 
-def _count(monkeypatch: pytest.MonkeyPatch, owner: type, name: str) -> list[int]:
+def _count(monkeypatch: pytest.MonkeyPatch, owner: object, name: str) -> list[int]:
     """Count calls to owner.name, still calling it."""
     calls: list[int] = []
     real = getattr(owner, name)
@@ -74,7 +73,7 @@ class TestOneRead:
     def test_contamination_on_a_bam_runs_one_pileup(
         self, bam: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        pileups = _count(monkeypatch, BAMReader, "get_variants_at_snp_positions")
+        pileups = _count(monkeypatch, fast_bam, "_pileup")
         res = _classify(bam)
 
         assert res.exit_code == 0, res.output
@@ -104,14 +103,16 @@ class TestTheReadersCallAsTheClassifyMethodsDo:
     def test_a_bam(self, clf: HaplogroupClassifier, bam: Path) -> None:
         variants, sample = clf.read_bam_variants(bam)
 
-        assert clf._classify_bam_variants(variants, sample) == clf.classify_from_bam(bam)
+        assert clf._classify_bam_calls(clf._as_calls(variants), sample) == clf.classify_from_bam(
+            bam
+        )
 
     def test_a_bam_below_the_depth_floor(self, bam: Path) -> None:
         deep = HaplogroupClassifier(load_tree(), load_snp_db("grch38"), min_depth=50)
         variants, sample = deep.read_bam_variants(bam)
 
         assert variants
-        assert deep._classify_bam_variants(variants, sample).haplogroup == "NA"
+        assert deep._classify_bam_calls(deep._as_calls(variants), sample).haplogroup == "NA"
 
 
 class TestClassifyExtras:

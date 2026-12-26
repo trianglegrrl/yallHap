@@ -214,6 +214,27 @@ class VCFReader:
         return int(length) if length else None
 
     @property
+    def header(self) -> pysam.VariantHeader:
+        """The open file's header."""
+        if self._vcf is None:
+            raise RuntimeError("VCF not opened")
+        return self._vcf.header
+
+    @property
+    def is_text(self) -> bool:
+        """Whether the file is a VCF rather than a BCF."""
+        if self._vcf is None:
+            raise RuntimeError("VCF not opened")
+        return bool(self._vcf.is_vcf)
+
+    @property
+    def y_chrom(self) -> str:
+        """The Y chromosome's name in this file."""
+        if self._y_chrom is None:
+            raise RuntimeError("Y chromosome not detected")
+        return self._y_chrom
+
+    @property
     def samples(self) -> list[str]:
         """Return all sample names in VCF."""
         if self._vcf is None:
