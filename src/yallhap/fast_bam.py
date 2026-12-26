@@ -3,7 +3,11 @@ Read counts at the tree's sites, from a BAM, by the samtools mpileup built into 
 
 It is the pileup BAMReader.pileup_at_positions walks through in Python, with the same
 filters (mapping and base quality, duplicates, unpaired mates, overlapping mates, depth
-8,000, no base alignment quality), so the counts are the same.
+8,000, no base alignment quality), so the counts are the same up to that depth.
+
+Past it they can differ, with more reads counted here. Where 18,000 reads start at one
+place and half of them end before the site, the Python walk counts 4,000 reads at the site
+and mpileup 8,000.
 """
 
 from __future__ import annotations

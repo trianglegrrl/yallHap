@@ -237,6 +237,137 @@ def test_a_bcf_reads_as_the_vcf_it_was_made_from(tree, noisy, tmp_path) -> None:
     assert [c.to_dict() for c in clf.classify_batch(bcf, ["S1", "S4"])] == expected
 
 
+def _plain_copy(source: Path, folder: Path, change=lambda text: text, **index: bool) -> Path:
+    """A bgzipped copy of a VCF with its text changed, indexed as asked."""
+    plain = folder / "copy.vcf"
+    plain.write_bytes(change(gzip.decompress(source.read_bytes()).decode()).encode("latin-1"))
+    return Path(pysam.tabix_index(str(plain), preset="vcf", force=True, **index))
+
+
+def _through_pysam(monkeypatch) -> list[int]:
+    """Counts the reads that leave the text route."""
+    calls: list[int] = []
+    real = fast_vcf._read_pysam
+
+    def counted(*args: object) -> object:
+        calls.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(fast_vcf, "_read_pysam", counted)
+    return calls
+
+
+def test_a_csi_index_is_read_as_a_tbi_one(tree, noisy, tmp_path, monkeypatch) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    vcf = _plain_copy(noisy[0], tmp_path, csi=True)
+    assert vcf.with_name(vcf.name + ".csi").exists()
+    assert not vcf.with_name(vcf.name + ".tbi").exists()
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[0], ["S1", "S3"])]
+    left = _through_pysam(monkeypatch)
+
+    assert [c.to_dict() for c in clf.classify_batch(vcf, ["S1", "S3"])] == expected
+    assert not left
+
+
+def test_the_csi_index_is_used_when_a_tbi_lies_beside_it(tree, noisy, tmp_path) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    short = tmp_path / "short"
+    short.mkdir()
+    stale = _plain_copy(noisy[0], short, lambda text: "\n".join(text.split("\n")[:40]) + "\n")
+    vcf = _plain_copy(noisy[0], tmp_path, csi=True)
+    stale.with_name(stale.name + ".tbi").rename(vcf.with_name(vcf.name + ".tbi"))
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[0], ["S1", "S3"])]
+
+    assert [c.to_dict() for c in clf.classify_batch(vcf, ["S1", "S3"])] == expected
+
+
+def test_an_index_the_text_reader_cant_find_goes_through_pysam(tree, noisy, tmp_path) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    vcf = _plain_copy(noisy[0], tmp_path)
+    index = vcf.with_name(vcf.name + ".tbi")
+    index.rename(vcf.with_suffix(".tbi"))  # copy.vcf.tbi beside copy.vcf.gz, which htslib finds
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[0], ["S1", "S3"])]
+
+    assert [c.to_dict() for c in clf.classify_batch(vcf, ["S1", "S3"])] == expected
+
+
+def test_a_bcf_is_read_in_several_chunks_of_samples(tree, noisy, tmp_path, monkeypatch) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    bcf = tmp_path / "n.bcf"
+    with (
+        pysam.VariantFile(str(noisy[2])) as source,
+        pysam.VariantFile(str(bcf), "wb", header=source.header) as out,
+    ):
+        for record in source:
+            out.write(record)
+    pysam.tabix_index(str(bcf), preset="bcf", force=True)
+    samples = list(pysam.VariantFile(str(bcf)).header.samples)
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[2], samples)]
+    monkeypatch.setattr("yallhap.classifier.SAMPLES_AT_ONCE", 2)
+
+    assert [c.to_dict() for c in clf.classify_batch(bcf, samples)] == expected
+
+
+def test_a_byte_that_isnt_utf8_away_from_the_calls_is_read_past(
+    tree, noisy, tmp_path, monkeypatch
+) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    vcf = _plain_copy(
+        noisy[0], tmp_path, lambda text: text.replace("\t.\t.\t.\tGT", "\t.\t.\tN=\xe9\tGT")
+    )
+    assert b"N=\xe9" in gzip.decompress(vcf.read_bytes())
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[0], ["S1", "S3"])]
+    left = _through_pysam(monkeypatch)
+
+    assert [c.to_dict() for c in clf.classify_batch(vcf, ["S1", "S3"])] == expected
+    assert not left
+
+
+def _first_record(text: str, change) -> str:
+    """The text with `change` applied to the fields of every record at the first position."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line and not line.startswith("#"))
+    first = lines[start].split("\t")[1]
+    for i in range(start, len(lines)):
+        fields = lines[i].split("\t")
+        if len(fields) > 9 and fields[1] == first:
+            lines[i] = "\t".join(change(fields))
+    return "\n".join(lines)
+
+
+def _allele_past_the_alts(fields: list[str]) -> list[str]:
+    cells = [":".join(["7/1", *cell.split(":")[1:]]) for cell in fields[9:]]
+    return fields[:9] + cells
+
+
+def _gt_second(fields: list[str]) -> list[str]:
+    keys = fields[8].split(":")
+    if len(keys) < 2:
+        return fields
+    swap = lambda text: ":".join((lambda v: [v[1], v[0], *v[2:]])(text.split(":")))  # noqa: E731
+    return fields[:8] + [swap(fields[8])] + [swap(c) if c.count(":") else c for c in fields[9:]]
+
+
+def _empty_alt(fields: list[str]) -> list[str]:
+    return fields[:4] + [fields[4] + ","] + fields[5:]
+
+
+@pytest.mark.parametrize("change", [_allele_past_the_alts, _gt_second, _empty_alt])
+@pytest.mark.parametrize("source", range(4))
+def test_text_pysam_reads_its_own_way_goes_through_pysam(
+    tree, noisy, tmp_path, change, source
+) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    vcf = _plain_copy(noisy[source], tmp_path, lambda text: _first_record(text, change))
+    samples = list(pysam.VariantFile(str(vcf)).header.samples)
+
+    def new_route() -> dict:
+        with VCFReader(vcf) as reader:
+            return {s: c.variants() for c, s in clf._read_calls(reader, samples)}
+
+    assert _outcome(new_route) == _outcome(lambda: clf.read_batch(vcf, samples))
+
+
 def _read(header, name: str, start: int, sequence: str, cigar, flag: int = 0, **fields):
     read = pysam.AlignedSegment(header)
     read.query_name = name

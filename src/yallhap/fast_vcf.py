@@ -40,8 +40,11 @@ def _number(text: str) -> int | None:
     raise NotPlain(text)
 
 
-def _genotype(text: str) -> tuple[int | None, ...]:
-    return tuple(_number(a) for a in text.replace("|", "/").split("/"))
+def _genotype(text: str, n_alts: int) -> tuple[int | None, ...]:
+    alleles = tuple(_number(a) for a in text.replace("|", "/").split("/"))
+    if any(a is not None and a > n_alts for a in alleles):
+        raise NotPlain(text)  # an allele the record doesn't have: pysam gives it as missing
+    return alleles
 
 
 class _SampleTexts(dict[str, int]):
@@ -56,6 +59,8 @@ class _SampleTexts(dict[str, int]):
         undeclared = (_PLAIN_TYPES.keys() & self._keys) - known
         if undeclared or len(set(self._keys)) != len(self._keys):
             raise NotPlain(fmt)
+        if "GT" in self._keys[1:] or "" in self._alts or not (ref + alt + fmt).isascii():
+            raise NotPlain(f"{ref} {alt} {fmt}")  # pysam reads none of these as the text shows
 
     def __missing__(self, text: str) -> int:
         values = text.split(":")
@@ -67,7 +72,7 @@ class _SampleTexts(dict[str, int]):
             0,
             self._ref,
             self._alts,
-            None if gt is None else _genotype(gt),
+            None if gt is None else _genotype(gt, len(self._alts)),
             None if ad is None else tuple(_number(n) for n in ad.split(",")),
             None if dp is None else _number(dp),
             None if gq is None else _number(gq),
@@ -89,10 +94,25 @@ def _declared(header: pysam.VariantHeader) -> set[str]:
     return found
 
 
+def _index_of(path: Path) -> Path:
+    """The file's index where tabix and bcftools write it: .csi before .tbi, as htslib looks."""
+    for suffix in (".csi", ".tbi"):
+        index = path.with_name(path.name + suffix)
+        if index.exists():
+            return index
+    raise NotPlain(f"{path} has its index under another name")
+
+
 def _lines(path: Path, chrom: str) -> Iterator[str]:
-    """A contig's lines. Only pysam's reading is inside parsing(): see yallhap.errors."""
+    """
+    A contig's lines. Only pysam's reading is inside parsing(): see yallhap.errors.
+
+    Latin-1 gives every byte a character, so text outside the fields that are read,
+    an INFO value say, can be in any encoding; the fields that are read must be ASCII.
+    """
+    index = _index_of(path)
     with parsing():
-        lines = pysam.TabixFile(str(path), encoding="utf-8")
+        lines = pysam.TabixFile(str(path), index=str(index), encoding="latin-1")
     with lines:
         if chrom not in lines.contigs:
             raise NotPlain(f"{chrom} isn't in the index")
@@ -156,11 +176,26 @@ def join_repeats(grid: Array, repeats: dict[int, list[list[int]]], table: CallTa
         grid[row] = [table.join(numbers) for numbers in zip(*records, strict=True)]
 
 
-def _read_pysam(
-    reader: VCFReader, samples: Sequence[str], index: SiteIndex, table: CallTable
-) -> Array:
-    """The same call numbers through pysam's records."""
+def _read_pysam(path: Path, samples: Sequence[str], index: SiteIndex, table: CallTable) -> Array:
+    """
+    The same call numbers through pysam's records.
+
+    Each read opens the file anew: pysam chooses a file's samples once, before it fetches.
+    """
+    with VCFReader(path) as reader:
+        records = _pysam_records(reader, samples, index, table)
     grid = np.full((len(index.positions), len(samples)), NO_CALL, dtype=np.int32)
+    for row, found in records.items():
+        if len(found) == 1:
+            grid[row] = found[0]
+    join_repeats(grid, {row: r for row, r in records.items() if len(r) > 1}, table)
+    return grid
+
+
+def _pysam_records(
+    reader: VCFReader, samples: Sequence[str], index: SiteIndex, table: CallTable
+) -> dict[int, list[list[int]]]:
+    """Each tree site's records, as one call number per sample."""
     column = {name: i for i, name in enumerate(samples)}
     records: dict[int, list[list[int]]] = {}
     for groups in reader.iter_sample_calls(list(samples), index.at):
@@ -170,11 +205,7 @@ def _read_pysam(
             for name in names:
                 numbers[column[name]] = number
         records.setdefault(index.at[groups[0][0].position], []).append(numbers)
-    for row, found in records.items():
-        if len(found) == 1:
-            grid[row] = found[0]
-    join_repeats(grid, {row: r for row, r in records.items() if len(r) > 1}, table)
-    return grid
+    return records
 
 
 def read_calls(
@@ -198,4 +229,4 @@ def read_calls(
             )
         except NotPlain:
             pass
-    return _read_pysam(reader, samples, index, table)
+    return _read_pysam(reader.path, samples, index, table)

@@ -239,6 +239,9 @@ def _read_table(
     meta = read_metadata(table)
     if meta is None or not _current(meta, source_sha256, tree_sha256):
         return None
+    content = tree.content_sha256()
+    if meta.get("tree_content") != content:
+        return None  # written for this tree file after its nodes were edited, or the reverse
     try:
         with open(table, "rb") as f:
             f.readline()
@@ -247,7 +250,7 @@ def _read_table(
             raise ValueError("it is damaged")
         rows, sites, conflicts = _split(body, meta["sections"])
         stored = _parse_sites(sites, conflicts, list(tree.nodes))
-        db = TableDatabase(_parse_body(rows), meta["reference"], stored, tree_sha256)
+        db = TableDatabase(_parse_body(rows), meta["reference"], stored, content)
         if len(db) != meta["rows"]:
             raise ValueError("it is damaged")
     except (OSError, ValueError) as e:
@@ -297,14 +300,14 @@ class TableDatabase(SNPDatabase):
         columns: dict[str, list[str]],
         reference: ReferenceGenome,
         sites: FlatSites | None = None,
-        tree_sha256: str | None = None,
+        tree_content: str | None = None,
     ) -> None:
         super().__init__()
         for name in self._LAZY:
             delattr(self, name)
         self._reference = reference
         self._sites = sites
-        self._tree_sha256 = tree_sha256
+        self._tree_content = tree_content
         self._position = [int(p) for p in columns["position"]]
         self._columns: dict[str, list[str]] | None = columns
 
@@ -336,11 +339,13 @@ class TableDatabase(SNPDatabase):
         return dict(zip(columns["name"], zip(self._position, pairs, strict=True), strict=True))
 
     def stored_sites(self, tree: Tree, reference: ReferenceGenome) -> FlatSites | None:
-        """The table's sites, for the tree it was made for, while the SNPs are as it had them."""
-        same_tree = self._tree_sha256 is not None and tree.sha256 == self._tree_sha256
-        if self._columns is None or reference != self._reference or not same_tree:
+        """
+        The table's sites, for a tree whose nodes are as they were when it was read, while
+        the SNPs are as it had them.
+        """
+        if self._columns is None or reference != self._reference or self._sites is None:
             return None
-        return self._sites
+        return self._sites if tree.content_sha256() == self._tree_content else None
 
     @property
     def positions(self) -> dict[ReferenceGenome, set[int]]:
@@ -456,7 +461,8 @@ def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sh
     body = b"".join(sections)
     digest = hashlib.sha256(body).hexdigest()
     sizes = [len(section) for section in sections]
-    metadata = _metadata_line(source, db, tree_sha256, rows, digest, reference, sizes)
+    trees = (tree_sha256, tree.content_sha256())
+    metadata = _metadata_line(source, db, trees, rows, digest, reference, sizes)
     fd, name = tempfile.mkstemp(dir=table.parent, prefix=table.name + ".", suffix=".part")
     part = Path(name)
     try:
@@ -473,7 +479,7 @@ def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sh
 def _metadata_line(
     source: Path,
     db: SNPDatabase,
-    tree_sha256: str,
+    trees: tuple[str, str],
     rows: int,
     body_sha256: str,
     reference: ReferenceGenome,
@@ -486,7 +492,8 @@ def _metadata_line(
         "format": FORMAT_VERSION,
         "source": source.name,
         "source_sha256": db.source_sha256,
-        "tree_sha256": tree_sha256,
+        "tree_sha256": trees[0],
+        "tree_content": trees[1],
         "yallhap": __version__,
         "lifted_from": db.lifted_from,
         "skipped": dict(db.skipped),

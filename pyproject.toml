@@ -37,8 +37,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# For reading EIGENSTRAT/PACKEDANCESTRYMAP genotypes (yallhap.eigenstrat) and
-# the validation scripts in scripts/
+# Kept so that "yallhap[analysis]" still installs: numpy, which it used to add, is a
+# dependency since 2.3
 analysis = [
     "numpy>=1.24.0",
 ]

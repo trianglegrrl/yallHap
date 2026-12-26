@@ -891,6 +891,41 @@ class TestStoredSites:
         assert self._index(from_table) == self._index(full)
         assert len(full._index.positions) > 0
 
+    @staticmethod
+    def _move_snps_up(tree: Tree) -> None:
+        """Give one branch's SNPs to its parent, as a caller editing a loaded tree might."""
+        node = next(n for n in tree.nodes.values() if n.snps and n.parent_name and n.depth > 1)
+        parent = tree.get(node.parent_name)
+        parent.snps = [*parent.snps, *node.snps]
+        node.snps = []
+
+    def test_a_tree_edited_after_the_table_was_read_gets_its_own_sites(
+        self, data: Path, tree: Tree
+    ) -> None:
+        cached = self._from_table(data, tree)
+        self._move_snps_up(tree)
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+
+        assert cached.stored_sites(tree, "grch38") is None
+        from_table = HaplogroupClassifier(tree, cached, reference="grch38")
+        assert self._index(from_table) == self._index(full)
+
+    def test_a_table_written_for_an_edited_tree_isnt_read_for_the_file_s_tree(
+        self, data: Path, tree: Tree
+    ) -> None:
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+        edited = Tree.from_json(data / "yfull_tree.json")
+        self._move_snps_up(edited)
+        assert edited.sha256 == tree.sha256
+        snp_table.load_for_tree(_csv(data), edited)
+
+        from_table = HaplogroupClassifier(
+            tree, snp_table.load_for_tree(_csv(data), tree), reference="grch38"
+        )
+        assert self._index(from_table) == self._index(full)
+        meta = snp_table.read_metadata(snp_table.table_path(_csv(data), tree.sha256))
+        assert meta is not None and meta["tree_content"] == tree.content_sha256()
+
     def test_a_position_whose_synonyms_disagree_is_stored_as_left_out(
         self, data: Path, tree: Tree
     ) -> None:
