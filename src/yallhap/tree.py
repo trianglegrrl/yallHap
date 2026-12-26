@@ -179,8 +179,8 @@ class Tree:
         # synonyms of one event with "/"
         snps_raw = data.get("snps", "")
         if isinstance(snps_raw, str):
-            snps = [s.strip() for s in snps_raw.split("/") if s.strip()]
-            mutation_count = sum(1 for event in snps_raw.split(",") if event.strip())
+            snps = list(filter(None, map(str.strip, snps_raw.split("/"))))
+            mutation_count = len(list(filter(None, map(str.strip, snps_raw.split(",")))))
         elif isinstance(snps_raw, list):
             snps = snps_raw
             mutation_count = len(snps_raw)
