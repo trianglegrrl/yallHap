@@ -52,6 +52,10 @@ class BranchScores(dict[str, dict[str, int]]):
         super().__init__(touched)
         self._sites = sites
 
+    def with_derived(self) -> list[tuple[str, dict[str, int]]]:
+        """The branches with a derived call, in order: the only ones a call can be made from."""
+        return [(name, counts) for name, counts in self.items() if counts["derived"]]
+
     @classmethod
     def none(cls) -> BranchScores:
         """No branch has a site."""
@@ -110,9 +114,9 @@ class ArrayEngine:
 
     def hits(self, calls: SampleCalls) -> SiteHits:
         """The sites a sample has calls at, each distinct call there judged if it is new."""
-        number = calls.numbers[self.index.site_position]
+        number = calls.by_position()[self.index.site_position]
         at = np.nonzero(number >= 0)[0]
-        key = number[at].astype(np.int64) * len(self.index.pairs) + self.index.site_pair[at]
+        key = number[at] * len(self.index.pairs) + self.index.site_pair[at]
         self._judge_new(key)
         return SiteHits(self.index.site_node[at], key)
 

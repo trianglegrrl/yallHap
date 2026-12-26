@@ -19,7 +19,7 @@ from yallhap.damage_evidence import (
     read_support,
     reads_vouch,
 )
-from yallhap.engine import ANCESTRAL, DAMAGE, DERIVED, UNDECIDED, SiteOutcome
+from yallhap.engine import ANCESTRAL, DAMAGE, DERIVED, UNDECIDED, BranchScores, SiteOutcome
 from yallhap.named_sites import _NamedSites
 from yallhap.snps import SNP
 from yallhap.tolerance import binomial_tail
@@ -74,6 +74,13 @@ def _same_clade_ancestors(path: list[str]) -> list[str]:
         if is_major_clade(name):
             return path[1 : i + 1]
     return []
+
+
+def _with_derived(scores: dict[str, dict[str, int]]) -> list[tuple[str, dict[str, int]]]:
+    """The branches with a derived call, in the order `scores` holds them."""
+    if isinstance(scores, BranchScores):
+        return scores.with_derived()
+    return [(name, counts) for name, counts in scores.items() if counts["derived"]]
 
 
 class _HeuristicEngine(_NamedSites):
@@ -323,12 +330,9 @@ class _HeuristicEngine(_NamedSites):
         # Find all candidate haplogroups with derived calls
         candidates: list[tuple[str, float, QCScores, SNPStats]] = []
 
-        for hg, scores in haplogroup_scores.items():
+        # Must have at least some derived calls
+        for hg, scores in _with_derived(haplogroup_scores):
             if hg not in self.tree:
-                continue
-
-            # Must have at least some derived calls
-            if scores["derived"] == 0:
                 continue
 
             total = scores["derived"] + scores["ancestral"]
@@ -553,7 +557,8 @@ class _HeuristicEngine(_NamedSites):
         on_path = set(self.tree.path_to_root(best_hg)) if best_hg in self.tree else {best_hg}
         alternatives: list[tuple[str, float]] = []
 
-        for hg, hg_scores in scores.items():
+        # A branch with no derived call has a share of 0, so it is never an alternative
+        for hg, hg_scores in _with_derived(scores):
             if hg in on_path:
                 continue
 

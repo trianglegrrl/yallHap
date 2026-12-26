@@ -298,8 +298,15 @@ class HaplogroupClassifier(_HeuristicEngine):
         if len(self._table) > MAX_DISTINCT_CALLS:
             self._new_call_table()
         grid = read_calls(reader, samples, self._index, self._table)
-        for column, sample in enumerate(samples):
-            calls = SampleCalls(grid[:, column], self._table, self._index)
+        # Only the positions the file has, a sample to a row, so each sample's calls lie together
+        rows = np.flatnonzero((grid >= 0).any(axis=1))
+        by_sample = np.ascontiguousarray(grid[rows].T)
+        del grid
+        for numbers, sample in zip(by_sample, samples, strict=True):
+            called = numbers >= 0
+            calls = SampleCalls(
+                rows[called], numbers[called].astype(np.int64), self._table, self._index
+            )
             yield self._table_filter.keep(calls), sample
 
     def read_batch(self, vcf_path: Path | str, samples: list[str]) -> dict[str, dict[int, Variant]]:
@@ -326,7 +333,7 @@ class HaplogroupClassifier(_HeuristicEngine):
             row = self._index.at.get(pos)
             if row is not None:
                 numbers[row] = self._table.add(variant)
-        return SampleCalls(numbers, self._table, self._index)
+        return SampleCalls.of(numbers, self._table, self._index)
 
     @property
     def reference_data(self) -> dict[str, object]:
@@ -427,7 +434,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         ) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
             numbers = read_bam_calls(reader, self._index, self._site_alleles, self._table)
-            return SampleCalls(numbers, self._table, self._index), reader.sample
+            return SampleCalls.of(numbers, self._table, self._index), reader.sample
 
     def _classify_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
         """Classify one sample's filtered calls with the configured engine."""

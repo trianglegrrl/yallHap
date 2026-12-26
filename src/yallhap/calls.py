@@ -54,22 +54,34 @@ class CallTable:
 
 @dataclass(frozen=True)
 class SampleCalls:
-    """One sample's call number at each of an index's positions (NO_CALL where it has none)."""
+    """One sample's calls: where in an index's positions it has one, and each one's number."""
 
-    numbers: Array
+    at: Array  # the places in index.positions with a call, ascending
+    numbers: Array  # the call number at each
     table: CallTable
     index: SiteIndex
 
+    @classmethod
+    def of(cls, numbers: Array, table: CallTable, index: SiteIndex) -> SampleCalls:
+        """From a call number per position of the index, NO_CALL where there is none."""
+        at = np.flatnonzero(numbers >= 0)
+        return cls(at, numbers[at].astype(np.int64), table, index)
+
+    def by_position(self) -> Array:
+        """The call number at each of the index's positions, NO_CALL where there is none."""
+        numbers = np.full(len(self.index.positions), NO_CALL, dtype=np.int64)
+        numbers[self.at] = self.numbers
+        return numbers
+
     def variants(self) -> dict[int, Variant]:
         """The calls as Variants by position, for code that works on those."""
-        at = np.nonzero(self.numbers >= 0)[0]
-        found = zip(self.index.positions[at].tolist(), self.numbers[at].tolist(), strict=True)
+        found = zip(self.index.positions[self.at].tolist(), self.numbers.tolist(), strict=True)
         return {pos: replace(self.table.variants[n], position=pos) for pos, n in found}
 
     def where(self, keep: Array) -> SampleCalls:
         """Only the calls whose number `keep` marks."""
-        kept = np.append(keep, False)[self.numbers]  # NO_CALL reads the last entry
-        return replace(self, numbers=np.where(kept, self.numbers, NO_CALL))
+        kept = keep[self.numbers]
+        return replace(self, at=self.at[kept], numbers=self.numbers[kept])
 
 
 class CallFlags:
@@ -108,7 +120,7 @@ class TableFilter:
         if not self._loose:
             return kept
         strict_flags, paired_flags = self._strict.get(), self._paired.get()
-        numbers = kept.numbers[kept.numbers >= 0]
+        numbers = kept.numbers
         paired = paired_flags[numbers]
         n_strict = int(np.count_nonzero(paired & strict_flags[numbers]))
         if n_strict >= DEFAULTS.paired_min_share * int(np.count_nonzero(paired)):
