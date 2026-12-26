@@ -86,28 +86,53 @@ def tree_sites(
     return branches, conflicts
 
 
-def build_site_index(tree: Tree, branches: Mapping[str, list[Marker]]) -> SiteIndex:
-    """The sites of the tree's branches, in the order given, as arrays."""
+@dataclass(frozen=True)
+class FlatSites:
+    """
+    A tree's sites as columns, branch by branch in the order they are summed in.
+
+    This is what a SNP table stores, so that a run needn't work the sites out again.
+    """
+
+    node: Array  # per site: node number
+    position: Array  # per site: its position on the reference
+    ancestral: list[str]
+    derived: list[str]
+    conflicts: dict[str, list[int]]  # branch -> positions left out (polarity_conflicts)
+
+
+def flatten(
+    tree: Tree, branches: Mapping[str, list[Marker]], conflicts: dict[str, list[int]]
+) -> FlatSites:
+    """The sites of the tree's branches, in the order given, as columns."""
     number = {name: i for i, name in enumerate(tree.nodes)}
+    node = [number[name] for name, sites in branches.items() for _ in sites]
+    flat = [site for sites in branches.values() for site in sites]
+    return FlatSites(
+        node=np.array(node, dtype=np.int64),
+        position=np.array([pos for pos, _ in flat], dtype=np.int64),
+        ancestral=[pair[0] for _, pair in flat],
+        derived=[pair[1] for _, pair in flat],
+        conflicts=conflicts,
+    )
+
+
+def build_site_index(n_nodes: int, sites: FlatSites) -> SiteIndex:
+    """The index of a tree of `n_nodes` nodes with these sites."""
+    positions, site_position = np.unique(sites.position, return_inverse=True)
     pair_number: dict[tuple[str, str], int] = {}
-    position, node_at, pair_at = [], [], []
-    n_sites = np.zeros(len(number), dtype=np.int64)
-    for name, sites in branches.items():
-        n = number[name]
-        n_sites[n] = len(sites)
-        for pos, pair in sites:
-            position.append(pos)
-            node_at.append(n)
-            pair_at.append(pair_number.setdefault(pair, len(pair_number)))
-    positions, site_position = np.unique(np.array(position, dtype=np.int64), return_inverse=True)
+    number = pair_number.setdefault
+    site_pair = [
+        number(pair, len(pair_number)) for pair in zip(sites.ancestral, sites.derived, strict=True)
+    ]
     return SiteIndex(
         positions=positions,
-        at={pos: i for i, pos in enumerate(positions.tolist())},
+        at=dict(zip(positions.tolist(), range(len(positions)), strict=True)),
         pairs=tuple(pair_number),
         site_position=site_position.reshape(-1),
-        site_node=np.array(node_at, dtype=np.int64),
-        site_pair=np.array(pair_at, dtype=np.int64),
-        n_sites=n_sites,
+        site_node=sites.node,
+        site_pair=np.array(site_pair, dtype=np.int64),
+        n_sites=np.bincount(sites.node, minlength=n_nodes),
     )
 
 

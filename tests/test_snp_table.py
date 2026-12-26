@@ -21,6 +21,7 @@ from click.testing import CliRunner
 from minitree import MINITREE_DIR, site_alleles, true_calls, write_vcf
 
 import yallhap
+from yallhap import classifier as classifier_module
 from yallhap import cli, snp_table
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
@@ -271,7 +272,9 @@ class TestIntegrity:
 
         assert meta is not None
         assert len(first) + 1 == snp_table.METADATA_WIDTH
-        assert meta["rows"] == body.count(b"\n") - 1  # the CSV header isn't a row
+        snps = body[: meta["sections"][0]]
+        assert meta["rows"] == snps.count(b"\n") - 1  # the header isn't a row
+        assert sum(meta["sections"]) == len(body)
         assert meta["body_sha256"] == hashlib.sha256(body).hexdigest()
 
     def test_a_truncated_body_is_rebuilt(
@@ -848,3 +851,154 @@ def _unwritable(tmp_path: Path, where: str) -> Path:
 def _restore(tmp_path: Path) -> None:
     if (tmp_path / "ro").exists():
         (tmp_path / "ro").chmod(0o755)
+
+
+class TestStoredSites:
+    """The table holds the tree's sites, so a classifier needn't work them out again."""
+
+    @staticmethod
+    def _index(clf: HaplogroupClassifier) -> tuple:
+        i = clf._index
+        return (
+            i.positions.tolist(),
+            i.at,
+            i.pairs,
+            i.site_position.tolist(),
+            i.site_node.tolist(),
+            i.site_pair.tolist(),
+            i.n_sites.tolist(),
+            clf.polarity_conflicts,
+        )
+
+    def _from_table(self, data: Path, tree: Tree, build: str = "grch38") -> SNPDatabase:
+        snp_table.load_for_tree(_csv(data, build), tree)
+        return snp_table.load_for_tree(_csv(data, build), tree)
+
+    @pytest.mark.parametrize("build", list(SEQID))
+    def test_they_are_the_sites_worked_out_from_the_whole_file(
+        self, data: Path, tree: Tree, build: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data, build)), reference=build)
+        cached = self._from_table(data, tree, build)
+        assert cached.stored_sites(tree, build) is not None
+
+        def refuse(*_: object) -> None:
+            raise AssertionError("the sites were worked out again")
+
+        monkeypatch.setattr(classifier_module, "tree_sites", refuse)
+        from_table = HaplogroupClassifier(tree, cached, reference=build)
+
+        assert self._index(from_table) == self._index(full)
+        assert len(full._index.positions) > 0
+
+    def test_a_position_whose_synonyms_disagree_is_stored_as_left_out(
+        self, data: Path, tree: Tree
+    ) -> None:
+        plain = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+        branch, sites = next(
+            (n, s)
+            for n, s in plain._node_to_snp_info.items()
+            if len(s) > 1 and n not in plain.polarity_conflicts
+        )
+        position, name = sites[0]
+        snp = plain._snp_name_to_snp[name]
+        fields = ["chrY", "point", "snp", position, position, ".", "+", ".", "FLIPPED", "FLIPPED"]
+        row = [*fields, snp.derived, snp.ancestral, *[""] * 7]
+        with _csv(data).open("a") as f:
+            f.write(",".join(f'"{field}"' for field in row) + "\n")
+        tree_path = data / "yfull_tree.json"
+        nested = json.loads(tree_path.read_text())
+        stack = [nested]
+        while stack:
+            node = stack.pop()
+            if node["id"] == branch:
+                node["snps"] += ", FLIPPED"
+            stack += node.get("children", [])
+        tree_path.write_text(json.dumps(nested))
+        edited = Tree.from_json(tree_path)
+
+        full = HaplogroupClassifier(edited, SNPDatabase.load(_csv(data)), reference="grch38")
+        from_table = HaplogroupClassifier(
+            edited, self._from_table(data, edited), reference="grch38"
+        )
+
+        assert branch not in plain.polarity_conflicts
+        assert full.polarity_conflicts[branch] == [position]
+        assert self._index(from_table) == self._index(full)
+
+    def test_another_tree_or_build_gets_none(self, data: Path, tree: Tree) -> None:
+        cached = self._from_table(data, tree)
+
+        assert cached.stored_sites(Tree.from_dict({"ROOT": ["A"]}), "grch38") is None
+        assert cached.stored_sites(tree, "grch37") is None
+
+    def test_they_go_once_the_snps_can_have_been_changed(self, data: Path, tree: Tree) -> None:
+        cached = self._from_table(data, tree)
+        full = SNPDatabase.load(_csv(data))
+
+        assert list(cached)  # makes the SNP objects, which a caller can then edit
+        assert cached.stored_sites(tree, "grch38") is None
+        after = HaplogroupClassifier(tree, cached, reference="grch38")
+        assert self._index(after) == self._index(
+            HaplogroupClassifier(tree, full, reference="grch38")
+        )
+
+    @pytest.mark.parametrize("section", [1, 2])
+    def test_a_damaged_section_is_rebuilt(
+        self, data: Path, tree: Tree, section: int, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        meta = snp_table.read_metadata(table)
+        assert meta is not None
+        first, body = table.read_bytes().split(b"\n", 1)
+        start = sum(meta["sections"][:section])
+        body = body[:start] + b"x" + body[start + 1 :]  # its header's first letter
+        _rewrite_all(table, first, body)
+        full = SNPDatabase.load(_csv(data))
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+        _same(db, full, tree, "grch38")
+
+    @pytest.mark.parametrize("sections", [None, [1, 2], [-1, 5, 5], "1,2,3", [10**9, 0, 0]])
+    def test_sizes_that_cant_be_the_sections_are_rebuilt(
+        self, data: Path, tree: Tree, sections: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        _rewrite_metadata(table, sections=sections)
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+
+    def test_a_site_of_a_node_the_tree_doesnt_have_is_rebuilt(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        meta = snp_table.read_metadata(table)
+        assert meta is not None
+        first, body = table.read_bytes().split(b"\n", 1)
+        snps, sites, conflicts = snp_table._split(body, meta["sections"])
+        lines = sites.split(b"\n")
+        lines[1] = str(len(tree.nodes)).encode() + lines[1][lines[1].index(b"\t") :]
+        _rewrite_all(table, first, snps + b"\n".join(lines) + conflicts)
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+
+
+def _rewrite_all(table: Path, first: bytes, body: bytes) -> None:
+    """Write a table whose metadata matches a changed body, so only the change is wrong."""
+    meta = json.loads(first.decode().removeprefix(snp_table.MAGIC))
+    old = meta["sections"]
+    meta["body_sha256"] = hashlib.sha256(body).hexdigest()
+    meta["sections"] = [old[0], len(body) - old[0] - old[2], old[2]]
+    table.write_bytes((snp_table.MAGIC + json.dumps(meta)).encode() + b"\n" + body)

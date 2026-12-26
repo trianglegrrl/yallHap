@@ -28,6 +28,7 @@ from __future__ import annotations
 import csv
 import glob
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -38,8 +39,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, get_args
 
+import numpy as np
+
 from yallhap.checksum import file_sha256
 from yallhap.errors import InputError
+from yallhap.site_index import FlatSites, flatten, tree_sites
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -52,6 +56,11 @@ from yallhap.tree import Tree
 FORMAT_VERSION = 3
 # The rows' columns, tab-separated under a header line: what a SNP holds
 COLUMNS = ("name", "position", "ancestral", "derived", "haplogroup")
+# After the SNPs, the tree's evidence sites in the order they are summed in (node is a
+# node's place in the tree file), then the positions left out of them
+SITE_COLUMNS = ("node", "position", "ancestral", "derived")
+CONFLICT_COLUMNS = ("node", "position")
+SECTIONS = (COLUMNS, SITE_COLUMNS, CONFLICT_COLUMNS)
 MAGIC = "# yallhap-snp-table "
 # Bytes of the metadata line, newline included: it is padded with spaces to this width
 METADATA_WIDTH = 1024
@@ -107,12 +116,12 @@ def load_for_tree(
         return SNPDatabase.load(path)
     refuse_unpublished_chain(path)
     beside = table_path(path, tree_sha256)
-    db = _read_table(beside, path, file_sha256(path), tree_sha256)
+    db = _read_table(beside, path, file_sha256(path), tree, tree_sha256)
     if db is not None:
         return db
     db = SNPDatabase.load(path)
     try:
-        _write_table(beside, path, db, tree.snp_names(), tree_sha256)
+        _write_table(beside, path, db, tree, tree_sha256)
     except (OSError, ValueError, csv.Error) as e:
         _log.info("SNP table %s not written: %s", beside, e)
         if on_unwritten is not None:
@@ -124,12 +133,12 @@ def _load_with_table(path: Path, tree: Tree, table: Path) -> SNPDatabase:
     """load_for_tree with a table the caller placed: used if current, else built there."""
     tree_sha256 = _check_table_request(path, tree, table)
     refuse_unpublished_chain(path)
-    db = _read_table(table, path, file_sha256(path), tree_sha256)
+    db = _read_table(table, path, file_sha256(path), tree, tree_sha256)
     if db is not None:
         return db
     _refuse_unwritable(table)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, tree.snp_names(), tree_sha256)
+    _write_or_raise(table, path, db, tree, tree_sha256)
     return db
 
 
@@ -145,7 +154,7 @@ def build_table(path: Path | str, tree: Tree, table: Path | str) -> dict[str, An
     tree_sha256 = _check_table_request(path, tree, table)
     _refuse_unwritable(table)
     db = SNPDatabase.load(path)
-    _write_or_raise(table, path, db, tree.snp_names(), tree_sha256)
+    _write_or_raise(table, path, db, tree, tree_sha256)
     meta = read_metadata(table)
     if meta is None:
         raise InputError(f"the SNP table {table} was written but can't be read back")
@@ -189,10 +198,10 @@ def _refuse_unwritable(table: Path) -> None:
 
 
 def _write_or_raise(
-    table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
+    table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str
 ) -> None:
     try:
-        rows = _write_table(table, source, db, names, tree_sha256)
+        rows = _write_table(table, source, db, tree, tree_sha256)
     except (OSError, ValueError, csv.Error) as e:
         reason = e.strerror if isinstance(e, OSError) and e.strerror else str(e)
         raise InputError(f"can't write the SNP table {table}: {reason}") from e
@@ -224,7 +233,7 @@ def read_metadata(table: Path) -> dict[str, Any] | None:
 
 
 def _read_table(
-    table: Path, source: Path, source_sha256: str, tree_sha256: str
+    table: Path, source: Path, source_sha256: str, tree: Tree, tree_sha256: str
 ) -> SNPDatabase | None:
     """The database in `table` if it is current for `source` and the tree, else None."""
     meta = read_metadata(table)
@@ -236,7 +245,9 @@ def _read_table(
             body = f.read()
         if hashlib.sha256(body).hexdigest() != meta["body_sha256"]:
             raise ValueError("it is damaged")
-        db = TableDatabase(_parse_body(body), meta["reference"])
+        rows, sites, conflicts = _split(body, meta["sections"])
+        stored = _parse_sites(sites, conflicts, list(tree.nodes))
+        db = TableDatabase(_parse_body(rows), meta["reference"], stored, tree_sha256)
         if len(db) != meta["rows"]:
             raise ValueError("it is damaged")
     except (OSError, ValueError) as e:
@@ -264,6 +275,7 @@ def _current(meta: dict[str, Any], source_sha256: str, tree_sha256: str) -> bool
         and isinstance(meta.get("skipped"), dict)
         and isinstance(meta.get("rows"), int)
         and meta.get("reference") in get_args(ReferenceGenome)
+        and _are_sizes(meta.get("sections"))
         and isinstance(meta.get("body_sha256"), str)
         and (lifted_from is None or isinstance(lifted_from, str))
     )
@@ -280,11 +292,19 @@ class TableDatabase(SNPDatabase):
 
     _LAZY = ("_snps", "_by_position_grch37", "_by_position_grch38", "_by_position_t2t")
 
-    def __init__(self, columns: dict[str, list[str]], reference: ReferenceGenome) -> None:
+    def __init__(
+        self,
+        columns: dict[str, list[str]],
+        reference: ReferenceGenome,
+        sites: FlatSites | None = None,
+        tree_sha256: str | None = None,
+    ) -> None:
         super().__init__()
         for name in self._LAZY:
             delattr(self, name)
         self._reference = reference
+        self._sites = sites
+        self._tree_sha256 = tree_sha256
         self._position = [int(p) for p in columns["position"]]
         self._columns: dict[str, list[str]] | None = columns
 
@@ -315,6 +335,13 @@ class TableDatabase(SNPDatabase):
         pairs = zip(columns["ancestral"], columns["derived"], strict=True)
         return dict(zip(columns["name"], zip(self._position, pairs, strict=True), strict=True))
 
+    def stored_sites(self, tree: Tree, reference: ReferenceGenome) -> FlatSites | None:
+        """The table's sites, for the tree it was made for, while the SNPs are as it had them."""
+        same_tree = self._tree_sha256 is not None and tree.sha256 == self._tree_sha256
+        if self._columns is None or reference != self._reference or not same_tree:
+            return None
+        return self._sites
+
     @property
     def positions(self) -> dict[ReferenceGenome, set[int]]:
         if self._columns is None:
@@ -326,13 +353,73 @@ class TableDatabase(SNPDatabase):
         return len(self._position) if self._columns is not None else super().__len__()
 
 
-def _parse_body(body: bytes) -> dict[str, list[str]]:
-    """The columns of a table's rows; ValueError if they aren't whole."""
+def _are_sizes(sections: object) -> bool:
+    """Whether a table's metadata gives the byte sizes of its three sections."""
+    return (
+        isinstance(sections, list)
+        and len(sections) == len(SECTIONS)
+        and all(type(size) is int and size >= 0 for size in sections)
+    )
+
+
+def _split(body: bytes, sizes: list[int]) -> list[bytes]:
+    """A table's sections; ValueError if the body isn't as long as they are together."""
+    if sum(sizes) != len(body):
+        raise ValueError("it is damaged")
+    ends = list(itertools.accumulate(sizes))
+    return [body[end - size : end] for size, end in zip(sizes, ends, strict=True)]
+
+
+def _parse_body(body: bytes, columns: tuple[str, ...] = COLUMNS) -> dict[str, list[str]]:
+    """The columns of a section's rows; ValueError if they aren't whole."""
     fields = body.decode("utf-8").replace("\n", "\t").split("\t")
-    width = len(COLUMNS)
-    if fields.pop() or len(fields) % width or tuple(fields[:width]) != COLUMNS:
+    width = len(columns)
+    if fields.pop() or len(fields) % width or tuple(fields[:width]) != columns:
         raise ValueError("its rows aren't whole")
-    return {name: fields[width + i :: width] for i, name in enumerate(COLUMNS)}
+    return {name: fields[width + i :: width] for i, name in enumerate(columns)}
+
+
+def _section(columns: tuple[str, ...], *values: list[Any]) -> bytes:
+    """A section's text: its header, then a row for each entry of the columns' values."""
+    lines = ["\t".join(columns)]
+    lines += ["\t".join(map(str, row)) for row in zip(*values, strict=True)]
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def _sites_sections(tree: Tree, db: SNPDatabase, reference: ReferenceGenome) -> list[bytes]:
+    """The tree's sites on `reference` and the positions left out, as two sections."""
+    sites = flatten(tree, *tree_sites(tree, db.markers(tree, reference)))
+    number = {name: i for i, name in enumerate(tree.nodes)}
+    left_out = [(number[name], pos) for name, found in sites.conflicts.items() for pos in found]
+    return [
+        _section(
+            SITE_COLUMNS,
+            sites.node.tolist(),
+            sites.position.tolist(),
+            sites.ancestral,
+            sites.derived,
+        ),
+        _section(CONFLICT_COLUMNS, [n for n, _ in left_out], [p for _, p in left_out]),
+    ]
+
+
+def _parse_sites(sites: bytes, conflicts: bytes, tree_nodes: list[str]) -> FlatSites:
+    """The sites two sections hold; ValueError if they aren't whole or name no such node."""
+    found = _parse_body(sites, SITE_COLUMNS)
+    node = np.array(found["node"], dtype=np.int64)
+    if len(node) and not 0 <= int(np.min(node)) <= int(np.max(node)) < len(tree_nodes):
+        raise ValueError("its sites aren't the tree's")
+    left_out: dict[str, list[int]] = {}
+    out = _parse_body(conflicts, CONFLICT_COLUMNS)
+    for number, position in zip(out["node"], out["position"], strict=True):
+        left_out.setdefault(tree_nodes[int(number)], []).append(int(position))
+    return FlatSites(
+        node=node,
+        position=np.array(found["position"], dtype=np.int64),
+        ancestral=found["ancestral"],
+        derived=found["derived"],
+        conflicts=left_out,
+    )
 
 
 def _table_rows(db: SNPDatabase, names: set[str]) -> tuple[bytes, int, ReferenceGenome]:
@@ -355,19 +442,21 @@ def _table_rows(db: SNPDatabase, names: set[str]) -> tuple[bytes, int, Reference
     return ("\n".join(lines) + "\n").encode("utf-8"), len(kept), build
 
 
-def _write_table(
-    table: Path, source: Path, db: SNPDatabase, names: set[str], tree_sha256: str
-) -> int:
+def _write_table(table: Path, source: Path, db: SNPDatabase, tree: Tree, tree_sha256: str) -> int:
     """
-    Write `source`'s rows for `names` to `table` (none if no row is kept); the count.
+    Write the SNPs of `source` that `tree` names, and the tree's sites, to `table` (nothing
+    if no SNP is kept); the count of SNPs.
 
     The table is written to a new temporary file beside it, which then replaces it.
     """
-    body, rows, reference = _table_rows(db, names)
+    snps, rows, reference = _table_rows(db, tree.snp_names())
     if not rows:
         return 0
+    sections = [snps, *_sites_sections(tree, db, reference)]
+    body = b"".join(sections)
     digest = hashlib.sha256(body).hexdigest()
-    metadata = _metadata_line(source, db, tree_sha256, rows, digest, reference)
+    sizes = [len(section) for section in sections]
+    metadata = _metadata_line(source, db, tree_sha256, rows, digest, reference, sizes)
     fd, name = tempfile.mkstemp(dir=table.parent, prefix=table.name + ".", suffix=".part")
     part = Path(name)
     try:
@@ -388,6 +477,7 @@ def _metadata_line(
     rows: int,
     body_sha256: str,
     reference: ReferenceGenome,
+    sections: list[int],
 ) -> bytes:
     """The table's first line, padded with spaces to METADATA_WIDTH bytes."""
     from yallhap import __version__
@@ -402,6 +492,7 @@ def _metadata_line(
         "skipped": dict(db.skipped),
         "rows": rows,
         "reference": reference,
+        "sections": sections,
         "body_sha256": body_sha256,
     }
     line = (MAGIC + json.dumps(meta, sort_keys=True)).encode("utf-8")

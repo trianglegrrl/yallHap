@@ -45,8 +45,8 @@ from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RAT
 from yallhap.heuristic import BRANCH_SUPPORT_K as BRANCH_SUPPORT_K
 from yallhap.heuristic import _HeuristicEngine
 from yallhap.heuristic import is_major_clade as is_major_clade
-from yallhap.site_index import Array, TreeArrays, build_site_index, tree_sites
-from yallhap.snp_table import load_for_tree
+from yallhap.site_index import Array, TreeArrays, build_site_index, flatten, tree_sites
+from yallhap.snp_table import TableDatabase, load_for_tree
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
@@ -202,17 +202,23 @@ class HaplogroupClassifier(_HeuristicEngine):
         Synonymous names (e.g. L21/M529/S145) are one observation, not three, and a site
         whose synonyms disagree on polarity is not used at all (polarity_conflicts).
         """
-        markers = self.snp_db.markers(self.tree, self.reference)
-        branches, self.polarity_conflicts = tree_sites(self.tree, markers)
+        sites = None
+        if isinstance(self.snp_db, TableDatabase):
+            sites = self.snp_db.stored_sites(self.tree, self.reference)
+        if sites is None:
+            markers = self.snp_db.markers(self.tree, self.reference)
+            sites = flatten(self.tree, *tree_sites(self.tree, markers))
+        self.polarity_conflicts = sites.conflicts
         # A tree that names no SNPs (a test fixture) has no sites to count. The Bayesian
         # engine then takes its branches' SNPs from the database, for its likelihood only
         self._tree_names_snps = any(node.snps for node in self.tree.nodes.values())
         if self._bayesian_classifier is not None and not self._tree_names_snps:
-            branches = self._bayesian_classifier.database_sites()
-        self._index = build_site_index(self.tree, branches)
+            from_database = self._bayesian_classifier.database_sites()
+            sites = flatten(self.tree, from_database, sites.conflicts)
+        self._index = build_site_index(len(self.tree.nodes), sites)
         self._tree_arrays = TreeArrays.of(self.tree)
         self._tree_version = self.tree.version_string
-        if not branches and self._tree_names_snps:
+        if not len(sites.node) and self._tree_names_snps:
             raise InputError(
                 f"No tree SNP has a {self.reference} position in the SNP database, so "
                 f"nothing can be called. Check that -r matches the database (YBrowse "
