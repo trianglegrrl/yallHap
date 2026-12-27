@@ -29,3 +29,9 @@ references:
     authors:
       - family-names: Hardie
         given-names: Alaina
+  - type: data
+    title: "yallHap 2.3.0: per-man calls, summaries and scripts behind the paper"
+    doi: 10.5281/zenodo.25684720
+    authors:
+      - family-names: Hardie
+        given-names: Alaina
