@@ -48,8 +48,9 @@
   than 8,000 reads the BAM counts can differ, with more reads counted. A BCF, or a VCF
   whose text isn't plain enough, is read through pysam as before. The text reader parses
   only the records at the tree's sites, so a malformed record elsewhere in a VCF is no
-  longer reported; one at a tree's site still is. A VCF with a position not written in plain digits is
-  read through pysam.
+  longer reported; one at a tree's site still is. A VCF with a position that isn't a number, or with a
+  tree site's position not written in plain digits, is read through pysam, which reports
+  a record it can't parse.
 - **numpy is a required dependency** (1.24 or later). In 2.2 only `yallhap.eigenstrat` and
   the validation scripts needed it.
 - A `HaplogroupClassifier` shared between threads classifies one sample at a time: its

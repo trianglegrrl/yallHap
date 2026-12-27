@@ -1,5 +1,5 @@
 {
-  "description": "The sim_tier golden calls (results/sim_tier_golden.tsv) that changed when a Bayesian call stopped ending on a branch whose own markers don't favour it, and a well-covered VCF's calls with a depth and a genotype quality stopped needing 10 reads and GQ 20. The golden was not regenerated when those went in; the release tier found the two calls. The simulated men and the reference files are the same. IDs and calls only.",
+  "description": "The sim_tier golden calls (results/sim_tier_golden.tsv) that changed when a Bayesian call stopped ending on a branch whose own markers don't favour it (commits 5fcd2b9 and d0b5e33). The golden was not regenerated when those went in; the release tier found the two calls. The simulated men and the reference files are the same. IDs and calls only.",
   "previous_golden": {
     "git_blob": "b866743990b8a5de43df4282adb566dc7045c891",
     "sha256": "1dcd647ef7a4f6999d240ebb70781fe34d7eeacb7c9c20a68f3ba69f08b00b78"
