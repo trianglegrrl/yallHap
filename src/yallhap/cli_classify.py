@@ -22,10 +22,11 @@ from yallhap.cli_common import (
     ERROR_RATE,
     EXIT_CODES_HELP,
     EXIT_NO_CALL,
-    _ancient_filter_defaults,
     _atomic_write,
     _check_writable,
     _exit_on_error,
+    _filter_options,
+    _hint_bam_threads,
     _is_bam_file,
     _load_snp_database,
     _load_tree,
@@ -40,6 +41,10 @@ from yallhap.contamination import estimate_contamination as estimate_contaminati
 from yallhap.report import ClassifyExtras, IsoggLabel, write_result
 from yallhap.snps import SNP
 from yallhap.vcf import Variant
+
+BAM_THREADS_HINT = (
+    "--threads 4 about halves the time a large BAM takes to read, and gives the same call"
+)
 
 
 @click.command(epilog=EXIT_CODES_HELP)
@@ -84,6 +89,16 @@ from yallhap.vcf import Variant
     help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
 )
 @click.option(
+    "--threads",
+    type=click.IntRange(min=1),
+    default=1,
+    help=(
+        "Threads for reading a BAM: those past the first decompress it (up to 4 of them), "
+        "which about halves the time a large BAM takes. The call is the same "
+        "(BAM input only) [default: 1]"
+    ),
+)
+@click.option(
     "--ancient",
     is_flag=True,
     help="Ancient DNA mode: the heuristic sets aside calls deamination could have produced "
@@ -104,13 +119,15 @@ from yallhap.vcf import Variant
     "--min-depth",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
+    help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
+    "well-covered VCF if --min-quality isn't given either]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or for calls with "
+    "a depth in a well-covered VCF if --min-depth isn't given either]",
 )
 @click.option(
     "--bayesian",
@@ -226,6 +243,7 @@ def classify(
     sample: str | None,
     min_base_quality: int,
     min_mapping_quality: int,
+    threads: int,
     ancient: bool,
     transversions_only: bool,
     damage_rescale: str,
@@ -271,7 +289,7 @@ def classify(
                 "is the same file as --output; give the TSV its own path",
                 param_hint="'--tsv-out'",
             )
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
+        depth_filter, quality_filter = _filter_options(ancient, min_depth, min_quality)
         bgzf.require_complete(input_file)
 
         # Load tree
@@ -291,8 +309,8 @@ def classify(
             tree=tree_obj,
             snp_db=snp_db_obj,
             reference=reference,  # type: ignore
-            min_depth=min_depth,
-            min_quality=min_quality,
+            min_depth=depth_filter,
+            min_quality=quality_filter,
             ancient_mode=ancient,
             transversions_only=transversions_only,
             damage_rescale=damage_rescale,  # type: ignore
@@ -343,14 +361,18 @@ def classify(
                     "genotype quality to rescale. Use --ancient or --transversions-only",
                     err=True,
                 )
+            if threads == 1:
+                _hint_bam_threads([input_file], BAM_THREADS_HINT)
             # One pileup serves the call and --estimate-contamination
-            variants, sample_name = classifier.read_bam_variants(
-                input_file, min_base_quality, min_mapping_quality
+            calls, sample_name = classifier._read_bam_calls(
+                input_file, min_base_quality, min_mapping_quality, threads
             )
-            result = classifier._classify_bam_variants(variants, sample_name)
+            result = classifier._classify_bam_calls(calls, sample_name)
         else:
-            variants, sample_name = classifier._read_vcf_variants(input_file, sample)
-            result = classifier.classify_variants(variants, sample_name)
+            if threads > 1:
+                click.echo("Note: --threads is ignored for VCF input; one reads it", err=True)
+            calls, sample_name = classifier._read_vcf_calls(input_file, sample)
+            result = classifier._classify_calls(calls, sample_name)
 
         # Fields the user asked for; each is written even when it has no value
         floor = min_path_derived or default_min_path_derived(bayesian)
@@ -366,8 +388,23 @@ def classify(
             )
         contamination = None
         if estimate_contamination:
+            # A VCF's calls have passed the depth filter if they have a depth
+            variants = calls.variants()
+            min_reads = classifier.min_depth
+            if not is_bam:
+                variants = {
+                    pos: v
+                    for pos, v in variants.items()
+                    if v.depth is not None or sum(v.allele_depth or ()) >= min_reads
+                }
+                min_reads = 1
             contamination = _estimate_contamination(
-                classifier, result, variants, error_rate, transversions_only or ancient
+                classifier,
+                result,
+                variants,
+                error_rate,
+                min_reads,
+                transversions_only or ancient,
             )
         extras = ClassifyExtras(
             branch_p_value, branch_error_rate, floor, min_posterior, isogg_label, contamination
@@ -403,12 +440,14 @@ def _estimate_contamination(
     result: HaplogroupCall,
     variants: dict[int, Variant],
     error_rate: float,
+    min_depth: int,
     transversions_only: bool,
 ) -> tuple[ContaminationResult, ContaminationResult]:
     """
     Estimate contamination from the called lineage's sites (see yallhap.contamination).
 
-    `variants` is the read the call was made from. Returns the estimate over the
+    `variants` is the read the call was made from, and min_depth the fewest reads a
+    site needs. Returns the estimate over the
     whole path and over its deepest branches alone.
     """
     if result.haplogroup == "NA":
@@ -421,7 +460,7 @@ def _estimate_contamination(
             variants,
             sites,
             error_rate=error_rate,
-            min_depth=classifier.min_depth,
+            min_depth=min_depth,
             transversions_only=transversions_only,
         )
 

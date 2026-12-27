@@ -26,6 +26,13 @@ class ClassifierDefaults:
     # Variant filters, modern samples
     min_depth: int = 10
     min_quality: int = 20
+    # The same for a VCF call that has both a depth and a genotype quality: GQ already
+    # says how far to trust it, and a 30x genome has only about 15 reads on chrY. Only for
+    # a sample in which at least this share of such calls meet the minimums above: a
+    # shallow genome, or a woman's few stray reads, keeps those
+    paired_min_depth: int = 1
+    paired_min_quality: int = 0
+    paired_min_share: float = 0.5
     # Variant filters with ancient mode: damaged, low-coverage calls are kept
     ancient_min_depth: int = 1
     ancient_min_quality: int = 0
@@ -47,7 +54,11 @@ class ClassifierDefaults:
     min_mapping_quality: int = 20
 
     def filters(self, ancient: bool) -> tuple[int, int]:
-        """The default (min_depth, min_quality) with or without ancient mode."""
+        """The default (min_depth, min_quality) with or without ancient mode.
+
+        Without it, a VCF call that has both a depth and a genotype quality may use
+        paired_min_depth and paired_min_quality instead (see HaplogroupClassifier).
+        """
         if ancient:
             return self.ancient_min_depth, self.ancient_min_quality
         return self.min_depth, self.min_quality

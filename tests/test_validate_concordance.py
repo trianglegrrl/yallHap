@@ -68,7 +68,7 @@ class TestConfigOptions:
         options = _load().config_options()
 
         for name in ("heuristic", "bayes_uniform", "bayes_edge"):
-            assert (options[name]["min_depth"], options[name]["min_quality"]) == (10, 20)
+            assert (options[name]["min_depth"], options[name]["min_quality"]) == (None, None)
 
     def test_ancient_configs_use_the_cli_ancient_defaults(self) -> None:
         options = _load().config_options()
@@ -86,7 +86,7 @@ class TestConfigOptions:
     def test_filter_groups_read_the_vcf_once_per_distinct_filter(self) -> None:
         groups = _load().filter_groups()
 
-        assert sorted(groups[(10, 20)]) == ["bayes_edge", "bayes_uniform", "heuristic"]
+        assert sorted(groups[(None, None)]) == ["bayes_edge", "bayes_uniform", "heuristic"]
         assert (1, 0) in groups and len(groups) == 2
 
 
@@ -267,9 +267,9 @@ class TestClassifyReadsOncePerChunk:
         options = mod.config_options()
         assert len(reads) == 1
         read_filters = sorted(
-            (options[c]["min_depth"], options[c]["min_quality"]) for c in reads[0]
+            ((options[c]["min_depth"], options[c]["min_quality"]) for c in reads[0]), key=str
         )
-        assert read_filters == sorted(mod.filter_groups())
+        assert read_filters == sorted(mod.filter_groups(), key=str)
         assert set(results) == set(mod.CONFIGS)
         assert all(len(rows) == 2 for rows in results.values())
 
@@ -320,7 +320,7 @@ class TestMain:
         assert result.exit_code == 0, result.output
         summary = json.loads((out / "summary.json").read_text())
         assert summary["configs"] == mod.config_options()
-        assert summary["configs"]["heuristic"]["min_depth"] == 10
+        assert summary["configs"]["heuristic"]["min_depth"] is None
         assert summary["n_samples"] == 1
 
 

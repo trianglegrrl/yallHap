@@ -22,7 +22,7 @@ from yallhap.liftover import BUILD_LABEL as _BUILD_LABEL
 from yallhap.liftover import CHRY_LENGTH, LIFTED_PREFIX, check_chain, unpublished_chain
 
 if TYPE_CHECKING:
-    pass
+    from yallhap.tree import Tree
 
 ReferenceGenome = Literal["grch37", "grch38", "t2t"]
 
@@ -474,6 +474,15 @@ class SNPDatabase:
         """Iterate over all SNPs."""
         return iter(self._snps.values())
 
+    def markers(
+        self, tree: Tree, reference: ReferenceGenome
+    ) -> dict[str, tuple[int, tuple[str, str]]]:
+        """
+        Position on `reference` and (ancestral, derived) alleles by SNP name, for at least
+        every SNP the tree names that has them.
+        """
+        return marker_map(snps_by_name(self, tree.snp_names(), reference), reference)
+
     @property
     def positions(self) -> dict[ReferenceGenome, set[int]]:
         """Return set of all positions for each reference."""
@@ -614,6 +623,17 @@ def snps_by_name(
             if alias in names:
                 by_name[alias] = snp
     return by_name
+
+
+def marker_map(
+    by_name: dict[str, SNP], reference: ReferenceGenome
+) -> dict[str, tuple[int, tuple[str, str]]]:
+    """Position and (ancestral, derived) alleles of each SNP placed on `reference`."""
+    return {
+        name: (position, (snp.ancestral, snp.derived))
+        for name, snp in by_name.items()
+        if (position := snp.get_position(reference)) is not None
+    }
 
 
 def consistent_sites(

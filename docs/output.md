@@ -6,7 +6,7 @@
 
 ```json
 {
-  "yallhap_version": "2.2.0",
+  "yallhap_version": "2.3.0",
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
   "call_status": "ok",
@@ -151,7 +151,7 @@ or `credible_set_95` columns: with `--bayesian`, `confidence` holds the posterio
 | 1 | `classify`: no call (`NA`). `batch`: at least one file failed (an `NA` there is a row with status `low_evidence` or `no_call`, not a failure) |
 | 2 | Usage error, including a path that doesn't exist (input, `--tree`, `--snp-db`, `--isogg-db`) or an output path that can't be written or is a file the command reads (an input, its index, the tree or a database) |
 | 10 | A file yallHap needs while running is missing, such as the T2T liftover chains |
-| 11 | Invalid input: a truncated, unindexed or malformed VCF or BAM, a sample the VCF doesn't have, the wrong build, or an unusable SNP database, tree, bundle or liftover chain |
+| 11 | Invalid input: a truncated, unindexed or malformed VCF or BAM, a sample the VCF doesn't have, the wrong build, or an unusable SNP database, tree, bundle or liftover chain. A malformed record in a plain-text VCF is reported only at the tree's sites |
 | 99 | Internal error: any error not listed above, including a `ValueError` that isn't about the input; rerun as `yallhap --debug <command> ...` for the traceback |
 | 130 | Interrupted (Ctrl-C) |
 
@@ -184,6 +184,12 @@ The posterior floor. If the haplogroup reached so far has a clade posterior unde
 that much, which can be an unobserved intermediate. A call that would step up to the root is
 `NA`, `low_evidence`. The deeper candidates stay in `alternatives`. `--min-posterior 0`
 turns the floor off.
+
+Split branches. A call never ends on a branch where as many of its own markers are ancestral
+as derived, or more. There the evidence cancels out and the prior, which favours branches
+with many descendants, would decide. The call steps up to the nearest ancestor whose own
+markers favour it, passing branches with no usable marker. Calls at GQ 3 or below aren't
+counted here, though `snp_stats` does count them. A branch further up the path may be split when the ones below it are supported.
 
 The
 `posterior` reported is the called node's clade posterior: the sum over every region in

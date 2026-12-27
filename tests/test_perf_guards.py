@@ -13,7 +13,7 @@ import random
 import pytest
 from minitree import as_variants, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
-from yallhap import bayesian
+from yallhap import bayesian, fast_vcf
 from yallhap.classifier import HaplogroupClassifier
 from yallhap.snps import SNP
 from yallhap.tree import Node
@@ -69,10 +69,8 @@ def test_classify_builds_only_tree_positions(tree, off_tree_vcf, monkeypatch):
     """F9: classify() builds no Variant for a chrY record the tree never uses."""
     path, n_tree, _ = off_tree_vcf
     built = []
-    from yallhap import vcf
-
-    real = vcf.record_to_variant
-    monkeypatch.setattr(vcf, "record_to_variant", lambda r, s: built.append(1) or real(r, s))
+    real = fast_vcf._variant
+    monkeypatch.setattr(fast_vcf, "_variant", lambda *a: built.append(1) or real(*a))
     _classifier(tree).classify(path)
     assert 0 < len(built) <= n_tree
 
@@ -103,12 +101,22 @@ def _samples_decoded(clf_call, monkeypatch):
     return widths
 
 
-def test_classify_decodes_only_its_sample(tree, multi_sample_vcf, monkeypatch):
-    """F6: classify() of one sample in a 3-sample VCF decodes one sample per record."""
-    widths = _samples_decoded(
-        lambda: _classifier(tree).classify(multi_sample_vcf, "S2"), monkeypatch
-    )
-    assert widths and set(widths) == {1}
+def test_classify_decodes_only_its_sample(tree, tmp_path, monkeypatch):
+    """F6: classify() of one man in a VCF of three parses none of the others' calls."""
+    clf = _classifier(tree)
+    alleles = site_alleles(clf)
+    calls = true_calls(clf, TARGET)
+    none = dict.fromkeys(calls, 0)
+    path = write_vcf(tmp_path / "three.vcf", alleles, {"S1": none, "S2": calls, "S3": none})
+    alone = write_vcf(tmp_path / "one.vcf", alleles, {"S2": calls})
+    parsed = []
+    real = fast_vcf._variant
+    monkeypatch.setattr(fast_vcf, "_variant", lambda *a: parsed.append(a) or real(*a))
+    clf.classify(path, "S2")
+    among_three = parsed.copy()
+    parsed.clear()
+    _classifier(tree).classify(alone)
+    assert among_three == parsed != []
 
 
 def test_read_batch_decodes_only_requested_samples(tree, multi_sample_vcf, monkeypatch):
@@ -222,16 +230,7 @@ def _count_branch_likelihoods(tree, monkeypatch):
     return created, reached
 
 
-def test_branch_likelihoods_cover_whole_tree_today(tree, monkeypatch):
-    """Pinned: one object per tree node today, reached or not (F4 cuts it to reached nodes)."""
+def test_likelihoods_only_for_distinct_calls(tree, monkeypatch):
+    """F4: one BranchLikelihood per distinct call and pair of alleles, not one per branch."""
     created, reached = _count_branch_likelihoods(tree, monkeypatch)
-    assert len(reached) < len(tree.nodes)
-    assert len(created) == len(tree.nodes)
-
-
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="F4: BranchLikelihood only for reached nodes"
-)
-def test_branch_likelihoods_only_reached_nodes(tree, monkeypatch):
-    created, reached = _count_branch_likelihoods(tree, monkeypatch)
-    assert len(created) <= len(reached)
+    assert 0 < len(created) <= len(reached)

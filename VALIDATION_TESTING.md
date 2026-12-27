@@ -13,12 +13,12 @@ not accuracy against an independent truth.
 | 1000 Genomes Phase 3 chrY | 1,201 | yhaplo's calls for the 1000Y men (Poznik et al. 2016) | GRCh37 | [docs/validation/1kg_phase3.md](docs/validation/1kg_phase3.md) |
 | AADR v66.p1 1240K | 10,993 | AADR annotation, Y haplogroup in terminal mutation notation | GRCh37 | [docs/validation/aadr_v66p1.md](docs/validation/aadr_v66p1.md) |
 | gnomAD v3.1.2 HGDP/1KG, 1000 Genomes men (~30x) | 1,199 | yhaplo's 1000Y calls, as for Phase 3 | GRCh38 | [docs/validation/gnomad_v312_1kg.md](docs/validation/gnomad_v312_1kg.md) |
-| gnomAD v3.1.2 HGDP/1KG, HGDP men (~30x) | 545 | yhaplo on the same genotypes (REFERENCE_DATA.md) | GRCh38 | [docs/validation/gnomad_v312_hgdp.md](docs/validation/gnomad_v312_hgdp.md) |
+| gnomAD v3.1.2 HGDP/1KG, HGDP men (~30x) | 543 | yhaplo on the same genotypes (REFERENCE_DATA.md) | GRCh38 | [docs/validation/gnomad_v312_hgdp.md](docs/validation/gnomad_v312_hgdp.md) |
 
 Each call is scored by its relation to the label's node in the tree: exact, ancestor
 (with how many levels short), descendant, other lineage, or no call, with 95% Wilson
 intervals. Configurations are compared on the same men with exact McNemar tests,
-Holm-adjusted. For AADR, whose labels were called from whole BAMs, calls are also scored
+Holm-adjusted. For AADR, whose labels come from a method that also reads off-target sites, calls are also scored
 against the attainable node: the deepest node on the label's path that the man has a
 called site at.
 
@@ -27,33 +27,33 @@ Summary (from the tables linked above):
 | Dataset | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---|---:|---:|---:|---:|
 | 1000 Genomes | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
-| 1000 Genomes | Bayesian, uniform prior | 13.3% | 13.3% | 99.9% | 0.1% |
+| 1000 Genomes | Bayesian, uniform prior | 13.6% | 13.6% | 99.9% | 0.1% |
 | AADR | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
 | AADR | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
-| AADR | Bayesian, uniform prior | 36.5% | 69.7% | 97.2% | 2.6% |
-| AADR | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
-| gnomAD, 1000 Genomes men | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
-| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 8.8% | 9.3% | 99.9% | 0.1% |
-| gnomAD, HGDP men | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| gnomAD, HGDP men | Bayesian, uniform prior | 2.9% | 3.1% | 99.4% | 0.6% |
+| AADR | Bayesian, uniform prior | 36.5% | 69.7% | 97.4% | 2.3% |
+| AADR | Bayesian, ancient | 33.1% | 63.8% | 98.0% | 1.7% |
+| gnomAD, 1000 Genomes men | Heuristic | 11.2% | 11.3% | 99.9% | 0.1% |
+| gnomAD, 1000 Genomes men | Bayesian, uniform prior | 9.1% | 9.2% | 99.9% | 0.1% |
+| gnomAD, HGDP men | Heuristic | 2.6% | 2.6% | 99.8% | 0.2% |
+| gnomAD, HGDP men | Bayesian, uniform prior | 2.9% | 2.9% | 99.8% | 0.2% |
 
 - On 1000 Genomes the engines don't differ significantly; both usually call deeper than
   yhaplo (79% of men heuristic, 86% Bayesian).
 - On AADR the Bayesian engine reaches the attainable node far more often than the
   heuristic, which stops a median of 2 to 3 levels short, but leaves the label's
-  lineage more often (p < 10^-9 for both differences).
-- The edge-length prior matches the labels as often as the uniform prior (AADR exact: 46
-  vs 46 discordant men, p = 1).
+  lineage more often (p < 10^-6 for both differences).
+- The edge-length prior matches the labels as often as the uniform prior (AADR exact: 49
+  vs 72 discordant men, Holm p = 0.09).
 - On gnomAD's ~30x genomes of the same 1000 Genomes men, both engines stay on yhaplo's
-  lineage for all but one man and call deeper than yhaplo more often than at ~4x (84%
-  heuristic, 90% Bayesian); the heuristic matches the label exactly more often than the
-  Bayesian engine (exact: 25 vs 60 discordant men, Holm p = 0.002). Heuristic ancient mode stops above the label for 4%
+  lineage for all but one man and call deeper than yhaplo more often than at ~4x (85%
+  heuristic, 91% Bayesian). The engines don't differ significantly in exact matches (31 vs
+  56 discordant men, Holm p = 0.12). Heuristic ancient mode stops above the label for 4%
   of these men, against 6% on the Phase 3 genotypes; Bayesian ancient mode has the
-  uniform prior's relation to the label for all but 14 men.
+  uniform prior's relation to the label for all but 12 men.
 - On the HGDP men, labelled by yhaplo from the same genotypes, every configuration stays
-  on the label's lineage for 99.4% to 99.6% of men and the engines don't differ (exact:
-  7 vs 7 discordant men, Holm p = 1). With whole-genome data the label is rarely deeper
-  than the data can show: 20 of 1,199 men on gnomAD's 1000 Genomes men and 5 of 545 HGDP
+  on the label's lineage for 99.8% of men, all but one, and the engines don't differ (exact:
+  8 vs 6 discordant men, Holm p = 1). With whole-genome data the label is rarely deeper
+  than the data can show: 1 of 1,199 men on gnomAD's 1000 Genomes men and 0 of 543 HGDP
   men, so there the attainable node is nearly always the label.
 
 ### Reproducing the concordance results
@@ -64,7 +64,7 @@ version, git commit, tree and SNP database hashes, arguments, exclusions and per
 2026-10-28. The bundle lists those by checksum only, and YBrowse serves only its current
 file, so they can't be fetched again: `yallhap download --bundle 2026.10` today gets the
 same tree, ISOGG lists and chains, but whatever SNP file YBrowse serves that day, and the
-calls can differ. Each page names the YBrowse file it was scored with and its sha256. The 2.2.0 tables were
+calls can differ. Each page names the YBrowse file it was scored with and its sha256. The 2.2.0 and 2.3.0 tables were
 scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
 can't be fetched again either (its sha256 is in the CHANGELOG).
 
@@ -317,11 +317,11 @@ yallHap uses the YFull 2025 tree, while many ground truth datasets use older ISO
 |------|----------|-------------|---:|---:|---:|
 | Heuristic | General use | No | 99.9% | 44.7% | 1.3% |
 | Heuristic, ancient | Ancient DNA | No | 99.9% | 44.3% | 1.1% |
-| Bayesian | General use | Optional | 99.9% | 69.7% | 2.6% |
-| Bayesian, ancient | Ancient DNA | Optional | 99.9% | 65.5% | 2.7% |
+| Bayesian | General use | Optional | 99.9% | 69.7% | 2.3% |
+| Bayesian, ancient | Ancient DNA | Optional | 99.9% | 63.8% | 1.7% |
 
-On modern genomes the two engines stay on the labels' lineage equally often; on gnomAD's
-1000 Genomes men the heuristic matches the label exactly more often. On ancient DNA the
+On modern genomes the two engines stay on the labels' lineage equally often, and their
+exact matches don't differ significantly. On ancient DNA the
 Bayesian engine calls much closer to what the data supports, and leaves the label's
 lineage somewhat more often.
 

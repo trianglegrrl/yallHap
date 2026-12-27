@@ -313,6 +313,15 @@ def _quoted_prose() -> list[tuple[str, str]]:
             f"{ahead('gnomad_v312_1kg', 'bayes_uniform')} Bayesian)",
         ),
         ("docs/validation/README.md", f"for {_range(hgdp).replace('-', '% to ')} of them"),
+        (
+            "docs/validation/README.md",
+            f"lineage less often ({other('bayes_ancient')} against {other('bayes_uniform')})",
+        ),
+        (
+            "README.md",
+            f"lineage less often ({other('bayes_ancient')} of men against "
+            f"{other('bayes_uniform')})",
+        ),
         ("README.md", f"more often when under about {edge} of chrY sites are called"),
         ("README.md", guide[1]),
         ("docs/guide.md", guide[2]),
@@ -550,9 +559,9 @@ def _three(values: list[int]) -> str:
 
 
 def _regeneration_sentences() -> dict[str, list[str]]:
-    # The release these sentences describe; sim_tier_batch.json has since been rerun
+    # The release these sentences describe; both have since been rerun
     batch = json.loads((RESULTS / "simulation" / "sim_tier_batch_2.2.json").read_text())
-    grid = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    grid = json.loads((RESULTS / "simulation" / "sim_tier_grid_2.2.json").read_text())
     sweep = json.loads((RESULTS / "simulation" / "g2_sweep.json").read_text())
     branch = json.loads((RESULTS / "simulation" / "b6c_branch_sweep.json").read_text())
     men, full = batch["men"], batch["full_coverage_men"]
@@ -645,7 +654,7 @@ def _pooled(grid: dict) -> dict[str, dict]:
 
 
 def _seed_runs() -> dict[str, dict]:
-    seven = json.loads((RESULTS / "sim_tier_grid.json").read_text())
+    seven = json.loads((RESULTS / "simulation" / "sim_tier_grid_2.2.json").read_text())
     others = json.loads((RESULTS / "simulation" / "grid_gate_seeds.json").read_text())["seeds"]
     return {"7": seven, **others}
 
@@ -842,6 +851,8 @@ def test_the_simulation_wordings_hold_for_the_tables() -> None:
 
 # C5's summary before G11 (results/downsample_agreement/summary.json at 5b62c71)
 C5_BEFORE_G11 = "987a961c03347ed2ead61abcc288e4adb5204096"
+# The run after it, released with 2.2.0
+C5_2_2 = "84ae5ce70ccdec8d540541741b3345c647b809e0"
 
 
 def _c5_major_clade(summary: dict, engine: str) -> str:
@@ -849,21 +860,14 @@ def _c5_major_clade(summary: dict, engine: str) -> str:
 
 
 def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
-    """The C5 page and G11's CHANGELOG entry compare the run before G11 (from its blob in
-    the history) with the committed run after it."""
+    """G11's CHANGELOG entry compares the run before G11 with the run after it, released
+    with 2.2.0. Both come from their blobs in the history."""
     before_raw = read_git_object(C5_BEFORE_G11)
     before = json.loads(before_raw)
-    after = json.loads((RESULTS / "downsample_agreement" / "summary.json").read_text())
+    after = json.loads(read_git_object(C5_2_2))
     assert before["commit"].startswith("21a178b") and before["men"] == after["men"]
     assert before["results"]["bayesian"] == after["results"]["bayesian"]
     old, new = _c5_major_clade(before, "heuristic"), _c5_major_clade(after, "heuristic")
-    page = (
-        f"On the same {after['men']:,} men its heuristic reached the major clade of the man's "
-        f"own full-coverage call at 1,000 sites in {old} of draws, against this run's {new}. "
-        f"Its Bayesian numbers are this run's, to the last digit. Its summary is git blob "
-        f"`{C5_BEFORE_G11}`."
-    )
-    assert page in _flat("docs/validation/downsample_agreement.md")
     above = {
         arm: f"{100 * before['results']['heuristic'][arm]['above_major_clade']['value']:.1f}%"
         for arm in ("300", "1000")
@@ -877,6 +881,24 @@ def test_c5s_before_and_after_g11_figures_are_the_records() -> None:
         f"{new} reach it"
     )
     assert changelog in _flat("CHANGELOG.md")
+
+
+def test_the_down_sampling_page_compares_the_2_2_run_with_the_committed_one() -> None:
+    before = json.loads(read_git_object(C5_2_2))
+    after = json.loads((RESULTS / "downsample_agreement" / "summary.json").read_text())
+    assert before["commit"].startswith("fa790da") and before["men"] == after["men"]
+
+    def share(summary: dict, arm: str, measure: str) -> str:
+        return f"{100 * summary['results']['bayesian'][arm][measure]['value']:.1f}%"
+
+    page = (
+        f"Its Bayesian engine left the lineage of the man's own full-coverage call in "
+        f"{share(before, '100', 'off_lineage')} of draws at 100 sites, against this run's "
+        f"{share(after, '100', 'off_lineage')}, and matched that call exactly at 1,000 sites in "
+        f"{share(before, '1000', 'exact')}, against this run's {share(after, '1000', 'exact')}."
+    )
+    text = _flat("docs/validation/downsample_agreement.md")
+    assert page in text and f"git blob `{C5_2_2}`" in text
 
 
 def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:

@@ -25,14 +25,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from yallhap.errors import InputError
+import numpy as np
 
-try:
-    import numpy as np
-except ImportError as e:  # numpy is not a dependency of the classifier itself
-    raise ImportError(
-        "yallhap.eigenstrat needs numpy. Install it with: pip install 'yallhap[analysis]'"
-    ) from e
+from yallhap.errors import InputError
 
 # GRCh37 chrY, the build of AADR's 1240K and 2M releases
 GRCH37_CHRY_LENGTH = 59373566

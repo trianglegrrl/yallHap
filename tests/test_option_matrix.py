@@ -76,8 +76,8 @@ def _config(opts: Opts) -> Opts:
     """The classifier arguments `yallhap classify` builds from these options."""
     ancient = opts.get("ancient", False)
     return {
-        "min_depth": opts.get("min_depth", 1 if ancient else 10),
-        "min_quality": opts.get("min_quality", 0 if ancient else 20),
+        "min_depth": opts.get("min_depth", 1 if ancient else None),
+        "min_quality": opts.get("min_quality", 0 if ancient else None),
         "ancient_mode": ancient,
         "transversions_only": opts.get("transversions_only", False),
         "damage_rescale": opts.get("damage_rescale", "none"),
@@ -169,9 +169,9 @@ VCF_CASES = [
         {"bayesian": True, "ancient": True},
     ),
     ("min-quality", "lowgq", {"min_quality": 30}, {}),
-    ("min-depth", "lowdp", {"min_depth": 3}, {}),
+    ("min-depth", "lowdp", {"min_depth": 3}, {"min_depth": 10}),
     # above the input's depth 5, so the call is lost; a `batch` that dropped the option
-    # would fall back to the class's own default of 1 and still call the sample
+    # would fall back to the class's own default and still call the sample
     ("min-depth-above", "lowdp", {"min_depth": 6}, {"min_depth": 1}),
     ("branch-p-value", "flipped", {"ancient": True, "branch_p_value": 1.0}, {"ancient": True}),
     # a rate so low that the one flipped call is improbable on its branch
@@ -310,7 +310,7 @@ def _library_estimate(tree, snp_db, path: Path, opts: Opts):
         variants,
         clf.lineage_sites(call.haplogroup),
         error_rate=clf.error_rate,
-        min_depth=clf.min_depth,
+        min_depth=clf.min_depth if bam else 1,
         transversions_only=clf.transversions_only,
     )
     return call, estimate

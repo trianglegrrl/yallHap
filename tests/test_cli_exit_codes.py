@@ -97,10 +97,8 @@ class TestTruncatedInput:
             bgzf.require_complete(gz)
 
 
-class TestBatchReadsVcfs:
-    def test_a_bam_is_that_files_error_and_says_to_use_classify(
-        self, l21_vcf: Path, tmp_path: Path
-    ) -> None:
+class TestBatchReadsBams:
+    def test_a_damaged_bam_is_that_files_error(self, l21_vcf: Path, tmp_path: Path) -> None:
         bam = tmp_path / "x.bam"
         bam.write_bytes(b"BAM\1")
         out = tmp_path / "b.tsv"
@@ -109,10 +107,7 @@ class TestBatchReadsVcfs:
         assert res.exit_code == 1, res.output
         rows = _batch_rows(out)
         assert [r["status"] for r in rows] == ["error", "ok"]
-        assert rows[0]["error"] == (
-            "batch reads VCFs, and x.bam is a BAM; classify it with "
-            "'yallhap classify', one BAM at a time"
-        )
+        assert rows[0]["input"] == str(bam) and "BAM" in rows[0]["error"]
 
 
 CLASSIFY_OUT_OF_RANGE = [

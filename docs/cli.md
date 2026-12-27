@@ -20,7 +20,7 @@ Options:
   -h, --help  Show this message and exit.
 
 Commands:
-  batch          Batch classify multiple VCF files.
+  batch          Batch classify VCF and BAM files.
   bundle         Make versioned, checksummed reference bundles.
   classify       Classify Y-chromosome haplogroup from VCF or BAM.
   download       Download YFull tree and SNP databases for all reference genomes.
@@ -31,13 +31,14 @@ Commands:
 ## `yallhap batch`
 
 ```
-Usage: yallhap batch [OPTIONS] [VCF_FILES]...
+Usage: yallhap batch [OPTIONS] [INPUT_FILES]...
 
-  Batch classify multiple VCF files.
+  Batch classify VCF and BAM files.
 
-  Writes one TSV with a row per input file, in input order. Each file's first sample is classified.
-  The status column is the call's call_status (ok, low_evidence or no_call) or error; a file that
-  fails is recorded in its row and the others still run.
+  Writes one TSV with a row per input file, in input order, or with --all-samples a row per sample.
+  Without it each VCF's first sample is classified. The status column is the call's call_status (ok,
+  low_evidence or no_call) or error; a file that fails is recorded in its row and the others still
+  run.
 
 Options:
   -t, --tree FILE                 Path to YFull tree JSON file  [required]
@@ -59,13 +60,25 @@ Options:
                                   [0.0<x<0.5]
   --damage-rate FLOAT RANGE       Ancient DNA damage rate for Bayesian mode [default: 0.1]
                                   [0.0<=x<0.5]
-  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
-  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
+                                  with a GQ in a well-covered VCF if --min-quality isn't given
+                                  either]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
+                                  for calls with a depth in a well-covered VCF if --min-depth isn't
+                                  given either]  [x>=0]
+  --min-base-quality INTEGER RANGE
+                                  Minimum base quality for BAM pileup (BAM input only) [default: 20]
                                   [x>=0]
+  --min-mapping-quality INTEGER RANGE
+                                  Minimum mapping quality for BAM pileup (BAM input only) [default:
+                                  20]  [x>=0]
+  --all-samples                   Classify every sample of each VCF, one row each, rather than its
+                                  first
   -o, --output PATH               Output TSV file  [required]
   --threads INTEGER RANGE         Number of worker processes. On Linux they share the reference data
-                                  the main process loaded; on macOS and Windows each loads its own
-                                  [default: 1]  [x>=1]
+                                  the main process loaded; on macOS and Windows each loads its own.
+                                  Threads beyond one a file decompress the BAMs (up to 4 more each),
+                                  which about halves the time a large BAM takes [default: 1]  [x>=1]
   --min-path-derived INTEGER RANGE
                                   Fewest derived calls on the path from the root to a called
                                   haplogroup; with fewer the result is NA with call_status
@@ -159,6 +172,9 @@ Options:
   --min-mapping-quality INTEGER RANGE
                                   Minimum mapping quality for BAM pileup (BAM input only) [default:
                                   20]  [x>=0]
+  --threads INTEGER RANGE         Threads for reading a BAM: those past the first decompress it (up
+                                  to 4 of them), which about halves the time a large BAM takes. The
+                                  call is the same (BAM input only) [default: 1]  [x>=1]
   --ancient                       Ancient DNA mode: the heuristic sets aside calls deamination could
                                   have produced (C>T, G>A); the Bayesian engine models damage in its
                                   likelihood
@@ -167,9 +183,12 @@ Options:
   --damage-rescale [none|moderate|aggressive]
                                   Rescale quality scores for potentially damaged variants [default:
                                   none]
-  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient]  [x>=0]
-  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient]
-                                  [x>=0]
+  --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
+                                  with a GQ in a well-covered VCF if --min-quality isn't given
+                                  either]  [x>=0]
+  --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
+                                  for calls with a depth in a well-covered VCF if --min-depth isn't
+                                  given either]  [x>=0]
   --bayesian                      Use the Bayesian engine: posteriors over the tree, using allelic
                                   depths (AD) when present
   --prior [uniform|edge-length]   Bayesian prior over haplogroups; edge-length weights by branch

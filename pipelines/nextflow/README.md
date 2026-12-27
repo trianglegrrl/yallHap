@@ -68,8 +68,8 @@ Written by `yallhap download`:
 | `--reference` | Reference genome: grch37, grch38, t2t | grch38 |
 | `--ancient` | Ancient DNA mode | false |
 | `--bayesian` | Use the Bayesian engine | false |
-| `--min_depth` | Minimum read depth | yallhap's: 10, or 1 with `--ancient` |
-| `--min_quality` | Minimum genotype quality | yallhap's: 20, or 0 with `--ancient` |
+| `--min_depth` | Minimum read depth | yallhap's: 10; 1 with `--ancient`, or for calls with a GQ in a well-covered VCF if `--min_quality` isn't given either |
+| `--min_quality` | Minimum genotype quality | yallhap's: 20; 0 with `--ancient`, or for calls with a depth in a well-covered VCF if `--min_depth` isn't given either |
 | `--data_dir` | Directory written by `yallhap download`, for ISOGG lists and T2T chains | none |
 | `--extra_args` | Further `yallhap classify` options, passed as they are | none |
 | `--outdir` | Output directory | ./results |

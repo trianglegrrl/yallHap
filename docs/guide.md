@@ -93,7 +93,7 @@ GenotypeGVCFs and `--include-non-variant-sites` (`-all-sites`), then classify th
 Without that option, sites where the sample matches the reference are left out, and yallHap
 counts them as missing. Those dropped sites can be derived evidence as well as ancestral:
 GRCh38's chrY is mostly from an R1b man, so for an R1b man the derived part is the bigger loss. This is from the code and a simulated gVCF; GATK's own output has not been
-run through yallHap. 2.2.1 will fix it.
+run through yallHap. A later release should fix it.
 
 ### BAM input
 
@@ -116,11 +116,29 @@ yallHap treats a file as a BAM by its `.bam` extension; it doesn't read CRAM. Th
 name comes from the `SM` tag of the BAM's first read group, or else the file name, and
 `--sample` is ignored. `--min-depth` applies to the reads counted at each site, so lower
 it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype quality, so
-`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads VCFs only.
+`--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads BAMs too, one
+row each, which saves loading the reference data for every file.
 
-### Many VCFs
+Most of the time a large BAM takes goes to decompressing it. `--threads` gives that to
+other threads while the first counts the reads, and the call is the same:
 
-`batch` classifies the first sample of each VCF and writes one TSV:
+```bash
+yallhap classify sample.bam --threads 4 \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --output result.json
+```
+
+On a GCP `c3-highcpu-44`, a 354 MB BAM took 8.7 s with one thread, 6.3 s with two, 4.3 s
+with four and 4.0 s with five, which is the most yallHap uses for one BAM. A 22 MB BAM
+went from 1.9 s to 1.6 s. In `batch`, each BAM is one worker's, and threads beyond one a
+file are shared out the same way, so `--threads 40` on 10 BAMs gives each BAM four. When
+a large BAM is read with one thread, yallHap prints a tip saying so. `--threads` does
+nothing for a VCF.
+
+### Many files, or many samples
+
+`batch` classifies the first sample of each VCF, and each BAM, and writes one TSV:
 
 ```bash
 yallhap batch sample1.vcf.gz sample2.vcf.gz sample3.vcf.gz \
@@ -134,9 +152,20 @@ with `status` `error` and the reason. The other files still run, and the command
 A path that doesn't exist stops the whole batch with exit 2 before any file runs, and no
 TSV is written. [TSV](output.md#tsv) lists the columns.
 
+For a VCF that holds many men, `--all-samples` classifies every one from a single pass
+over the file, a row each:
+
+```bash
+yallhap batch multi_sample.vcf.gz --all-samples \
+    --tree data/yfull_tree.json \
+    --snp-db data/ybrowse_snps_grch38.csv \
+    --output results.tsv
+```
+
 ### Parallel batches
 
-`--threads` runs several worker processes:
+`--threads` runs several worker processes (and decompresses BAMs with any to spare; see
+[BAM input](#bam-input)):
 
 ```bash
 yallhap batch samples/*.vcf.gz \
@@ -250,12 +279,12 @@ path where the man has a called site; the second against the label itself
 
 | Flags (all with `--min-depth 1`) | Reached the deepest node the data can show | Left the label's lineage |
 |------|---:|---:|
-| `--bayesian` | 69.7% | 2.6% |
-| `--ancient --bayesian` | 65.5% | 2.7% |
+| `--bayesian` | 69.7% | 2.3% |
+| `--ancient --bayesian` | 63.8% | 1.7% |
 | none (heuristic) | 44.7% | 1.3% |
 | `--ancient` | 44.3% | 1.1% |
 
-Here `--ancient` lowered both engines' figures, but this benchmark can't settle whether it
+Here `--ancient` made both engines reach that node less often and leave the label's lineage less often, but this benchmark can't settle whether it
 helps. Every configuration is scored against the same deepest node, which can depend on
 sites that `--ancient` sets aside on purpose. The labels also came from a tool that doesn't
 filter damage, so a damage-driven call can agree with them.
@@ -278,7 +307,7 @@ yallhap classify ancient.vcf.gz \
 
 The heuristic leaves the label's lineage more often when fewer than about 4% of chrY sites
 are called (2.9–5.6% of those men on AADR, against 0.6–1.9% above); the Bayesian engine
-leaves it at every share (1.8–5.0%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
+leaves it at every share (1.0–4.1%). [aadr_v66p1.md](validation/aadr_v66p1.md) gives the
 figures by share of sites called.
 
 ### Heuristic ancient mode
@@ -357,7 +386,8 @@ yallhap classify ancient.vcf.gz \
 | `aggressive` | Cut by 75% for C>T and G>A calls, 50% for other transitions |
 
 It has an effect only when `--min-quality` is above 0. `--ancient` lowers that default to
-0, so set it, as above. It needs genotype qualities (GQ), so it does nothing on a BAM or on
+0, so set it, as above. Without `--ancient`, rescaling keeps the minimums at 10 reads and GQ
+20 for every call. It needs genotype qualities (GQ), so it does nothing on a BAM or on
 a VCF without GQ.
 
 ## The Bayesian engine
@@ -367,7 +397,8 @@ likelihoods, using allelic depths (AD) when the VCF has them, and calls the most
 one, or, when under 0.9 of the posterior lies on that one's lineage, the nearest ancestor
 with a region of its own (an observed node, or the root) that has 0.9 there. If the
 posterior of that haplogroup is under 0.7, the call steps up to the nearest ancestor that
-has 0.7:
+has 0.7. It also steps up from a branch where as many of its own markers are ancestral as
+derived, or more:
 
 ```bash
 yallhap classify sample.vcf.gz \
@@ -400,10 +431,9 @@ damage, and allelic depth enters only as a weight on a site's evidence. [output.
 has the simulation figures.
 
 **When to use it.** For modern samples the heuristic is faster and stays on yhaplo's
-lineage as often (1000 Genomes Phase 3 and gnomAD); on gnomAD's 1000 Genomes men it matches
-the label exactly more often. On AADR v66.p1's ancient
+lineage as often (1000 Genomes Phase 3 and gnomAD). On AADR v66.p1's ancient
 genotype calls it reached the deepest node the data can show for 69.7% of men, against
-44.7% for the heuristic. It left the label's lineage for 2.6% of men, against 1.3%. Since 2.0 the heuristic has
+44.7% for the heuristic. It left the label's lineage for 2.3% of men, against 1.3%. Since 2.0 the heuristic has
 left it more often (0.8% to 1.3%) and given no call more often (0.2% to 0.7%), while its
 exact matches rose (22.3% to 28.5%); heuristic `--ancient` went from 0.6% to 1.1% and
 0.4% to 1.7%. The walk down the tree causes most of the new wrong-lineage calls and the

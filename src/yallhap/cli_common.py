@@ -23,6 +23,21 @@ from yallhap.snp_table import load_for_tree
 from yallhap.snps import SNPDatabase
 from yallhap.tree import Tree
 
+# A BAM this large is worth a hint that threads would read it sooner
+LARGE_BAM_BYTES = 100_000_000
+
+
+def _hint_bam_threads(paths: Iterable[Path], hint: str) -> None:
+    """Print `hint` once if any of these BAMs, each read with one thread, is large."""
+    for path in paths:
+        try:
+            large = path.stat().st_size >= LARGE_BAM_BYTES
+        except OSError:  # reading the file reports it
+            continue
+        if large:
+            click.echo(f"Tip: {hint}", err=True)
+            return
+
 
 def _is_bam_file(path: Path) -> bool:
     """
@@ -92,20 +107,27 @@ snp_table_option = click.option(
 )
 
 
-def _ancient_filter_defaults(ancient: bool, min_depth: int, min_quality: int) -> tuple[int, int]:
+def _filter_options(
+    ancient: bool, min_depth: int, min_quality: int
+) -> tuple[int | None, int | None]:
     """
-    Relax the depth and quality defaults for ancient DNA, keeping explicit values.
+    The depth and quality minimums to classify with: explicit values, or None for the
+    classifier's own defaults. They are relaxed for ancient DNA.
 
     Typical ancient samples have depth 1-3 at most sites, so the modern
     defaults (10 and 20) would discard almost every call.
     """
-    if not ancient:
-        return min_depth, min_quality
     ctx = click.get_current_context()
-    if ctx.get_parameter_source("min_depth") is click.core.ParameterSource.DEFAULT:
+    default = click.core.ParameterSource.DEFAULT
+    if not ancient:
+        return (
+            None if ctx.get_parameter_source("min_depth") is default else min_depth,
+            None if ctx.get_parameter_source("min_quality") is default else min_quality,
+        )
+    if ctx.get_parameter_source("min_depth") is default:
         min_depth = DEFAULTS.ancient_min_depth
         click.echo("Note: Using min-depth=1 for ancient mode (override with --min-depth)", err=True)
-    if ctx.get_parameter_source("min_quality") is click.core.ParameterSource.DEFAULT:
+    if ctx.get_parameter_source("min_quality") is default:
         min_quality = DEFAULTS.ancient_min_quality
         click.echo(
             "Note: Using min-quality=0 for ancient mode (override with --min-quality)", err=True

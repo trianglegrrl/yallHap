@@ -29,6 +29,8 @@ An input yallHap can't use (a truncated, unindexed or malformed VCF or BAM, a sa
 VCF doesn't have, the wrong build, an unusable tree, SNP database or bundle) raises
 `yallhap.errors.InputError`, a `ValueError`, with a message saying what is wrong. The
 command line exits 11 for it and 99 for any other error.
+A malformed record is reported only where yallHap reads it: in a plain-text VCF that is
+at the tree's sites.
 
 ## Many samples
 
@@ -47,8 +49,6 @@ classifier = HaplogroupClassifier(
     tree=tree,
     snp_db=snp_db,
     reference="grch38",
-    min_depth=10,
-    min_quality=20,
 )
 
 result = classifier.classify("sample.vcf.gz")
@@ -57,7 +57,13 @@ result = classifier.classify_from_bam(
 )
 ```
 
-`classify()` reads VCFs; for a BAM, call `classify_from_bam()`.
+A classifier shared between threads classifies one sample at a time, since its methods
+take a lock. To work in parallel, give each thread or process its own classifier; a
+classifier can be pickled.
+
+`classify()` reads VCFs; for a BAM, call `classify_from_bam()`. Pass it `threads=4` for a
+large BAM: the threads past the first decompress it, which about halves the time, and the
+call is the same.
 
 `SNPDatabase.load` parses the whole YBrowse file, about 11 s for GRCh38. The command line,
 and `yallhap.classify()` given the SNP database's path, load only the SNPs the tree names,
@@ -66,8 +72,12 @@ table when it is missing or out of date. To do the same, load the database with
 `yallhap.snp_table.load_for_tree("data/ybrowse_snps_grch38.csv", tree)`, adding
 `table="refs/grch38.snp-table.csv"` to keep the table elsewhere (as `--snp-table` does).
 
-`HaplogroupClassifier` filters as the command line does: by default `min_depth=10` and
-`min_quality=20`, or 1 and 0 with `ancient_mode=True`. Every entry point takes these from
+`HaplogroupClassifier` filters as the command line does. A call
+needs 10 reads and GQ 20, for each of the two it carries, or 1 and 0 with
+`ancient_mode=True`. In a well-covered VCF, a call with both a depth and a genotype quality
+needs only one read: that is a sample in which at least half of such calls meet 10 and 20.
+Giving `min_depth=` or `min_quality=` turns this off, and `min_depth=10, min_quality=20`
+gives the filters of 2.2. Every entry point takes the defaults from
 `yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
 `min_quality=20`, also in ancient mode; pass those to reproduce older results.
 

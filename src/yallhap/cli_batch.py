@@ -1,5 +1,5 @@
 """
-`yallhap batch`: many VCFs, one TSV row per file, in parallel.
+`yallhap batch`: many VCFs and BAMs, or a VCF's many samples, into one TSV, in parallel.
 """
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ from __future__ import annotations
 import gc
 import multiprocessing as mp
 import sys
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing.context import BaseContext
 from pathlib import Path
@@ -14,6 +15,7 @@ from typing import Any
 
 import click
 
+from yallhap.batch_jobs import Job, plan, vcf_samples
 from yallhap.classifier import (
     CALL_OK,
     DEFAULT_MIN_PATH_DERIVED,
@@ -25,10 +27,11 @@ from yallhap.cli_common import (
     ERROR_RATE,
     EXIT_CODES_HELP,
     EXIT_FILES_FAILED,
-    _ancient_filter_defaults,
     _atomic_write,
     _check_writable,
     _exit_on_error,
+    _filter_options,
+    _hint_bam_threads,
     _is_bam_file,
     _load_snp_database,
     _load_tree,
@@ -38,8 +41,15 @@ from yallhap.cli_common import (
     snp_table_option,
 )
 from yallhap.config import DEFAULTS
-from yallhap.errors import InputError
 from yallhap.report import CALL_COLUMNS, call_row
+
+BAM_THREADS_HINT = (
+    "with more --threads than files, the spare ones decompress the BAMs, which about "
+    "halves the time a large BAM takes and gives the same calls"
+)
+
+# A job's calls, or the error it raised
+Outcome = list[HaplogroupCall] | Exception
 
 # Module-level classifier for worker processes (initialized by _init_worker)
 _worker_classifier: HaplogroupClassifier | None = None
@@ -107,13 +117,13 @@ def _pool_context() -> BaseContext | None:
 
 
 def _classify_in_pool(
-    vcf_files: tuple[Path, ...],
+    jobs: Sequence[Job],
     threads: int,
     shared: HaplogroupClassifier | None,
     initargs: tuple[Path, Path, dict[str, Any], Path, Path | None],
-) -> list[HaplogroupCall | Exception]:
+) -> list[Outcome]:
     """
-    Each file's call, or the error it raised, from `threads` worker processes.
+    Each job's calls, or the error it raised, from `threads` worker processes.
 
     With `shared` (only where _forks()), the workers are forked and use it; without,
     each loads its own classifier from `initargs` (_init_worker).
@@ -130,16 +140,16 @@ def _classify_in_pool(
         pool = ProcessPoolExecutor(
             max_workers=threads, mp_context=context, initializer=_init_worker, initargs=initargs
         )
-    outcomes: list[HaplogroupCall | Exception] = []
+    outcomes: list[Outcome] = []
     try:
         with pool as executor:
-            futures = [executor.submit(_classify_file, vcf) for vcf in vcf_files]
-            for vcf, future in zip(vcf_files, futures, strict=True):
+            futures = [executor.submit(_classify_file, job) for job in jobs]
+            for job, future in zip(jobs, futures, strict=True):
                 try:
                     outcomes.append(future.result())
                 except Exception as e:  # one bad file must not lose the others
                     outcomes.append(e)
-                _echo_outcome(vcf, outcomes[-1])
+                _echo_outcome(job, outcomes[-1])
     finally:
         if shared is not None:
             gc.unfreeze()
@@ -153,40 +163,19 @@ def _forks() -> bool:
     return context is not None and context.get_start_method() == "fork"
 
 
-def _classify_file(vcf_path: Path) -> HaplogroupCall:
-    """
-    Classify a single VCF file using the worker's classifier.
-
-    Must be called after _init_worker has initialized the classifier.
-
-    Args:
-        vcf_path: Path to VCF file
-
-    Returns:
-        HaplogroupCall with classification result
-
-    Raises:
-        RuntimeError: If worker classifier not initialized
-    """
+def _classify_file(job: Job) -> list[HaplogroupCall]:
+    """Run a job with the worker's classifier, which _init_worker or a fork gave it."""
     if _worker_error is not None:
         raise _worker_error
     if _worker_classifier is None:
         raise RuntimeError("Worker classifier not initialized")
-    return _batch_classify(_worker_classifier, vcf_path)
-
-
-def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> HaplogroupCall:
-    """Classify one of batch's inputs, which must be a VCF."""
-    if _is_bam_file(vcf_path):
-        raise InputError(
-            f"batch reads VCFs, and {vcf_path.name} is a BAM; classify it with "
-            "'yallhap classify', one BAM at a time"
-        )
-    return classifier.classify(vcf_path)
+    return job.run(_worker_classifier)
 
 
 @click.command(epilog=EXIT_CODES_HELP)
-@click.argument("vcf_files", nargs=-1, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument(
+    "input_files", nargs=-1, type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
 @click.option(
     "--tree",
     "-t",
@@ -254,13 +243,32 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     "--min-depth",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
-    help="Minimum read depth [default: 10; 1 with --ancient]",
+    help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
+    "well-covered VCF if --min-quality isn't given either]",
 )
 @click.option(
     "--min-quality",
     type=click.IntRange(min=0),
     default=DEFAULTS.min_quality,
-    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient]",
+    help="Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or for calls with "
+    "a depth in a well-covered VCF if --min-depth isn't given either]",
+)
+@click.option(
+    "--min-base-quality",
+    type=click.IntRange(min=0),
+    default=DEFAULTS.min_base_quality,
+    help="Minimum base quality for BAM pileup (BAM input only) [default: 20]",
+)
+@click.option(
+    "--min-mapping-quality",
+    type=click.IntRange(min=0),
+    default=DEFAULTS.min_mapping_quality,
+    help="Minimum mapping quality for BAM pileup (BAM input only) [default: 20]",
+)
+@click.option(
+    "--all-samples",
+    is_flag=True,
+    help="Classify every sample of each VCF, one row each, rather than its first",
 )
 @click.option(
     "--output",
@@ -275,7 +283,9 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
     default=1,
     help=(
         "Number of worker processes. On Linux they share the reference data the main "
-        "process loaded; on macOS and Windows each loads its own [default: 1]"
+        "process loaded; on macOS and Windows each loads its own. Threads beyond one a "
+        "file decompress the BAMs (up to 4 more each), which about halves the time a "
+        "large BAM takes [default: 1]"
     ),
 )
 @click.option(
@@ -320,7 +330,7 @@ def _batch_classify(classifier: HaplogroupClassifier, vcf_path: Path) -> Haplogr
 @snp_table_option
 @data_dir_option
 def batch(
-    vcf_files: tuple[Path, ...],
+    input_files: tuple[Path, ...],
     tree: Path,
     snp_db: Path,
     reference: str,
@@ -333,6 +343,9 @@ def batch(
     damage_rate: float,
     min_depth: int,
     min_quality: int,
+    min_base_quality: int,
+    min_mapping_quality: int,
+    all_samples: bool,
     output: Path,
     threads: int,
     branch_p_value: float,
@@ -344,22 +357,22 @@ def batch(
     data_dir: Path,
 ) -> None:
     """
-    Batch classify multiple VCF files.
+    Batch classify VCF and BAM files.
 
-    Writes one TSV with a row per input file, in input order. Each file's first
-    sample is classified. The status column is the call's call_status (ok, low_evidence or
+    Writes one TSV with a row per input file, in input order, or with --all-samples a row
+    per sample. Without it each VCF's first sample is classified. The status column is the call's call_status (ok, low_evidence or
     no_call) or error; a file that
     fails is recorded in its row and the others still run.
     """
     _refuse_max_tolerance(max_tolerance)
     try:
-        if not vcf_files:
-            raise click.UsageError("batch needs at least one VCF file")
-        _check_writable(output, reads=[*vcf_files, tree, snp_db])
-        min_depth, min_quality = _ancient_filter_defaults(ancient, min_depth, min_quality)
+        if not input_files:
+            raise click.UsageError("batch needs at least one VCF or BAM file")
+        _check_writable(output, reads=[*input_files, tree, snp_db])
+        depth_filter, quality_filter = _filter_options(ancient, min_depth, min_quality)
 
         # Process files
-        click.echo(f"Processing {len(vcf_files)} files...", err=True)
+        click.echo(f"Processing {len(input_files)} files...", err=True)
 
         # Build classifier configuration dict for workers
         classifier_config: dict[str, Any] = {
@@ -371,32 +384,40 @@ def batch(
             "prior_type": prior_type,
             "error_rate": error_rate,
             "damage_rate": damage_rate,
-            "min_depth": min_depth,
-            "min_quality": min_quality,
+            "min_depth": depth_filter,
+            "min_quality": quality_filter,
             "branch_p_value": branch_p_value,
             "branch_error_rate": branch_error_rate,
             "min_path_derived": min_path_derived,
             "min_posterior": min_posterior,
         }
 
-        # One outcome per input file, in input order: a call, or the error it raised
-        outcomes: list[HaplogroupCall | Exception]
+        # One outcome per job, in input order
+        outcomes: list[Outcome]
         # Build the classifier here first at any --threads, so a setup error (an
         # unusable database, missing T2T chains) exits with its own code and message
         # rather than as a worker pool that "terminated abruptly"
         classifier: HaplogroupClassifier | None = _build_classifier(
             tree, snp_db, classifier_config, data_dir, snp_table
         )
-        actual_threads = min(threads, len(vcf_files))
+        samples = [vcf_samples(path) for path in input_files]
+        if not all_samples:
+            _note_unread_samples(input_files, samples)
+        quality = (min_base_quality, min_mapping_quality)
+        jobs = plan(input_files, samples, all_samples, threads, *quality)
+        _hint_bam_threads(
+            (j.path for j in jobs if j.threads == 1 and _is_bam_file(j.path)), BAM_THREADS_HINT
+        )
+        actual_threads = min(threads, len(jobs))
         if actual_threads == 1:
             assert classifier is not None
             outcomes = []
-            for vcf in vcf_files:
+            for job in jobs:
                 try:
-                    outcomes.append(_batch_classify(classifier, vcf))
+                    outcomes.append(job.run(classifier))
                 except Exception as e:  # one bad file must not lose the others
                     outcomes.append(e)
-                _echo_outcome(vcf, outcomes[-1])
+                _echo_outcome(job, outcomes[-1])
         else:
             # Forked workers share the parent's classifier. Spawned ones load the
             # database (and, for T2T, lift it) themselves, so the parent's copy goes
@@ -408,18 +429,17 @@ def batch(
                 # a bound method of its owner), so dropping the name doesn't free it
                 gc.collect()
             outcomes = _classify_in_pool(
-                vcf_files,
+                jobs,
                 actual_threads,
                 shared,
                 (tree, snp_db, classifier_config, data_dir, snp_table),
             )
 
-        _write_batch_tsv(output, vcf_files, outcomes)
+        failed = _write_batch_tsv(output, input_files, jobs, outcomes)
         click.echo(f"Results written to {output}", err=True)
 
-        failed = sum(isinstance(o, Exception) for o in outcomes)
         if failed:
-            click.echo(f"Error: {failed} of {len(outcomes)} files failed", err=True)
+            click.echo(f"Error: {failed} of {len(input_files)} files failed", err=True)
             sys.exit(EXIT_FILES_FAILED)
 
     except (Exception, KeyboardInterrupt) as e:
@@ -429,29 +449,51 @@ def batch(
 BATCH_COLUMNS = ["input", "status", *CALL_COLUMNS, "error"]
 
 
-def _echo_outcome(vcf: Path, outcome: HaplogroupCall | Exception) -> None:
+def _note_unread_samples(paths: Sequence[Path], samples: Sequence[list[str] | None]) -> None:
+    """Say which files have samples that won't be classified."""
+    for path, names in zip(paths, samples, strict=True):
+        if names and len(names) > 1:
+            click.echo(
+                f"Note: {path.name} has {len(names)} samples and only the first, {names[0]}, "
+                "is classified; --all-samples classifies them all",
+                err=True,
+            )
+
+
+def _echo_outcome(job: Job, outcome: Outcome) -> None:
     if isinstance(outcome, Exception):
-        click.echo(f"  {vcf.name}: ERROR {outcome}", err=True)
-    else:
-        status = "" if outcome.call_status == CALL_OK else f" ({outcome.call_status})"
-        click.echo(f"  {vcf.name}: {outcome.haplogroup}{status}", err=True)
+        click.echo(f"  {job.path.name}: ERROR {outcome}", err=True)
+        return
+    for call in outcome:
+        status = "" if call.call_status == CALL_OK else f" ({call.call_status})"
+        name = job.path.name if job.samples is None else f"{job.path.name} {call.sample}"
+        click.echo(f"  {name}: {call.haplogroup}{status}", err=True)
 
 
 def _write_batch_tsv(
-    output: Path, inputs: tuple[Path, ...], outcomes: list[HaplogroupCall | Exception]
-) -> None:
+    output: Path, inputs: Sequence[Path], jobs: Sequence[Job], outcomes: Sequence[Outcome]
+) -> int:
     """
-    Write one row per input file, in input order.
+    Write a row per call, in input order, and one for each file that failed.
 
     status is the call's call_status (ok, low_evidence or no_call), or error (the
-    error column says why).
+    error column says why). A file any of whose jobs failed gets only its error's row.
+    Returns how many files failed.
     """
+    failed = 0
+    by_file: list[list[Outcome]] = [[] for _ in inputs]
+    for job, outcome in zip(jobs, outcomes, strict=True):
+        by_file[job.file].append(outcome)
     with _atomic_write(output) as f:
         f.write("\t".join(BATCH_COLUMNS) + "\n")
-        for vcf, outcome in zip(inputs, outcomes, strict=True):
-            if isinstance(outcome, Exception):
-                message = " ".join(str(outcome).split()) or type(outcome).__name__
-                row = [str(vcf), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]
+        for path, own in zip(inputs, by_file, strict=True):
+            errors = [o for o in own if isinstance(o, Exception)]
+            if errors:
+                failed += 1
+                message = " ".join(str(errors[0]).split()) or type(errors[0]).__name__
+                rows = [[str(path), "error"] + [""] * (len(BATCH_COLUMNS) - 3) + [message]]
             else:
-                row = [str(vcf), outcome.call_status, *call_row(outcome), ""]
-            f.write("\t".join(row) + "\n")
+                calls = [call for o in own if not isinstance(o, Exception) for call in o]
+                rows = [[str(path), c.call_status, *call_row(c), ""] for c in calls]
+            f.writelines("\t".join(row) + "\n" for row in rows)
+    return failed

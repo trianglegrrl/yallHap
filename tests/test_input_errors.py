@@ -326,8 +326,8 @@ class TestOtherErrorsExit99:
     @pytest.mark.parametrize(
         "target",
         [
-            "yallhap.classifier.HaplogroupClassifier._classify_variants",
-            "yallhap.classifier.HaplogroupClassifier._score_haplogroups",
+            "yallhap.classifier.HaplogroupClassifier._classify_calls",
+            "yallhap.engine.ArrayEngine.scores",
             "yallhap.cli_classify.write_result",
             "yallhap.snps.SNPDatabase._add_snp",
         ],
@@ -343,7 +343,7 @@ class TestOtherErrorsExit99:
 
     def test_classify_a_bam(self, inputs: dict[str, Path], monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "yallhap.classifier.HaplogroupClassifier._classify_variants", _raise_value_error
+            "yallhap.classifier.HaplogroupClassifier._classify_calls", _raise_value_error
         )
         res = _classify(inputs["bam_good"])
 
@@ -362,7 +362,7 @@ class TestOtherErrorsExit99:
         self, inputs: dict[str, Path], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(
-            "yallhap.classifier.HaplogroupClassifier._classify_variants", _raise_value_error
+            "yallhap.classifier.HaplogroupClassifier._classify_calls", _raise_value_error
         )
         argv = ["--debug", "classify", str(inputs["good"]), "-t", str(TREE), "-s", str(DB38)]
         res = CliRunner().invoke(cli.main, argv)
@@ -376,7 +376,7 @@ def test_a_value_error_raised_while_reading_our_own_code_is_not_input(
 ) -> None:
     """Only the parser's ValueError is input: a bug in filtering calls is 99."""
     bug: Callable[..., None] = _raise_value_error
-    monkeypatch.setattr("yallhap.classifier.HaplogroupClassifier._passes_filters", bug)
+    monkeypatch.setattr("yallhap.filters.CallFilter.may_pass", bug)
     res = _classify(inputs["good"])
 
     assert res.exit_code == 99, res.output
@@ -385,8 +385,8 @@ def test_a_value_error_raised_while_reading_our_own_code_is_not_input(
 def test_a_value_error_converting_a_record_is_internal(
     inputs: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Only pysam's reading of records is wrapped: a bug turning one into a Variant exits 99."""
-    monkeypatch.setattr("yallhap.vcf.record_to_variant", _raise_value_error)
+    """Only pysam's reading of lines is wrapped: a bug turning one into a Variant exits 99."""
+    monkeypatch.setattr("yallhap.fast_vcf._variant", _raise_value_error)
     res = _classify(inputs["good"])
 
     assert res.exit_code == 99, res.output

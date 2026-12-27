@@ -9,13 +9,17 @@ posteriors over the tree.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from itertools import groupby
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from functools import cached_property
 from pathlib import Path
 from typing import get_args
 
+import numpy as np
+
 from yallhap._deprecation import warn_deprecated
 from yallhap.ancient import DamageRescaleMode
+from yallhap.batch_read import read_batches as read_batches
 from yallhap.bundle import bundle_of
 
 # The result types and the heuristic engine live in yallhap.call and
@@ -28,26 +32,33 @@ from yallhap.call import SUPPORT_SCORE as SUPPORT_SCORE
 from yallhap.call import HaplogroupCall as HaplogroupCall
 from yallhap.call import QCScores as QCScores
 from yallhap.call import SNPStats as SNPStats
+from yallhap.calls import NO_CALL, CallTable, SampleCalls, TableFilter
 from yallhap.config import DEFAULTS, check_min_posterior
+from yallhap.damage_evidence import damage_rate_is_low
+from yallhap.engine import ArrayEngine, BranchScores, SiteHits, SiteOutcome
 from yallhap.errors import InputError
+from yallhap.fast_vcf import read_calls
+from yallhap.filters import CallFilter
 from yallhap.heuristic import A_MAJOR_CLADES as A_MAJOR_CLADES
 from yallhap.heuristic import BRANCH_MIN_DERIVED as BRANCH_MIN_DERIVED
 from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RATIO
 from yallhap.heuristic import BRANCH_SUPPORT_K as BRANCH_SUPPORT_K
 from yallhap.heuristic import _HeuristicEngine
 from yallhap.heuristic import is_major_clade as is_major_clade
-from yallhap.snp_table import load_for_tree
+from yallhap.sharing import OneAtATime
+from yallhap.site_index import Array, flatten, tree_sites
+from yallhap.snp_table import TableDatabase, load_for_tree
 from yallhap.snps import (
     SNP,
     ReferenceGenome,
     SNPDatabase,
     check_chry_length,
-    consistent_sites,
-    snps_by_name,
 )
+from yallhap.stored_index import StoredIndex
+from yallhap.stored_index import compute as compute_index
 from yallhap.tolerance import BRANCH_ERROR_RATE
 from yallhap.tree import Node, Tree
-from yallhap.vcf import Variant, VCFReader, merge_split_records
+from yallhap.vcf import Variant, VCFReader
 
 # Fewest derived calls on the path from the root to a called haplogroup, by engine.
 # From the full-tree simulation (200 men, 0.1% of sites called, 1% error): a floor
@@ -60,6 +71,10 @@ DEFAULT_MIN_PATH_DERIVED = 3
 # Heuristic --ancient: a branch is contradicted below this chance (see yallhap.tolerance)
 DEFAULT_BRANCH_P_VALUE = DEFAULTS.branch_p_value
 DEFAULT_MIN_PATH_DERIVED_BAYESIAN = 1
+# Samples classify_batch reads in one pass, and the distinct calls kept between reads:
+# both only bound memory
+SAMPLES_AT_ONCE = 500
+MAX_DISTINCT_CALLS = 1_000_000
 
 
 def default_min_path_derived(bayesian: bool) -> int:
@@ -71,7 +86,7 @@ def default_min_path_derived(bayesian: bool) -> int:
 PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
 
-class HaplogroupClassifier(_HeuristicEngine):
+class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
     """
     Classifier for Y-chromosome haplogroups.
 
@@ -109,8 +124,11 @@ class HaplogroupClassifier(_HeuristicEngine):
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use variant (default 10; 1 with ancient_mode)
-            min_quality: Minimum genotype quality to use variant (default 20; 0 with ancient_mode)
+            min_depth: Minimum read depth to use a variant (default 10; 1 with ancient_mode)
+            min_quality: Minimum genotype quality to use a variant (default 20; 0 with
+                ancient_mode). With neither given, no ancient_mode and no damage_rescale, a
+                VCF call with both a depth and a genotype quality needs one read and any
+                quality, in a sample where at least half of such calls meet 10 and 20
             ancient_mode: Enable ancient DNA damage filtering (C>T, G>A)
             transversions_only: Only use transversions (strictest ancient mode)
             damage_rescale: Quality score rescaling for potentially damaged variants
@@ -144,6 +162,11 @@ class HaplogroupClassifier(_HeuristicEngine):
         default_depth, default_quality = DEFAULTS.filters(ancient_mode)
         self.min_depth = default_depth if min_depth is None else min_depth
         self.min_quality = default_quality if min_quality is None else min_quality
+        # Damage rescaling works by pushing calls under the minimums, so they stay with it
+        loose = min_depth is None and min_quality is None and not ancient_mode
+        self._filter = CallFilter(
+            self.min_depth, self.min_quality, loose and damage_rescale == "none"
+        )
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
         self.damage_rescale = damage_rescale
@@ -155,9 +178,6 @@ class HaplogroupClassifier(_HeuristicEngine):
         self.branch_error_rate = branch_error_rate
         self.min_path_derived = min_path_derived
         self.min_posterior = min_posterior
-
-        # Build position -> haplogroup mapping
-        self._build_position_index()
 
         # Initialize Bayesian classifier if enabled
         self._bayesian_classifier = None
@@ -172,55 +192,72 @@ class HaplogroupClassifier(_HeuristicEngine):
                 reference=reference,
                 prior_type=prior_type,  # type: ignore
                 site_filter=self._site_usable,
-                snp_names=self._snp_name_to_snp,
+                snp_names=self._snp_names,
                 min_posterior=min_posterior,
             )
+        self._build_position_index()
+        self._start_sharing()
+
+    def _snp_names(self) -> dict[str, SNP]:
+        """The tree's SNPs by name, for the Bayesian engine."""
+        return self._snp_name_to_snp
 
     def _build_position_index(self) -> None:
         """
-        Build indices for SNP lookups.
+        Index the tree's evidence sites (yallhap.site_index), one per branch and position.
 
-        Creates:
-        - _snp_name_to_snp: each name the tree lists -> its SNP (snps_by_name),
-          which the Bayesian engine shares
-        - _node_to_snp_info: Maps tree node → list of (position, snp_name) tuples
+        Synonymous names (e.g. L21/M529/S145) are one observation, not three, and a site
+        whose synonyms disagree on polarity is not used at all (polarity_conflicts).
         """
-        self._snp_name_to_snp = snps_by_name(self.snp_db, self.tree.snp_names(), self.reference)
-        self._node_to_snp_info: dict[str, list[tuple[int, str]]] = {}
-
-        # Build node → (position, snp_name) index from tree, one entry per site:
-        # synonymous names (e.g. L21/M529/S145) are one observation, not three,
-        # and a site whose synonyms disagree on polarity is not used at all
-        self.polarity_conflicts: dict[str, list[int]] = {}
-        for node in self.tree.iter_depth_first():
-            named = [
-                (snp_name, self._snp_name_to_snp[snp_name])
-                for snp_group in node.snps
-                # SNPs in tree can be comma-separated
-                for snp_name in (part.strip() for part in snp_group.split(","))
-                if snp_name in self._snp_name_to_snp
-            ]
-            sites, conflicts = consistent_sites(named, self.reference)
-            if conflicts:
-                self.polarity_conflicts[node.name] = conflicts
-            if sites:
-                self._node_to_snp_info[node.name] = [(pos, name) for pos, name, _ in sites]
-
-        # Position -> (node, SNP) for every tree site, so scoring a sample
-        # visits only the positions it has calls at, not the whole tree
-        self._sites_at_pos: dict[int, list[tuple[str, SNP]]] = {}
-        for node_name, snp_info in self._node_to_snp_info.items():
-            for pos, snp_name in snp_info:
-                self._sites_at_pos.setdefault(pos, []).append(
-                    (node_name, self._snp_name_to_snp[snp_name])
-                )
-
-        if not self._node_to_snp_info and any(node.snps for node in self.tree.nodes.values()):
+        self._tree_names_snps = any(node.snps for node in self.tree.nodes.values())
+        stored = None
+        if isinstance(self.snp_db, TableDatabase):
+            stored = self.snp_db.stored_index(self.tree, self.reference)
+        if stored is None:
+            stored = self._work_out_index()
+        self.polarity_conflicts = stored.conflicts
+        self._index = stored.index
+        self._tree_arrays = stored.tree
+        self._tree_version = self.tree.version_string
+        if not len(self._index.site_node) and self._tree_names_snps:
             raise InputError(
                 f"No tree SNP has a {self.reference} position in the SNP database, so "
                 f"nothing can be called. Check that -r matches the database (YBrowse "
                 f"hg38 CSVs are grch38, hg19 CSVs grch37; t2t lifts from grch38)."
             )
+
+    def _work_out_index(self) -> StoredIndex:
+        """The index from the tree and the SNP database, when no table holds it."""
+        markers = self.snp_db.markers(self.tree, self.reference)
+        sites = flatten(self.tree, *tree_sites(self.tree, markers))
+        # A tree that names no SNPs (a test fixture) has no sites to count. The Bayesian
+        # engine then takes its branches' SNPs from the database, for its likelihood only
+        if self._bayesian_classifier is not None and not self._tree_names_snps:
+            from_database = self._bayesian_classifier.database_sites()
+            sites = flatten(self.tree, from_database, sites.conflicts)
+        return compute_index(self.tree, sites)
+
+    def _new_call_table(self) -> None:
+        """Start an empty table of distinct calls, and the engine and filter that read it."""
+        self._table = CallTable()
+        self._engine = ArrayEngine(self._index, self._tree_arrays, self._table, self._judge)
+        self._table_filter = TableFilter(self._table, self._filter)
+
+    def _judge(self, variant: Variant, pair: tuple[str, str]) -> SiteOutcome:
+        """What a call says at a site with these alleles, to the engine in use."""
+        snp = SNP("", ancestral=pair[0], derived=pair[1])
+        setattr(snp, f"position_{self.reference}", variant.position)
+        if self._bayesian_classifier is None:
+            return self._site_outcome(snp, variant, self.ancient_mode)
+        # The counts reported beside a Bayesian call have no damage filter: that engine
+        # models damage in its likelihood
+        evidence = self._bayesian_classifier.site_evidence(snp, variant, self.ancient_mode)
+        return replace(
+            self._site_outcome(snp, variant, damage_filter=False),
+            log_likelihood=evidence.log_likelihood,
+            derived=evidence.derived_count,
+            ancestral=evidence.ancestral_count,
+        )
 
     def classify_batch(
         self,
@@ -252,13 +289,37 @@ class HaplogroupClassifier(_HeuristicEngine):
                 "HaplogroupClassifier.classify_batch(threads=)",
                 "it runs one sample after another whatever its value",
             )
-        sample_variants = self.read_batch(vcf_path, samples)
         results = []
-        for s in samples:
-            results.append(self._classify_variants(sample_variants[s], s))
-            if progress_callback:
-                progress_callback()
-        return results
+        with self._lock, VCFReader(vcf_path) as reader:
+            check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
+            distinct = list(dict.fromkeys(samples))
+            for start in range(0, len(distinct), SAMPLES_AT_ONCE):
+                for calls, sample in self._read_calls(
+                    reader, distinct[start : start + SAMPLES_AT_ONCE]
+                ):
+                    results.append(self._classify_calls(calls, sample))
+                    if progress_callback:
+                        progress_callback()
+        by_sample = dict(zip(distinct, results, strict=True))
+        return [by_sample[s] for s in samples]
+
+    def _read_calls(
+        self, reader: VCFReader, samples: list[str]
+    ) -> Iterator[tuple[SampleCalls, str]]:
+        """Several samples' filtered calls from one pass over an open VCF."""
+        if len(self._table) > MAX_DISTINCT_CALLS:
+            self._new_call_table()
+        grid = read_calls(reader, samples, self._index, self._table)
+        # Only the positions the file has, a sample to a row, so each sample's calls lie together
+        rows = np.flatnonzero((grid >= 0).any(axis=1))
+        by_sample = np.ascontiguousarray(grid[rows].T)
+        del grid
+        for numbers, sample in zip(by_sample, samples, strict=True):
+            called = numbers >= 0
+            calls = SampleCalls(
+                rows[called], numbers[called].astype(np.int64), self._table, self._index
+            )
+            yield self._table_filter.keep(calls), sample
 
     def read_batch(self, vcf_path: Path | str, samples: list[str]) -> dict[str, dict[int, Variant]]:
         """
@@ -273,7 +334,19 @@ class HaplogroupClassifier(_HeuristicEngine):
 
     def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:
         """Classify one sample's variants as read by read_batch."""
-        return self._classify_variants(variants, sample_name)
+        with self._lock:
+            return self._classify_calls(self._as_calls(variants), sample_name)
+
+    def _as_calls(self, variants: dict[int, Variant]) -> SampleCalls:
+        """One sample's variants as numbers in the table of distinct calls."""
+        if len(self._table) > MAX_DISTINCT_CALLS:
+            self._new_call_table()
+        numbers = np.full(len(self._index.positions), NO_CALL, dtype=np.int32)
+        for pos, variant in variants.items():
+            row = self._index.at.get(pos)
+            if row is not None:
+                numbers[row] = self._table.add(variant)
+        return SampleCalls.of(numbers, self._table, self._index)
 
     @property
     def reference_data(self) -> dict[str, object]:
@@ -303,13 +376,15 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             HaplogroupCall with classification result
         """
-        return self._classify_variants(*self._read_vcf_variants(vcf_path, sample))
+        with self._lock:
+            return self._classify_calls(*self._read_vcf_calls(vcf_path, sample))
 
     def classify_from_bam(
         self,
         bam_path: Path | str,
         min_base_quality: int = DEFAULTS.min_base_quality,
         min_mapping_quality: int = DEFAULTS.min_mapping_quality,
+        threads: int = 1,
     ) -> HaplogroupCall:
         """
         Classify a sample's Y-chromosome haplogroup directly from BAM file.
@@ -323,26 +398,30 @@ class HaplogroupClassifier(_HeuristicEngine):
             bam_path: Path to BAM file (must be indexed with .bai)
             min_base_quality: Minimum base quality to count (default 20)
             min_mapping_quality: Minimum mapping quality to count (default 20)
+            threads: Those past the first decompress the BAM (up to 4 of them), which
+                about halves the time a large BAM takes. The call is the same.
 
         Returns:
             HaplogroupCall with classification result
         """
-        return self._classify_bam_variants(
-            *self.read_bam_variants(bam_path, min_base_quality, min_mapping_quality)
-        )
+        with self._lock:
+            return self._classify_bam_calls(
+                *self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality, threads)
+            )
 
-    def _classify_bam_variants(
-        self, variants: dict[int, Variant], sample_name: str
-    ) -> HaplogroupCall:
-        """Classify a pileup from read_bam_variants, keeping the sites with min_depth reads."""
-        kept = {p: v for p, v in variants.items() if v.depth is None or v.depth >= self.min_depth}
-        return self._classify_variants(kept, sample_name)
+    def _classify_bam_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
+        """Classify a pileup from _read_bam_calls, keeping the sites with min_depth reads."""
+        table = calls.table.variants
+        deep = (v.depth is None or v.depth >= self.min_depth for v in table)
+        kept = calls.where(np.fromiter(deep, dtype=bool, count=len(table)))
+        return self._classify_calls(kept, sample_name)
 
     def read_bam_variants(
         self,
         bam_path: Path | str,
         min_base_quality: int = 20,
         min_mapping_quality: int = 20,
+        threads: int = 1,
     ) -> tuple[dict[int, Variant], str]:
         """
         Pile up a BAM at the tree's sites, before the depth filter.
@@ -355,50 +434,43 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             (position -> Variant, sample name from the BAM read groups)
         """
-        from yallhap.bam import BAMReader
+        with self._lock:
+            calls, sample = self._read_bam_calls(
+                bam_path, min_base_quality, min_mapping_quality, threads
+            )
+            return calls.variants(), sample
 
+    def _read_bam_calls(
+        self,
+        bam_path: Path | str,
+        min_base_quality: int,
+        min_mapping_quality: int,
+        threads: int = 1,
+    ) -> tuple[SampleCalls, str]:
+        """read_bam_variants' calls, as numbers."""
+        from yallhap.bam import BAMReader
+        from yallhap.fast_bam import read_bam_calls
+
+        if len(self._table) > MAX_DISTINCT_CALLS:
+            self._new_call_table()
         with BAMReader(
             bam_path,
             min_base_quality=min_base_quality,
             min_mapping_quality=min_mapping_quality,
         ) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"BAM {bam_path}")
-            return reader.get_variants_at_snp_positions(self._bam_alleles()), reader.sample
+            numbers = read_bam_calls(reader, self._index, self._site_alleles, self._table, threads)
+            return SampleCalls.of(numbers, self._table, self._index), reader.sample
 
-    def _bam_alleles(self) -> dict[int, list[str]]:
-        """Position -> every allele the tree's SNPs there use, upper case, first SNP's ancestral first."""
-        positions: dict[int, list[str]] = {}
-        for snp_info in self._node_to_snp_info.values():
-            for pos, snp_name in snp_info:
-                snp = self._snp_name_to_snp[snp_name]
-                alleles = positions.setdefault(pos, [])
-                for allele in (snp.ancestral.upper(), snp.derived.upper()):
-                    if allele not in alleles:
-                        alleles.append(allele)
-        return positions
+    def _classify_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
+        """Classify one sample's filtered calls with the configured engine."""
+        hits = self._engine.hits(calls)
+        if self._bayesian_classifier is not None:
+            return self._classify_bayesian(hits, sample_name)
 
-    def lineage_sites(self, haplogroup: str) -> list[tuple[int, SNP]]:
-        """
-        Evidence sites on the path from the root to a haplogroup.
-
-        A sample of that haplogroup should be derived at every one of them.
-        """
-        return [
-            (pos, self._snp_name_to_snp[name])
-            for node in self.tree.path_to_root(haplogroup)
-            for pos, name in self._node_to_snp_info.get(node, [])
-        ]
-
-    def _classify_variants(
-        self,
-        variants: dict[int, Variant],
-        sample_name: str,
-    ) -> HaplogroupCall:
-        """Classify one sample's filtered variants with the configured engine."""
-        if self.bayesian and self._bayesian_classifier is not None:
-            return self._classify_bayesian(variants, sample_name)
-
-        haplogroup_scores = self._score_haplogroups(variants)
+        haplogroup_scores = self._engine.scores(
+            hits, damage_rate_is_low if self.ancient_mode else None
+        )
         best_hg, confidence, qc_scores = self._find_best_haplogroup(haplogroup_scores)
         if best_hg == "NA":
             return self._no_call(
@@ -436,7 +508,7 @@ class HaplogroupClassifier(_HeuristicEngine):
             alternatives=self._get_alternatives(haplogroup_scores, best_hg),
             snp_stats=self._snp_stats(best_hg, haplogroup_scores),
             reference=self.reference,
-            tree_version=self.tree.version_string,
+            tree_version=self._tree_version,
             reference_data=self.reference_data,
             stopped_above=self._stopped_above(best_hg, haplogroup_scores),
         )
@@ -466,9 +538,7 @@ class HaplogroupClassifier(_HeuristicEngine):
                     continue
                 if counts["ancestral"]:
                     continue
-                single_derived = (
-                    len(self._node_to_snp_info.get(child.name, ())) == 1 and counts["derived"] == 1
-                )
+                single_derived = self._n_sites(child.name) == 1 and counts["derived"] == 1
                 if single_derived and (
                     best is None or (-child.depth, child.name) < (-best.depth, best.name)
                 ):
@@ -478,7 +548,7 @@ class HaplogroupClassifier(_HeuristicEngine):
 
     def _classify_bayesian(
         self,
-        variants: dict[int, Variant],
+        hits: SiteHits,
         sample_name: str,
     ) -> HaplogroupCall:
         """
@@ -488,7 +558,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         allelic depth support.
 
         Args:
-            variants: Dict of position -> Variant
+            hits: The sites the sample has calls at
             sample_name: Sample identifier
 
         Returns:
@@ -499,26 +569,25 @@ class HaplogroupClassifier(_HeuristicEngine):
 
         # Without a derived call at any tree site nothing places the sample: the
         # posterior is the prior, or sits on the root at ~1.0 once some site is
-        # ancestral. Neither is a call. (A tree with no SNP names has no sites
-        # here; the Bayesian engine then takes them from the database.)
-        scores = self._score_haplogroups(variants, damage_filter=False)
-        if self._sites_at_pos and not any(counts["derived"] for counts in scores.values()):
+        # ancestral. Neither is a call.
+        # A tree with no SNP names has no counts, only a likelihood.
+        scores = self._engine.scores(hits, None) if self._tree_names_snps else BranchScores.none()
+        if self._tree_names_snps and not any(counts["derived"] for counts in scores.values()):
             return self._no_call(sample_name, POSTERIOR)
 
-        posteriors = self._bayesian_classifier.compute_posteriors(
-            variants, is_ancient=self.ancient_mode
-        )
-        if not posteriors:
-            return self._no_call(sample_name, POSTERIOR, self._na_status(scores))
+        evidence = self._engine.evidence(hits)
+        posteriors = self._engine.posteriors(evidence, self._log_prior)
 
         # The call backs off from the most probable node until the posterior puts
-        # MIN_LINEAGE_POSTERIOR on its lineage, then until its clade holds min_posterior;
+        # MIN_LINEAGE_POSTERIOR on its lineage, then until its clade holds min_posterior
+        # and its own branch isn't contested;
         # its confidence is its clade's mass.
         # The root holds the prior mass of every branch the data doesn't reach,
         # so a root call says only that the sample is a man; a call with fewer
         # derived calls on its path than the floor places him no better. (A tree
         # with no SNP names has no sites to count, so only the root rule applies.)
-        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors)
+        contested = self._engine.contested(evidence, self.tree.path_to_root(posteriors[0][0]))
+        best_hg, best_prob = self._bayesian_classifier.lineage_call(posteriors, contested=contested)
         if best_hg == self.tree.root.name or self._below_floor(best_hg, scores):
             return self._no_call(
                 sample_name,
@@ -555,11 +624,17 @@ class HaplogroupClassifier(_HeuristicEngine):
             alternatives=alternatives,
             snp_stats=stats,
             reference=self.reference,
-            tree_version=self.tree.version_string,
+            tree_version=self._tree_version,
             reference_data=self.reference_data,
             posterior=best_prob,
             credible_set_95=credible_set,
         )
+
+    @cached_property
+    def _log_prior(self) -> Array:
+        if self._bayesian_classifier is None:
+            raise RuntimeError("Bayesian classifier not initialized")
+        return np.array(self._bayesian_classifier.log_prior(), dtype=np.float64)
 
     def _below_floor(self, haplogroup: str, scores: dict[str, dict[str, int]]) -> bool:
         """Fewer than min_path_derived derived calls on the path to a haplogroup.
@@ -567,7 +642,7 @@ class HaplogroupClassifier(_HeuristicEngine):
         A tree with no SNP names has no sites to count, so the floor doesn't apply.
         """
         return (
-            bool(self._sites_at_pos)
+            self._tree_names_snps
             and self._snp_stats(haplogroup, scores).path_derived < self.min_path_derived
         )
 
@@ -606,17 +681,9 @@ class HaplogroupClassifier(_HeuristicEngine):
             alternatives=alternatives or [],
             snp_stats=snp_stats or SNPStats(),
             reference=self.reference,
-            tree_version=self.tree.version_string,
+            tree_version=self._tree_version,
             reference_data=self.reference_data,
         )
-
-    def _passes_filters(self, variant: Variant) -> bool:
-        """Apply the depth, quality and SNP-only filters shared by every entry point."""
-        if variant.depth is not None and variant.depth < self.min_depth:
-            return False
-        if variant.quality is not None and variant.quality < self.min_quality:
-            return False
-        return variant.is_snp
 
     def _read_vcf_variants(
         self, vcf_path: Path | str, sample: str | None = None
@@ -627,67 +694,16 @@ class HaplogroupClassifier(_HeuristicEngine):
         classify_variants on them gives classify()'s call. Returns (variants, the
         sample's name: `sample`, or the VCF's first).
         """
+        calls, name = self._read_vcf_calls(vcf_path, sample)
+        return calls.variants(), name
+
+    def _read_vcf_calls(
+        self, vcf_path: Path | str, sample: str | None = None
+    ) -> tuple[SampleCalls, str]:
+        """_read_vcf_variants' calls, as numbers."""
         with VCFReader(vcf_path, sample) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
-            variants: dict[int, Variant] = {}
-            by_position = groupby(reader.iter_variants(self._sites_at_pos), lambda v: v.position)
-            for position, records in by_position:
-                variant = merge_split_records(records)
-                if variant is not None and self._passes_filters(variant):
-                    variants[position] = variant
-            return variants, reader.sample
-
-
-def _join_records(
-    records: list[list[tuple[Variant, list[str]]]],
-) -> list[tuple[Variant, list[str]]]:
-    """The calls of one position's records as one record's (see merge_split_records)."""
-    if len(records) == 1:
-        return records[0]
-    calls: dict[str, list[Variant]] = {}
-    for groups in records:
-        for variant, names in groups:
-            for name in names:
-                calls.setdefault(name, []).append(variant)
-    # Samples with the same records share one joined Variant, as they do for one record
-    same: dict[tuple[int, ...], tuple[list[Variant], list[str]]] = {}
-    for name, variants in calls.items():
-        same.setdefault(tuple(map(id, variants)), (variants, []))[1].append(name)
-    joined = ((merge_split_records(variants), names) for variants, names in same.values())
-    return [(variant, names) for variant, names in joined if variant is not None]
-
-
-def read_batches(
-    classifiers: Sequence[HaplogroupClassifier], vcf_path: Path | str, samples: list[str]
-) -> list[dict[str, dict[int, Variant]]]:
-    """
-    One read of a VCF for several classifiers: each gets what its read_batch would give.
-
-    The classifiers must share a tree, SNP database and reference (so the same sites);
-    their depth and quality filters may differ. Each record is converted once and each
-    distinct call filtered once per classifier, so the cost of a second filter setting
-    is a dictionary entry per kept call, not a second pass over the VCF.
-    """
-    if not classifiers:
-        return []
-    first = classifiers[0]
-    for other in classifiers[1:]:
-        same = (other.tree is first.tree, other.snp_db is first.snp_db)
-        if not all(same) or other.reference != first.reference:
-            raise ValueError(
-                "read_batches needs classifiers on one tree, SNP database and reference"
-            )
-    out: list[dict[str, dict[int, Variant]]] = [{s: {} for s in samples} for _ in classifiers]
-    with VCFReader(vcf_path) as reader:
-        check_chry_length(reader.y_contig_length, first.reference, f"VCF {vcf_path}")
-        records = reader.iter_sample_calls(samples, first._sites_at_pos)
-        for _, at_position in groupby(records, lambda groups: groups[0][0].position):
-            for variant, names in _join_records(list(at_position)):
-                for clf, sample_variants in zip(classifiers, out, strict=True):
-                    if clf._passes_filters(variant):
-                        for name in names:
-                            sample_variants[name][variant.position] = variant
-    return out
+            return next(self._read_calls(reader, [reader.sample]))
 
 
 def classify(
@@ -730,7 +746,8 @@ def classify(
         transversions_only: Use transversions only
         damage_rescale: Quality rescaling for damage-like calls
         min_depth: Minimum read depth (default 10; 1 with ancient)
-        min_quality: Minimum genotype quality (default 20; 0 with ancient)
+        min_quality: Minimum genotype quality (default 20; 0 with ancient). With neither
+            given, see HaplogroupClassifier for VCF calls that have both fields
         bayesian: Use the Bayesian engine
         prior: Bayesian prior, "uniform" or "edge-length"
         error_rate: Sequencing error rate for the Bayesian engine

@@ -742,8 +742,8 @@ class TestMinimumEvidence:
         clf = _classifier(tree, snp_db, bayesian=True, min_path_derived=1)
         root = tree.root.name
         monkeypatch.setattr(
-            clf._bayesian_classifier,
-            "compute_posteriors",
+            clf._engine,
+            "posteriors",
             lambda *_a, **_k: [(root, 0.99), (self.LEAF, 0.01)],
         )
 

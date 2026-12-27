@@ -179,8 +179,8 @@ class Tree:
         # synonyms of one event with "/"
         snps_raw = data.get("snps", "")
         if isinstance(snps_raw, str):
-            snps = [s.strip() for s in snps_raw.split("/") if s.strip()]
-            mutation_count = sum(1 for event in snps_raw.split(",") if event.strip())
+            snps = list(filter(None, map(str.strip, snps_raw.split("/"))))
+            mutation_count = len(list(filter(None, map(str.strip, snps_raw.split(",")))))
         elif isinstance(snps_raw, list):
             snps = snps_raw
             mutation_count = len(snps_raw)
@@ -316,6 +316,16 @@ class Tree:
     def sha256(self) -> str | None:
         """sha256 of the tree file, or None for a tree built in memory."""
         return self._sha256
+
+    def content_sha256(self) -> str:
+        """
+        sha256 of the nodes as they are now: each one's name, parent and SNPs, in order.
+
+        `sha256` is the file's and stays as it was when a loaded tree is edited; this is
+        worked out on each call, so it follows the edit.
+        """
+        lines = (f"{n.name}\t{n.parent_name}\t{','.join(n.snps)}" for n in self._nodes.values())
+        return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
     @property
     def version_string(self) -> str:

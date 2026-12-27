@@ -28,12 +28,14 @@ was derived after the filters, `low_evidence` when some were but too few or too 
 In order of likelihood:
 
 1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
-   need depth 10 and GQ 20. For low coverage, lower `--min-depth`; for ancient DNA use
-   `--ancient`, which sets depth 1 and GQ 0.
+   need depth 10 and GQ 20, unless at least half of a VCF's calls meet both. For low
+   coverage, lower `--min-depth` and `--min-quality`; for ancient DNA use `--ancient`, which
+   sets depth 1 and GQ 0.
 2. Wrong build. The header gives no chrY length, or one yallHap doesn't recognize, and
    `-r` doesn't match the data.
 3. A female sample (its VCF usually still declares chrY), or a VCF with only chrY sites
-   the tree doesn't use.
+   the tree doesn't use. yallHap doesn't check sex: a woman whose stray chrY reads pass the
+   filters can get a haplogroup.
 4. Heuristic `--ancient` dropped every candidate: it rejects any haplogroup with a
    branch on its path whose ancestral calls are improbable at `--branch-error-rate` (default 0.05; chance below
    `--branch-p-value`, default 0.001), so a contaminated or noisy sample can end with none left.

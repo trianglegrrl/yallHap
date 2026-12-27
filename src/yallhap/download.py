@@ -20,9 +20,9 @@ import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import click
-import requests
 
 from yallhap.bundle import BUNDLE_FILE, PUBLISHED_SHA256, resolve_source, validate_manifest
 from yallhap.checksum import file_sha256
@@ -36,6 +36,27 @@ MANIFEST_NAME = "MANIFEST.json"
 # YFull publishes each tree release as YTree/ytree/tree_<release>.zip
 YFULL_BASE_URL = "https://raw.githubusercontent.com/YFullTeam/YTree/master"
 YFULL_RELEASE = re.compile(r"\d+\.\d+\.\d+")
+
+if TYPE_CHECKING:
+    import requests
+
+
+def _requests() -> Any:
+    """
+    The requests module, imported when a download first needs it.
+
+    Importing it takes about as long as importing numpy, and classifying never downloads.
+    """
+    import requests
+
+    return requests
+
+
+def __getattr__(name: str) -> Any:
+    """`download.requests`, as when the module imported it at the top."""
+    if name == "requests":
+        return _requests()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @dataclass(frozen=True)
@@ -82,7 +103,7 @@ def fetch(
             _fetch_once(url, part, label, timeout, progress)
             os.replace(part, dest)
             return FetchResult(url, dest, dest.stat().st_size, file_sha256(dest))
-        except (requests.RequestException, OSError) as e:
+        except OSError as e:  # requests' errors are OSErrors
             last_error = e
             if attempt < retries:
                 click.echo(f"  {label}: {e}; retrying ({attempt}/{retries - 1})", err=True)
@@ -146,7 +167,7 @@ def _fetch_once(url: str, part: Path, label: str, timeout: int, progress: bool) 
     headers = {"Accept-Encoding": "identity"}
     if have and isinstance(validator, str):
         headers.update({"Range": f"bytes={have}-", "If-Range": validator})
-    response = requests.get(url, stream=True, timeout=timeout, headers=headers)
+    response = _requests().get(url, stream=True, timeout=timeout, headers=headers)
     try:
         if have and response.status_code == 416:
             if (
@@ -213,9 +234,9 @@ def _expected_size(response: requests.Response, have: int) -> int | None:
 
 def latest_yfull_release(timeout: int = 30) -> str:
     """The current YFull tree release number, from YTree's current_version.txt."""
-    response = requests.get(f"{YFULL_BASE_URL}/current_version.txt", timeout=timeout)
+    response = _requests().get(f"{YFULL_BASE_URL}/current_version.txt", timeout=timeout)
     response.raise_for_status()
-    release = response.text.strip()
+    release = str(response.text).strip()
     if not YFULL_RELEASE.fullmatch(release):
         raise OSError(f"YFull current_version.txt holds {release[:40]!r}, not a release number")
     return release
@@ -292,7 +313,7 @@ def fetch_bundle(source: str, data_dir: Path, progress: bool = True) -> dict:
 def _load_manifest(source: str, expected_sha256: str | None) -> object:
     """Read a manifest; a published one must match the sha256 pinned for it."""
     if source.startswith("https://"):
-        response = requests.get(source, timeout=60)
+        response = _requests().get(source, timeout=60)
         response.raise_for_status()
         if expected_sha256 is not None:
             actual = hashlib.sha256(response.content).hexdigest()

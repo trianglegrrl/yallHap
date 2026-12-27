@@ -110,20 +110,23 @@ def config_options() -> dict[str, dict[str, object]]:
 
     The depth and quality filters are the defaults of every entry point
     (yallhap.config.DEFAULTS) for the configuration's --ancient, so
-    `yallhap classify --ancient` and its row here use the same ones.
+    `yallhap classify --ancient` and its row here use the same ones. None, without
+    --ancient, is the classifier's own default, which looks at what each call carries;
+    a summary that records 10 and 20 was made with those for every call.
     """
     options: dict[str, dict[str, object]] = {}
     for name, own in CONFIGS.items():
-        min_depth, min_quality = DEFAULTS.filters(ancient=bool(own.get("ancient_mode")))
+        ancient = bool(own.get("ancient_mode"))
+        min_depth, min_quality = DEFAULTS.filters(ancient=True) if ancient else (None, None)
         options[name] = {**own, "min_depth": min_depth, "min_quality": min_quality}
     return options
 
 
-def filter_groups() -> dict[tuple[int, int], list[str]]:
+def filter_groups() -> dict[tuple[int | None, int | None], list[str]]:
     """Configurations by (min_depth, min_quality): those in a group can share one VCF read."""
-    groups: dict[tuple[int, int], list[str]] = {}
+    groups: dict[tuple[int | None, int | None], list[str]] = {}
     for name, opts in config_options().items():
-        groups.setdefault((int(opts["min_depth"]), int(opts["min_quality"])), []).append(name)  # type: ignore[call-overload]
+        groups.setdefault((opts["min_depth"], opts["min_quality"]), []).append(name)  # type: ignore[arg-type]
     return groups
 
 

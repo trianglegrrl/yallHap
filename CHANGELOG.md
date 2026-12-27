@@ -1,13 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## 2.3.0 (unreleased)
 
 ### Changed
 
 - **Bayesian calls have a posterior floor, 0.7 by default.** A `--bayesian` call whose own
   posterior is under `--min-posterior` steps up to the nearest ancestor that has it, or to
   `NA`, `low_evidence`, if only the root does. Some `--bayesian` calls are therefore
-  broader than before; `--min-posterior 0` gives the old calls. The heuristic is unchanged.
+  broader than before; `--min-posterior 0` turns the floor off. The heuristic is unchanged.
   The floor was chosen on half of the labelled AADR v66.p1 men and tested once on the other
   5,517. There it changed 379 calls and cut those that left the label's lineage from 157
   (2.85%) to 116 (2.10%). Exact matches went from 33.6% to 32.6%. Dated men were run with
@@ -16,6 +16,45 @@
   on a wrong lineage before and after, and exact matches fell from 550 to 545.
   With `--ancient`, a last branch whose only SNP is C>T or G>A is now normally called at an
   ancestor, even at full coverage, because damage can make the same change.
+- **A Bayesian call no longer ends on a branch whose own markers don't favour it.** When as
+  many of a branch's usable markers are ancestral as derived, or more, the call steps up to
+  the nearest ancestor whose own markers favour it. The evidence used to cancel out and the prior
+  decided, which favours branches with many descendants. On the labelled AADR v66.p1 men
+  used for tuning (5,476), 49 calls changed: wrong lineages went from 120 to 119 and exact
+  matches from 2,041 to 2,050. With `--ancient` on all of them, 90 changed: 94 to 84 and
+  1,848 to 1,870. The simulations lost no exact calls. The heuristic is unchanged.
+- **In a well-covered VCF, a call with both a depth (DP) and a genotype quality (GQ) no
+  longer needs 10 reads and GQ 20.** It needs one read. A 30x genome has about 15 reads on
+  chrY, and the old minimums dropped sites that decide the last branch. The Bayesian engine
+  already weighs a call by its GQ. This applies to a sample in which at least half of such
+  calls meet the old minimums, so a shallow genome or a woman's stray reads are treated as
+  before. A VCF call with only one of the two fields, BAM input, `--ancient` and
+  `--damage-rescale` also keep the minimums they had. So does a run with `--min-depth` or
+  `--min-quality`: `--min-depth 10 --min-quality 20` gives the old filters.
+  The setting was chosen on 922 gnomAD 1000 Genomes men and checked on 554 HGDP men.
+  There it took 17 Bayesian and 20 heuristic calls deeper and none shallower; with the
+  change above as well, 16 Bayesian calls are deeper than before and 4 shallower. No man moved
+  to another lineage.
+- **`classify` and `batch` are faster.** Calls are scored as arrays, a plain-text VCF is
+  read as text for all its samples in one pass, a BAM is piled up by the samtools mpileup
+  built into pysam, and `batch --all-samples` classifies every sample of a multi-sample VCF
+  in one read.
+  On a GCP `c3-highcpu-44` with one thread and the SNP table already written, 100 men in
+  one gnomAD VCF of 579,630 records took 7.4 s with the heuristic and 9.9 s with
+  `--bayesian`, one man 2.0 and 2.1 s, and 10 ancient BAMs 53 s (6.0 s with
+  `--threads 40`). Peak memory was about 540 MB for the VCF and 330 MB for the BAMs.
+  The calls are the same as before these changes on the four concordance sets, the
+  father–son pairs, the thinned sons and the ancient BAMs. One difference is possible: at a site with more
+  than 8,000 reads the BAM counts can differ, with more reads counted. A BCF, or a VCF
+  whose text isn't plain enough, is read through pysam as before. The text reader parses
+  only the records at the tree's sites, so a malformed record elsewhere in a VCF is no
+  longer reported; one at a tree's site still is.
+- **numpy is a required dependency** (1.24 or later). In 2.2 only `yallhap.eigenstrat` and
+  the validation scripts needed it.
+- A `HaplogroupClassifier` shared between threads classifies one sample at a time: its
+  methods take a lock, because the classifier now keeps a table of the calls it has seen.
+  For work in parallel, give each thread or process its own classifier; a classifier can
+  be pickled, and its copy starts an empty table.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later
@@ -24,7 +63,10 @@
   loading it took 1.9 s and 552 MB rather than 11.3 s and 2.5 GB. The run that writes it
   takes about 3.5 s longer. `yallhap download` writes the tables and deletes those made for
   other trees. A table whose first line doesn't record the database's sha256, the tree's
-  sha256 and the current table format is rebuilt. When the directory can't be written,
+  sha256 and the current table format is rebuilt. The database itself is hashed again only
+  when its size, modification time or change time differs from the one the table
+  recorded (always on Windows, which keeps no change time), and a table given with
+  `--snp-table` is never rewritten by a run that only reads it. When the directory can't be written,
   the whole database is loaded each time, as before.
   Calls and every field of a result are the same, `reference_data` included: the database
   records the original CSV as its source, with that file's `lifted_from` and `skipped`.
@@ -51,10 +93,41 @@
   `VCFReader.get_variant_at_position`, which returned the first record, does the same.
 - `scripts/lift_vcf_grch37.py` joins such records and drops records other than SNPs,
   because yhaplo keeps a position's last record. The HGDP labels were made from split
-  records: 6 of 545 differ from yhaplo's calls on joined ones.
+  records: 6 of 545 differ from yhaplo's calls on joined ones. They are made again from
+  joined records. Two of the new names aren't in the tree, so 543 men are scored, and 2 of
+  the 3 men who were on another lineage than their label had a wrong label.
+
+### Validation
+
+- The four concordance sets and the down-sampling test are rerun with 2.3.0. Compared with
+  2.2.0's calls, no man in any configuration moved from the label's lineage to another one.
+  In the default Bayesian configuration 373 of 10,993 AADR calls changed: 25 left another
+  lineage, 88 became exact and 85 stopped being exact. With `--ancient`, 992 changed: 110
+  left another lineage, so 1.7% are on one instead of 2.7%, and exact matches fell from
+  34.1% to 33.1%. The heuristic's AADR and Phase 3 calls are unchanged; the new filters
+  changed 57 of its calls on gnomAD's 1,199 1000 Genomes men and 43 on the HGDP men, and
+  exact matches with yhaplo's broader labels fell by 7 and 2.
+
+- The simulation grid is rerun on the same simulated men as 2.2.0's. The mean calibration
+  error of a cell fell from 0.052 to 0.039 with `--bayesian` and from 0.069 to 0.045 with
+  `--ancient --bayesian`, and calls on another lineage from 83 to 60 and from 20 to 6 of
+  2,700. Exact calls fell from 1,005 to 994 and from 908 to 835. The record fails 2 of its
+  436 gates: the calibration error rose past its limit in 2 of 216 cells of 25 men each,
+  where the calls' relations to the truth are the same as before.
+  2.2.0's record is kept as `results/simulation/sim_tier_grid_2.2.json`.
 
 ### Added
 
+- **`batch --all-samples`** classifies every sample of each VCF, one row each, from one
+  pass over the file. Without it `batch` classifies a VCF's first sample, as before, and
+  says so when the file has more.
+- **`batch` takes BAMs** as well as VCFs, one row per file. 2.2 refused them.
+- **`--threads` decompresses BAMs.** `classify` has a new `--threads`, and in `batch` the
+  threads beyond one a file do the same: those past a BAM's first decompress it, up to 4 of
+  them. On a GCP `c3-highcpu-44` a 354 MB BAM took 4.3 s with `--threads 4` against 8.7 s
+  with one, and a 22 MB BAM 1.6 s against 1.9 s. The calls are the same.
+  `classify_from_bam()` and `read_bam_variants()` take `threads=`. A BAM of 100 MB or more
+  read with one thread prints a tip about it.
 - `--min-posterior` on `classify` and `batch`, and `min_posterior` on `yallhap.classify()`,
   `HaplogroupClassifier` and `BayesianClassifier`. `classify` writes the value in force as
   `min_posterior`, as a JSON field and a TSV column.
@@ -252,7 +325,7 @@ removed in 3.0 (Decision 22):
   site whose error plus `--damage-rate` reaches 1 minus its error would count against the
   call it supports; such a site is no evidence. (In 2.1 the error was at least 0.05, so
   this needed a damage rate of 0.9, which the API refused.)
-  In 2.2, on the same grid (`results/sim_tier_grid.json`, seed 7, new draws), one call is
+  In 2.2, on the same grid (`results/simulation/sim_tier_grid_2.2.json`, seed 7, new draws), one call is
   confident and wrong: plain `--bayesian` with GQ 99 at 10% of sites, error 0.005 and 15%
   damage put 1 of its 19 calls at posterior >= 0.99 on another lineage. Over every plain
   GQ 99 cell that is 1 of 849 such calls, and none with `--ancient` or without GQ. The
@@ -339,7 +412,7 @@ removed in 3.0 (Decision 22):
   the K6b batch (seed 7) matches `results/sim_tier_batch.json` as committed then (058d234)
   in every cell and `results/sim_tier_golden.tsv` in every call on all three builds, and passes the 21
   gates (`results/simulation/m2_batch_check.json`). Heuristic grid cells move a few calls
-  and their support scores (`results/sim_tier_grid.json`, re-run at M2). Bayesian calls are
+  and their support scores (`results/simulation/sim_tier_grid_2.2.json`, re-run at M2). Bayesian calls are
   unchanged (M2).
 - `scripts/score_attainable.py` computes each configuration's attainable node from the sites it
   can use. It reads each man's calls with the configuration's own depth and quality filters and

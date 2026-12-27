@@ -22,7 +22,7 @@ option tables against the command line, so the skill matches the installed versi
 |----------|---------|
 | Which haplogroup is this sample? | `yallhap classify` on a VCF or BAM |
 | Which haplogroup is each of these files? | `yallhap batch`, one TSV row per file |
-| Every sample of one multi-sample VCF | `classify_batch()` in Python |
+| Every sample of one multi-sample VCF | `yallhap batch --all-samples`, or `classify_batch()` in Python |
 | An ancient sample | `classify --ancient --bayesian`, or `--bayesian --min-depth 1` for UDG-treated libraries |
 | The ISOGG name as well | `classify --isogg` |
 | Reference files from a published bundle | `yallhap download --bundle 2026.10` |
@@ -69,7 +69,7 @@ first with GATK GenotypeGVCFs and `--include-non-variant-sites`, then classify t
 without that option, sites where the sample matches the reference are left out and counted
 as missing. Those sites can be derived evidence as well as ancestral, and on GRCh38 (mostly an
 R1b man) the derived part is the bigger loss for R1b men. We have not tested GATK's output;
-2.2.1 will fix this.
+A later release should fix this.
 
 ## How much to trust it
 
@@ -81,20 +81,21 @@ lineage counts as on the label's lineage.
 | Dataset | Men | Configuration | Exact | Exact, attainable node | On the label's lineage | Other lineage |
 |---|---:|---|---:|---:|---:|---:|
 | 1000 Genomes Phase 3 (labels: yhaplo) | 1,201 | Heuristic | 13.9% | 13.9% | 99.9% | 0.1% |
-| | | Bayesian | 13.3% | 13.3% | 99.9% | 0.1% |
+| | | Bayesian | 13.6% | 13.6% | 99.9% | 0.1% |
 | AADR v66.p1 1240K (labels: AADR) | 10,993 | Heuristic | 28.5% | 44.7% | 98.1% | 1.3% |
-| | | Bayesian | 36.5% | 69.7% | 97.2% | 2.6% |
+| | | Bayesian | 36.5% | 69.7% | 97.4% | 2.3% |
 | | | Heuristic, ancient | 26.9% | 44.3% | 97.2% | 1.1% |
-| | | Bayesian, ancient | 34.1% | 65.5% | 97.0% | 2.7% |
-| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.8% | 12.3% | 99.9% | 0.1% |
-| | | Bayesian | 8.8% | 9.3% | 99.9% | 0.1% |
-| gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 545 | Heuristic | 2.9% | 2.9% | 99.4% | 0.6% |
-| | | Bayesian | 2.9% | 3.1% | 99.4% | 0.6% |
+| | | Bayesian, ancient | 33.1% | 63.8% | 98.0% | 1.7% |
+| gnomAD v3.1.2 ~30x, 1000 Genomes men (labels: yhaplo) | 1,199 | Heuristic | 11.2% | 11.3% | 99.9% | 0.1% |
+| | | Bayesian | 9.1% | 9.2% | 99.9% | 0.1% |
+| gnomAD v3.1.2 ~30x, HGDP men (labels: yhaplo, same genotypes) | 543 | Heuristic | 2.6% | 2.6% | 99.8% | 0.2% |
+| | | Bayesian | 2.9% | 2.9% | 99.8% | 0.2% |
 
 Both engines stay on the labels' lineage for nearly every modern sample, and usually call
 deeper than yhaplo. On AADR's ancient genotype calls the Bayesian engine reaches the
 deepest node the data can show far more often, but leaves the label's lineage more often,
-and `--ancient` lowers how often both engines reach it. Since 2.0.0 the heuristic reaches
+and `--ancient` lowers how often both engines reach it. With `--bayesian` it also
+leaves the label's lineage less often (1.7% of men against 2.3%). Since 2.0.0 the heuristic reaches
 exact matches more often on AADR (22.3% to 28.5%), and also leaves the label's lineage
 (0.8% to 1.3%) and gives no call (0.2% to 0.7%) more often; heuristic `--ancient` went from
 0.6% to 1.1% and 0.4% to 1.7%. The walk down the tree causes most of the new
@@ -108,7 +109,7 @@ full tables with 95% intervals and paired tests, and
 Two caveats. Bayesian posteriors are not calibrated and can be over-confident on sparse
 data. The heuristic leaves the label's lineage more often when under about 4% of chrY sites
 are called (2.9-5.6% of those men on AADR, against 0.6-1.9% above); the Bayesian engine
-leaves it at every share (1.8-5.0%).
+leaves it at every share (1.0-4.1%).
 
 ## Documentation
 
@@ -157,7 +158,7 @@ the `tree_version` and reference bundle your results name:
 @software{yallhap,
   author = {Hardie, Alaina},
   title = {yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference},
-  version = {2.2.0},
+  version = {2.3.0},
   year = {2026},
   url = {https://github.com/trianglegrrl/yallhap}
 }

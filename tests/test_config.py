@@ -22,7 +22,7 @@ from minitree import load_snp_db, load_tree
 import yallhap
 from yallhap import bam
 from yallhap.classifier import HaplogroupClassifier
-from yallhap.cli import _ancient_filter_defaults
+from yallhap.cli import _filter_options
 from yallhap.cli import batch as cli_batch
 from yallhap.cli import classify as cli_classify
 from yallhap.config import DEFAULTS, ClassifierDefaults
@@ -76,8 +76,12 @@ class TestEveryEntryPointUsesIt:
         for option, name in {**CLI_FIELDS, **CLASSIFY_ONLY}.items():
             if option in helps and "[default: " in helps[option]:
                 assert f"[default: {getattr(DEFAULTS, name)}" in helps[option], option
-        assert f"; {DEFAULTS.ancient_min_depth} with --ancient]" in helps["min_depth"]
-        assert f"; {DEFAULTS.ancient_min_quality} with --ancient]" in helps["min_quality"]
+        for option, ancient, paired in (
+            ("min_depth", DEFAULTS.ancient_min_depth, DEFAULTS.paired_min_depth),
+            ("min_quality", DEFAULTS.ancient_min_quality, DEFAULTS.paired_min_quality),
+        ):
+            assert ancient == paired  # the help gives one number for both
+            assert f"; {ancient} with --ancient, or for calls with a" in helps[option]
 
     @pytest.mark.parametrize("ancient", [False, True])
     def test_the_cli_ancient_filters(self, ancient: bool) -> None:
@@ -85,9 +89,10 @@ class TestEveryEntryPointUsesIt:
             for name, value in _params(cli_classify).items():
                 ctx.set_parameter_source(name, click.core.ParameterSource.DEFAULT)
                 ctx.params[name] = value
-            filters = _ancient_filter_defaults(ancient, DEFAULTS.min_depth, DEFAULTS.min_quality)
+            filters = _filter_options(ancient, DEFAULTS.min_depth, DEFAULTS.min_quality)
 
-        assert filters == DEFAULTS.filters(ancient=ancient)
+        # None leaves the choice to the classifier, which looks at what each call carries
+        assert filters == (DEFAULTS.filters(ancient=True) if ancient else (None, None))
 
     def test_classify_pileup_filters(self) -> None:
         params = _params(cli_classify)
@@ -157,6 +162,5 @@ class TestEveryEntryPointUsesIt:
 
         for name, options in module.config_options().items():
             ancient = bool(options.get("ancient_mode"))
-            assert (options["min_depth"], options["min_quality"]) == DEFAULTS.filters(
-                ancient=ancient
-            ), name
+            expected = DEFAULTS.filters(ancient=True) if ancient else (None, None)
+            assert (options["min_depth"], options["min_quality"]) == expected, name

@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 import click
-import requests
 
 from yallhap import __version__, snp_table
 from yallhap.bundle import BUNDLE_FILE, create_bundle, retire_stale_bundle
@@ -35,9 +34,9 @@ from yallhap.cli_common import EXIT_INTERRUPTED as EXIT_INTERRUPTED
 from yallhap.cli_common import EXIT_INVALID_INPUT as EXIT_INVALID_INPUT
 from yallhap.cli_common import EXIT_NO_CALL as EXIT_NO_CALL
 from yallhap.cli_common import T2T_CHAINS as T2T_CHAINS
-from yallhap.cli_common import _ancient_filter_defaults as _ancient_filter_defaults
 from yallhap.cli_common import _atomic_write as _atomic_write
 from yallhap.cli_common import _exit_on_error, _load_tree
+from yallhap.cli_common import _filter_options as _filter_options
 from yallhap.cli_common import _is_bam_file as _is_bam_file
 from yallhap.cli_common import _load_snp_database as _load_snp_database
 from yallhap.cli_common import _prepare_t2t_database as _prepare_t2t_database
@@ -119,7 +118,7 @@ def _download_bundle(source: str, output_dir: Path) -> None:
     try:
         manifest = fetch_bundle(source, output_dir)
         changed = _fetch_unmirrored(manifest, output_dir)
-    except (OSError, ValueError, requests.RequestException) as e:
+    except (OSError, ValueError) as e:  # requests' errors are OSErrors
         click.echo(f"Bundle download failed: {e}", err=True)
         sys.exit(EXIT_FILES_FAILED)
     _build_snp_tables(output_dir)
@@ -437,7 +436,7 @@ def download(
             release = yfull_release or latest_yfull_release()
             completed.append(fetch_yfull_tree(release, tree_path))
             click.echo(f"  Saved YFull tree release {release} to {tree_path}", err=True)
-        except (OSError, requests.RequestException) as e:
+        except OSError as e:  # requests' errors are OSErrors
             click.echo(f"  Failed: {e}", err=True)
             failed.append("YFull tree")
     else:

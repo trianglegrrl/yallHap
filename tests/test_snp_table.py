@@ -21,6 +21,7 @@ from click.testing import CliRunner
 from minitree import MINITREE_DIR, site_alleles, true_calls, write_vcf
 
 import yallhap
+from yallhap import classifier as classifier_module
 from yallhap import cli, snp_table
 from yallhap.checksum import file_sha256
 from yallhap.classifier import HaplogroupClassifier
@@ -271,7 +272,9 @@ class TestIntegrity:
 
         assert meta is not None
         assert len(first) + 1 == snp_table.METADATA_WIDTH
-        assert meta["rows"] == body.count(b"\n") - 1  # the CSV header isn't a row
+        snps = body[: meta["sections"][0]]
+        assert meta["rows"] == snps.count(b"\n") - 1  # the header isn't a row
+        assert sum(meta["sections"]) == len(body)
         assert meta["body_sha256"] == hashlib.sha256(body).hexdigest()
 
     def test_a_truncated_body_is_rebuilt(
@@ -287,9 +290,11 @@ class TestIntegrity:
         self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         table = self._table(data, tree)
-        lines = table.read_text().splitlines(keepends=True)
-        lines[5] = lines[5].replace('"A"', '"T"', 1).replace('"G"', '"C"', 1)
-        table.write_text("".join(lines))
+        lines = table.read_bytes().split(b"\n")
+        row = lines[5]
+        lines[5] = row.replace(b"\tA\t", b"\tT\t", 1).replace(b"\tG\t", b"\tC\t", 1)
+        assert lines[5] != row
+        table.write_bytes(b"\n".join(lines))
 
         self._assert_rebuilt(data, tree, table, monkeypatch)
 
@@ -331,7 +336,7 @@ class TestIntegrity:
         def fail(*_: object) -> int:
             raise OSError("disk full")
 
-        monkeypatch.setattr(snp_table, "_copy_named_rows", fail)
+        monkeypatch.setattr(snp_table.os, "replace", fail)
 
         snp_table.load_for_tree(_csv(data), tree)
 
@@ -432,10 +437,9 @@ class TestFallbacks:
 
 
 def _rewrite_metadata(table: Path, **changes: object) -> None:
-    lines = table.read_text().splitlines(keepends=True)
-    meta = json.loads(lines[0].removeprefix(snp_table.MAGIC))
-    lines[0] = snp_table.MAGIC + json.dumps({**meta, **changes}) + "\n"
-    table.write_text("".join(lines))
+    first, body = table.read_bytes().split(b"\n", 1)
+    meta = json.loads(first.decode().removeprefix(snp_table.MAGIC))
+    table.write_bytes((snp_table.MAGIC + json.dumps({**meta, **changes})).encode() + b"\n" + body)
 
 
 @pytest.fixture
@@ -688,7 +692,7 @@ class TestExplicitTable:
     def test_a_tree_without_snp_names_is_refused(
         self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(Tree, "snp_names", lambda _self: set())
+        monkeypatch.setattr(snp_table, "_names_snps", lambda _tree: False)
 
         with pytest.raises(InputError, match="names no SNPs"):
             snp_table.load_for_tree(_csv(data), tree, table=self._at(tmp_path))
@@ -846,3 +850,374 @@ def _unwritable(tmp_path: Path, where: str) -> Path:
 def _restore(tmp_path: Path) -> None:
     if (tmp_path / "ro").exists():
         (tmp_path / "ro").chmod(0o755)
+
+
+class TestStoredSites:
+    """The table holds the tree's sites, so a classifier needn't work them out again."""
+
+    @staticmethod
+    def _index(clf: HaplogroupClassifier) -> tuple:
+        i = clf._index
+        return (
+            i.positions.tolist(),
+            i.at,
+            i.pairs,
+            i.site_position.tolist(),
+            i.site_node.tolist(),
+            i.site_pair.tolist(),
+            i.n_sites.tolist(),
+            clf.polarity_conflicts,
+        )
+
+    def _from_table(self, data: Path, tree: Tree, build: str = "grch38") -> SNPDatabase:
+        snp_table.load_for_tree(_csv(data, build), tree)
+        return snp_table.load_for_tree(_csv(data, build), tree)
+
+    @pytest.mark.parametrize("build", list(SEQID))
+    def test_they_are_the_sites_worked_out_from_the_whole_file(
+        self, data: Path, tree: Tree, build: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data, build)), reference=build)
+        cached = self._from_table(data, tree, build)
+        assert cached.stored_index(tree, build) is not None
+
+        def refuse(*_: object) -> None:
+            raise AssertionError("the sites were worked out again")
+
+        monkeypatch.setattr(classifier_module, "tree_sites", refuse)
+        from_table = HaplogroupClassifier(tree, cached, reference=build)
+
+        assert self._index(from_table) == self._index(full)
+        assert len(full._index.positions) > 0
+
+    @staticmethod
+    def _move_snps_up(tree: Tree) -> None:
+        """Give one branch's SNPs to its parent, as a caller editing a loaded tree might."""
+        node = next(n for n in tree.nodes.values() if n.snps and n.parent_name and n.depth > 1)
+        parent = tree.get(node.parent_name)
+        parent.snps = [*parent.snps, *node.snps]
+        node.snps = []
+
+    def test_a_tree_edited_after_the_table_was_read_gets_its_own_sites(
+        self, data: Path, tree: Tree
+    ) -> None:
+        cached = self._from_table(data, tree)
+        self._move_snps_up(tree)
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+
+        assert cached.stored_index(tree, "grch38") is None
+        from_table = HaplogroupClassifier(tree, cached, reference="grch38")
+        assert self._index(from_table) == self._index(full)
+
+    def test_a_table_written_for_an_edited_tree_isnt_read_for_the_file_s_tree(
+        self, data: Path, tree: Tree
+    ) -> None:
+        full = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+        edited = Tree.from_json(data / "yfull_tree.json")
+        self._move_snps_up(edited)
+        assert edited.sha256 == tree.sha256
+        snp_table.load_for_tree(_csv(data), edited)
+
+        from_table = HaplogroupClassifier(
+            tree, snp_table.load_for_tree(_csv(data), tree), reference="grch38"
+        )
+        assert self._index(from_table) == self._index(full)
+        meta = snp_table.read_metadata(snp_table.table_path(_csv(data), tree.sha256))
+        assert meta is not None and meta["tree_content"] == tree.content_sha256()
+
+    def test_a_position_whose_synonyms_disagree_is_stored_as_left_out(
+        self, data: Path, tree: Tree
+    ) -> None:
+        plain = HaplogroupClassifier(tree, SNPDatabase.load(_csv(data)), reference="grch38")
+        branch, sites = next(
+            (n, s)
+            for n, s in plain._node_to_snp_info.items()
+            if len(s) > 1 and n not in plain.polarity_conflicts
+        )
+        position, name = sites[0]
+        snp = plain._snp_name_to_snp[name]
+        fields = ["chrY", "point", "snp", position, position, ".", "+", ".", "FLIPPED", "FLIPPED"]
+        row = [*fields, snp.derived, snp.ancestral, *[""] * 7]
+        with _csv(data).open("a") as f:
+            f.write(",".join(f'"{field}"' for field in row) + "\n")
+        tree_path = data / "yfull_tree.json"
+        nested = json.loads(tree_path.read_text())
+        stack = [nested]
+        while stack:
+            node = stack.pop()
+            if node["id"] == branch:
+                node["snps"] += ", FLIPPED"
+            stack += node.get("children", [])
+        tree_path.write_text(json.dumps(nested))
+        edited = Tree.from_json(tree_path)
+
+        full = HaplogroupClassifier(edited, SNPDatabase.load(_csv(data)), reference="grch38")
+        from_table = HaplogroupClassifier(
+            edited, self._from_table(data, edited), reference="grch38"
+        )
+
+        assert branch not in plain.polarity_conflicts
+        assert full.polarity_conflicts[branch] == [position]
+        assert self._index(from_table) == self._index(full)
+
+    def test_another_tree_or_build_gets_none(self, data: Path, tree: Tree) -> None:
+        cached = self._from_table(data, tree)
+
+        assert cached.stored_index(Tree.from_dict({"ROOT": ["A"]}), "grch38") is None
+        assert cached.stored_index(tree, "grch37") is None
+
+    def test_they_go_once_the_snps_can_have_been_changed(self, data: Path, tree: Tree) -> None:
+        cached = self._from_table(data, tree)
+        full = SNPDatabase.load(_csv(data))
+
+        assert list(cached)  # makes the SNP objects, which a caller can then edit
+        assert cached.stored_index(tree, "grch38") is None
+        after = HaplogroupClassifier(tree, cached, reference="grch38")
+        assert self._index(after) == self._index(
+            HaplogroupClassifier(tree, full, reference="grch38")
+        )
+
+    @staticmethod
+    def _sections(table: Path) -> tuple[bytes, dict[str, bytes]]:
+        """A table's first line and its sections by name."""
+        meta = snp_table.read_metadata(table)
+        assert meta is not None
+        first, body = table.read_bytes().split(b"\n", 1)
+        parts = snp_table._split(body, meta["sections"])
+        return first, dict(zip(snp_table.SECTIONS, parts, strict=True))
+
+    @pytest.mark.parametrize(
+        ("section", "damage"),
+        [
+            ("pairs", lambda b: b.replace(b"\t", b" ", 1)),  # a line with one field
+            ("conflicts", lambda b: b"x\t1\n" + b),  # a node that isn't a number
+            ("site_node", lambda b: b[:-1]),  # an array that isn't whole
+            ("site_pair", lambda b: b[8:]),  # one site short
+            ("parent", lambda b: b + b"\0" * 8),  # one node too many
+            ("positions", lambda b: b[8:16] + b[:8] + b[16:]),  # out of order
+        ],
+        ids=lambda v: v if isinstance(v, str) else "",
+    )
+    def test_a_damaged_section_is_rebuilt(
+        self, data: Path, tree: Tree, section: str, damage, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        first, sections = self._sections(table)
+        assert damage(sections[section]) != sections[section]
+        _rewrite_all(table, first, sections | {section: damage(sections[section])})
+        full = SNPDatabase.load(_csv(data))
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+        _same(db, full, tree, "grch38")
+
+    @pytest.mark.parametrize(
+        "sections",
+        [None, [1, 2], [-1, *[5] * 13], "1,2,3", [10**9, *[0] * 13], [1.5, *[0] * 13]],
+        ids=str,
+    )
+    def test_sizes_that_cant_be_the_sections_are_rebuilt(
+        self, data: Path, tree: Tree, sections: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert len(snp_table.SECTIONS) == 14
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        _rewrite_metadata(table, sections=sections)
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+
+    @pytest.mark.parametrize("section", ["site_node", "site_position", "site_pair", "by_level"])
+    def test_a_number_past_what_it_points_into_is_rebuilt(
+        self, data: Path, tree: Tree, section: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._from_table(data, tree)
+        (table,) = _tables(data)
+        first, sections = self._sections(table)
+        too_big = (10**6).to_bytes(8, "little")
+        _rewrite_all(table, first, sections | {section: too_big + sections[section][8:]})
+        loads = TestIntegrity._full_loads(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert loads == [_csv(data)]
+
+
+def _rewrite_all(table: Path, first: bytes, sections: dict[str, bytes]) -> None:
+    """Write a table whose metadata matches changed sections, so only the change is wrong."""
+    meta = json.loads(first.decode().removeprefix(snp_table.MAGIC))
+    body = b"".join(sections[name] for name in snp_table.SECTIONS)
+    meta["body_sha256"] = hashlib.sha256(body).hexdigest()
+    meta["sections"] = [len(sections[name]) for name in snp_table.SECTIONS]
+    table.write_bytes((snp_table.MAGIC + json.dumps(meta)).encode() + b"\n" + body)
+
+
+class TestSourceStat:
+    """The CSV is hashed again only when its size or one of its times has changed."""
+
+    @staticmethod
+    def _count_hashes(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+        hashed: list[Path] = []
+        real = snp_table.file_sha256
+
+        def counted(path: Path | str) -> str:
+            hashed.append(Path(path))
+            return real(path)
+
+        monkeypatch.setattr(snp_table, "file_sha256", counted)
+        return hashed
+
+    def test_an_unchanged_csv_isnt_hashed_again(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        again = snp_table.load_for_tree(_csv(data), tree)
+
+        assert not hashed
+        assert again.source_sha256 == first.source_sha256 == snp_table.file_sha256(_csv(data))
+
+    def test_a_touched_csv_is_hashed_once_and_the_table_kept(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        table = _tables(data)[0]
+        body = table.read_bytes()[snp_table.METADATA_WIDTH :]
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(3):
+            db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)]
+        assert isinstance(db, snp_table.TableDatabase)
+        assert table.read_bytes()[snp_table.METADATA_WIDTH :] == body
+
+    def test_a_csv_rewritten_at_the_same_size_is_read_anew(self, data: Path, tree: Tree) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        text = _csv(data).read_text()
+        changed = text.replace('"NOTREE1"', '"NOTREX1"', 1)
+        assert changed != text and len(changed) == len(text)
+        _csv(data).write_text(changed)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert db.source_sha256 == snp_table.file_sha256(_csv(data))
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_sha256"] == db.source_sha256
+
+    def test_a_csv_rewritten_at_the_same_size_with_its_old_time_is_read_anew(
+        self, data: Path, tree: Tree
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        before = _csv(data).stat()
+        text = _csv(data).read_text()
+        changed = text.replace('"NOTREE1"', '"NOTREX1"', 1)
+        assert changed != text and len(changed) == len(text)
+        time.sleep(0.01)  # so the change time moves on a coarse clock
+        _csv(data).write_text(changed)
+        os.utime(_csv(data), ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert _csv(data).stat().st_mtime_ns == before.st_mtime_ns
+
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert db.source_sha256 == snp_table.file_sha256(_csv(data))
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_sha256"] == db.source_sha256
+
+    def test_where_the_change_time_isnt_kept_the_csv_is_always_hashed(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(snp_table, "STAT_VOUCHES", False)
+        snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(2):
+            db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)] * 2
+        assert isinstance(db, snp_table.TableDatabase)
+
+    def test_a_table_the_caller_placed_is_never_rewritten_on_a_read(
+        self, data: Path, tree: Tree, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = tmp_path / "kept" / "table.csv"
+        real.parent.mkdir()
+        snp_table.build_table(_csv(data), tree, real)
+        real.chmod(0o640)
+        link = tmp_path / "link.csv"
+        link.symlink_to(real)
+        content, inode = real.read_bytes(), real.stat().st_ino
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        hashed = self._count_hashes(monkeypatch)
+
+        for _ in range(2):
+            db = snp_table.load_for_tree(_csv(data), tree, table=link)
+
+        assert isinstance(db, snp_table.TableDatabase)
+        assert link.is_symlink() and real.read_bytes() == content
+        assert (real.stat().st_ino, real.stat().st_mode & 0o777) == (inode, 0o640)
+        assert hashed == [_csv(data)] * 2
+
+    def test_a_touched_csv_beside_a_table_that_cant_be_rewritten_still_loads(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = snp_table.load_for_tree(_csv(data), tree)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+
+        def refuse(*_: object, **__: object) -> None:
+            raise OSError("read-only")
+
+        monkeypatch.setattr(snp_table.os, "replace", refuse)
+        db = snp_table.load_for_tree(_csv(data), tree)
+
+        assert isinstance(db, snp_table.TableDatabase)
+        assert db.source_sha256 == first.source_sha256
+
+    def test_a_csv_changed_while_it_was_hashed_isnt_recorded_as_seen(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        snp_table.load_for_tree(_csv(data), tree)
+        os.utime(_csv(data), ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+        real = snp_table.file_sha256
+
+        def hash_then_touch(path: Path | str) -> str:
+            found = real(path)
+            os.utime(path, ns=(1_800_000_000_000_000_000, 1_800_000_000_000_000_000))
+            return found
+
+        with monkeypatch.context() as during:
+            during.setattr(snp_table, "file_sha256", hash_then_touch)
+            snp_table.load_for_tree(_csv(data), tree)
+        hashed = self._count_hashes(monkeypatch)
+
+        snp_table.load_for_tree(_csv(data), tree)
+
+        assert hashed == [_csv(data)]
+
+    def test_a_csv_changed_while_it_was_loaded_isnt_recorded_as_seen(
+        self, data: Path, tree: Tree, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = SNPDatabase.load
+
+        def load_then_touch(path: Path | str) -> SNPDatabase:
+            db = real(path)
+            os.utime(path, ns=(1_800_000_000_000_000_000, 1_800_000_000_000_000_000))
+            return db
+
+        with monkeypatch.context() as during:
+            during.setattr(SNPDatabase, "load", staticmethod(load_then_touch))
+            snp_table.load_for_tree(_csv(data), tree)
+
+        meta = snp_table.read_metadata(_tables(data)[0])
+        assert meta is not None and meta["source_stat"] is None
+        hashed = self._count_hashes(monkeypatch)
+        snp_table.load_for_tree(_csv(data), tree)
+        assert hashed == [_csv(data)]

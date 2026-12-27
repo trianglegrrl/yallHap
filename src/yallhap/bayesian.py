@@ -11,8 +11,9 @@ Provides true probabilistic classification with:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Literal
 
 from yallhap.config import DEFAULTS, check_min_posterior
@@ -307,7 +308,7 @@ class BayesianClassifier:
         use_haplogroup_prior: bool = False,
         prior_type: PriorType = "uniform",
         site_filter: SiteFilter | None = None,
-        snp_names: Mapping[str, SNP] | None = None,
+        snp_names: Callable[[], Mapping[str, SNP]] | None = None,
         min_posterior: float = DEFAULTS.min_posterior,
     ):
         """
@@ -322,9 +323,9 @@ class BayesianClassifier:
             use_haplogroup_prior: Whether to use population-based priors (deprecated)
             prior_type: Type of prior to use ("uniform" or "coalescent")
             site_filter: Optional predicate deciding which observed sites count
-            snp_names: The tree's names -> SNPs (yallhap.snps.snps_by_name) on
-                `reference`, built already; HaplogroupClassifier passes its own so
-                the database is read once. Built here when not given.
+            snp_names: Gives the tree's names -> SNPs (yallhap.snps.snps_by_name) on
+                `reference`; HaplogroupClassifier passes its own so the database is
+                read once. Built here when not given.
             min_posterior: Least clade posterior a call may have (see lineage_call)
         """
         if not 0.0 < error_rate < 0.5:
@@ -344,15 +345,20 @@ class BayesianClassifier:
 
         # Compute prior based on prior_type
         self._prior = compute_coalescent_prior(tree, prior_type)
+        self._snp_names = snp_names
 
-        # Build mapping from haplogroup -> SNPs
-        # Strategy:
-        # 1. First try tree's SNP assignments (node.snps) - this is authoritative
-        # 2. Fall back to SNP database haplogroup field for test fixtures
-        self._haplogroup_snps: dict[str, list[SNP]] = {}
-
+    @cached_property
+    def _haplogroup_snps(self) -> dict[str, list[SNP]]:
+        """
+        Each haplogroup's SNPs, one per site: the tree's own, or, for a tree that names
+        none (test fixtures), those the database gives that haplogroup.
+        """
+        tree, snp_db, reference = self.tree, self.snp_db, self.reference
+        found: dict[str, list[SNP]] = {}
         snp_name_to_snp = (
-            snps_by_name(snp_db, tree.snp_names(), reference) if snp_names is None else snp_names
+            snps_by_name(snp_db, tree.snp_names(), reference)
+            if self._snp_names is None
+            else self._snp_names()
         )
 
         # Map each tree node's SNPs to SNP objects, one per site; sites whose
@@ -369,7 +375,7 @@ class BayesianClassifier:
                         named.append((name_part, snp_name_to_snp[name_part]))
             sites, _ = consistent_sites(named, reference)
             if sites:
-                self._haplogroup_snps[node.name] = [snp for _, _, snp in sites]
+                found[node.name] = [snp for _, _, snp in sites]
 
         # Fallback: if tree has no SNPs defined, use SNP database haplogroup field
         # This supports test fixtures and simple databases
@@ -377,16 +383,42 @@ class BayesianClassifier:
             for snp in snp_db:
                 hg = snp.haplogroup
                 if hg and hg in tree:
-                    if hg not in self._haplogroup_snps:
-                        self._haplogroup_snps[hg] = []
-                    self._haplogroup_snps[hg].append(snp)
+                    found.setdefault(hg, []).append(snp)
+        return found
 
-        # Position -> haplogroups with a SNP there, so a sample's likelihoods
-        # are computed only for branches its calls can reach
-        self._haplogroups_at_pos: dict[int, list[str]] = {}
+    @cached_property
+    def _haplogroups_at_pos(self) -> dict[int, list[str]]:
+        """
+        Position -> haplogroups with a SNP there, so a sample's likelihoods are computed
+        only for branches its calls can reach.
+        """
+        at: dict[int, list[str]] = {}
         for hg, snps in self._haplogroup_snps.items():
-            for pos in {snp.get_position(reference) for snp in snps} - {None}:
-                self._haplogroups_at_pos.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
+            for pos in {snp.get_position(self.reference) for snp in snps} - {None}:
+                at.setdefault(pos, []).append(hg)  # type: ignore[arg-type]
+        return at
+
+    def database_sites(self) -> dict[str, list[tuple[int, tuple[str, str]]]]:
+        """Each haplogroup's sites as (position, alleles), the first SNP at each position."""
+        sites: dict[str, list[tuple[int, tuple[str, str]]]] = {}
+        for hg, snps in self._haplogroup_snps.items():
+            first: dict[int, tuple[str, str]] = {}
+            for snp in snps:
+                position = snp.get_position(self.reference)
+                if position is not None:
+                    first.setdefault(position, (snp.ancestral, snp.derived))
+            sites[hg] = list(first.items())
+        return sites
+
+    def log_prior(self) -> list[float]:
+        """The log of each node's prior, in the tree's order."""
+        even = 1.0 / len(self.tree.nodes)
+        priors = (self._prior.get(name, even) for name in self.tree.nodes)
+        return [math.log(p) if p > 0 else -100.0 for p in priors]
+
+    def site_evidence(self, snp: SNP, variant: Variant, is_ancient: bool) -> BranchLikelihood:
+        """What one call says at one site, as a branch with only that site."""
+        return self._likelihood("", [snp], {variant.position: variant}, is_ancient)
 
     def _compute_all_branch_likelihoods(
         self,
@@ -416,20 +448,49 @@ class BayesianClassifier:
             if haplogroup not in reached:
                 branch_likelihoods[haplogroup] = BranchLikelihood(haplogroup, 0.0, 0, 0)
                 continue
-            snps = self._haplogroup_snps.get(haplogroup, [])
-            bl = compute_branch_likelihood(
-                branch_id=haplogroup,
-                snps=snps,
-                variants=variants,
-                error_rate=self.error_rate,
-                damage_rate=self.damage_rate if is_ancient else 0.0,
-                is_ancient=is_ancient,
-                reference=self.reference,
-                site_filter=self.site_filter,
+            branch_likelihoods[haplogroup] = self._branch_likelihood(
+                haplogroup, variants, is_ancient
             )
-            branch_likelihoods[haplogroup] = bl
 
         return branch_likelihoods
+
+    def _branch_likelihood(
+        self, haplogroup: str, variants: dict[int, Variant], is_ancient: bool
+    ) -> BranchLikelihood:
+        """One branch's likelihood ratio and counts, with this classifier's options."""
+        snps = self._haplogroup_snps.get(haplogroup, [])
+        return self._likelihood(haplogroup, snps, variants, is_ancient)
+
+    def _likelihood(
+        self, haplogroup: str, snps: list[SNP], variants: dict[int, Variant], is_ancient: bool
+    ) -> BranchLikelihood:
+        return compute_branch_likelihood(
+            branch_id=haplogroup,
+            snps=snps,
+            variants=variants,
+            error_rate=self.error_rate,
+            damage_rate=self.damage_rate if is_ancient else 0.0,
+            is_ancient=is_ancient,
+            reference=self.reference,
+            site_filter=self.site_filter,
+        )
+
+    def contested_branches(
+        self,
+        posteriors: list[tuple[str, float]],
+        variants: dict[int, Variant],
+        is_ancient: bool = False,
+    ) -> frozenset[str]:
+        """
+        The branches from the most probable node to the root that a call can't end on.
+
+        A branch is contested when a call that counts as evidence is ancestral there and
+        the derived ones don't outnumber such calls. The branch's likelihoods then cancel
+        and the prior, which grows with the size of the subtree, would decide.
+        """
+        path = self.tree.path_to_root(posteriors[0][0]) if posteriors else []
+        counts = ((name, self._branch_likelihood(name, variants, is_ancient)) for name in path)
+        return frozenset(name for name, bl in counts if 0 < bl.ancestral_count >= bl.derived_count)
 
     def compute_posteriors(
         self,
@@ -550,6 +611,8 @@ class BayesianClassifier:
         attach = {name: k for k, name in enumerate(path)}
         mass = [0.0] * len(path)
         for hg, prob in posteriors:
+            if not prob:  # most of a large tree's; it adds nothing
+                continue
             chain = []
             node = hg
             while node not in attach:
@@ -564,13 +627,16 @@ class BayesianClassifier:
         self,
         posteriors: list[tuple[str, float]],
         min_lineage: float = MIN_LINEAGE_POSTERIOR,
+        contested: Collection[str] = (),
     ) -> tuple[str, float]:
         """
         The call and its clade posterior: the most probable node, or the nearest
         ancestor with a region of its own (an observed node, or the root) that has
         at least min_lineage of the posterior on its lineage. If that node's clade
         posterior is under self.min_posterior, the call steps up to the nearest
-        ancestor whose clade posterior reaches it.
+        ancestor whose clade posterior reaches it. A call that would end on a contested
+        branch (see contested_branches) goes on up to the nearest observed node that isn't
+        contested, or the root.
 
         A node's lineage mass is its clade (the posterior of every region in its
         subtree) plus its ancestors' own regions: the chance the call is the true
@@ -578,11 +644,13 @@ class BayesianClassifier:
         candidate for the lineage rule: on the K6b simulation (seed 7, the batch,
         harsh cells and the grch38 grid) allowing it only moved calls from an ancestor
         of the true node to another lineage, and raised the on-lineage calibration
-        error. The floor may stop at one, since its clade alone must hold min_posterior.
+        error. The floor may stop at one, since its clade alone must hold min_posterior,
+        but not above a contested branch, which would be all that favours it.
 
         Args:
             posteriors: compute_posteriors' output, highest first
             min_lineage: Lineage mass the call must reach
+            contested: Branches the call can't end on
 
         Returns:
             (haplogroup, posterior that the man is at it or below it)
@@ -595,11 +663,14 @@ class BayesianClassifier:
         clade = 0.0
         above = sum(own.get(name, 0.0) for name in path)
         on_lineage = False
+        passed_contested = False
         for k, name in enumerate(path):
             clade += in_subtree[k]
             above -= own.get(name, 0.0)
             on_lineage = on_lineage or (name in own and clade + above >= min_lineage - 1e-12)
-            if on_lineage and clade >= self.min_posterior - 1e-12:
+            passed_contested = passed_contested or name in contested
+            allowed = not passed_contested or (name in own and name not in contested)
+            if allowed and on_lineage and clade >= self.min_posterior - 1e-12:
                 return name, min(clade, 1.0)
         return path[-1], 1.0
 
@@ -650,7 +721,8 @@ class BayesianClassifier:
         if not posteriors:
             return (self.tree.root.name, 0.0, [self.tree.root.name])
 
-        best_hg, best_prob = self.lineage_call(posteriors)
+        contested = self.contested_branches(posteriors, variants, is_ancient)
+        best_hg, best_prob = self.lineage_call(posteriors, contested=contested)
         credible_set = self.get_credible_set(posteriors, threshold=0.95)
 
         return (best_hg, best_prob, credible_set)
