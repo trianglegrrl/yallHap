@@ -909,7 +909,11 @@ def _golden_rows(text: str) -> dict[tuple[str, ...], dict[str, str]]:
 
 
 # Each time the golden was regenerated, oldest first: the calls that changed, and why
-GOLDEN_CHANGES = ("golden_ybrowse_2026-12-14.json", "golden_posterior_floor.json")
+GOLDEN_CHANGES = (
+    "golden_ybrowse_2026-12-14.json",
+    "golden_posterior_floor.json",
+    "golden_tie_rule.json",
+)
 
 
 def _golden_before(name: str) -> str:
@@ -953,13 +957,10 @@ def _golden_change_sentence() -> str:
     """CHANGELOG's account of the golden calls YBrowse's 2026-12-14 file moved."""
     record = json.loads((RESULTS / "simulation" / "golden_ybrowse_2026-12-14.json").read_text())
     changes = record["changes"]
-    with (RESULTS / "sim_tier_golden.tsv").open(newline="") as f:
-        golden = {
-            (r["build"], r["scenario"], r["man"], r["target"], r["config"]): r
-            for r in csv.DictReader(f, delimiter="\t")
-        }
+    # The golden that record made: the one the next record started from
+    golden = _golden_rows(_golden_before(GOLDEN_CHANGES[1]))
     assert len(golden) == record["golden_calls"]
-    for c in changes:  # the record's new calls are the committed golden's
+    for c in changes:  # the record's new calls are that golden's
         row = golden[(c["build"], c["scenario"], str(c["man"]), c["target"], c["config"])]
         assert (row["called"], row["relation"]) == (c["new_call"], c["new_relation"])
     deeper = [c for c in changes if c["old_relation"] == c["new_relation"] == "ancestor"]

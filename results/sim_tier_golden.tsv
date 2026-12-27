@@ -1968,7 +1968,7 @@ t2t	non_udg	41	R-S5168	Bayesian, ancient	R-S3233	ancestor
 t2t	non_udg	41	R-S5168	Heuristic	R-S3233	ancestor
 t2t	non_udg	41	R-S5168	Heuristic, ancient	R-S3233	ancestor
 t2t	non_udg	42	G-Z44222	Bayesian	G-Y12277	ancestor
-t2t	non_udg	42	G-Z44222	Bayesian, ancient	G-L1264	ancestor
+t2t	non_udg	42	G-Z44222	Bayesian, ancient	G-Y12277	ancestor
 t2t	non_udg	42	G-Z44222	Heuristic	G-Y12277	ancestor
 t2t	non_udg	42	G-Z44222	Heuristic, ancient	G-L1266	ancestor
 t2t	non_udg	43	R-Y22895	Bayesian	R-L151	ancestor
@@ -2380,7 +2380,7 @@ t2t	udg	44	J-Y207603	Bayesian, ancient	J-S21237	ancestor
 t2t	udg	44	J-Y207603	Heuristic	J-FT344576	ancestor
 t2t	udg	44	J-Y207603	Heuristic, ancient	J-FT344576	ancestor
 t2t	udg	45	R-Y177023	Bayesian	R-Y177023	exact
-t2t	udg	45	R-Y177023	Bayesian, ancient	R-L151	ancestor
+t2t	udg	45	R-Y177023	Bayesian, ancient	R-L51	ancestor
 t2t	udg	45	R-Y177023	Heuristic	R-Y177023	exact
 t2t	udg	45	R-Y177023	Heuristic, ancient	R-Y177023	exact
 t2t	udg	46	I-Y263684	Bayesian	I-L121	ancestor
