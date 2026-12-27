@@ -29,6 +29,8 @@ An input yallHap can't use (a truncated, unindexed or malformed VCF or BAM, a sa
 VCF doesn't have, the wrong build, an unusable tree, SNP database or bundle) raises
 `yallhap.errors.InputError`, a `ValueError`, with a message saying what is wrong. The
 command line exits 11 for it and 99 for any other error.
+A malformed record is reported only where yallHap reads it: in a plain-text VCF that is
+at the tree's sites.
 
 ## Many samples
 
@@ -54,6 +56,10 @@ result = classifier.classify_from_bam(
     "sample.bam", min_base_quality=20, min_mapping_quality=20
 )
 ```
+
+A classifier shared between threads classifies one sample at a time, since its methods
+take a lock. To work in parallel, give each thread or process its own classifier; a
+classifier can be pickled.
 
 `classify()` reads VCFs; for a BAM, call `classify_from_bam()`. Pass it `threads=4` for a
 large BAM: the threads past the first decompress it, which about halves the time, and the

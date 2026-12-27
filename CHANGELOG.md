@@ -37,7 +37,8 @@
   to another lineage.
 - **`classify` and `batch` are faster.** Calls are scored as arrays, a plain-text VCF is
   read as text for all its samples in one pass, a BAM is piled up by the samtools mpileup
-  built into pysam, and `batch` classifies every sample of a multi-sample VCF in one read.
+  built into pysam, and `batch --all-samples` classifies every sample of a multi-sample VCF
+  in one read.
   On a GCP `c3-highcpu-44` with one thread and the SNP table already written, 100 men in
   one gnomAD VCF of 579,630 records took 7.4 s with the heuristic and 9.9 s with
   `--bayesian`, one man 2.0 and 2.1 s, and 10 ancient BAMs 53 s (6.0 s with
@@ -45,7 +46,15 @@
   The calls are the same as before these changes on the four concordance sets, the
   father–son pairs, the thinned sons and the ancient BAMs. One difference is possible: at a site with more
   than 8,000 reads the BAM counts can differ, with more reads counted. A BCF, or a VCF
-  whose text isn't plain enough, is read through pysam as before.
+  whose text isn't plain enough, is read through pysam as before. The text reader parses
+  only the records at the tree's sites, so a malformed record elsewhere in a VCF is no
+  longer reported; one at a tree's site still is.
+- **numpy is a required dependency** (1.24 or later). In 2.2 only `yallhap.eigenstrat` and
+  the validation scripts needed it.
+- A `HaplogroupClassifier` shared between threads classifies one sample at a time: its
+  methods take a lock, because the classifier now keeps a table of the calls it has seen.
+  For work in parallel, give each thread or process its own classifier; a classifier can
+  be pickled, and its copy starts an empty table.
 - `yallhap classify` and `yallhap batch` load only the SNPs the tree names. The first run
   with a tree writes their rows beside the SNP database, as
   `ybrowse_snps_grch38.tree-<first 12 characters of the tree's sha256>.csv`, and later
@@ -109,6 +118,10 @@
 
 ### Added
 
+- **`batch --all-samples`** classifies every sample of each VCF, one row each, from one
+  pass over the file. Without it `batch` classifies a VCF's first sample, as before, and
+  says so when the file has more.
+- **`batch` takes BAMs** as well as VCFs, one row per file. 2.2 refused them.
 - **`--threads` decompresses BAMs.** `classify` has a new `--threads`, and in `batch` the
   threads beyond one a file do the same: those past a BAM's first decompress it, up to 4 of
   them. On a GCP `c3-highcpu-44` a 354 MB BAM took 4.3 s with `--threads 4` against 8.7 s
