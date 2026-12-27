@@ -45,6 +45,7 @@ from yallhap.heuristic import BRANCH_MIN_DERIVED_RATIO as BRANCH_MIN_DERIVED_RAT
 from yallhap.heuristic import BRANCH_SUPPORT_K as BRANCH_SUPPORT_K
 from yallhap.heuristic import _HeuristicEngine
 from yallhap.heuristic import is_major_clade as is_major_clade
+from yallhap.sharing import OneAtATime
 from yallhap.site_index import Array, flatten, tree_sites
 from yallhap.snp_table import TableDatabase, load_for_tree
 from yallhap.snps import (
@@ -85,7 +86,7 @@ def default_min_path_derived(bayesian: bool) -> int:
 PRIOR_TYPES = ("uniform", "edge-length", "coalescent")
 
 
-class HaplogroupClassifier(_HeuristicEngine):
+class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
     """
     Classifier for Y-chromosome haplogroups.
 
@@ -191,11 +192,15 @@ class HaplogroupClassifier(_HeuristicEngine):
                 reference=reference,
                 prior_type=prior_type,  # type: ignore
                 site_filter=self._site_usable,
-                snp_names=lambda: self._snp_name_to_snp,
+                snp_names=self._snp_names,
                 min_posterior=min_posterior,
             )
         self._build_position_index()
-        self._new_call_table()
+        self._start_sharing()
+
+    def _snp_names(self) -> dict[str, SNP]:
+        """The tree's SNPs by name, for the Bayesian engine."""
+        return self._snp_name_to_snp
 
     def _build_position_index(self) -> None:
         """
@@ -285,7 +290,7 @@ class HaplogroupClassifier(_HeuristicEngine):
                 "it runs one sample after another whatever its value",
             )
         results = []
-        with VCFReader(vcf_path) as reader:
+        with self._lock, VCFReader(vcf_path) as reader:
             check_chry_length(reader.y_contig_length, self.reference, f"VCF {vcf_path}")
             distinct = list(dict.fromkeys(samples))
             for start in range(0, len(distinct), SAMPLES_AT_ONCE):
@@ -329,7 +334,8 @@ class HaplogroupClassifier(_HeuristicEngine):
 
     def classify_variants(self, variants: dict[int, Variant], sample_name: str) -> HaplogroupCall:
         """Classify one sample's variants as read by read_batch."""
-        return self._classify_calls(self._as_calls(variants), sample_name)
+        with self._lock:
+            return self._classify_calls(self._as_calls(variants), sample_name)
 
     def _as_calls(self, variants: dict[int, Variant]) -> SampleCalls:
         """One sample's variants as numbers in the table of distinct calls."""
@@ -370,7 +376,8 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             HaplogroupCall with classification result
         """
-        return self._classify_calls(*self._read_vcf_calls(vcf_path, sample))
+        with self._lock:
+            return self._classify_calls(*self._read_vcf_calls(vcf_path, sample))
 
     def classify_from_bam(
         self,
@@ -397,9 +404,10 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             HaplogroupCall with classification result
         """
-        return self._classify_bam_calls(
-            *self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality, threads)
-        )
+        with self._lock:
+            return self._classify_bam_calls(
+                *self._read_bam_calls(bam_path, min_base_quality, min_mapping_quality, threads)
+            )
 
     def _classify_bam_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
         """Classify a pileup from _read_bam_calls, keeping the sites with min_depth reads."""
@@ -426,10 +434,11 @@ class HaplogroupClassifier(_HeuristicEngine):
         Returns:
             (position -> Variant, sample name from the BAM read groups)
         """
-        calls, sample = self._read_bam_calls(
-            bam_path, min_base_quality, min_mapping_quality, threads
-        )
-        return calls.variants(), sample
+        with self._lock:
+            calls, sample = self._read_bam_calls(
+                bam_path, min_base_quality, min_mapping_quality, threads
+            )
+            return calls.variants(), sample
 
     def _read_bam_calls(
         self,
