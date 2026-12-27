@@ -10,6 +10,7 @@ as pysam reads them. A BCF, or a VCF whose header or text isn't plain enough for
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Sequence
 from itertools import islice
 from pathlib import Path
@@ -103,6 +104,10 @@ def _index_of(path: Path) -> Path:
     raise NotPlain(f"{path} has its index under another name")
 
 
+# A position as every reader takes it: digits, the first not 0
+_PLAIN_POSITION = re.compile(r"[1-9][0-9]*", re.ASCII).fullmatch
+
+
 def _lines(path: Path, chrom: str) -> Iterator[str]:
     """
     A contig's lines. Only pysam's reading is inside parsing(): see yallhap.errors.
@@ -135,7 +140,7 @@ def _read_text(
     table: CallTable,
 ) -> Array:
     """The call numbers, positions by samples, from the text of a tabix-indexed VCF."""
-    wanted = {str(p): i for p, i in index.at.items()}
+    at = index.at
     single = 9 + columns[0] if len(columns) == 1 else None
     last = 10 + max(columns)
     in_order = list(columns) == list(range(len(columns)))
@@ -145,9 +150,15 @@ def _read_text(
     repeats: dict[int, list[list[int]]] = {}
     seen = bytearray(len(index.positions))
     for line in _lines(path, chrom):
-        row = wanted.get(line[start : line.find("\t", start)])
+        position = line[start : line.find("\t", start)]
+        try:
+            row = at.get(int(position))
+        except ValueError:
+            raise NotPlain("a position that isn't a number") from None
         if row is None:
             continue
+        if not _PLAIN_POSITION(position):
+            raise NotPlain("a position written another way than in digits")
         fields = line.split("\t", last)
         if len(fields) < last:
             raise NotPlain("a short line")

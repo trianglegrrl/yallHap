@@ -217,6 +217,8 @@ class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
             stored = self._work_out_index()
         self.polarity_conflicts = stored.conflicts
         self._index = stored.index
+        # Every read looks positions up: made here, not in the first one
+        _ = self._index.at
         self._tree_arrays = stored.tree
         self._tree_version = self.tree.version_string
         if not len(self._index.site_node) and self._tree_names_snps:

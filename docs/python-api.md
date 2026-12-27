@@ -30,7 +30,7 @@ VCF doesn't have, the wrong build, an unusable tree, SNP database or bundle) rai
 `yallhap.errors.InputError`, a `ValueError`, with a message saying what is wrong. The
 command line exits 11 for it and 99 for any other error.
 A malformed record is reported only where yallHap reads it: in a plain-text VCF that is
-at the tree's sites.
+at the tree's sites, and wherever a position isn't a number.
 
 ## Many samples
 

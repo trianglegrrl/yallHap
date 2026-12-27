@@ -1,0 +1,32 @@
+{
+  "description": "The sim_tier golden calls (results/sim_tier_golden.tsv) that changed when a Bayesian call stopped ending on a branch whose own markers don't favour it (commits 5fcd2b9 and d0b5e33). The golden was not regenerated when those went in; the release tier found the two calls. The simulated men and the reference files are the same. IDs and calls only.",
+  "previous_golden": {
+    "git_blob": "b866743990b8a5de43df4282adb566dc7045c891",
+    "sha256": "1dcd647ef7a4f6999d240ebb70781fe34d7eeacb7c9c20a68f3ba69f08b00b78"
+  },
+  "golden_calls": 2400,
+  "changes": [
+    {
+      "build": "t2t",
+      "scenario": "non_udg",
+      "man": 42,
+      "target": "G-Z44222",
+      "config": "Bayesian, ancient",
+      "old_call": "G-L1264",
+      "old_relation": "ancestor",
+      "new_call": "G-Y12277",
+      "new_relation": "ancestor"
+    },
+    {
+      "build": "t2t",
+      "scenario": "udg",
+      "man": 45,
+      "target": "R-Y177023",
+      "config": "Bayesian, ancient",
+      "old_call": "R-L151",
+      "old_relation": "ancestor",
+      "new_call": "R-L51",
+      "new_relation": "ancestor"
+    }
+  ]
+}

@@ -69,10 +69,10 @@
    "no_call": 0
   },
   "grch37|sparse_2pct|Bayesian, ancient": {
-   "ancestor": 243,
+   "ancestor": 244,
    "descendant": 0,
    "exact": 6,
-   "incompatible": 1,
+   "incompatible": 0,
    "no_call": 0
   },
   "grch37|sparse_2pct|Heuristic": {
@@ -209,10 +209,10 @@
    "no_call": 0
   },
   "grch38|udg|Bayesian, ancient": {
-   "ancestor": 197,
+   "ancestor": 198,
    "descendant": 0,
    "exact": 52,
-   "incompatible": 1,
+   "incompatible": 0,
    "no_call": 0
   },
   "grch38|udg|Heuristic": {
@@ -342,7 +342,7 @@
    "no_call": 0
   }
  },
- "commit": "d6fb4ecdf663824350e12c7aa505860fcb87e6b3",
+ "commit": "16e4f36348296cdc29b3829c05030fbcb8741c8b",
  "full_coverage_men": 100,
  "gates": [
   {
@@ -410,7 +410,7 @@
   },
   {
    "build": "grch38",
-   "measured": 0.004,
+   "measured": 0.0,
    "name": "off_lineage:udg:Bayesian, ancient",
    "passed": true,
    "threshold": 0.02
@@ -496,12 +496,12 @@
  "golden": {
   "changed": 0,
   "examples": [],
-  "file": "golden.tsv"
+  "file": "results/sim_tier_golden.tsv"
  },
  "men": 250,
  "mode": "batch",
  "passed": true,
- "peak_rss_gb": 2.76,
+ "peak_rss_gb": 2.66,
  "reference": {
   "ybrowse_snps_grch37.csv": {
    "downloaded": "2026-12-14T14:05:39+00:00",
@@ -551,6 +551,6 @@
   }
  },
  "seed": 7,
- "wall_seconds": 1267.9,
- "workers": 40
+ "wall_seconds": 776.7,
+ "workers": 12
 }

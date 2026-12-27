@@ -513,3 +513,36 @@ def test_a_bams_calls_are_the_python_pileups(tree, tmp_path, seed, quality) -> N
             {p: v for p, v in old.items() if v.depth >= clf.min_depth}, "S1"
         ).to_dict()
     )
+
+
+class _NeverWalked(dict):
+    """The positions' places, failing a reader that goes through all of them."""
+
+    def items(self):
+        raise AssertionError("a read went through every position of the tree")
+
+    __iter__ = keys = values = items
+
+
+def test_a_read_makes_nothing_the_size_of_the_tree(tree, noisy) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    expected = clf.classify(noisy[0]).to_dict()
+    clf._index.__dict__["at"] = _NeverWalked(clf._index.at)
+
+    assert clf.classify(noisy[0]).to_dict() == expected
+
+
+def _signed_position(fields: list[str]) -> list[str]:
+    return [fields[0], "+" + fields[1], *fields[2:]]
+
+
+def test_a_tree_site_written_with_a_sign_goes_through_pysam(
+    tree, noisy, tmp_path, monkeypatch
+) -> None:
+    clf = HaplogroupClassifier(tree, load_snp_db(), reference="grch38")
+    expected = [c.to_dict() for c in clf.classify_batch(noisy[0], ["S1", "S3"])]
+    vcf = _plain_copy(noisy[0], tmp_path, lambda text: _first_record(text, _signed_position))
+    left = _through_pysam(monkeypatch)
+
+    assert [c.to_dict() for c in clf.classify_batch(vcf, ["S1", "S3"])] == expected
+    assert left
