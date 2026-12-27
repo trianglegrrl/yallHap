@@ -166,6 +166,10 @@ scripts of the runs above. The same files are in this repository under `results/
 `docs/validation/` and `scripts/`. It holds no genotype or reference data. Earlier
 versions of the record (v4 and before) are withdrawn.
 
+The paper on yallHap 2.3.0 compares it with other tools. Those results aren't in this
+repository: each tool's call for each man, the summaries, the scoring scripts and the
+analysis log are in a separate record, [10.5281/zenodo.25684720](https://doi.org/10.5281/zenodo.25684720).
+
 ### Option 2: Re-run from the original sources
 
 ```bash
