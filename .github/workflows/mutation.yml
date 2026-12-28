@@ -7,7 +7,10 @@ name: Mutation testing
 # (scripts/check_mutation.py). It is nightly, not per push, because it takes tens
 # of minutes. After a change that raises the kill rate on purpose, or adds code,
 # refresh the baseline:
-#   PYTHONPATH=src mutmut run && python scripts/check_mutation.py --update
+#   PYTHONPATH=src mutmut run && PYTHONPATH=src python scripts/mutation_control.py &&
+#     python scripts/check_mutation.py --update
+# It also fails when a selected test fails alone on unmutated code in a frozen fork
+# (scripts/mutation_control.py): that test's kills would be false.
 on:
   schedule:
     - cron: "43 3 * * *"
@@ -54,6 +57,11 @@ jobs:
         if: always()
         run: PYTHONPATH=src mutmut results || true
 
+      # mutmut's clean-test check runs everything in one unfrozen process; this runs
+      # each selected test alone in a frozen fork, where a failure would be a false kill
+      - name: Control
+        run: PYTHONPATH=src python scripts/mutation_control.py --max-children "$(nproc)"
+
       - name: Compare with the baseline
         run: python scripts/check_mutation.py
 
@@ -64,5 +72,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutmut-meta
-          path: mutants/**/*.meta
+          path: |
+            mutants/**/*.meta
+            mutants/control.json
           if-no-files-found: warn

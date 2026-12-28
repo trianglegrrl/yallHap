@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -177,12 +178,23 @@ def test_a_module_not_in_the_baseline_fails(tmp_path: Path) -> None:
     ]
 
 
-def _run_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> int:
+PASSING_CONTROL = {"tests_run": 1, "failures": []}
+
+
+def _run_main(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *extra: str,
+    codes: dict[str, int] | None = None,
+    control: dict | None = PASSING_CONTROL,
+) -> int:
     mutants = tmp_path / "mutants"
     (mutants / "src" / "yallhap").mkdir(parents=True)
     (mutants / "src" / "yallhap" / "a.py.meta").write_text(
-        json.dumps({"exit_code_by_key": {"p.a.x_f__mutmut_1": KILLED}})
+        json.dumps({"exit_code_by_key": codes or {"p.a.x_f__mutmut_1": KILLED}})
     )
+    if control is not None:
+        (mutants / "control.json").write_text(json.dumps(control))
     source = tmp_path / "src"
     source.mkdir(exist_ok=True)
     (source / "a.py").write_text("x = 1\n")
@@ -212,6 +224,74 @@ def test_provisional_run_prints_the_would_be_baseline_entry(
     out = capsys.readouterr().out
     entry = json.loads(out[out.index("{") : out.rindex("}") + 1])
     assert entry["a.py"]["killed"] == 1 and "provisional" not in entry["a.py"]
+
+
+FAILED_CONTROL = {
+    "tests_run": 2,
+    "failures": [{"test": "tests/test_a.py::test_x", "exit_code": 1, "modules": ["a.py"]}],
+}
+
+
+def test_the_52cd896_inflated_kills_pass_the_comparison_but_fail_the_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 52cd896: a test failed on unmutated code under mutmut's frozen forks, so all 40
+    # mutants of one function counted as killed, seven of them survivors in truth
+    keys = [f"p.a.x_f__mutmut_{i}" for i in range(40)]
+    honest = _module({k: SURVIVED if i < 7 else KILLED for i, k in enumerate(keys)}, tmp_path)
+    inflated = dict.fromkeys(keys, KILLED)
+    base = {"a.py": check_mutation._entry(honest)}
+    (tmp_path / "base.json").write_text(json.dumps(base))
+    # Kills only rose, which is all the comparison with the baseline can see
+    assert check_mutation.compare(base, {"a.py": _module(inflated, tmp_path)}) == []
+
+    assert _run_main(tmp_path, monkeypatch, codes=inflated, control=FAILED_CONTROL) == 1
+
+    assert (
+        "FAIL control: tests/test_a.py::test_x fails on unmutated code in its own frozen fork "
+        "(exit 1), so kills in a.py cannot be trusted"
+    ) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("control", "message"),
+    [
+        (None, "no control results"),
+        ({"tests_run": 0, "failures": []}, "the control ran no tests"),
+        (FAILED_CONTROL, "tests/test_a.py::test_x fails on unmutated code"),
+    ],
+)
+@pytest.mark.parametrize("mode", [(), ("--update",)], ids=["compare", "update"])
+def test_without_a_passing_control_nothing_is_trusted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    control: dict | None,
+    message: str,
+    mode: tuple[str, ...],
+) -> None:
+    before = json.dumps(
+        {"a.py": {"killed": 1, "total": 1, "survivors_by_function": {}, "source_sha256": "z"}}
+    )
+    (tmp_path / "base.json").write_text(before)
+
+    assert _run_main(tmp_path, monkeypatch, *mode, control=control) == 1
+
+    assert message in capsys.readouterr().err
+    assert (tmp_path / "base.json").read_text() == before
+
+
+def test_a_control_older_than_the_run_fails(tmp_path: Path) -> None:
+    meta = tmp_path / "src" / "yallhap" / "a.py.meta"
+    meta.parent.mkdir(parents=True)
+    meta.write_text("{}")
+    control = tmp_path / "control.json"
+    control.write_text(json.dumps(PASSING_CONTROL))
+    os.utime(control, (1, 1))
+
+    (problem,) = check_mutation.control_problems(tmp_path)
+
+    assert "older than the mutation run" in problem
 
 
 def test_committed_baseline_is_well_formed() -> None:

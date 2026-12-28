@@ -15,6 +15,12 @@ per module, and checks them against .github/mutation-baseline.json:
   3. Every baseline module must be in the run, and every mutant must have been
      checked.
 
+Before any of that, the run's control must have passed: scripts/mutation_control.py
+runs each selected test alone on unmutated code and writes mutants/control.json. A
+test that fails there counts mutants as killed that no test detects, which only
+raises the kill counts, so the checks above cannot see it. A failed, missing or
+out-of-date control fails the run and refuses --update.
+
 A baseline entry with "provisional": true (a module whose first full run hasn't
 happened yet) only gets check 3; the run prints its numbers so --update can
 record them.
@@ -139,6 +145,24 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
     return problems
 
 
+def control_problems(mutants_dir: Path) -> list[str]:
+    """Why this run's kills cannot be trusted; empty when its control passed."""
+    path = mutants_dir / "control.json"
+    if not path.exists():
+        return [f"control: no control results at {path} (run scripts/mutation_control.py)"]
+    metas = (mutants_dir / SOURCE).glob("*.py.meta")
+    if any(meta.stat().st_mtime > path.stat().st_mtime for meta in metas):
+        return [f"control: {path} is older than the mutation run (rerun mutation_control.py)"]
+    control = json.loads(path.read_text())
+    if not control["tests_run"]:
+        return ["control: the control ran no tests"]
+    return [
+        f"control: {f['test']} fails on unmutated code in its own frozen fork "
+        f"(exit {f['exit_code']}), so kills in {', '.join(f['modules'])} cannot be trusted"
+        for f in control["failures"]
+    ]
+
+
 def _entry(module: dict) -> dict:
     """The baseline entry for a module: what the run measured, minus run-only fields."""
     return {k: v for k, v in module.items() if k not in ("unchecked", "excluded")}
@@ -180,7 +204,14 @@ def main() -> int:
         if module["excluded"]:
             print(f"left out of {name}: {', '.join(module['excluded'])}")
 
+    untrusted = control_problems(args.mutants_dir)
+    for problem in untrusted:
+        print(f"FAIL {problem}", file=sys.stderr)
+
     if args.update:
+        if untrusted:
+            print("refusing to update: the control did not pass", file=sys.stderr)
+            return 1
         unchecked = {name: m["unchecked"] for name, m in run.items() if m["unchecked"]}
         if unchecked:
             print(
@@ -203,7 +234,7 @@ def main() -> int:
     problems = compare(baseline, run)
     for problem in problems:
         print(f"FAIL {problem}", file=sys.stderr)
-    return 1 if problems else 0
+    return 1 if problems or untrusted else 0
 
 
 if __name__ == "__main__":
