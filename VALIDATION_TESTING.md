@@ -68,8 +68,8 @@ calls can differ. Each page names the YBrowse file it was scored with and its sh
 scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
 can't be fetched again either (its sha256 is in the CHANGELOG).
 
-`results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its summaries
-count. The 16 rows left out are of samples of individuals who were left out of the
+`results/aadr_v66p1/calls.tsv` has 10,975 rows, 18 fewer than the 10,993 men its summaries
+count. The 18 rows left out are of samples of individuals who were left out of the
 project's ancient-read test for consent concerns. Nothing was rescored: `summary.json`,
 `summary_attainable.json` and the table of agreement by reported posterior still count
 these men, and the counts in `reliability.json`, which that table is rendered from, count
@@ -163,7 +163,7 @@ own posteriors. `results/aadr_v66p1/reliability.json` holds the counts of that d
 10,993 rows, with the `calls.tsv`'s sha256 and the run's commit
 (`render_validation.py --freeze-reliability` wrote it).
 
-**After a re-run of AADR.** A re-run has the 16 rows that the committed `calls.tsv`
+**After a re-run of AADR.** A re-run has the 18 rows that the committed `calls.tsv`
 leaves out. Freeze the counts from the full new file, then take the same rows out again:
 
 ```bash

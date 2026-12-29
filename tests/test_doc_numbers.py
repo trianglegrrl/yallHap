@@ -456,11 +456,11 @@ POSTERIOR_CONFIGS = {
 }
 #: Rows taken out of a dataset's calls.tsv after its summaries and posterior table were
 #: made (VALIDATION_TESTING.md, "Reproducing the concordance results")
-OMITTED_ROWS = {"aadr_v66p1": 16}
+OMITTED_ROWS = {"aadr_v66p1": 18}
 #: sha256 of the sample column of the rows that remain, sorted, one sample a line. It
 #: says which rows are there without naming any, and a re-run on the same release keeps it.
 REMAINING_SAMPLES = {
-    "aadr_v66p1": "cbfe284cf8c7f13c85455a5e415c2cb9e102282569ab474091a9337f98009078"
+    "aadr_v66p1": "559aa492b42d7998d5ab9195c38df01c6c1b10dc31f940200aa52b84d8ececa7"
 }
 #: Datasets whose posterior table is read from counts frozen beside calls.tsv
 FROZEN = sorted(d for d in set(DATASETS.values()) if (RESULTS / d / "reliability.json").exists())

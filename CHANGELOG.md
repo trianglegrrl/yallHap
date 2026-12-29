@@ -7,8 +7,8 @@ changes the validation files that the source distribution and the validation rec
 
 ### Validation
 
-- `results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its
-  summaries count. The 16 rows left out are of samples of individuals who were left out of
+- `results/aadr_v66p1/calls.tsv` has 10,975 rows, 18 fewer than the 10,993 men its
+  summaries count. The 18 rows left out are of samples of individuals who were left out of
   the project's ancient-read test for consent concerns. Nothing was rescored:
   `summary.json`, `summary_attainable.json` and the tables in `docs/validation/` are
   unchanged and still count these men.
