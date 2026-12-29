@@ -158,13 +158,13 @@ the `tree_version` and reference bundle your results name:
 @software{yallhap,
   author = {Hardie, Alaina},
   title = {yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference},
-  version = {2.3.0},
+  version = {2.3.1},
   year = {2026},
   url = {https://github.com/trianglegrrl/yallhap}
 }
 ```
 
-The validation record is [10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579).
+The validation record is [10.5281/zenodo.25765190](https://doi.org/10.5281/zenodo.25765190).
 The calls, summaries and scripts behind the 2.3.0 paper are a separate record, [10.5281/zenodo.25684720](https://doi.org/10.5281/zenodo.25684720).
 
 ## License

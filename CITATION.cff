@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use yallHap, please cite it using the metadata below."
 type: software
 title: "yallHap: Modern, pipeline-friendly Y-chromosome haplogroup inference"
-version: 2.3.0
-date-released: "2026-12-27"
+version: 2.3.1
+date-released: "2026-12-29"
 authors:
   - family-names: Hardie
     given-names: Alaina
@@ -24,8 +24,8 @@ references:
       - family-names: Hardie
         given-names: Alaina
   - type: data
-    title: "yallHap validation record v5"
-    doi: 10.5281/zenodo.24760579
+    title: "yallHap validation record v6"
+    doi: 10.5281/zenodo.25765190
     authors:
       - family-names: Hardie
         given-names: Alaina

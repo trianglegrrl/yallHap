@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.3.1 (2026-12-29)
+
+The classifier, its output and every reported number are the same as in 2.3.0. This release
+changes the validation files that the source distribution and the validation record carry.
+
+### Validation
+
+- `results/aadr_v66p1/calls.tsv` has 10,975 rows, 18 fewer than the 10,993 men its
+  summaries count. The 18 rows left out are of samples of individuals who were left out of
+  the project's ancient-read test for consent concerns. Nothing was rescored:
+  `summary.json`, `summary_attainable.json` and the tables in `docs/validation/` are
+  unchanged and still count these men.
+- The AADR page's table of agreement by reported posterior is rendered from counts frozen
+  in the new `results/aadr_v66p1/reliability.json`. They count all 10,993 men, and the
+  table is unchanged.
+  `render_validation.py --calls` counts the table from `calls.tsv` when it has a row for
+  every man the summary counts, and otherwise reads the `reliability.json` beside it;
+  `--freeze-reliability` writes that file.
+- `score_attainable.py` stops when `calls.tsv` doesn't have a row for every man its
+  `summary.json` counts, and `rerun_validation.sh` says when a re-run has rows the
+  committed file leaves out. VALIDATION_TESTING.md, "After a re-run of AADR", has the
+  steps.
+- The validation record is rebuilt as v6 (`scripts/prep_for_zenodo.py`,
+  ZENODO_MANIFEST.md). It holds the results under `results/` and the tables under
+  `docs/validation/` as they are in this release; v5 held 2.0.0's. The four concordance
+  sets and the down-sampling test were run with 2.3.0; ZENODO_MANIFEST.md describes the
+  rest. It now also carries the scripts that made the down-sampling, simulation and timing
+  results.
+
 ## 2.3.0 (2026-12-27)
 
 ### Changed
