@@ -457,6 +457,11 @@ POSTERIOR_CONFIGS = {
 #: Rows taken out of a dataset's calls.tsv after its summaries and posterior table were
 #: made (VALIDATION_TESTING.md, "Reproducing the concordance results")
 OMITTED_ROWS = {"aadr_v66p1": 16}
+#: sha256 of the sample column of the rows that remain, sorted, one sample a line. It
+#: says which rows are there without naming any, and a re-run on the same release keeps it.
+REMAINING_SAMPLES = {
+    "aadr_v66p1": "cbfe284cf8c7f13c85455a5e415c2cb9e102282569ab474091a9337f98009078"
+}
 #: Datasets whose posterior table is read from counts frozen beside calls.tsv
 FROZEN = sorted(d for d in set(DATASETS.values()) if (RESULTS / d / "reliability.json").exists())
 
@@ -546,7 +551,9 @@ def test_frozen_posterior_counts_cover_the_rows_that_remain(dataset) -> None:
     counts them all.
 
     A re-run copied over results/ puts the rows back, and a frozen file made again from
-    the shorter calls.tsv drops them from the table: either fails here.
+    the shorter calls.tsv drops them from the table: either fails here. So do other rows
+    taken out in their place (the remaining samples are pinned by a hash), and frozen
+    counts changed along with the page (their totals are the summary's).
     """
     frozen = _json(dataset, "reliability.json")
     calls = _calls(dataset)
@@ -558,6 +565,12 @@ def test_frozen_posterior_counts_cover_the_rows_that_remain(dataset) -> None:
     # summaries copied in from a new run, with the counts not frozen again, differ here
     assert frozen["run_commit"] == summary["commit"]
     assert len(calls) == men - omitted
+    samples = "\n".join(sorted(r["sample"] for r in calls))
+    assert hashlib.sha256(samples.encode()).hexdigest() == REMAINING_SAMPLES[dataset]
+    for config, bins in frozen["configs"].items():
+        scored = summary["results"][config]["all"]["counts"]
+        for key in ("exact", "incompatible"):
+            assert sum(group[key] for group in bins.values()) == scored[key], (config, key)
     remaining = _recount(calls)
     assert set(remaining) == set(frozen["configs"])
     for config, bins in frozen["configs"].items():
