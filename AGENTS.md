@@ -30,9 +30,10 @@ CI lints on Python 3.12, which the numpy pin in `constraints-dev.txt` needs. On 
 request it also requires tests for 80% of the changed lines. CI also builds and
 smoke-tests the package, and runs `pipelines/` when relevant files change.
 
-CI runs on Linux only. Before a release, and after a change that touches processes,
-files or paths, run `pytest -n 2 -W error` on macOS yourself and say in the pull request
-that you did.
+CI tests on Linux. Before a pull request is approved, run `pytest -n 2 -W error` on
+macOS yourself and say in the pull request that you did. CI tests macOS only for a
+release: on a version tag, and when the workflow is started by hand on the commit about
+to be tagged. Start it by hand, and see it pass, before the tag is pushed.
 
 Write the test first and watch it fail, then make it pass. When a test fails, fix the
 implementation. Change a test only when the test is wrong, and say so in the commit.
