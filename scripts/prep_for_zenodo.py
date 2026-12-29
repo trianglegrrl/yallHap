@@ -3,11 +3,12 @@
 Build the validation record for Zenodo.
 
 The record holds what yallHap's concordance results are and how they were made:
-the per-man calls and summaries in results/, the tables rendered from them in
-docs/validation/, the scripts that produced them, and the documents that describe
-the method and the inputs. It holds no genotype or reference data: the inputs are
-public and named with their sources in VALIDATION_TESTING.md, and the reference
-files have their own record (REFERENCE_DATA.md).
+the per-man calls and summaries in results/, with the down-sampling, simulation and
+timing results beside them, the tables rendered from them in docs/validation/, the
+scripts that produced them, and the documents that describe the method and the inputs.
+It holds no genotype or reference data: the inputs are public and named with their
+sources in VALIDATION_TESTING.md, and the reference files have their own record
+(REFERENCE_DATA.md).
 
 Usage:
     python scripts/prep_for_zenodo.py [--output-dir DIR]
@@ -33,8 +34,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-# Version of the validation record. v4 and earlier are withdrawn (ZENODO_MANIFEST.md).
-VERSION = "v5"
+# Version of the validation record. v5 held the 2.0.0 results; v4 and earlier are
+# withdrawn (ZENODO_MANIFEST.md).
+VERSION = "v6"
 
 RESULT_DIRS = ("results", "docs/validation")
 SCRIPTS = (
@@ -45,6 +47,14 @@ SCRIPTS = (
     "validate_concordance.py",
     "score_attainable.py",
     "render_validation.py",
+    "rerun_validation.sh",
+    "downsample_agreement.py",
+    "downsample_agreement.sh",
+    "simulate_calls.py",
+    "sim_tier.py",
+    "branch_test_sweep.py",
+    "g11_measure.py",
+    "perf_record.py",
     "prep_for_zenodo.py",
 )
 DOCUMENTS = (
