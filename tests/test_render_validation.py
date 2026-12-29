@@ -7,7 +7,12 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import shutil
 from pathlib import Path
+
+import click
+import pytest
+from click.testing import CliRunner
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "render_validation.py"
 
@@ -159,25 +164,111 @@ class TestFrozenReliability:
     def test_without_a_frozen_file_the_rows_are_counted(self, tmp_path: Path) -> None:
         script = _load()
         path = self._write(tmp_path, self.CALLS)
-        assert script.load_reliability(path) == script.reliability_counts(_calls(self.CALLS))
+        assert script.load_reliability(path, 5) == script.reliability_counts(_calls(self.CALLS))
 
-    def test_a_frozen_file_beside_the_rows_is_read_instead(self, tmp_path: Path) -> None:
+    def test_frozen_counts_stand_in_for_rows_the_summary_counts_but_the_file_lacks(
+        self, tmp_path: Path
+    ) -> None:
         script = _load()
         frozen = script.reliability_counts(_calls(self.CALLS))
         path = self._write(tmp_path, self.CALLS[:2])
         (tmp_path / script.FROZEN_RELIABILITY).write_text(json.dumps(frozen))
-        assert script.load_reliability(path)["configs"] == frozen["configs"]
-        assert script.load_reliability(path)["n_rows"] == 5
+        assert script.load_reliability(path, 5) == frozen
 
-    def test_freezing_records_the_rows_counted_and_their_commit(self, tmp_path: Path) -> None:
+    def test_a_file_with_every_man_is_counted_whatever_is_frozen(self, tmp_path: Path) -> None:
+        """A re-run written beside old frozen counts shows its own posteriors."""
+        script = _load()
+        old = script.reliability_counts(_calls(self.CALLS))
+        (tmp_path / script.FROZEN_RELIABILITY).write_text(json.dumps(old))
+        rerun = [("0.95", "exact")] * 5
+        path = self._write(tmp_path, rerun)
+
+        counts = script.load_reliability(path, 5)
+
+        assert counts == script.reliability_counts(_calls(rerun))
+        assert "| 0.9–0.99 | 5 |" in script.render_reliability_counts(counts)
+
+    def test_a_shorter_run_with_a_summary_as_short_is_counted(self, tmp_path: Path) -> None:
+        script = _load()
+        old = script.reliability_counts(_calls(self.CALLS))
+        (tmp_path / script.FROZEN_RELIABILITY).write_text(json.dumps(old))
+        path = self._write(tmp_path, self.CALLS[:3])
+        assert script.load_reliability(path, 3)["n_rows"] == 3
+
+    def test_rows_summary_and_frozen_counts_that_disagree_are_an_error(
+        self, tmp_path: Path
+    ) -> None:
+        script = _load()
+        frozen = script.reliability_counts(_calls(self.CALLS))
+        (tmp_path / script.FROZEN_RELIABILITY).write_text(json.dumps(frozen))
+        path = self._write(tmp_path, self.CALLS[:2])
+        with pytest.raises(click.ClickException) as error:
+            script.load_reliability(path, 4)
+        for number in ("2 rows", "4 men", "5 rows"):
+            assert number in error.value.message
+
+    def test_short_rows_and_no_frozen_counts_are_an_error(self, tmp_path: Path) -> None:
+        path = self._write(tmp_path, self.CALLS[:2])
+        with pytest.raises(click.ClickException) as error:
+            _load().load_reliability(path, 5)
+        assert "2 rows" in error.value.message and "5 men" in error.value.message
+
+    def test_freezing_records_the_rows_counted_and_the_run(self, tmp_path: Path) -> None:
         script = _load()
         path = self._write(tmp_path, self.CALLS)
-        frozen = script.freeze_reliability(path, commit="abc123")
+        frozen = script.freeze_reliability(path, run_commit="abc123")
         assert frozen["n_rows"] == 5
-        assert frozen["calls_commit"] == "abc123"
+        assert frozen["run_commit"] == "abc123"
+        assert "calls_commit" not in frozen
         assert frozen["calls_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
         assert frozen["configs"] == script.reliability_counts(_calls(self.CALLS))["configs"]
         assert "S0" not in json.dumps(frozen)
+
+    def test_the_command_freezes_with_the_summary_s_own_commit(self, tmp_path: Path) -> None:
+        """Not HEAD: the checkout a re-run is frozen in need not hold the file counted."""
+        script = _load()
+        results = Path(__file__).parent.parent / "results" / "1kg_phase3"
+        for name in ("summary.json", "calls.tsv"):
+            shutil.copy(results / name, tmp_path / name)
+        summary = json.loads((tmp_path / "summary.json").read_text())
+
+        result = CliRunner().invoke(
+            script.main,
+            [
+                str(tmp_path / "summary.json"),
+                "--calls",
+                str(tmp_path / "calls.tsv"),
+                "--freeze-reliability",
+            ],
+        )
+
+        assert result.exit_code == 0, result.output
+        frozen = json.loads((tmp_path / script.FROZEN_RELIABILITY).read_text())
+        assert frozen["run_commit"] == summary["commit"]
+        assert frozen["n_rows"] == summary["n_samples"]
+
+    def test_the_command_does_not_freeze_a_file_that_rows_were_taken_out_of(
+        self, tmp_path: Path
+    ) -> None:
+        script = _load()
+        results = Path(__file__).parent.parent / "results" / "1kg_phase3"
+        shutil.copy(results / "summary.json", tmp_path / "summary.json")
+        rows = (results / "calls.tsv").read_text().splitlines(keepends=True)
+        (tmp_path / "calls.tsv").write_text("".join(rows[:-1]))
+
+        result = CliRunner().invoke(
+            script.main,
+            [
+                str(tmp_path / "summary.json"),
+                "--calls",
+                str(tmp_path / "calls.tsv"),
+                "--freeze-reliability",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "freeze from the full calls.tsv" in result.output
+        assert not (tmp_path / script.FROZEN_RELIABILITY).exists()
 
 
 def _comparison(**extra: float) -> dict:

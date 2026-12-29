@@ -1,7 +1,7 @@
 {
-  "what": "Counts behind the table 'Agreement with the labels by the reported posterior': per configuration and posterior bin, the men with a call, and those whose call is exactly the label or on another lineage. scripts/render_validation.py renders the table from this file while it is beside calls.tsv.",
+  "what": "Counts behind the table 'Agreement with the labels by the reported posterior': per configuration and posterior bin, the men with a call, and those whose call is exactly the label or on another lineage. scripts/render_validation.py renders the table from this file when the calls.tsv beside it has fewer rows than the men its summary.json counts and this file counts them all.",
   "n_rows": 10993,
-  "calls_commit": "1b9b53da3dbf049d2b860b02ea5a2837b423f268",
+  "run_commit": "cc603d1b449236ee7e405f7724b9d4f6717e812c",
   "calls_sha256": "4fc3b76da3d7d0da2e4c6cbdeee6b4893ec5e832dfacddba76bfa87c92995f81",
   "configs": {
     "bayes_uniform": {

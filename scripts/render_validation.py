@@ -4,8 +4,10 @@ Render a validation summary.json (scripts/validate_concordance.py) as Markdown,
 or a summary_attainable.json (scripts/score_attainable.py) as its own table.
 
 Published tables are generated from the results, not edited by hand (C8). With --calls
-it appends the posterior table, counted from the rows of calls.tsv, or read from the
-frozen counts in reliability.json where a dataset keeps that file beside its calls.tsv.
+it appends the posterior table, counted from the rows of calls.tsv when it has a row
+for every man the summary counts. Where rows have been taken out of calls.tsv, the table
+is read from the counts frozen beside it in reliability.json, if they are of as many
+rows as the summary counts men; otherwise it is an error.
 
 Example:
     python scripts/render_validation.py results/aadr_v66p1/summary.json \\
@@ -17,7 +19,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -45,7 +46,7 @@ CONFIG_NAMES = {
 }
 
 
-#: Beside a calls.tsv: the posterior table's counts, kept when rows have since been removed
+#: Beside a calls.tsv: the posterior table's counts, used when rows have since been removed
 FROZEN_RELIABILITY = "reliability.json"
 
 #: Reliability bins of the reported posterior: (lower edge, upper edge, label)
@@ -269,43 +270,50 @@ def _read_calls(path: Path) -> list[dict]:
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def load_reliability(calls: Path) -> dict:
-    """The posterior table's counts for a calls.tsv: frozen beside it, or counted from it.
+def load_reliability(calls: Path, men: int) -> dict:
+    """The posterior table's counts for a calls.tsv whose summary counts `men` men.
 
-    A dataset whose calls.tsv no longer holds every row the table counted keeps the
-    counts in FROZEN_RELIABILITY (freeze_reliability() wrote them); the frozen counts
-    are then used as they are and calls.tsv is not read.
+    The table is of the men the page's other tables count. A calls.tsv with a row for
+    each of them is counted, whatever is frozen beside it, so a re-run shows its own
+    posteriors. A calls.tsv that rows have been taken out of is not counted: the counts
+    in FROZEN_RELIABILITY (freeze_reliability() wrote them) are used if they are of
+    `men` rows. Anything else is an error.
     """
-    frozen = calls.parent / FROZEN_RELIABILITY
-    if frozen.exists():
-        return json.loads(frozen.read_text())
-    return reliability_counts(_read_calls(calls))
+    counts = reliability_counts(_read_calls(calls))
+    if counts["n_rows"] == men:
+        return counts
+    path = calls.parent / FROZEN_RELIABILITY
+    frozen = json.loads(path.read_text()) if path.exists() else None
+    if frozen and frozen.get("n_rows") == men:
+        return frozen
+    has = f"holds the counts of {frozen.get('n_rows', 0):,} rows" if frozen else "does not exist"
+    raise click.ClickException(
+        f"{calls} has {counts['n_rows']:,} rows but the summary counts {men:,} men, and "
+        f"{path} {has}. The posterior table needs a calls.tsv with a row for every man the "
+        "summary counts, or frozen counts of that many rows (--freeze-reliability, run on "
+        "the full calls.tsv)."
+    )
 
 
-def freeze_reliability(calls: Path, commit: str) -> dict:
-    """The posterior table's counts for calls.tsv, with what they were counted from."""
+def freeze_reliability(calls: Path, run_commit: str) -> dict:
+    """The posterior table's counts for calls.tsv, with what they were counted from.
+
+    `run_commit` is the commit the run was made at, as its summary.json records it.
+    """
     counts = reliability_counts(_read_calls(calls))
     return {
         "what": (
             "Counts behind the table 'Agreement with the labels by the reported posterior': "
             "per configuration and posterior bin, the men with a call, and those whose call is "
             "exactly the label or on another lineage. scripts/render_validation.py renders the "
-            "table from this file while it is beside calls.tsv."
+            "table from this file when the calls.tsv beside it has fewer rows than the men its "
+            "summary.json counts and this file counts them all."
         ),
         "n_rows": counts["n_rows"],
-        "calls_commit": commit,
+        "run_commit": run_commit,
         "calls_sha256": hashlib.sha256(calls.read_bytes()).hexdigest(),
         "configs": counts["configs"],
     }
-
-
-def _head_commit(folder: Path) -> str:
-    done = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=folder, capture_output=True, text=True, check=False
-    )
-    if done.returncode != 0:
-        raise click.ClickException(f"--freeze-reliability needs a git checkout: {done.stderr}")
-    return done.stdout.strip()
 
 
 @click.command()
@@ -319,8 +327,9 @@ def _head_commit(folder: Path) -> str:
     "--calls",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help=(
-        "calls.tsv to append a posterior table from. If reliability.json is beside it, "
-        "the table is rendered from those frozen counts instead."
+        "calls.tsv to append a posterior table from. If it has fewer rows than SUMMARY "
+        "counts men, the table is rendered from the counts frozen in reliability.json "
+        "beside it, which must be of as many rows as SUMMARY counts."
     ),
 )
 @click.option(
@@ -329,27 +338,34 @@ def _head_commit(folder: Path) -> str:
     is_flag=True,
     help=(
         "Count the posterior table from --calls and write the counts beside it as "
-        "reliability.json, with the row count, sha256 and commit of the calls.tsv counted."
+        "reliability.json, with the calls.tsv's row count and sha256 and the run's commit "
+        "(SUMMARY's). --calls must have a row for every man SUMMARY counts."
     ),
 )
 def main(summary: Path, attainable: Path | None, calls: Path | None, freeze: bool) -> None:
     """Print SUMMARY as Markdown tables."""
-    text = render(json.loads(summary.read_text()))
+    run = json.loads(summary.read_text())
+    text = render(run)
     if attainable:
         text += "\n" + render_attainable(json.loads(attainable.read_text()))
     if freeze:
         if not calls:
             raise click.UsageError("--freeze-reliability needs --calls")
         frozen = calls.parent / FROZEN_RELIABILITY
-        counts = freeze_reliability(calls, _head_commit(calls.parent))
+        counts = freeze_reliability(calls, run["commit"])
+        if counts["n_rows"] != run["n_samples"]:
+            raise click.ClickException(
+                f"{calls} has {counts['n_rows']:,} rows but the summary counts "
+                f"{run['n_samples']:,} men: freeze from the full calls.tsv of the run"
+            )
         frozen.write_text(json.dumps(counts, indent=2, ensure_ascii=False) + "\n")
         click.echo(f"Wrote {frozen} from the {counts['n_rows']:,} rows of {calls}", err=True)
     if calls:
-        counts = load_reliability(calls)
-        if "calls_commit" in counts:
+        counts = load_reliability(calls, run["n_samples"])
+        if "run_commit" in counts:
             click.echo(
                 f"Posterior table from {calls.parent / FROZEN_RELIABILITY} "
-                f"({counts['n_rows']:,} rows at {counts['calls_commit'][:7]}), not from {calls}",
+                f"({counts['n_rows']:,} rows, run at {counts['run_commit'][:7]}), not from {calls}",
                 err=True,
             )
         text += "\n" + render_reliability_counts(counts)

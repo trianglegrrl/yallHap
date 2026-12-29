@@ -509,8 +509,9 @@ def test_published_tables_are_what_the_script_renders(dataset) -> None:
     script = _renderer()
     rendered = script.render(_json(dataset, "summary.json"))
     rendered += "\n" + script.render_attainable(_json(dataset, "summary_attainable.json"))
-    counts = script.load_reliability(RESULTS / dataset / "calls.tsv")
-    assert ("calls_commit" in counts) == (dataset in FROZEN)
+    men = _json(dataset, "summary.json")["n_samples"]
+    counts = script.load_reliability(RESULTS / dataset / "calls.tsv", men)
+    assert ("run_commit" in counts) == (dataset in FROZEN)
     rendered += "\n" + script.render_reliability_counts(counts)
 
     assert (
@@ -549,10 +550,13 @@ def test_frozen_posterior_counts_cover_the_rows_that_remain(dataset) -> None:
     """
     frozen = _json(dataset, "reliability.json")
     calls = _calls(dataset)
-    men = _json(dataset, "summary.json")["n_samples"]
+    summary = _json(dataset, "summary.json")
+    men = summary["n_samples"]
     omitted = OMITTED_ROWS[dataset]
 
     assert frozen["n_rows"] == men
+    # summaries copied in from a new run, with the counts not frozen again, differ here
+    assert frozen["run_commit"] == summary["commit"]
     assert len(calls) == men - omitted
     remaining = _recount(calls)
     assert set(remaining) == set(frozen["configs"])

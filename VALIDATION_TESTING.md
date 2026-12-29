@@ -75,7 +75,8 @@ project's ancient-read test for consent concerns. Nothing was rescored: `summary
 `reliability.json`) were computed before the rows were removed and still count these
 men. The rows remain in earlier commits of this repository. `score_attainable.py`
 refuses a `calls.tsv` with fewer rows than its summary counts, and `rerun_validation.sh`
-says when a re-run has rows the committed file leaves out.
+says when a re-run has rows the committed file leaves out. The steps to take after a
+re-run are under "After a re-run of AADR" below.
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
@@ -154,11 +155,34 @@ done
 ```
 
 `--calls` adds the last table of each page, agreement by the reported posterior. It is
-counted from the rows of `calls.tsv`, except where a dataset has a `reliability.json`
-beside its `calls.tsv`: the table is then rendered from the counts in that file, and
-`calls.tsv` is not read. `results/aadr_v66p1/reliability.json` holds the counts of that
-dataset's 10,993 rows, with the sha256 and commit of the `calls.tsv` they were counted
-from (`render_validation.py --freeze-reliability` wrote it).
+counted from the rows of `calls.tsv` when that file has a row for every man the summary
+counts. Where rows have been taken out of `calls.tsv`, the table is rendered from the
+counts in the `reliability.json` beside it, which must be of as many rows as the summary
+counts men; if neither holds, the script stops with an error. So a re-run always shows its
+own posteriors. `results/aadr_v66p1/reliability.json` holds the counts of that dataset's
+10,993 rows, with the `calls.tsv`'s sha256 and the run's commit
+(`render_validation.py --freeze-reliability` wrote it).
+
+**After a re-run of AADR.** A re-run has the 16 rows that the committed `calls.tsv`
+leaves out. Freeze the counts from the full new file, then take the same rows out again:
+
+```bash
+# After rerun_validation.sh, for AADR (O=rerun/aadr_v66p1, R=results/aadr_v66p1)
+# 1. Freeze the posterior counts from the full re-run, and render the page
+python scripts/render_validation.py $O/summary.json --attainable $O/summary_attainable.json \
+    --calls $O/calls.tsv --freeze-reliability > docs/validation/aadr_v66p1.md
+# 2. Keep only the men the committed file has
+awk -F'\t' 'NR==FNR {keep[$1]; next} $1 in keep' $R/calls.tsv $O/calls.tsv > rerun/kept.tsv
+# 3. Copy the results, never the full calls.tsv
+cp $O/summary.json $O/summary_attainable.json $O/reliability.json $R/
+cp rerun/kept.tsv $R/calls.tsv
+# 4. python -m pytest tests/test_doc_numbers.py; then commit. Do not commit rerun/.
+```
+
+With a new AADR release the set of men changes, so step 2 would also drop the new men.
+Take the rows out by the owner's exclusion list for the ancient-read test instead. That
+list is kept with the paper's records, not in this repository. Then update the number of
+rows left out in `tests/test_doc_numbers.py`.
 
 `validate_concordance.py` takes `--workers` and `--chunk`. Each worker reads its chunk of
 men once and classifies it with all seven configurations, so it holds all seven
