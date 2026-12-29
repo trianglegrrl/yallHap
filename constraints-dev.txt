@@ -1,9 +1,10 @@
 # Tool versions for CI (.github/workflows/ci.yml `lint` and `test` jobs,
 # .github/workflows/mutation.yml), so a new release of black, ruff, mypy,
 # diff-cover or mutmut cannot turn a push or the nightly run red. Bump them on
-# purpose. numpy is here because mypy checks src against its type stubs; the test
-# jobs don't read it from this file, so they still meet each new release. The
-# marker: this numpy needs Python 3.12 (the lint job's).
+# purpose. numpy is here because mypy checks src against its type stubs. ci.yml's
+# test jobs don't take it from this file, so they still meet each new release;
+# the nightly mutation run does take it. The marker: this numpy needs Python 3.12
+# (the lint job's).
 #
 #   pip install -c constraints-dev.txt -e ".[dev]"
 black==26.12.0
