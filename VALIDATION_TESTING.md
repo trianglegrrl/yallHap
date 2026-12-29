@@ -191,11 +191,8 @@ men once and classifies it with all seven configurations, so it holds all seven
 classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 25 minutes and the
 two gnomAD runs 14 and 9 minutes, with 56 workers on a 64-core, 512 GB machine.
 
-The AADR results are from yallHap 2.0.0 (run 2026-12-02). The 1000 Genomes and gnomAD
-results are from the development branch a month earlier; the one change to calls since
-then turns a Bayesian call with no derived site into a no-call, and those three datasets
-have no such call. Re-running 1000 Genomes at 2.0.0 gave the same call for every man in
-every configuration.
+The results under `results/` for all four datasets are from yallHap 2.3.0; each
+`summary.json` records the version and the commit it was run at.
 
 ## Quick Start
 
@@ -204,7 +201,7 @@ every configuration.
 The validation record on Zenodo ([10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579),
 `yallhap-validation-v5.tar.gz`; contents in
 [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) holds the per-man calls, summaries, tables and
-scripts of the 2.0.0 runs. This repository has the current ones, from 2.3.0, under
+scripts of the runs published with 2.0.0. This repository has the current ones, from 2.3.0, under
 `results/`, `docs/validation/` and `scripts/`; they are not the same files. It holds no genotype or reference data. Earlier
 versions of the record (v4 and before) are withdrawn.
 
