@@ -68,6 +68,15 @@ calls can differ. Each page names the YBrowse file it was scored with and its sh
 scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
 can't be fetched again either (its sha256 is in the CHANGELOG).
 
+`results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its summaries
+count. The 16 rows left out are of samples of individuals who were left out of the
+project's ancient-read test for consent concerns. Nothing was rescored: `summary.json`,
+`summary_attainable.json` and the table of agreement by reported posterior (from
+`reliability.json`) were computed before the rows were removed and still count these
+men. The rows remain in earlier commits of this repository. `score_attainable.py`
+refuses a `calls.tsv` with fewer rows than its summary counts, and `rerun_validation.sh`
+says when a re-run has rows the committed file leaves out.
+
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
 python scripts/eigenstrat_to_vcf.py v66.p1_1240K.aadr.PUB aadr_v66p1_1240K.males.chrY.vcf.gz

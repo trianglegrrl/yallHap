@@ -47,7 +47,7 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 
 | File | Description |
 |------|-------------|
-| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior |
+| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior. `aadr_v66p1` leaves out 16 of the 10,993 men its summaries count (`VALIDATION_TESTING.md`, Reproducing the concordance results) |
 | `results/<dataset>/summary.json` | Counts, Wilson intervals and McNemar tests, with the yallHap version, git commit, reference file hashes, arguments and exclusions of the run |
 | `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
 | `results/aadr_v66p1/reliability.json` | The counts behind that dataset's table of agreement by reported posterior, with the row count, sha256 and commit of the `calls.tsv` they were counted from |

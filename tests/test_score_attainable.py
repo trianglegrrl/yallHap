@@ -190,6 +190,26 @@ class TestMain:
         assert result.exit_code == 0, result.output
         return json.loads((results / "summary_attainable.json").read_text())
 
+    def test_refuses_a_calls_file_shorter_than_its_summary(self, tmp_path: Path) -> None:
+        """Scoring fewer men than summary.json counts would pass for the summary's men."""
+        results = tmp_path / "results"
+        results.mkdir()
+        (results / "calls.tsv").write_text(
+            f"sample\tlabel_node\theuristic.call\nS1\t{self.LABEL}\t{self.LABEL}\n"
+        )
+        (results / "summary.json").write_text(json.dumps({"configs": {}, "n_samples": 3}))
+
+        vcf = tmp_path / "unread.vcf.gz"
+        vcf.write_bytes(b"")
+
+        result = CliRunner().invoke(
+            _load().main, [str(results), "--vcf", str(vcf), "--bundle", str(tmp_path)]
+        )
+
+        assert result.exit_code != 0
+        assert "calls.tsv has 1 rows but summary.json counts 3 men" in result.output
+        assert not (results / "summary_attainable.json").exists()
+
     @staticmethod
     def _rates(summary: dict, config: str) -> dict:
         return summary["results_by_config"][config]["rates"]

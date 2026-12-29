@@ -47,6 +47,7 @@ from yallhap.vcf import Variant
 
 SNP_FILES = {"grch37": "ybrowse_snps_grch37.csv", "grch38": "ybrowse_snps_grch38.csv"}
 FILTERS = ("min_depth", "min_quality")
+SUMMARY = "summary.json"
 
 
 @cache
@@ -178,6 +179,28 @@ def _attainable_chunk(
     return _attainable(vcf, samples, labels), os.getpid(), concordance.peak_rss_gb()
 
 
+def refuse_missing_rows(results: Path, n_rows: int) -> None:
+    """Stop when calls.tsv has fewer or more rows than the men summary.json counts.
+
+    summary_attainable.json is read beside summary.json as the same men scored another
+    way. Scored from a calls.tsv that rows were taken out of, it would count fewer men
+    and say nothing of it.
+    """
+    summary_path = results / SUMMARY
+    if not summary_path.exists():
+        return
+    men = json.loads(summary_path.read_text()).get("n_samples")
+    if men is None or men == n_rows:
+        return
+    raise click.ClickException(
+        f"{results}: calls.tsv has {n_rows:,} rows but summary.json counts {men:,} men, so "
+        "summary_attainable.json would not be of the summary's men. Rows have been taken "
+        "out of results/aadr_v66p1/calls.tsv on purpose (VALIDATION_TESTING.md, Reproducing "
+        "the concordance results); its summary_attainable.json was scored before that. "
+        "Score the output of a full run of validate_concordance.py instead."
+    )
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--vcf", type=click.Path(exists=True, path_type=Path), required=True)
@@ -200,15 +223,15 @@ def main(
     results: Path, vcf: Path, bundle: Path, reference: str, workers: int, chunk: int | None
 ) -> None:
     """Re-score RESULTS/calls.tsv against each man's attainable node."""
-    concordance = _validate_concordance()
-    tree = Tree.from_json(bundle / "yfull_tree.json")
-
     with open(results / "calls.tsv", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
+    refuse_missing_rows(results, len(rows))
+    concordance = _validate_concordance()
+    tree = Tree.from_json(bundle / "yfull_tree.json")
     configs = [c[: -len(".call")] for c in rows[0] if c.endswith(".call")]
     samples = [r["sample"] for r in rows]
     labels = [r["label_node"] for r in rows]
-    summary_path = results / "summary.json"
+    summary_path = results / SUMMARY
     recorded = (
         json.loads(summary_path.read_text()).get("configs", {}) if summary_path.exists() else {}
     )

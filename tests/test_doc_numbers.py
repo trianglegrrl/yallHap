@@ -454,6 +454,9 @@ POSTERIOR_CONFIGS = {
     "Bayesian, ancient": "bayes_ancient",
     "Bayesian, ancient, transversions only": "bayes_ancient_tv",
 }
+#: Rows taken out of a dataset's calls.tsv after its summaries and posterior table were
+#: made (VALIDATION_TESTING.md, "Reproducing the concordance results")
+OMITTED_ROWS = {"aadr_v66p1": 16}
 #: Datasets whose posterior table is read from counts frozen beside calls.tsv
 FROZEN = sorted(d for d in set(DATASETS.values()) if (RESULTS / d / "reliability.json").exists())
 
@@ -537,16 +540,32 @@ def test_reliability_table_counts_are_the_calls(dataset) -> None:
 
 
 @pytest.mark.parametrize("dataset", FROZEN)
-def test_frozen_posterior_counts_are_the_calls(dataset) -> None:
-    """reliability.json is what calls.tsv gives, while it counts every row of it."""
-    frozen = _json(dataset, "reliability.json")
-    raw = (RESULTS / dataset / "calls.tsv").read_bytes()
-    calls = _calls(dataset)
+def test_frozen_posterior_counts_cover_the_rows_that_remain(dataset) -> None:
+    """calls.tsv is the summary's men less the rows taken out, and reliability.json still
+    counts them all.
 
-    assert frozen["n_rows"] == len(calls) == _json(dataset, "summary.json")["n_samples"]
-    assert frozen["calls_sha256"] == hashlib.sha256(raw).hexdigest()
-    assert frozen["configs"] == _recount(calls)
-    assert frozen["configs"] == _renderer().reliability_counts(calls)["configs"]
+    A re-run copied over results/ puts the rows back, and a frozen file made again from
+    the shorter calls.tsv drops them from the table: either fails here.
+    """
+    frozen = _json(dataset, "reliability.json")
+    calls = _calls(dataset)
+    men = _json(dataset, "summary.json")["n_samples"]
+    omitted = OMITTED_ROWS[dataset]
+
+    assert frozen["n_rows"] == men
+    assert len(calls) == men - omitted
+    remaining = _recount(calls)
+    assert set(remaining) == set(frozen["configs"])
+    for config, bins in frozen["configs"].items():
+        assert set(remaining[config]) <= set(bins)
+        for label, group in bins.items():
+            now = remaining[config].get(label, dict.fromkeys(group, 0))
+            for key, count in group.items():
+                assert now[key] <= count, (config, label, key)
+        gone = sum(g["men"] for g in bins.values()) - sum(
+            g["men"] for g in remaining[config].values()
+        )
+        assert 0 <= gone <= omitted, config
 
 
 # The G2 sweep's counts are not percentages, so the scans above don't see them. Each
