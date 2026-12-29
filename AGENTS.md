@@ -62,7 +62,7 @@ through `python scripts/vm_tier.py --data DIR --out summary.json` (`VALIDATION_T
 - For consent concerns, some individuals are left out of the ancient-read test, and their
   rows out of `results/aadr_v66p1/calls.tsv`; its summaries still count them. Keep both
   so. After a re-run, follow "After a re-run of AADR" in `VALIDATION_TESTING.md`; never
-  commit the full `calls.tsv`. The owner keeps that list; it is not published. Do not
+  commit the full `calls.tsv`. The owner keeps that list. Do not
   name these samples in any file, commit message or pull request.
 - Use AADR v66.p1 or later.
 - Do not fetch from yfull.com: its robots.txt disallows all crawling. The YFull tree comes
