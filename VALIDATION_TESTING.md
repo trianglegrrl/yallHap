@@ -180,9 +180,9 @@ cp rerun/kept.tsv $R/calls.tsv
 ```
 
 With a new AADR release the set of men changes, so step 2 would also drop the new men.
-Take the rows out by the owner's exclusion list for the ancient-read test instead. That
-list is kept with the paper's records, not in this repository. Then update the number of
-rows left out and the hash of the remaining samples in `tests/test_doc_numbers.py`. The
+Take the rows out by the owner's exclusion list for the ancient-read test instead. The
+owner keeps that list; it is not published. Then update the number of rows left out and
+the hash of the remaining samples in `tests/test_doc_numbers.py`. The
 hash is of the sorted sample column, so it names no sample and stays the same across
 re-runs on one release.
 
