@@ -178,8 +178,8 @@ every configuration.
 The validation record on Zenodo ([10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579),
 `yallhap-validation-v5.tar.gz`; contents in
 [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) holds the per-man calls, summaries, tables and
-scripts of the runs above. The same files are in this repository under `results/`,
-`docs/validation/` and `scripts/`. It holds no genotype or reference data. Earlier
+scripts of the 2.0.0 runs. This repository has the current ones, from 2.3.0, under
+`results/`, `docs/validation/` and `scripts/`; they are not the same files. It holds no genotype or reference data. Earlier
 versions of the record (v4 and before) are withdrawn.
 
 The paper on yallHap 2.3.0 compares it with other tools. Those results aren't in this

@@ -9,7 +9,12 @@ The copy of this file inside the published archive, and the archive's copies of
 `VALIDATION_TESTING.md` and `CITATION.cff`, give the DOI as 10.5281/zenodo.24760528. That
 DOI was reserved on a draft that was never published and does not resolve; the DOI above
 is the record's. Nothing else in the archive differs from this repository at the commit
-it was built from.
+it was built from, cbb3fb2 (yallHap 2.0.0). The results have been re-run and changed here
+since, so the files under `results/` and `docs/validation/` are not the archive's. Among
+the changes, `results/aadr_v66p1/calls.tsv` is 16 rows shorter here than the men its
+summaries count, and `results/aadr_v66p1/reliability.json` is new (`VALIDATION_TESTING.md`,
+Reproducing the concordance results). This file describes the archive; rewrite Contents
+before building a new version.
 
 The results of yallHap's concordance runs, the tables rendered from them, and the scripts
 that made them. Build it with:
@@ -47,11 +52,10 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 
 | File | Description |
 |------|-------------|
-| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior. `aadr_v66p1` leaves out 16 of the 10,993 men its summaries count (`VALIDATION_TESTING.md`, Reproducing the concordance results) |
+| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior |
 | `results/<dataset>/summary.json` | Counts, Wilson intervals and McNemar tests, with the yallHap version, git commit, reference file hashes, arguments and exclusions of the run |
 | `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
-| `results/aadr_v66p1/reliability.json` | The counts behind that dataset's table of agreement by reported posterior, with the row count, sha256 and commit of the `calls.tsv` they were counted from |
-| `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries; the table of agreement by reported posterior is counted from `calls.tsv`, or read from `reliability.json` where the dataset has one |
+| `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries |
 
 Each summary records the commit it was made from. `aadr_v66p1` is from yallHap 2.0.0. The
 other three are from the development branch a month earlier; the one change to calls
