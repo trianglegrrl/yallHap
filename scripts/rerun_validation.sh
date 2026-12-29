@@ -6,7 +6,9 @@
 # anything else). Data are arguments; nothing is embedded or downloaded. For each
 # dataset it runs validate_concordance.py and score_attainable.py, renders the
 # docs/validation table (render_validation.py with --attainable and --calls), and
-# lists the calls that changed. Results go to OUT (default rerun/), never to or
+# lists the calls that changed. The posterior table of a re-run is counted from the
+# re-run's own calls.tsv; the committed page of a dataset with a
+# results/<name>/reliability.json is rendered from the counts frozen in that file. Results go to OUT (default rerun/), never to or
 # inside results/ (refused), so the committed numbers stay put until the lists have
 # been read and the changed calls entered in CHANGELOG.md.
 #

@@ -50,7 +50,8 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 | `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior |
 | `results/<dataset>/summary.json` | Counts, Wilson intervals and McNemar tests, with the yallHap version, git commit, reference file hashes, arguments and exclusions of the run |
 | `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
-| `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries |
+| `results/aadr_v66p1/reliability.json` | The counts behind that dataset's table of agreement by reported posterior, with the row count, sha256 and commit of the `calls.tsv` they were counted from |
+| `docs/validation/<dataset>.md` | The published tables, rendered from the two summaries; the table of agreement by reported posterior is counted from `calls.tsv`, or read from `reliability.json` where the dataset has one |
 
 Each summary records the commit it was made from. `aadr_v66p1` is from yallHap 2.0.0. The
 other three are from the development branch a month earlier; the one change to calls

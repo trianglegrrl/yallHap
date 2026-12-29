@@ -4,7 +4,9 @@ Tests for scripts/render_validation.py: published tables come from the results J
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "render_validation.py"
@@ -121,6 +123,61 @@ class TestRenderReliability:
         text = _load().render_reliability(_calls([("0.95", "exact")]))
         assert "agreement with the published labels" in text
         assert "not accuracy" in text
+
+
+class TestFrozenReliability:
+    """The posterior table's counts can be kept in a file beside calls.tsv."""
+
+    CALLS = [("0.9995", "exact")] * 3 + [("0.9995", "incompatible")] + [("0.30", "ancestor")]
+
+    def _write(self, folder: Path, rows: list[tuple[str, str]]) -> Path:
+        path = folder / "calls.tsv"
+        header = "sample\tbayes_uniform.posterior\tbayes_uniform.relation\theuristic.posterior"
+        lines = [f"S{i}\t{p}\t{r}\t" for i, (p, r) in enumerate(rows)]
+        path.write_text("\n".join([header, *lines]) + "\n")
+        return path
+
+    def test_counts_per_configuration_and_bin(self) -> None:
+        counts = _load().reliability_counts(_calls(self.CALLS))
+        assert counts == {
+            "n_rows": 5,
+            "configs": {
+                "bayes_uniform": {
+                    "< 0.5": {"men": 1, "exact": 0, "incompatible": 0},
+                    "≥ 0.999": {"men": 4, "exact": 3, "incompatible": 1},
+                }
+            },
+        }
+
+    def test_the_table_from_counts_is_the_table_from_the_rows(self) -> None:
+        script = _load()
+        calls = _calls(self.CALLS)
+        assert script.render_reliability_counts(
+            script.reliability_counts(calls)
+        ) == script.render_reliability(calls)
+
+    def test_without_a_frozen_file_the_rows_are_counted(self, tmp_path: Path) -> None:
+        script = _load()
+        path = self._write(tmp_path, self.CALLS)
+        assert script.load_reliability(path) == script.reliability_counts(_calls(self.CALLS))
+
+    def test_a_frozen_file_beside_the_rows_is_read_instead(self, tmp_path: Path) -> None:
+        script = _load()
+        frozen = script.reliability_counts(_calls(self.CALLS))
+        path = self._write(tmp_path, self.CALLS[:2])
+        (tmp_path / script.FROZEN_RELIABILITY).write_text(json.dumps(frozen))
+        assert script.load_reliability(path)["configs"] == frozen["configs"]
+        assert script.load_reliability(path)["n_rows"] == 5
+
+    def test_freezing_records_the_rows_counted_and_their_commit(self, tmp_path: Path) -> None:
+        script = _load()
+        path = self._write(tmp_path, self.CALLS)
+        frozen = script.freeze_reliability(path, commit="abc123")
+        assert frozen["n_rows"] == 5
+        assert frozen["calls_commit"] == "abc123"
+        assert frozen["calls_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+        assert frozen["configs"] == script.reliability_counts(_calls(self.CALLS))["configs"]
+        assert "S0" not in json.dumps(frozen)
 
 
 def _comparison(**extra: float) -> dict:

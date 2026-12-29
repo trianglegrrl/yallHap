@@ -144,6 +144,13 @@ for D in aadr_v66p1 1kg_phase3 gnomad_v312_1kg gnomad_v312_hgdp; do
 done
 ```
 
+`--calls` adds the last table of each page, agreement by the reported posterior. It is
+counted from the rows of `calls.tsv`, except where a dataset has a `reliability.json`
+beside its `calls.tsv`: the table is then rendered from the counts in that file, and
+`calls.tsv` is not read. `results/aadr_v66p1/reliability.json` holds the counts of that
+dataset's 10,993 rows, with the sha256 and commit of the `calls.tsv` they were counted
+from (`render_validation.py --freeze-reliability` wrote it).
+
 `validate_concordance.py` takes `--workers` and `--chunk`. Each worker reads its chunk of
 men once and classifies it with all seven configurations, so it holds all seven
 classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 25 minutes and the

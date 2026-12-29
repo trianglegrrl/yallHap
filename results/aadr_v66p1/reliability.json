@@ -1,0 +1,96 @@
+{
+  "what": "Counts behind the table 'Agreement with the labels by the reported posterior': per configuration and posterior bin, the men with a call, and those whose call is exactly the label or on another lineage. scripts/render_validation.py renders the table from this file while it is beside calls.tsv.",
+  "n_rows": 10993,
+  "calls_commit": "1b9b53da3dbf049d2b860b02ea5a2837b423f268",
+  "calls_sha256": "4fc3b76da3d7d0da2e4c6cbdeee6b4893ec5e832dfacddba76bfa87c92995f81",
+  "configs": {
+    "bayes_uniform": {
+      "0.5–0.9": {
+        "men": 720,
+        "exact": 255,
+        "incompatible": 50
+      },
+      "0.9–0.99": {
+        "men": 2732,
+        "exact": 950,
+        "incompatible": 91
+      },
+      "0.99–0.999": {
+        "men": 2524,
+        "exact": 695,
+        "incompatible": 65
+      },
+      "≥ 0.999": {
+        "men": 4989,
+        "exact": 2116,
+        "incompatible": 51
+      }
+    },
+    "bayes_edge": {
+      "0.5–0.9": {
+        "men": 776,
+        "exact": 274,
+        "incompatible": 50
+      },
+      "0.9–0.99": {
+        "men": 2949,
+        "exact": 983,
+        "incompatible": 93
+      },
+      "0.99–0.999": {
+        "men": 2507,
+        "exact": 706,
+        "incompatible": 65
+      },
+      "≥ 0.999": {
+        "men": 4731,
+        "exact": 2030,
+        "incompatible": 45
+      }
+    },
+    "bayes_ancient": {
+      "0.5–0.9": {
+        "men": 1746,
+        "exact": 525,
+        "incompatible": 43
+      },
+      "0.9–0.99": {
+        "men": 3683,
+        "exact": 1085,
+        "incompatible": 82
+      },
+      "0.99–0.999": {
+        "men": 2359,
+        "exact": 742,
+        "incompatible": 37
+      },
+      "≥ 0.999": {
+        "men": 3174,
+        "exact": 1282,
+        "incompatible": 24
+      }
+    },
+    "bayes_ancient_tv": {
+      "0.5–0.9": {
+        "men": 1207,
+        "exact": 371,
+        "incompatible": 33
+      },
+      "0.9–0.99": {
+        "men": 3498,
+        "exact": 765,
+        "incompatible": 68
+      },
+      "0.99–0.999": {
+        "men": 2402,
+        "exact": 557,
+        "incompatible": 20
+      },
+      "≥ 0.999": {
+        "men": 3786,
+        "exact": 993,
+        "incompatible": 25
+      }
+    }
+  }
+}
