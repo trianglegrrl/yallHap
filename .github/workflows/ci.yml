@@ -2,10 +2,12 @@ name: CI
 
 # Fast lanes (Linux): lint, and the tests on the oldest and newest supported
 # Python, on every push and pull request. Pushes to main and the nightly run
-# add the full Python matrix. All of it is Linux: GitHub's macOS runners
-# cancelled queued jobs often enough to turn main red with no test failing, so
-# macOS is tested on a developer's machine before a release (AGENTS.md), not
-# here. pysam has no Windows build.
+# add the full Python matrix. Those are all Linux: GitHub's macOS runners
+# cancelled queued jobs often enough to turn main red with no test failing. So
+# macOS is tested on a developer's machine before a pull request is approved
+# (AGENTS.md), and here only for a release: on a version tag (through
+# release.yml) and when the workflow is started by hand on the commit to be
+# tagged. pysam has no Windows build.
 on:
   # Branches only: a version tag runs these jobs through release.yml instead
   push:
@@ -153,6 +155,30 @@ jobs:
   # The package as users get it, on every run (and so before a release): both files
   # build, pass twine, install into clean venvs and classify the minitree fixture,
   # and the test suite passes from the sdist
+  # A release only: a version tag (through release.yml), or started by hand on
+  # the commit about to be tagged. Not on pushes, pull requests or nightly
+  macos-release:
+    name: macOS Python ${{ matrix.python-version }}
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      - run: pytest -n auto -W error
+
   dist:
     name: Build and smoke-test the package
     runs-on: ubuntu-latest
