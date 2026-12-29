@@ -72,11 +72,10 @@ can't be fetched again either (its sha256 is in the CHANGELOG).
 count. The 16 rows left out are of samples of individuals who were left out of the
 project's ancient-read test for consent concerns. Nothing was rescored: `summary.json`,
 `summary_attainable.json` and the table of agreement by reported posterior (from
-`reliability.json`) were computed before the rows were removed and still count these
-men. The rows remain in earlier commits of this repository. `score_attainable.py`
-refuses a `calls.tsv` with fewer rows than its summary counts, and `rerun_validation.sh`
-says when a re-run has rows the committed file leaves out. The steps to take after a
-re-run are under "After a re-run of AADR" below.
+`reliability.json`) were computed before the rows were removed and still count these men.
+`score_attainable.py` refuses a `calls.tsv` with fewer rows than its summary counts, and
+`rerun_validation.sh` says when a re-run has rows the committed file leaves out. The steps
+to take after a re-run are under "After a re-run of AADR" below.
 
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
