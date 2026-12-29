@@ -168,12 +168,12 @@ def test_ci_tests_the_newest_declared_python_on_every_push() -> None:
     ci = _ci_workflow()
     declared = _declared_pythons()
     newest = max(declared, key=lambda v: int(v.split(".")[1]))
-    fast = ci.split("  test:\n", 1)[1].split("\n  macos:", 1)[0]
+    fast = ci.split("  test:\n", 1)[1].split("\n  full-matrix:", 1)[0]
     assert f'python-version: "{newest}"\n            min-pins: false' in fast
 
 
 def test_ci_nightly_matrix_covers_every_declared_python() -> None:
     ci = _ci_workflow()
-    match = re.search(r"os: \[ubuntu-latest, macos-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
+    match = re.search(r"os: \[ubuntu-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
     assert match is not None
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
