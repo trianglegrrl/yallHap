@@ -6,9 +6,18 @@
 # anything else). Data are arguments; nothing is embedded or downloaded. For each
 # dataset it runs validate_concordance.py and score_attainable.py, renders the
 # docs/validation table (render_validation.py with --attainable and --calls), and
-# lists the calls that changed. Results go to OUT (default rerun/), never to or
+# lists the calls that changed. The posterior table of a re-run is counted from the
+# re-run's own calls.tsv; the committed page of a dataset whose calls.tsv has fewer
+# rows than its summary counts is rendered from the counts frozen in
+# results/<name>/reliability.json. Results go to OUT (default rerun/), never to or
 # inside results/ (refused), so the committed numbers stay put until the lists have
 # been read and the changed calls entered in CHANGELOG.md.
+#
+# The committed results/aadr_v66p1/calls.tsv leaves out rows on purpose
+# (VALIDATION_TESTING.md, Reproducing the concordance results). A re-run has them, so
+# they are listed as "only in new"; the script says how many after that dataset, and
+# that the re-run's calls.tsv is not to be copied over the committed one as it is. The
+# steps for such a dataset are in VALIDATION_TESTING.md, "After a re-run of AADR".
 #
 # Per dataset in OUT: <name>/ (calls.tsv, summary.json, summary_attainable.json),
 # <name>.md (the rendered table) and <name>.changed_calls.tsv (sample, config,
@@ -102,6 +111,18 @@ print(len(rows))
 PY
 }
 
+# Men the committed summary.json counts that the committed calls.tsv has no row for
+omitted_rows() { # name
+  "$PYTHON" - "results/$1" <<'PY'
+import json, sys
+
+folder = sys.argv[1]
+with open(f"{folder}/calls.tsv") as f:
+    rows = sum(1 for _ in f) - 1
+print(json.load(open(f"{folder}/summary.json"))["n_samples"] - rows)
+PY
+}
+
 run() { # name, reference, vcf, extra validate_concordance.py arguments
   local name=$1 reference=$2 vcf=$3
   shift 3
@@ -114,6 +135,11 @@ run() { # name, reference, vcf, extra validate_concordance.py arguments
   local changed
   changed=$(changed_calls "results/$name/calls.tsv" "$out/$name/calls.tsv" "$out/$name.changed_calls.tsv")
   echo "$name: $changed changed (sample, configuration) calls or relations, listed in $out/$name.changed_calls.tsv"
+  local omitted
+  omitted=$(omitted_rows "$name")
+  if [ "$omitted" != 0 ]; then
+    echo "$name: the committed results/$name/calls.tsv leaves out $omitted of the men its summary counts, on purpose (VALIDATION_TESTING.md, Reproducing the concordance results). The list has them as 'only in new': they are not changed calls and do not go in CHANGELOG.md. Do not copy $out/$name/calls.tsv over results/$name/ as it is, since that puts the rows back; tests/test_doc_numbers.py fails if they are. Follow 'After a re-run of AADR' in VALIDATION_TESTING.md: freeze reliability.json from the full $out/$name/calls.tsv, then copy the results with only the rows the committed file has."
+  fi
 }
 
 mkdir -p "$out"
@@ -121,4 +147,4 @@ run aadr_v66p1 grch37 "$aadr_vcf" --anno "$aadr_anno"
 run 1kg_phase3 grch37 "$kg_vcf" --labels "$kg_labels"
 run gnomad_v312_1kg grch38 "$g1_vcf" --labels "$g1_labels"
 run gnomad_v312_hgdp grch38 "$gh_vcf" --labels "$gh_labels"
-echo "Next: read the lists, enter the changed calls in CHANGELOG.md, then copy $out/<name>/ over results/<name>/ and $out/<name>.md over docs/validation/<name>.md."
+echo "Next: read the lists, enter the changed calls in CHANGELOG.md, then copy $out/<name>/ over results/<name>/ and $out/<name>.md over docs/validation/<name>.md (but see any 'leaves out' line above first)."

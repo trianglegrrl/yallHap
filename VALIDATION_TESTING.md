@@ -68,6 +68,16 @@ calls can differ. Each page names the YBrowse file it was scored with and its sh
 scored with YBrowse's file of 2026-12-14 and YFull 14.06.0, not bundle 2026.10; that file
 can't be fetched again either (its sha256 is in the CHANGELOG).
 
+`results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its summaries
+count. The 16 rows left out are of samples of individuals who were left out of the
+project's ancient-read test for consent concerns. Nothing was rescored: `summary.json`,
+`summary_attainable.json` and the table of agreement by reported posterior (from
+`reliability.json`) were computed before the rows were removed and still count these
+men. The rows remain in earlier commits of this repository. `score_attainable.py`
+refuses a `calls.tsv` with fewer rows than its summary counts, and `rerun_validation.sh`
+says when a re-run has rows the committed file leaves out. The steps to take after a
+re-run are under "After a re-run of AADR" below.
+
 ```bash
 # AADR v66.p1 1240K (doi:10.7910/DVN/FFIDCW): the .geno/.snp/.ind/.anno files
 python scripts/eigenstrat_to_vcf.py v66.p1_1240K.aadr.PUB aadr_v66p1_1240K.males.chrY.vcf.gz
@@ -144,16 +154,45 @@ for D in aadr_v66p1 1kg_phase3 gnomad_v312_1kg gnomad_v312_hgdp; do
 done
 ```
 
+`--calls` adds the last table of each page, agreement by the reported posterior. It is
+counted from the rows of `calls.tsv` when that file has a row for every man the summary
+counts. Where rows have been taken out of `calls.tsv`, the table is rendered from the
+counts in the `reliability.json` beside it, which must be of as many rows as the summary
+counts men; if neither holds, the script stops with an error. So a re-run always shows its
+own posteriors. `results/aadr_v66p1/reliability.json` holds the counts of that dataset's
+10,993 rows, with the `calls.tsv`'s sha256 and the run's commit
+(`render_validation.py --freeze-reliability` wrote it).
+
+**After a re-run of AADR.** A re-run has the 16 rows that the committed `calls.tsv`
+leaves out. Freeze the counts from the full new file, then take the same rows out again:
+
+```bash
+# After rerun_validation.sh, for AADR (O=rerun/aadr_v66p1, R=results/aadr_v66p1)
+# 1. Freeze the posterior counts from the full re-run, and render the page
+python scripts/render_validation.py $O/summary.json --attainable $O/summary_attainable.json \
+    --calls $O/calls.tsv --freeze-reliability > docs/validation/aadr_v66p1.md
+# 2. Keep only the men the committed file has
+awk -F'\t' 'NR==FNR {keep[$1]; next} $1 in keep' $R/calls.tsv $O/calls.tsv > rerun/kept.tsv
+# 3. Copy the results, never the full calls.tsv
+cp $O/summary.json $O/summary_attainable.json $O/reliability.json $R/
+cp rerun/kept.tsv $R/calls.tsv
+# 4. python -m pytest tests/test_doc_numbers.py; then commit. Do not commit rerun/.
+```
+
+With a new AADR release the set of men changes, so step 2 would also drop the new men.
+Take the rows out by the owner's exclusion list for the ancient-read test instead. That
+list is kept with the paper's records, not in this repository. Then update the number of
+rows left out and the hash of the remaining samples in `tests/test_doc_numbers.py`. The
+hash is of the sorted sample column, so it names no sample and stays the same across
+re-runs on one release.
+
 `validate_concordance.py` takes `--workers` and `--chunk`. Each worker reads its chunk of
 men once and classifies it with all seven configurations, so it holds all seven
 classifiers: about 7.4 GB per worker on the gnomAD VCF. The AADR run took 25 minutes and the
 two gnomAD runs 14 and 9 minutes, with 56 workers on a 64-core, 512 GB machine.
 
-The AADR results are from yallHap 2.0.0 (run 2026-12-02). The 1000 Genomes and gnomAD
-results are from the development branch a month earlier; the one change to calls since
-then turns a Bayesian call with no derived site into a no-call, and those three datasets
-have no such call. Re-running 1000 Genomes at 2.0.0 gave the same call for every man in
-every configuration.
+The results under `results/` for all four datasets are from yallHap 2.3.0; each
+`summary.json` records the version and the commit it was run at.
 
 ## Quick Start
 
@@ -162,8 +201,8 @@ every configuration.
 The validation record on Zenodo ([10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579),
 `yallhap-validation-v5.tar.gz`; contents in
 [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) holds the per-man calls, summaries, tables and
-scripts of the runs above. The same files are in this repository under `results/`,
-`docs/validation/` and `scripts/`. It holds no genotype or reference data. Earlier
+scripts of the runs published with 2.0.0. This repository has the current ones, from 2.3.0, under
+`results/`, `docs/validation/` and `scripts/`; they are not the same files. It holds no genotype or reference data. Earlier
 versions of the record (v4 and before) are withdrawn.
 
 The paper on yallHap 2.3.0 compares it with other tools. Those results aren't in this

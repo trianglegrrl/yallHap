@@ -440,14 +440,84 @@ def _renderer():
     return module
 
 
+#: Bins of the posterior table, as the table names them: lower edge and the edge above
+POSTERIOR_EDGES = {
+    "< 0.5": (0, 0.5),
+    "0.5–0.9": (0.5, 0.9),
+    "0.9–0.99": (0.9, 0.99),
+    "0.99–0.999": (0.99, 0.999),
+    "≥ 0.999": (0.999, 2),
+}
+POSTERIOR_CONFIGS = {
+    "Bayesian, uniform prior": "bayes_uniform",
+    "Bayesian, edge-length prior": "bayes_edge",
+    "Bayesian, ancient": "bayes_ancient",
+    "Bayesian, ancient, transversions only": "bayes_ancient_tv",
+}
+#: Rows taken out of a dataset's calls.tsv after its summaries and posterior table were
+#: made (VALIDATION_TESTING.md, "Reproducing the concordance results")
+OMITTED_ROWS = {"aadr_v66p1": 16}
+#: sha256 of the sample column of the rows that remain, sorted, one sample a line. It
+#: says which rows are there without naming any, and a re-run on the same release keeps it.
+REMAINING_SAMPLES = {
+    "aadr_v66p1": "cbfe284cf8c7f13c85455a5e415c2cb9e102282569ab474091a9337f98009078"
+}
+#: Datasets whose posterior table is read from counts frozen beside calls.tsv
+FROZEN = sorted(d for d in set(DATASETS.values()) if (RESULTS / d / "reliability.json").exists())
+
+
+def _calls(dataset: str) -> list[dict]:
+    with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def _recount(calls: list[dict]) -> dict[str, dict[str, dict[str, int]]]:
+    """Men, exact and other-lineage calls per configuration and posterior bin, from the rows.
+
+    Counted here, not by the renderer, so the two check each other.
+    """
+    counts: dict[str, dict[str, dict[str, int]]] = {}
+    for config in POSTERIOR_CONFIGS.values():
+        for label, (low, high) in POSTERIOR_EDGES.items():
+            group = [
+                r[f"{config}.relation"]
+                for r in calls
+                if r.get(f"{config}.posterior") and low <= float(r[f"{config}.posterior"]) < high
+            ]
+            if group:
+                counts.setdefault(config, {})[label] = {
+                    "men": len(group),
+                    "exact": group.count("exact"),
+                    "incompatible": group.count("incompatible"),
+                }
+    return counts
+
+
+def _posterior_counts(dataset: str) -> dict[str, dict[str, dict[str, int]]]:
+    """The counts the dataset's posterior table shows: frozen where there is a file."""
+    if dataset in FROZEN:
+        return _json(dataset, "reliability.json")["configs"]
+    return _recount(_calls(dataset))
+
+
+def test_the_aadr_posterior_table_is_frozen() -> None:
+    assert "aadr_v66p1" in FROZEN
+
+
 @pytest.mark.parametrize("dataset", sorted(set(DATASETS.values())))
 def test_published_tables_are_what_the_script_renders(dataset) -> None:
-    """docs/validation/<dataset>.md is `render_validation.py summary.json --attainable ...`."""
+    """docs/validation/<dataset>.md is `render_validation.py summary.json --attainable ...`.
+
+    The posterior table comes from reliability.json where the dataset has one, and from
+    the rows of calls.tsv where it does not.
+    """
     script = _renderer()
     rendered = script.render(_json(dataset, "summary.json"))
     rendered += "\n" + script.render_attainable(_json(dataset, "summary_attainable.json"))
-    with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
-        rendered += "\n" + script.render_reliability(list(csv.DictReader(f, delimiter="\t")))
+    men = _json(dataset, "summary.json")["n_samples"]
+    counts = script.load_reliability(RESULTS / dataset / "calls.tsv", men)
+    assert ("run_commit" in counts) == (dataset in FROZEN)
+    rendered += "\n" + script.render_reliability_counts(counts)
 
     assert (
         REPO / "docs" / "validation" / f"{dataset}.md"
@@ -458,29 +528,61 @@ def test_published_tables_are_what_the_script_renders(dataset) -> None:
 
 @pytest.mark.parametrize("dataset", sorted(set(DATASETS.values())))
 def test_reliability_table_counts_are_the_calls(dataset) -> None:
-    """Each men count and share in the rendered reliability table is recounted from calls.tsv."""
-    with (RESULTS / dataset / "calls.tsv").open(newline="") as f:
-        calls = list(csv.DictReader(f, delimiter="\t"))
+    """Each men count and share in the rendered posterior table is its dataset's counts:
+    recounted from calls.tsv, or the frozen ones where the dataset has them."""
+    counts = _posterior_counts(dataset)
     text = (REPO / "docs" / "validation" / f"{dataset}.md").read_text()
     section = text.split("## Agreement with the labels by the reported posterior")[1]
-    names = {"Bayesian, uniform prior": "bayes_uniform", "Bayesian, ancient": "bayes_ancient"}
-    edges = {"< 0.5": (0, 0.5), "0.5–0.9": (0.5, 0.9), "0.9–0.99": (0.9, 0.99)}
-    edges |= {"0.99–0.999": (0.99, 0.999), "≥ 0.999": (0.999, 2)}
     checked = 0
     for line in section.splitlines():
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if line.startswith("|") and cells[0] in names and cells[1] in edges:
-            config, (low, high) = names[cells[0]], edges[cells[1]]
-            group = [
-                r[f"{config}.relation"]
-                for r in calls
-                if r[f"{config}.posterior"] and low <= float(r[f"{config}.posterior"]) < high
-            ]
-            assert cells[2] == f"{len(group):,}", line
-            assert cells[3].startswith(_pct(group.count("exact") / len(group))), line
-            assert cells[4].startswith(_pct(group.count("incompatible") / len(group))), line
+        if line.startswith("|") and cells[0] in POSTERIOR_CONFIGS and cells[1] in POSTERIOR_EDGES:
+            group = counts[POSTERIOR_CONFIGS[cells[0]]][cells[1]]
+            assert cells[2] == f"{group['men']:,}", line
+            assert cells[3].startswith(_pct(group["exact"] / group["men"])), line
+            assert cells[4].startswith(_pct(group["incompatible"] / group["men"])), line
             checked += 1
-    assert checked >= 5
+    assert checked == sum(len(bins) for bins in counts.values()) >= 4
+
+
+@pytest.mark.parametrize("dataset", FROZEN)
+def test_frozen_posterior_counts_cover_the_rows_that_remain(dataset) -> None:
+    """calls.tsv is the summary's men less the rows taken out, and reliability.json still
+    counts them all.
+
+    A re-run copied over results/ puts the rows back, and a frozen file made again from
+    the shorter calls.tsv drops them from the table: either fails here. So do other rows
+    taken out in their place (the remaining samples are pinned by a hash), and frozen
+    counts changed along with the page (their totals are the summary's).
+    """
+    frozen = _json(dataset, "reliability.json")
+    calls = _calls(dataset)
+    summary = _json(dataset, "summary.json")
+    men = summary["n_samples"]
+    omitted = OMITTED_ROWS[dataset]
+
+    assert frozen["n_rows"] == men
+    # summaries copied in from a new run, with the counts not frozen again, differ here
+    assert frozen["run_commit"] == summary["commit"]
+    assert len(calls) == men - omitted
+    samples = "\n".join(sorted(r["sample"] for r in calls))
+    assert hashlib.sha256(samples.encode()).hexdigest() == REMAINING_SAMPLES[dataset]
+    for config, bins in frozen["configs"].items():
+        scored = summary["results"][config]["all"]["counts"]
+        for key in ("exact", "incompatible"):
+            assert sum(group[key] for group in bins.values()) == scored[key], (config, key)
+    remaining = _recount(calls)
+    assert set(remaining) == set(frozen["configs"])
+    for config, bins in frozen["configs"].items():
+        assert set(remaining[config]) <= set(bins)
+        for label, group in bins.items():
+            now = remaining[config].get(label, dict.fromkeys(group, 0))
+            for key, count in group.items():
+                assert now[key] <= count, (config, label, key)
+        gone = sum(g["men"] for g in bins.values()) - sum(
+            g["men"] for g in remaining[config].values()
+        )
+        assert 0 <= gone <= omitted, config
 
 
 # The G2 sweep's counts are not percentages, so the scans above don't see them. Each
