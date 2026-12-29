@@ -2,7 +2,7 @@
 
 **Version:** v6
 **Archive:** `yallhap-validation-v6.tar.gz`, with `yallhap-validation-v6.sha256`
-**DOI:** to be assigned on upload
+**DOI:** [10.5281/zenodo.25765190](https://doi.org/10.5281/zenodo.25765190)
 **All versions:** [10.5281/zenodo.24760578](https://doi.org/10.5281/zenodo.24760578)
 **Previous version:** v5, [10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579)
 
@@ -129,11 +129,10 @@ version a result names.
 
 ## Uploading
 
-1. On Zenodo, open the validation record and choose **New version**. Reserve the DOI in
-   that draft (**Get a DOI now**) and put it at the top of this file, in
-   `VALIDATION_TESTING.md` and in `CITATION.cff`, before building the archive, so the
-   archive's copies carry it. Keep the draft: a DOI reserved on a draft that is then
-   discarded is lost.
+1. The DOI above is reserved on the new-version draft of the validation record
+   (**Get a DOI now**), so that this file, `VALIDATION_TESTING.md` and `CITATION.cff`
+   carry it inside the archive. It resolves once that draft is published. Publish that
+   draft and no other: a DOI reserved on a draft that is then discarded is lost.
 2. Build the archive from that commit and check it:
    `shasum -a 256 -c yallhap-validation-v6.sha256`.
 3. In the draft, remove the v5 files; upload the archive, the `.sha256` file and this

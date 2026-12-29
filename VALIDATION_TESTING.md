@@ -202,10 +202,10 @@ The validation record on Zenodo (all versions:
 calls, summaries, tables and scripts, and no genotype or reference data. Its version v5
 ([10.5281/zenodo.24760579](https://doi.org/10.5281/zenodo.24760579),
 `yallhap-validation-v5.tar.gz`) holds the runs published with 2.0.0. Version v6
-(`yallhap-validation-v6.tar.gz`; contents in [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) is
+([10.5281/zenodo.25765190](https://doi.org/10.5281/zenodo.25765190),
+`yallhap-validation-v6.tar.gz`; contents in [ZENODO_MANIFEST.md](ZENODO_MANIFEST.md)) is
 built from this repository at 2.3.1 and holds the files that are under `results/` and
-`docs/validation/` here, which are from 2.3.0; its DOI is assigned on upload. Versions
-v4 and before are withdrawn.
+`docs/validation/` here, which are from 2.3.0. Versions v4 and before are withdrawn.
 
 The paper on yallHap 2.3.0 compares it with other tools. Those results aren't in this
 repository: each tool's call for each man, the summaries, the scoring scripts and the
