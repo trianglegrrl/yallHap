@@ -6,7 +6,7 @@
 
 ```json
 {
-  "yallhap_version": "2.3.0",
+  "yallhap_version": "2.3.1",
   "sample": "SAMPLE1",
   "haplogroup": "R-L21",
   "call_status": "ok",
