@@ -29,11 +29,6 @@ v6 differs from v5 in these ways:
 
 - The results and tables are those of yallHap 2.3.0, which re-ran all four datasets. The
   CHANGELOG has what changed in the calls between 2.0.0 and 2.3.0.
-- `results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its
-  summaries count. The 16 rows left out are of samples of individuals who were left out of
-  the project's ancient-read test for consent concerns. Nothing was rescored: the
-  summaries and tables were computed before the rows were removed and still count these
-  men (`VALIDATION_TESTING.md`, Reproducing the concordance results).
 - `results/aadr_v66p1/reliability.json` is new. It holds the counts behind the AADR page's
   table of agreement by reported posterior, taken from all 10,993 rows.
 - The down-sampling, simulation and timing results are included, with their scripts.
@@ -67,7 +62,7 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 
 | File | Description |
 |------|-------------|
-| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior. The AADR file leaves out 16 men (above) |
+| `results/<dataset>/calls.tsv` | One row per man: label, call density, and each configuration's call, relation to the label, depth difference and posterior. The AADR file leaves out 16 men (below) |
 | `results/<dataset>/summary.json` | Counts, Wilson intervals and McNemar tests, with the yallHap version, git commit, reference file hashes, arguments and exclusions of the run |
 | `results/<dataset>/summary_attainable.json` | The same calls scored against the deepest node the man's data can show |
 | `results/aadr_v66p1/reliability.json` | Counts of men, exact calls and calls on another lineage by reported posterior, from the full AADR run, with that run's commit and the sha256 of its `calls.tsv` |
@@ -76,6 +71,12 @@ One directory per dataset: `1kg_phase3`, `aadr_v66p1`, `gnomad_v312_1kg`,
 
 All four datasets were run with yallHap 2.3.0 at commit cc603d1b4492; each `summary.json`
 records the version and the commit.
+
+`results/aadr_v66p1/calls.tsv` has 10,977 rows, 16 fewer than the 10,993 men its
+summaries count. The 16 rows left out are of samples of individuals who were left out of
+the project's ancient-read test for consent concerns. Nothing was rescored: the
+summaries and tables still count these men (`VALIDATION_TESTING.md`, Reproducing the
+concordance results).
 
 ### Other results
 
