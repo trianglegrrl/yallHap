@@ -104,7 +104,9 @@ class ArrayEngine:
         self.table = table
         self._judge = judge
         self._known = np.zeros(0, dtype=bool)
-        self._columns = {
+        # One per SiteOutcome field, each with its own dtype. Left to infer, mypy joins
+        # them to a dtype that numpy 2.6's stubs can neither compare nor weight by
+        self._columns: dict[str, Array] = {
             "kind": np.zeros(0, dtype=np.int8),
             "damage_trial": np.zeros(0, dtype=bool),
             "log_likelihood": np.zeros(0, dtype=np.float64),
