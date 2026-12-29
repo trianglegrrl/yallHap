@@ -160,24 +160,29 @@ jobs:
   macos-release:
     name: macOS Python ${{ matrix.python-version }}
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    # The owner's own Mac, under a user of its own. GitHub's macOS runners were
+    # cancelling queued jobs unrun. No setup-python here: on a self-hosted Mac it
+    # installs Python with sudo, outside the runner's folder. uv stays inside it.
+    runs-on: [self-hosted, macOS, ARM64, popgen-mac]
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: pyproject.toml
+          enable-cache: false
 
-      - run: pip install -e ".[dev]"
+      - run: uv venv --python ${{ matrix.python-version }} .venv
 
-      - run: pytest -n auto -W error
+      - run: uv pip install --python .venv/bin/python -e ".[dev]"
+
+      - run: .venv/bin/python -m pytest -n auto -W error
 
   dist:
     name: Build and smoke-test the package

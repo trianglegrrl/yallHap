@@ -185,7 +185,10 @@ def test_ci_release_tests_macos_on_every_declared_python() -> None:
     job = ci.split("\n  macos-release:\n", 1)[1].split("\n  dist:\n", 1)[0]
     assert "startsWith(github.ref, 'refs/tags/v')" in job
     assert "github.event_name == 'workflow_dispatch'" in job
-    assert "runs-on: macos-latest" in job
+    assert "runs-on: [self-hosted, macOS, ARM64, popgen-mac]" in job
+    # setup-python installs with sudo on a self-hosted Mac; uv stays in the runner's folder
+    assert "actions/setup-python" not in job
+    assert "uv venv --python ${{ matrix.python-version }}" in job
     match = re.search(r"python-version: \[([^\]]*)\]", job)
     assert match is not None
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
@@ -195,3 +198,4 @@ def test_ci_runs_macos_nowhere_else() -> None:
     ci = _ci_workflow()
     rest = ci.split("\n  macos-release:\n", 1)[0] + ci.split("\n  dist:\n", 1)[1]
     assert "macos-latest" not in rest
+    assert "self-hosted" not in rest

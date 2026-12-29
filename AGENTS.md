@@ -33,7 +33,8 @@ smoke-tests the package, and runs `pipelines/` when relevant files change.
 CI tests on Linux. Before a pull request is approved, run `pytest -n 2 -W error` on
 macOS yourself and say in the pull request that you did. CI tests macOS only for a
 release: on a version tag, and when the workflow is started by hand on the commit about
-to be tagged. Start it by hand, and see it pass, before the tag is pushed.
+to be tagged. Start it by hand, and see it pass, before the tag is pushed. Those jobs
+run on the owner's own Mac, so they wait if it is off.
 
 Write the test first and watch it fail, then make it pass. When a test fails, fix the
 implementation. Change a test only when the test is wrong, and say so in the commit.
