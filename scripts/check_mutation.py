@@ -15,12 +15,26 @@ per module, and checks them against .github/mutation-baseline.json:
   3. Every baseline module must be in the run, and every mutant must have been
      checked.
 
+Before any of that, the run's control must have passed: scripts/mutation_control.py
+runs each function's tests together on unmutated code, as mutmut runs them against a
+mutant, and writes mutants/control.json. A test that fails there counts mutants as
+killed that no test detects, which only raises the kill counts, so the checks above
+cannot see it. A failed, missing or out-of-date control fails the run and refuses
+--update. So does a change to conftest.py, or to any other file under tests/ that is
+not a test_*.py module, since the first control over this mutants/ directory: mutmut
+keeps its cached verdicts then. A baseline is refreshed from an empty one:
+
+    rm -rf mutants && PYTHONPATH=src python scripts/mutation_memory_guard.py -- mutmut run &&
+        PYTHONPATH=src python scripts/mutation_control.py &&
+        python scripts/check_mutation.py --update
+
 A baseline entry with "provisional": true (a module whose first full run hasn't
 happened yet) only gets check 3; the run prints its numbers so --update can
 record them.
 
 Exit statuses (mutmut.stats.status_by_exit_code): 1, 3 (pytest failed), 37 (type
-check) and the timeouts 24, -24, 36, 152, 255 count as killed; 0, 5 and 33 (no
+check), the timeouts 24, -24, 36, 152, 255 and scripts/mutation_memory_guard.py's SIGUSR2
+count as killed (the last are listed by name); 0, 5 and 33 (no
 test reaches the mutant) count as survivors. Any other code (35 "suspicious",
 -9 and -11 segfaults, 34 skipped, 2 interrupted, codes mutmut doesn't know) says
 nothing about the tests, so the mutant is left out of both killed and total and
@@ -46,8 +60,15 @@ BASELINE = ROOT / ".github" / "mutation-baseline.json"
 MUTANTS = ROOT / "mutants"
 SOURCE = Path("src") / "yallhap"
 
+REFRESH = (
+    "rm -rf mutants && PYTHONPATH=src python scripts/mutation_memory_guard.py -- mutmut run && "
+    "PYTHONPATH=src python scripts/mutation_control.py && python scripts/check_mutation.py --update"
+)
+
+# SIGUSR2 from scripts/mutation_memory_guard.py, as Linux and macOS number it
+OUT_OF_MEMORY = {-12, -31}
 # mutmut's exit codes: see mutmut.stats.status_by_exit_code
-KILLED = {1, 3, 24, -24, 36, 37, 152, 255}
+KILLED = {1, 3, 24, -24, 36, 37, 152, 255} | OUT_OF_MEMORY
 SURVIVED = {0, 5, 33}
 EXCLUDED_CAP = 0.02  # of a module's mutants
 RATE_TOLERANCE = 1e-9
@@ -76,6 +97,7 @@ def read_module(meta_path: Path, source_path: Path) -> dict:
         "source_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
         "unchecked": unchecked,
         "excluded": excluded,
+        "out_of_memory": sorted(key for key, code in codes.items() if code in OUT_OF_MEMORY),
     }
 
 
@@ -139,9 +161,54 @@ def compare(baseline: dict[str, dict], run: dict[str, dict]) -> list[str]:
     return problems
 
 
+def helper_hashes(tests_dir: Path) -> dict[str, str]:
+    """A hash of each file under tests/ that is not a test_*.py module."""
+    hashes = {}
+    for path in sorted(tests_dir.rglob("*")):
+        name = path.relative_to(tests_dir)
+        cached = any(part == "__pycache__" or part.startswith(".") for part in name.parts)
+        if path.is_file() and not cached and not path.match("test_*.py"):
+            hashes[name.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+
+def recorded_helpers(mutants_dir: Path, tests_dir: Path) -> dict[str, str]:
+    """helper_hashes as the first control over this mutants directory saw them."""
+    path = mutants_dir / "helpers.json"
+    if not path.exists():
+        path.write_text(json.dumps(helper_hashes(tests_dir), indent=2) + "\n")
+    return json.loads(path.read_text())
+
+
+def control_problems(mutants_dir: Path, tests_dir: Path) -> list[str]:
+    """Why this run's kills cannot be trusted; empty when its control passed."""
+    path = mutants_dir / "control.json"
+    if not path.exists():
+        return [f"control: no control results at {path} (run scripts/mutation_control.py)"]
+    metas = (mutants_dir / SOURCE).glob("*.py.meta")
+    if any(meta.stat().st_mtime > path.stat().st_mtime for meta in metas):
+        return [f"control: {path} is older than the mutation run (rerun mutation_control.py)"]
+    control = json.loads(path.read_text())
+    if not control["functions_run"]:
+        return ["control: the control ran no functions"]
+    then, now = control["helpers"], helper_hashes(tests_dir)
+    problems = [
+        f"control: {name} changed since this mutants/ directory was first run, and mutmut "
+        "keeps its cached verdicts"
+        for name in sorted(then.keys() | now.keys())
+        if then.get(name) != now.get(name)
+    ]
+    return problems + [
+        f"control: {f['function']} fails on unmutated code when its {f['tests_in_group']} tests "
+        f"run together in a frozen fork, at {f['test'] or 'no test (collection)'} "
+        f"(exit {f['exit_code']}), so its kills cannot be trusted"
+        for f in control["failures"]
+    ]
+
+
 def _entry(module: dict) -> dict:
     """The baseline entry for a module: what the run measured, minus run-only fields."""
-    return {k: v for k, v in module.items() if k not in ("unchecked", "excluded")}
+    return {k: v for k, v in module.items() if k not in ("unchecked", "excluded", "out_of_memory")}
 
 
 def _summary(run: dict[str, dict]) -> str:
@@ -168,6 +235,12 @@ def main() -> int:
         default=ROOT / SOURCE,
         help="the mutated sources (default: %(default)s)",
     )
+    parser.add_argument(
+        "--tests-dir",
+        type=Path,
+        default=ROOT / "tests",
+        help="the tests mutmut ran (default: %(default)s)",
+    )
     args = parser.parse_args()
 
     run = read_run(args.mutants_dir, args.source_dir)
@@ -179,8 +252,22 @@ def main() -> int:
     for name, module in sorted(run.items()):
         if module["excluded"]:
             print(f"left out of {name}: {', '.join(module['excluded'])}")
+        if module["out_of_memory"]:
+            print(
+                f"killed by the memory limit, not by a test, in {name}: "
+                + ", ".join(module["out_of_memory"])
+            )
+
+    untrusted = control_problems(args.mutants_dir, args.tests_dir)
+    for problem in untrusted:
+        print(f"FAIL {problem}", file=sys.stderr)
+    if untrusted:
+        print(f"to run again from scratch: {REFRESH}", file=sys.stderr)
 
     if args.update:
+        if untrusted:
+            print("refusing to update: the control did not pass", file=sys.stderr)
+            return 1
         unchecked = {name: m["unchecked"] for name, m in run.items() if m["unchecked"]}
         if unchecked:
             print(
@@ -203,7 +290,7 @@ def main() -> int:
     problems = compare(baseline, run)
     for problem in problems:
         print(f"FAIL {problem}", file=sys.stderr)
-    return 1 if problems else 0
+    return 1 if problems or untrusted else 0
 
 
 if __name__ == "__main__":

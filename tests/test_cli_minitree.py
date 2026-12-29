@@ -99,6 +99,9 @@ class TestWorkerPreparesT2T:
             return db
 
         monkeypatch.setattr(cli_batch, "_prepare_t2t_database", fake_lift)
+        # _init_worker sets a module global; restored, so no later test (or mutmut's
+        # forks, which inherit it) sees this classifier
+        monkeypatch.setattr(cli_batch, "_worker_classifier", None)
 
         cli._init_worker(Path(TREE), Path(DB38), {"reference": "t2t"}, Path("data"))
 
