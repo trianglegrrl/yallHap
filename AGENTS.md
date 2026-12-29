@@ -27,8 +27,12 @@ pytest -n auto -W error --cov=src/yallhap --cov-report=xml --cov-fail-under=85
 ```
 
 CI lints on Python 3.12, which the numpy pin in `constraints-dev.txt` needs. On a pull
-request it also requires tests for 80% of the changed lines. CI also tests on macOS,
-builds and smoke-tests the package, and runs `pipelines/` when relevant files change.
+request it also requires tests for 80% of the changed lines. CI also builds and
+smoke-tests the package, and runs `pipelines/` when relevant files change.
+
+CI runs on Linux only. Before a release, and after a change that touches processes,
+files or paths, run `pytest -n 2 -W error` on macOS yourself and say in the pull request
+that you did.
 
 Write the test first and watch it fail, then make it pass. When a test fails, fix the
 implementation. Change a test only when the test is wrong, and say so in the commit.
