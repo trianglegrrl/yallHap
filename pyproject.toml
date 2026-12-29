@@ -171,6 +171,7 @@ source_paths = [
 # module with no mutants
 also_copy = [
     "src/yallhap/",
+    "AGENTS.md",
     "CHANGELOG.md",
     "CITATION.cff",
     "README.md",
