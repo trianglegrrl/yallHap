@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3.1 (unreleased)
+## 2.3.1 (2026-12-29)
 
 The classifier, its output and every reported number are the same as in 2.3.0. This release
 changes the validation files that the source distribution and the validation record carry.
