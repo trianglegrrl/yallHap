@@ -168,12 +168,30 @@ def test_ci_tests_the_newest_declared_python_on_every_push() -> None:
     ci = _ci_workflow()
     declared = _declared_pythons()
     newest = max(declared, key=lambda v: int(v.split(".")[1]))
-    fast = ci.split("  test:\n", 1)[1].split("\n  macos:", 1)[0]
+    fast = ci.split("  test:\n", 1)[1].split("\n  full-matrix:", 1)[0]
     assert f'python-version: "{newest}"\n            min-pins: false' in fast
 
 
 def test_ci_nightly_matrix_covers_every_declared_python() -> None:
     ci = _ci_workflow()
-    match = re.search(r"os: \[ubuntu-latest, macos-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
+    match = re.search(r"os: \[ubuntu-latest\]\n\s+python-version: \[([^\]]*)\]", ci)
     assert match is not None
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
+
+
+def test_ci_release_tests_macos_on_every_declared_python() -> None:
+    # macOS runs in CI only for a release, so that run has to cover every version
+    ci = _ci_workflow()
+    job = ci.split("\n  macos-release:\n", 1)[1].split("\n  dist:\n", 1)[0]
+    assert "startsWith(github.ref, 'refs/tags/v')" in job
+    assert "github.event_name == 'workflow_dispatch'" in job
+    assert "runs-on: macos-latest" in job
+    match = re.search(r"python-version: \[([^\]]*)\]", job)
+    assert match is not None
+    assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
+
+
+def test_ci_runs_macos_nowhere_else() -> None:
+    ci = _ci_workflow()
+    rest = ci.split("\n  macos-release:\n", 1)[0] + ci.split("\n  dist:\n", 1)[1]
+    assert "macos-latest" not in rest
