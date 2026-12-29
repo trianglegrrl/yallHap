@@ -27,10 +27,10 @@ the one above.
 
 v6 differs from v5 in these ways:
 
-- The results and tables are those of yallHap 2.3.0, which re-ran all four datasets. The
-  CHANGELOG has what changed in the calls between 2.0.0 and 2.3.0.
-- `results/aadr_v66p1/reliability.json` is new. It holds the counts behind the AADR page's
-  table of agreement by reported posterior, taken from all 10,993 rows.
+- The concordance results and tables are from yallHap 2.3.0, which re-ran all four
+  datasets. The CHANGELOG has what changed in the calls between 2.0.0 and 2.3.0.
+- `results/aadr_v66p1/reliability.json` is new. It holds the counts, over all 10,993 men,
+  behind the AADR page's table of agreement by reported posterior.
 - The down-sampling, simulation and timing results are included, with their scripts.
 
 ## What changed from v4
@@ -133,14 +133,18 @@ version a result names.
    (**Get a DOI now**), so that this file, `VALIDATION_TESTING.md` and `CITATION.cff`
    carry it inside the archive. It resolves once that draft is published. Publish that
    draft and no other: a DOI reserved on a draft that is then discarded is lost.
-2. Build the archive from that commit and check it:
+2. Merge the release into `main`. Start the CI workflow by hand on the merge commit and
+   see its macOS jobs pass.
+3. Build the archive from that commit and check it:
    `shasum -a 256 -c yallhap-validation-v6.sha256`.
-3. In the draft, remove the v5 files; upload the archive, the `.sha256` file and this
+4. In the draft, remove the v5 files; upload the archive, the `.sha256` file and this
    manifest.
-4. Metadata: type Dataset; version `v6`; licence CC-BY-4.0; related identifiers: the
+5. Metadata: type Dataset; version `v6`; licence CC-BY-4.0; related identifiers: the
    yallHap repository (is supplement to), the reference bundle DOI above (requires), and
    the preprint (is cited by).
-5. In the description, say what v6 changes from v5 (the section above), then publish.
+6. In the description, say what v6 changes from v5 (the section above), then publish.
+7. Then tag that same commit and push the tag, which publishes the package to PyPI. The
+   README there cites the DOI above, so the record is published first.
 
 ## License
 

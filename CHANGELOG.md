@@ -13,8 +13,8 @@ changes the validation files that the source distribution and the validation rec
   `summary.json`, `summary_attainable.json` and the tables in `docs/validation/` are
   unchanged and still count these men.
 - The AADR page's table of agreement by reported posterior is rendered from counts frozen
-  in the new `results/aadr_v66p1/reliability.json`. They were counted from the full file
-  before the rows were removed, and the table is the same as 2.3.0's.
+  in the new `results/aadr_v66p1/reliability.json`. They count all 10,993 men, and the
+  table is unchanged.
   `render_validation.py --calls` counts the table from `calls.tsv` when it has a row for
   every man the summary counts, and otherwise reads the `reliability.json` beside it;
   `--freeze-reliability` writes that file.
@@ -24,8 +24,10 @@ changes the validation files that the source distribution and the validation rec
   steps.
 - The validation record is rebuilt as v6 (`scripts/prep_for_zenodo.py`,
   ZENODO_MANIFEST.md). It holds the results under `results/` and the tables under
-  `docs/validation/` as they are in this release, which are 2.3.0's; v5 held 2.0.0's. It
-  now also carries the scripts that made the down-sampling, simulation and timing results.
+  `docs/validation/` as they are in this release; v5 held 2.0.0's. The four concordance
+  sets and the down-sampling test were run with 2.3.0; ZENODO_MANIFEST.md describes the
+  rest. It now also carries the scripts that made the down-sampling, simulation and timing
+  results.
 
 ## 2.3.0 (2026-12-27)
 
