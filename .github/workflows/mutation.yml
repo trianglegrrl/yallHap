@@ -7,10 +7,11 @@ name: Mutation testing
 # (scripts/check_mutation.py). It is nightly, not per push, because it takes tens
 # of minutes. After a change that raises the kill rate on purpose, or adds code,
 # refresh the baseline:
-#   PYTHONPATH=src mutmut run && PYTHONPATH=src python scripts/mutation_control.py &&
+#   rm -rf mutants && PYTHONPATH=src python scripts/mutation_memory_guard.py -- mutmut run &&
+#     PYTHONPATH=src python scripts/mutation_control.py &&
 #     python scripts/check_mutation.py --update
-# It also fails when a selected test fails alone on unmutated code in a frozen fork
-# (scripts/mutation_control.py): that test's kills would be false.
+# It also fails when a function's tests fail together on unmutated code in a frozen fork
+# (scripts/mutation_control.py): that function's kills would be false.
 on:
   schedule:
     - cron: "43 3 * * *"
@@ -34,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     # 19 min on 40 workers (popmix-fast, 2026-12-11); a 4-vCPU runner is slower
     timeout-minutes: 300
+    outputs:
+      finished: ${{ steps.mutate.outputs.finished }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -50,19 +53,34 @@ jobs:
 
       # mutmut runs the tests from mutants/, where only the mutated copy of
       # src/ exists, so src/ must come first on the path
+      # The guard kills a mutant's run that outgrows its memory limit: an endless one
+      # otherwise fills the runner, which then dies with no results. The step's limit
+      # is under the job's, so a hang still leaves time for the steps after it
       - name: Mutate
-        run: PYTHONPATH=src mutmut run --max-children "$(nproc)"
+        id: mutate
+        timeout-minutes: 270
+        run: |
+          if ! PYTHONPATH=src python scripts/mutation_memory_guard.py --limit-mb 2048 -- \
+              mutmut run --max-children "$(nproc)"; then
+            echo "::error::mutmut did not finish, so its kill counts are incomplete"
+            exit 1
+          fi
+          echo "finished=true" >> "$GITHUB_OUTPUT"
 
       - name: Survivors
         if: always()
         run: PYTHONPATH=src mutmut results || true
 
       # mutmut's clean-test check runs everything in one unfrozen process; this runs
-      # each selected test alone in a frozen fork, where a failure would be a false kill
+      # each function's tests together in a frozen fork, where a failure would be a
+      # false kill. It and the comparison run after a failed step too, to say what is
+      # missing
       - name: Control
+        if: ${{ !cancelled() }}
         run: PYTHONPATH=src python scripts/mutation_control.py --max-children "$(nproc)"
 
       - name: Compare with the baseline
+        if: ${{ !cancelled() }}
         run: python scripts/check_mutation.py
 
       # A provisional baseline entry is replaced by the numbers of a full run: the
@@ -76,3 +94,17 @@ jobs:
             mutants/**/*.meta
             mutants/control.json
           if-no-files-found: warn
+
+  # A runner that dies (out of memory, lost contact) runs none of its own later steps,
+  # so a second job says that there are no results
+  finished:
+    name: mutmut finished
+    needs: mutmut
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if mutmut did not finish
+        if: needs.mutmut.outputs.finished != 'true'
+        run: |
+          echo "::error::mutmut did not finish: the runner died or the Mutate step failed, so this run has no kill counts"
+          exit 1

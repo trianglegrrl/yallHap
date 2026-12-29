@@ -178,7 +178,9 @@ def test_a_module_not_in_the_baseline_fails(tmp_path: Path) -> None:
     ]
 
 
-PASSING_CONTROL = {"tests_run": 1, "failures": []}
+def _passing_control(tests_dir: Path) -> dict:
+    helpers = check_mutation.helper_hashes(tests_dir)
+    return {"functions_run": 1, "helpers": helpers, "failures": []}
 
 
 def _run_main(
@@ -186,19 +188,24 @@ def _run_main(
     monkeypatch: pytest.MonkeyPatch,
     *extra: str,
     codes: dict[str, int] | None = None,
-    control: dict | None = PASSING_CONTROL,
+    control: dict | None = None,
+    no_control: bool = False,
 ) -> int:
     mutants = tmp_path / "mutants"
     (mutants / "src" / "yallhap").mkdir(parents=True)
     (mutants / "src" / "yallhap" / "a.py.meta").write_text(
         json.dumps({"exit_code_by_key": codes or {"p.a.x_f__mutmut_1": KILLED}})
     )
-    if control is not None:
-        (mutants / "control.json").write_text(json.dumps(control))
+    tests = tmp_path / "tests"
+    tests.mkdir(exist_ok=True)
+    if not no_control:
+        content = {**_passing_control(tests), **(control or {})}
+        (mutants / "control.json").write_text(json.dumps(content))
     source = tmp_path / "src"
     source.mkdir(exist_ok=True)
     (source / "a.py").write_text("x = 1\n")
     argv = ["--baseline", str(tmp_path / "base.json"), "--mutants-dir", str(mutants)]
+    argv += ["--tests-dir", str(tests)]
     monkeypatch.setattr("sys.argv", ["check_mutation", *argv, "--source-dir", str(source), *extra])
     return check_mutation.main()
 
@@ -227,9 +234,19 @@ def test_provisional_run_prints_the_would_be_baseline_entry(
 
 
 FAILED_CONTROL = {
-    "tests_run": 2,
-    "failures": [{"test": "tests/test_a.py::test_x", "exit_code": 1, "modules": ["a.py"]}],
+    "failures": [
+        {
+            "function": "p.a.x_f",
+            "tests_in_group": 2,
+            "test": "tests/test_a.py::test_x",
+            "exit_code": 1,
+        }
+    ],
 }
+FAILURE = (
+    "p.a.x_f fails on unmutated code when its 2 tests run together in a frozen fork, "
+    "at tests/test_a.py::test_x (exit 1), so its kills cannot be trusted"
+)
 
 
 def test_the_52cd896_inflated_kills_pass_the_comparison_but_fail_the_control(
@@ -247,18 +264,16 @@ def test_the_52cd896_inflated_kills_pass_the_comparison_but_fail_the_control(
 
     assert _run_main(tmp_path, monkeypatch, codes=inflated, control=FAILED_CONTROL) == 1
 
-    assert (
-        "FAIL control: tests/test_a.py::test_x fails on unmutated code in its own frozen fork "
-        "(exit 1), so kills in a.py cannot be trusted"
-    ) in capsys.readouterr().err
+    assert f"FAIL control: {FAILURE}" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
     ("control", "message"),
     [
         (None, "no control results"),
-        ({"tests_run": 0, "failures": []}, "the control ran no tests"),
-        (FAILED_CONTROL, "tests/test_a.py::test_x fails on unmutated code"),
+        ({"functions_run": 0}, "the control ran no functions"),
+        (FAILED_CONTROL, FAILURE),
+        ({"helpers": {"conftest.py": "old"}}, "conftest.py changed since this mutants/"),
     ],
 )
 @pytest.mark.parametrize("mode", [(), ("--update",)], ids=["compare", "update"])
@@ -275,9 +290,12 @@ def test_without_a_passing_control_nothing_is_trusted(
     )
     (tmp_path / "base.json").write_text(before)
 
-    assert _run_main(tmp_path, monkeypatch, *mode, control=control) == 1
+    code = _run_main(tmp_path, monkeypatch, *mode, control=control, no_control=control is None)
 
-    assert message in capsys.readouterr().err
+    assert code == 1
+    err = capsys.readouterr().err
+    assert message in err
+    assert "rm -rf mutants" in err
     assert (tmp_path / "base.json").read_text() == before
 
 
@@ -286,12 +304,81 @@ def test_a_control_older_than_the_run_fails(tmp_path: Path) -> None:
     meta.parent.mkdir(parents=True)
     meta.write_text("{}")
     control = tmp_path / "control.json"
-    control.write_text(json.dumps(PASSING_CONTROL))
+    control.write_text(json.dumps(_passing_control(tmp_path / "tests")))
     os.utime(control, (1, 1))
 
-    (problem,) = check_mutation.control_problems(tmp_path)
+    (problem,) = check_mutation.control_problems(tmp_path, tmp_path / "tests")
 
     assert "older than the mutation run" in problem
+
+
+def test_helper_hashes_cover_conftest_and_modules_that_are_not_tests(tmp_path: Path) -> None:
+    for name in ("conftest.py", "helper.py", "test_a.py", "fixtures/data.vcf"):
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("x")
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "__pycache__" / "helper.pyc").write_text("x")
+
+    got = check_mutation.helper_hashes(tmp_path)
+
+    assert sorted(got) == ["conftest.py", "fixtures/data.vcf", "helper.py"]
+
+
+def test_the_first_control_over_a_mutants_directory_fixes_the_helpers(tmp_path: Path) -> None:
+    # mutmut keeps its cached verdicts when only conftest.py or a helper changes, so a
+    # fixed fixture must not be approved over the old kills
+    tests, mutants = tmp_path / "tests", tmp_path / "mutants"
+    tests.mkdir()
+    mutants.mkdir()
+    (tests / "conftest.py").write_text("x = 1\n")
+    first = check_mutation.recorded_helpers(mutants, tests)
+
+    (tests / "conftest.py").write_text("x = 2\n")
+
+    assert check_mutation.recorded_helpers(mutants, tests) == first
+    assert check_mutation.helper_hashes(tests) != first
+
+
+def test_a_mutant_killed_by_the_memory_guard_is_counted_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    codes = {"p.a.x_f__mutmut_1": KILLED, "p.a.x_f__mutmut_2": -12}
+    got = _module(codes, tmp_path)
+    assert (got["killed"], got["total"], got["excluded"]) == (2, 2, [])
+    assert got["out_of_memory"] == ["p.a.x_f__mutmut_2"]
+    assert "out_of_memory" not in check_mutation._entry(got)
+    (tmp_path / "base.json").write_text(json.dumps({"a.py": check_mutation._entry(got)}))
+
+    assert _run_main(tmp_path, monkeypatch, codes=codes) == 0
+
+    out = capsys.readouterr().out
+    assert "killed by the memory limit, not by a test, in a.py: p.a.x_f__mutmut_2" in out
+
+
+WORKFLOW = SCRIPT.parent.parent / ".github" / "workflows" / "mutation.yml"
+
+
+def _workflow_block(start: str) -> str:
+    """From the line holding `start` to the next step or job."""
+    if not WORKFLOW.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    rest = WORKFLOW.read_text().split(start, 1)[1]
+    return rest.split("\n      - ", 1)[0]
+
+
+def test_the_nightly_bounds_mutant_memory_and_says_when_mutmut_did_not_finish() -> None:
+    mutate = _workflow_block("- name: Mutate")
+    assert "scripts/mutation_memory_guard.py --limit-mb" in mutate
+    assert "finished=true" in mutate
+    assert "::error::" in mutate
+    for step in ("- name: Control", "- name: Compare with the baseline"):
+        assert "if: ${{ !cancelled() }}" in _workflow_block(step), step
+    report = WORKFLOW.read_text().split("\n  finished:\n", 1)[1]
+    assert "needs: mutmut" in report
+    assert "if: ${{ !cancelled() }}" in report
+    assert "needs.mutmut.outputs.finished != 'true'" in report
+    assert "::error::mutmut did not finish" in report
 
 
 def test_committed_baseline_is_well_formed() -> None:

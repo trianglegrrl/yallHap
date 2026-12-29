@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """
-Run each test the mutation run selects alone, on unmutated code, the way mutmut runs
-it: in its own fork of a process whose collector is frozen.
+For each mutated function, run the tests mutmut runs against one of its mutants, on
+unmutated code, the way mutmut runs them: all of them in one fork of a process whose
+collector is frozen, fastest first.
 
 A test that fails there fails in the mutants' forks too, whatever the mutant does, and
 mutmut counts that as a kill. mutmut's clean-test check does not see it: it runs the
 whole selection in one process before anything is frozen (52cd896: a pool test that
-asserted nothing was frozen counted 40 mutants as killed). Running a test's file whole
-does not see it either, because an earlier test there can unfreeze the collector.
+asserted nothing was frozen counted 40 mutants as killed). Running each test alone does
+not see a test that fails only after an earlier one in its group.
 
 Run it after `mutmut run`, which records which tests reach which function. It writes
-mutants/control.json, which scripts/check_mutation.py reads and fails on.
+mutants/control.json, which scripts/check_mutation.py reads and fails on. mutmut keeps
+cached verdicts when only conftest.py or a test helper changes, so start from nothing:
 
 Usage:
-    PYTHONPATH=src python scripts/mutation_control.py [--max-children N]
+    rm -rf mutants && PYTHONPATH=src python scripts/mutation_memory_guard.py -- mutmut run &&
+        PYTHONPATH=src python scripts/mutation_control.py [--max-children N]
 
-Exit status: 0 when every test was run, whether or not it passed (check_mutation.py
+Exit status: 0 when every group was run, whether or not it passed (check_mutation.py
 judges that); 2 when the control could not run.
 """
 
@@ -28,25 +31,60 @@ import os
 import sys
 import tempfile
 import traceback
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from pathlib import Path
-from typing import IO
+from typing import IO, Any
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG_TAIL = 4000  # bytes of a failed test's output to print
 
 
-def run_control(
-    tests: Iterable[str], run_test: Callable[[str], int], workers: int
-) -> dict[str, int]:
-    """
-    Run `run_test` on each test in a fork of this process, frozen, `workers` at a time.
+class _Recorder:
+    """A pytest plugin that leaves the running test, or the failed one, in a file."""
 
-    Returns the exit status of each test that did not pass (negative for a signal).
+    def __init__(self, path: Path) -> None:
+        self.path, self.failed = path, False
+
+    def pytest_runtest_logstart(self, nodeid: str) -> None:
+        if not self.failed:
+            self.path.write_text(nodeid)
+
+    def pytest_runtest_logreport(self, report: Any) -> None:
+        if report.failed and not self.failed:
+            self.failed = True
+            self.path.write_text(report.nodeid)
+
+
+def groups_by_function(
+    tests_by_function: dict[str, set[str]], duration_by_test: dict[str, float]
+) -> dict[str, list[str]]:
+    """The tests mutmut runs for each function's mutants, in its order: fastest first."""
+    return {
+        function: sorted(tests, key=lambda test: (duration_by_test[test], test))
+        for function, tests in sorted(tests_by_function.items())
+        if tests
+    }
+
+
+def run_control(
+    groups: dict[str, list[str]],
+    run_group: Callable[[list[str], object], int],
+    workers: int,
+) -> dict[str, dict]:
     """
-    waiting = sorted(tests, reverse=True)
-    running: dict[int, tuple[str, IO[bytes]]] = {}
-    failed: dict[str, int] = {}
+    Run each function's tests in a fork of this process, frozen, `workers` forks at a time.
+
+    `run_group(tests, plugin)` runs them with the plugin and returns the exit status.
+    Functions with the same tests share one run. Returns, for each function whose tests
+    did not pass, {"test": the failing one (None before any ran), "exit_code": ...},
+    the exit code negative for a signal.
+    """
+    functions: dict[tuple[str, ...], list[str]] = {}
+    for function, tests in groups.items():
+        functions.setdefault(tuple(tests), []).append(function)
+    waiting = list(functions)[::-1]
+    running: dict[int, tuple[tuple[str, ...], IO[bytes], Path]] = {}
+    failed: dict[str, dict] = {}
     # A temp root each, or the forks clean up each other's pytest directories and
     # tests fail on "unclosed scandir iterator"
     temp = tempfile.TemporaryDirectory()
@@ -54,53 +92,53 @@ def run_control(
     try:
         while waiting or running:
             while waiting and len(running) < workers:
-                test, log = waiting.pop(), tempfile.TemporaryFile()  # noqa: SIM115, closed below
-                root = tempfile.mkdtemp(dir=temp.name)
+                tests, log = waiting.pop(), tempfile.TemporaryFile()  # noqa: SIM115, closed below
+                root = Path(tempfile.mkdtemp(dir=temp.name))
                 sys.stdout.flush()
                 sys.stderr.flush()
                 pid = os.fork()
                 if pid == 0:
-                    os.environ["PYTEST_DEBUG_TEMPROOT"] = root
-                    _run_in_child(test, run_test, log)
-                running[pid] = (test, log)
+                    os.environ["PYTEST_DEBUG_TEMPROOT"] = str(root)
+                    _run_in_child(list(tests), run_group, _Recorder(root / "test"), log)
+                running[pid] = (tests, log, root / "test")
             pid, status = os.wait()
             if pid not in running:  # a process a test module started in this one
                 continue
-            test, log = running.pop(pid)
+            tests, log, seen = running.pop(pid)
             with log:
                 code = os.waitstatus_to_exitcode(status)
                 if code != 0:
-                    failed[test] = code
+                    test = seen.read_text() if seen.exists() else None
+                    failed.update(
+                        (name, {"test": test, "exit_code": code}) for name in functions[tests]
+                    )
                     log.seek(max(log.seek(0, os.SEEK_END) - LOG_TAIL, 0))
-                    print(f"--- {test} (exit {code})\n{log.read().decode(errors='replace')}")
+                    print(f"--- {functions[tests][0]} at {test} (exit {code})")
+                    print(log.read().decode(errors="replace"))
     finally:
         gc.unfreeze()
         temp.cleanup()
     return dict(sorted(failed.items()))
 
 
-def _run_in_child(test: str, run_test: Callable[[str], int], log: IO[bytes]) -> None:
-    """Exit this forked process with the test's status; never returns."""
+def _run_in_child(
+    tests: list[str],
+    run_group: Callable[[list[str], object], int],
+    recorder: _Recorder,
+    log: IO[bytes],
+) -> None:
+    """Exit this forked process with the tests' status; never returns."""
     code = 1
     try:
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)
-        code = run_test(test)
+        code = run_group(tests, recorder)
     except BaseException:  # the log is all the parent sees of this process
         traceback.print_exc()
     finally:
         sys.stdout.flush()
         sys.stderr.flush()
         os._exit(code)
-
-
-def modules_by_test(tests_by_function: dict[str, set[str]]) -> dict[str, list[str]]:
-    """The mutated modules each test reaches, from mutmut's tests per function."""
-    modules: dict[str, set[str]] = {}
-    for function, tests in tests_by_function.items():
-        for test in tests:
-            modules.setdefault(test, set()).add(f"{function.split('.')[1]}.py")
-    return {test: sorted(names) for test, names in modules.items()}
 
 
 def main() -> int:
@@ -111,9 +149,12 @@ def main() -> int:
         "--max-children",
         type=int,
         default=os.cpu_count() or 1,
-        help="tests to run at once (default: %(default)s)",
+        help="forks to run at once (default: %(default)s)",
     )
     args = parser.parse_args()
+
+    # beside this file, on sys.path when it runs as a script
+    from check_mutation import recorded_helpers
 
     # mutmut is installed only where mutation testing runs
     from mutmut.configuration import get_mutants_dir
@@ -121,7 +162,7 @@ def main() -> int:
     from mutmut.runners.harness import PytestRunner
     from mutmut.state import state
     from mutmut.stats import load_stats
-    from mutmut.utils.file_utils import setup_source_paths
+    from mutmut.utils.file_utils import change_cwd, setup_source_paths
 
     os.chdir(ROOT)  # mutmut reads pyproject.toml and mutants/ from here
     out = get_mutants_dir().resolve() / "control.json"
@@ -129,7 +170,8 @@ def main() -> int:
     if not load_stats():
         print("no mutmut stats: run `mutmut run` first", file=sys.stderr)
         return 2
-    modules = modules_by_test(state().tests_by_mangled_function_name)
+    helpers = recorded_helpers(out.parent, ROOT / "tests")
+    groups = groups_by_function(state().tests_by_mangled_function_name, state().duration_by_test)
 
     setup_source_paths()  # import the copy under mutants/, as the mutants' tests do
     set_mutant_under_test("")  # no mutant: every function runs its original body
@@ -140,16 +182,20 @@ def main() -> int:
         print("the clean test run failed", file=sys.stderr)
         return 2
 
-    failed = run_control(
-        modules,
-        lambda test: runner.run_tests(mutant_name=None, tests=[test]),
-        args.max_children,
-    )
+    def run_group(tests: list[str], plugin: object) -> int:
+        with change_cwd(get_mutants_dir()):
+            # run_tests takes no plugin; these are the arguments it builds
+            args = runner._pytest_args_regular_run(tests)
+            return runner.execute_pytest(args, plugins=[plugin])
+
+    failed = run_control(groups, run_group, args.max_children)
     failures = [
-        {"test": test, "exit_code": code, "modules": modules[test]} for test, code in failed.items()
+        {"function": name, "tests_in_group": len(groups[name]), **failure}
+        for name, failure in failed.items()
     ]
-    out.write_text(json.dumps({"tests_run": len(modules), "failures": failures}, indent=2) + "\n")
-    print(f"control: {len(modules)} tests run alone, {len(failures)} failed; wrote {out}")
+    result = {"functions_run": len(groups), "helpers": helpers, "failures": failures}
+    out.write_text(json.dumps(result, indent=2) + "\n")
+    print(f"control: {len(groups)} functions run, {len(failures)} failed; wrote {out}")
     return 0
 
 
