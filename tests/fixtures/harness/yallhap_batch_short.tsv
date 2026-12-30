@@ -1,0 +1,4 @@
+input	status	sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
+pilot.vcf.gz	ok	S1	R-L21	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
+pilot.vcf.gz	ok	S2	I-DF29	ok	0.9700	support_score	0.9800	1.0000	0.9500	3	0	0	1145	13	89	
+pilot.vcf.gz	low_evidence	S3	NA	low_evidence	0.0000	support_score	NA	NA	NA	0	0	0	0	0	0	
