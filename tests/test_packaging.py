@@ -179,14 +179,25 @@ def test_ci_nightly_matrix_covers_every_declared_python() -> None:
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
 
 
+MACOS_RUNNER = "runs-on: [self-hosted, macOS, ARM64, popgen-mac]"
+MACOS_ONLY_WHEN = (
+    "    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')\n"
+)
+
+
+def _macos_release_job(ci: str) -> str:
+    return ci.split("\n  macos-release:\n", 1)[1].split("\n  dist:\n", 1)[0]
+
+
 def test_ci_release_tests_macos_on_every_declared_python() -> None:
     # macOS runs in CI only for a release, so that run has to cover every version
-    ci = _ci_workflow()
-    job = ci.split("\n  macos-release:\n", 1)[1].split("\n  dist:\n", 1)[0]
-    assert "startsWith(github.ref, 'refs/tags/v')" in job
-    assert "github.event_name == 'workflow_dispatch'" in job
-    assert "runs-on: [self-hosted, macOS, ARM64, popgen-mac]" in job
-    # setup-python installs with sudo on a self-hosted Mac; uv stays in the runner's folder
+    job = _macos_release_job(_ci_workflow())
+    # the whole condition: the job runs on the owner's own Mac, so nothing may widen it
+    assert [line + "\n" for line in job.splitlines() if line.lstrip().startswith("if:")] == [
+        MACOS_ONLY_WHEN
+    ]
+    assert MACOS_RUNNER in job
+    # setup-python installs with sudo on a self-hosted Mac; uv needs none
     assert "actions/setup-python" not in job
     assert "uv venv --python ${{ matrix.python-version }}" in job
     match = re.search(r"python-version: \[([^\]]*)\]", job)
@@ -194,8 +205,17 @@ def test_ci_release_tests_macos_on_every_declared_python() -> None:
     assert re.findall(r"3\.\d+", match.group(1)) == _declared_pythons()
 
 
-def test_ci_runs_macos_nowhere_else() -> None:
+def test_no_other_job_runs_on_macos_or_the_owners_runner() -> None:
     ci = _ci_workflow()
-    rest = ci.split("\n  macos-release:\n", 1)[0] + ci.split("\n  dist:\n", 1)[1]
-    assert "macos-latest" not in rest
-    assert "self-hosted" not in rest
+    workflows = sorted((REPO / ".github" / "workflows").glob("*.y*ml"))
+    assert len(workflows) > 1
+    for workflow in workflows:
+        text = workflow.read_text()
+        if workflow.name == "ci.yml":
+            assert text.count(MACOS_RUNNER) == 1
+            text = text.replace(_macos_release_job(ci), "")
+        for line in text.splitlines():
+            if not line.lstrip().startswith(("runs-on:", "os:", "- os:")):
+                continue
+            for word in ("self-hosted", "popgen-mac", "macos", "ARM64"):
+                assert word.lower() not in line.lower(), f"{workflow.name}: {line.strip()}"
