@@ -21,6 +21,7 @@ from minitree import MINITREE_DIR, load_snp_db, load_tree, site_alleles, write_b
 from yallhap import cli
 from yallhap.ancient import is_transversion
 from yallhap.classifier import CALL_LOW_EVIDENCE, HaplogroupClassifier
+from yallhap.config import DEFAULTS
 from yallhap.snps import SNP
 from yallhap.tolerance import BRANCH_ERROR_RATE, binomial_tail
 from yallhap.vcf import Variant
@@ -286,3 +287,48 @@ class TestAncientQualityDefault:
 
         assert haplogroup() == "R-L21"
         assert haplogroup("--min-quality", "20") == "NA"
+
+    def test_the_relaxed_minimums_are_noted_on_stderr(self, tree, snp_db, tmp_path) -> None:
+        """`classify --ancient` says on stderr which minimum it relaxed, to what and the
+        option that overrides it, and says nothing about a minimum the user gave."""
+        clf = _classifier(tree, snp_db)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": _lineage(clf)})
+
+        def notes(*extra: str) -> list[str]:
+            res = CliRunner().invoke(
+                cli.main,
+                [
+                    "classify",
+                    str(vcf),
+                    "-t",
+                    str(MINITREE_DIR / "tree.json"),
+                    "-s",
+                    str(MINITREE_DIR / "snps_grch38.csv"),
+                    "-r",
+                    "grch38",
+                    "--ancient",
+                    *extra,
+                ],
+            )
+            assert res.exit_code == 0, res.output
+            assert "ancient mode" not in res.stdout
+            return [line for line in res.stderr.splitlines() if "ancient mode" in line]
+
+        # From the defaults, so the note cannot go on naming a minimum that has changed
+        depth = (
+            f"min-depth={DEFAULTS.ancient_min_depth} for ancient mode (override with --min-depth)"
+        )
+        quality = (
+            f"min-quality={DEFAULTS.ancient_min_quality} for ancient mode "
+            "(override with --min-quality)"
+        )
+        both, depth_given, quality_given, neither = (
+            notes(),
+            notes("--min-depth", "1"),
+            notes("--min-quality", "0"),
+            notes("--min-depth", "1", "--min-quality", "0"),
+        )
+        assert [depth in both[0], quality in both[1], len(both)] == [True, True, 2]
+        assert [quality in depth_given[0], len(depth_given)] == [True, 1]
+        assert [depth in quality_given[0], len(quality_given)] == [True, 1]
+        assert neither == []

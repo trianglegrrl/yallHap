@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 import pytest
-from minitree import load_snp_db, load_tree, site_alleles, true_calls, write_vcf
+from minitree import as_variants, load_snp_db, load_tree, site_alleles, true_calls, write_vcf
 
 from yallhap.classifier import HaplogroupCall, HaplogroupClassifier, QCScores, SNPStats
 from yallhap.cli import BATCH_COLUMNS
@@ -118,6 +118,66 @@ class TestSnpStats:
         assert damage_like > 0
         assert call.snp_stats.filtered_damage == damage_like
         assert call.snp_stats.path_missing == damage_like
+
+
+class TestWhatACallCarries:
+    """A result names its sample and what it was called on, whether or not it is a call."""
+
+    @pytest.mark.parametrize("bayesian", [False, True])
+    def test_call_carries_its_sample_path_snps_reference_and_tree(
+        self, tree, snp_db, tmp_path, bayesian: bool
+    ) -> None:
+        """A call carries the sample's name, the path from the root to the call, the
+        called branch's SNPs, the reference and the tree's version, in both engines."""
+        # Classified here, not in the module's shared fixture: mutmut runs a test
+        # against a function's mutants only if the test itself reached the function
+        clf = _classifier(tree, snp_db, bayesian=bayesian)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": _calls_with_gaps(clf)})
+        call = clf.classify(vcf)
+
+        assert call.sample == "S1"
+        assert call.path == tree.path_from_root(TARGET)
+        # Each step is the child of the one before, read from the tree's own links
+        assert [tree.get(n).parent_name for n in call.path[1:]] == call.path[:-1]
+        assert (call.path[0], call.path[-1]) == ('ROOT (Y-Chromosome "Adam")', TARGET)
+        assert call.defining_snps == ["L21", "M529", "S145, L459"]
+        assert call.reference == "grch38"
+        assert call.tree_version == tree.version_string
+        assert "SNPs, hash: " in call.tree_version
+
+    def test_sample_no_branch_can_place_keeps_its_name_status_and_candidates(
+        self, tree, snp_db
+    ) -> None:
+        """A sample derived on one branch and ancestral everywhere above it is NA with
+        status low_evidence, under its own name, with that branch as an alternative."""
+        clf = _classifier(tree, snp_db)
+        branch = {pos for pos, _ in clf._node_to_snp_info[TARGET]}
+        calls = {pos: int(pos in branch) for pos in site_alleles(clf)}
+
+        call = clf.classify_variants(as_variants(site_alleles(clf), calls), "S1")
+
+        assert (call.haplogroup, call.confidence) == ("NA", 0.0)
+        assert call.sample == "S1"
+        assert call.confidence_type == "support_score"
+        assert call.call_status == "low_evidence"
+        assert call.alternatives == [(TARGET, 1.0)]
+        assert call.snp_stats == SNPStats()
+
+    def test_call_below_the_path_floor_keeps_its_name_and_counts(self, tree, snp_db) -> None:
+        """A sample with fewer derived calls than the floor is NA under its own name,
+        with a support score of 0 and the rejected call's counts and candidates."""
+        clf = _classifier(tree, snp_db)
+        branch = [pos for pos, _ in clf._node_to_snp_info[TARGET]]
+        assert len(branch) < clf.min_path_derived, "fixture: the branch must be under the floor"
+
+        call = clf.classify_variants(as_variants(site_alleles(clf), dict.fromkeys(branch, 1)), "S1")
+
+        assert (call.haplogroup, call.confidence) == ("NA", 0.0)
+        assert call.sample == "S1"
+        assert call.confidence_type == "support_score"
+        assert call.call_status == "low_evidence"
+        assert call.alternatives == [(TARGET, 1.0)]
+        assert call.snp_stats.path_derived == len(branch)
 
 
 class TestConfidenceAndQc:
