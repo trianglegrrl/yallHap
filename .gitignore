@@ -181,6 +181,8 @@ results/*
 # Simulation sweeps the docs quote (tests/test_doc_numbers.py); K11's performance baseline
 !results/simulation/
 !results/perf/
+# What `hk bench export` wrote for the harness pilot (docs/validation/harness_pilot.md)
+!results/harness_pilot/
 # K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
 !results/sim_tier_batch.json
 !results/sim_tier_golden.tsv

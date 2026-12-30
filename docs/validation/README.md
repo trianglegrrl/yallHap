@@ -72,3 +72,9 @@ genomes to a few sites, or to the 1240K sites, and scores each call against the 
 man's own full-coverage call. It shows how far a call holds up as sites are lost. Like
 the tables above, it measures agreement, not accuracy against an independent truth: a
 call that is wrong at full coverage is the truth there.
+
+## Harness pilot
+
+[harness_pilot.md](harness_pilot.md) reports a trial of the verification harness on 100
+men of 1000 Genomes Phase 3 with three tools. It tests the harness and is not a claim
+about any tool.

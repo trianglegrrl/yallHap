@@ -1,0 +1,2 @@
+config	tool	threads	repetitions	peak_mb	wall_s	wall_s_min	wall_s_max	conversion_wall_s	whole_route_wall_s	prepare_wall_s	cpu_s	cpu_s_min	cpu_s_max	conversion_cpu_s	whole_route_cpu_s	prepare_cpu_s
+yallhap-bayesian	yallhap	1	2	486.638671875	3.283607498000009	3.2785023430000138	3.2887126530000046	1.5810571189999933	4.8646646170000025	6.362266287000011	7.5613	7.556409	7.566191	1.5652389999999998	9.126539	6.014065
