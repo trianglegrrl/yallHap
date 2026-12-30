@@ -185,6 +185,18 @@ class TestB:
         for node, _ in on_path:
             assert scores[node]["derived"] >= 1
 
+    def test_an_undamaged_samples_result_counts_them(self, clf) -> None:
+        """The result of classifying an undamaged sample without read counts has every
+        path site derived and none set aside as damage."""
+        call = clf.classify_variants(_sample(clf), "S1")
+
+        path_sites = sum(
+            len(clf._node_to_snp_info.get(node, ())) for node in clf.tree.path_to_root(TARGET)
+        )
+        assert call.haplogroup == TARGET
+        assert call.snp_stats.filtered_damage == 0
+        assert call.snp_stats.path_derived == path_sites
+
     def test_a_damaged_sample_keeps_them_set_aside(self, clf) -> None:
         off = [pos for _, pos in _damage_like_derived_sites(clf, on_path=False)]
         damaged = frozenset(off[::5])  # a fifth of off-lineage C>T/G>A sites read derived

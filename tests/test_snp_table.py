@@ -567,6 +567,34 @@ class TestBuildTables:
 
         assert seen == [data]
 
+    def test_download_names_the_tables_on_stderr(
+        self, data: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Download says on stderr that it writes the tables and names each one written,
+        and prints nothing on stdout."""
+        cli._build_snp_tables(data)
+
+        out, err = capsys.readouterr()
+        heading, *names = err.splitlines()
+        assert out == ""
+        assert "table" in heading.lower()
+        assert len(names) == 2
+        assert sorted(names) == [f"  {table.name}" for table in _tables(data)]
+
+    def test_download_says_on_stderr_why_no_table_was_written(
+        self, data: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A tree that can't be read is reported on stderr, with nothing on stdout."""
+        (data / "yfull_tree.json").write_text("not a tree")
+
+        cli._build_snp_tables(data)
+
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert "Not written (" in err
+        assert "classify writes them on its first run" in err
+        assert _tables(data) == []
+
 
 needs_chmod = pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs chmod")
 
