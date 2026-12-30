@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       route: ${{ steps.route.outputs.route }}
+      digest: ${{ steps.digest.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -72,6 +73,12 @@ jobs:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: scripts/smoke_dist.sh dist
 
+      # The publish job checks the files it downloads against this, so that only what
+      # this job built can be published
+      - name: Record what was built
+        id: digest
+        run: echo "digest=$(cd dist && LC_ALL=C sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -91,6 +98,10 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: The files are the ones the build job made
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+        run: test -n "$EXPECTED" && test "$(cd dist && LC_ALL=C sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$EXPECTED"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   testpypi:
@@ -107,6 +118,10 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: The files are the ones the build job made
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+        run: test -n "$EXPECTED" && test "$(cd dist && LC_ALL=C sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$EXPECTED"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
