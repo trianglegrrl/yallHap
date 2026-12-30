@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- A tree node with no prior, or a prior of zero, now stops a Bayesian call with an error.
+  Before, such a node was given an even share or a very small number. No tree the loader
+  accepts has one, so no call changes.
+- The note `classify --ancient` prints about its relaxed minimums takes its numbers from
+  the minimums in force, not from text.
+
 ## 2.3.1 (2026-12-29)
 
 The classifier, its output and every reported number are the same as in 2.3.0. This release

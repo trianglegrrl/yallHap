@@ -126,11 +126,16 @@ def _filter_options(
         )
     if ctx.get_parameter_source("min_depth") is default:
         min_depth = DEFAULTS.ancient_min_depth
-        click.echo("Note: Using min-depth=1 for ancient mode (override with --min-depth)", err=True)
+        click.echo(
+            f"Note: Using min-depth={min_depth} for ancient mode (override with --min-depth)",
+            err=True,
+        )
     if ctx.get_parameter_source("min_quality") is default:
         min_quality = DEFAULTS.ancient_min_quality
         click.echo(
-            "Note: Using min-quality=0 for ancient mode (override with --min-quality)", err=True
+            f"Note: Using min-quality={min_quality} for ancient mode "
+            "(override with --min-quality)",
+            err=True,
         )
     return min_depth, min_quality
 

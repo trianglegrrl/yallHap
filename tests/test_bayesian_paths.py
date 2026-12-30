@@ -45,8 +45,7 @@ def _reference_posteriors(
     representative = bayes._observed_representatives(branch_likelihoods)
     unnormalized: dict[str, float] = {}
     for hg, log_lik in path.items():
-        prior = bayes._prior.get(hg, 1.0 / len(path))
-        log_prior = math.log(prior) if prior > 0 else -100.0
+        log_prior = math.log(bayes._prior[hg])
         rep = representative[hg]
         unnormalized[rep] = unnormalized.get(rep, 0.0) + math.exp(log_lik - max_log_lik + log_prior)
     total = sum(unnormalized.values())

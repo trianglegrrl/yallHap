@@ -332,3 +332,35 @@ class TestAncientQualityDefault:
         assert [quality in depth_given[0], len(depth_given)] == [True, 1]
         assert [depth in quality_given[0], len(quality_given)] == [True, 1]
         assert neither == []
+
+    def test_the_note_names_the_minimums_in_force(
+        self, tree, snp_db, tmp_path, monkeypatch
+    ) -> None:
+        """The note's numbers are the configured ancient minimums, whatever they are."""
+        from dataclasses import replace
+
+        from yallhap import cli_common
+
+        monkeypatch.setattr(
+            cli_common,
+            "DEFAULTS",
+            replace(DEFAULTS, ancient_min_depth=2, ancient_min_quality=5),
+        )
+        clf = _classifier(tree, snp_db)
+        vcf = write_vcf(tmp_path / "s.vcf.gz", site_alleles(clf), {"S1": _lineage(clf)})
+        res = CliRunner().invoke(
+            cli.main,
+            [
+                "classify",
+                str(vcf),
+                "-t",
+                str(MINITREE_DIR / "tree.json"),
+                "-s",
+                str(MINITREE_DIR / "snps_grch38.csv"),
+                "-r",
+                "grch38",
+                "--ancient",
+            ],
+        )
+        notes = [line for line in res.stderr.splitlines() if "ancient mode" in line]
+        assert ["min-depth=2 " in notes[0], "min-quality=5 " in notes[1]] == [True, True]
