@@ -45,7 +45,7 @@ def read_tree(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     parent: dict[str, str] = {}
     by_snp: dict[str, str] = {}
     waiting = [(child, ROOT) for child in top["children"]]
-    while waiting:  # a loop, not recursion: the tree is deeper than Python's limit allows
+    while waiting:  # a loop, not recursion
         node, above = waiting.pop()
         name = node.get("id") if isinstance(node, dict) else None
         if not isinstance(name, str) or not name:

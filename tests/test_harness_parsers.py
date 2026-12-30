@@ -361,13 +361,15 @@ def test_a_file_that_is_not_a_tree_is_refused(tmp_path: Path) -> None:
         mapping.yfull(_tree(tmp_path, {"A": ["B"]}))
 
 
-def test_a_deep_tree_is_read_without_recursion(tmp_path: Path) -> None:
-    node: dict = {"id": "N3000", "snps": "S3000"}
-    for depth in range(2999, 0, -1):
+def test_a_deep_tree_is_read(tmp_path: Path) -> None:
+    """400 levels: as deep as the json module reads on Python 3.11, whose limit is 1,000
+    nested calls and which spends two on each level (the node and its list of children)."""
+    node: dict = {"id": "N400", "snps": "S400"}
+    for depth in range(399, 0, -1):
         node = {"id": f"N{depth}", "snps": f"S{depth}", "children": [node]}
     parent, node_of = mapping.yfull(_tree(tmp_path, {"id": "", "snps": "", "children": [node]}))
-    assert len(parent) == 3000
-    assert node_of("N1-S3000") == "N3000"
+    assert len(parent) == 400
+    assert node_of("N1-S400") == "N400"
 
 
 def test_the_mapping_is_what_hk_scores_with() -> None:
