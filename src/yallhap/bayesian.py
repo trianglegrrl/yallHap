@@ -411,10 +411,12 @@ class BayesianClassifier:
         return sites
 
     def log_prior(self) -> list[float]:
-        """The log of each node's prior, in the tree's order."""
-        even = 1.0 / len(self.tree.nodes)
-        priors = (self._prior.get(name, even) for name in self.tree.nodes)
-        return [math.log(p) if p > 0 else -100.0 for p in priors]
+        """The log of each node's prior, in the tree's order.
+
+        Every node has a prior above zero (compute_coalescent_prior); one that is
+        missing or zero is an error here, not a value to guess.
+        """
+        return [math.log(self._prior[name]) for name in self.tree.nodes]
 
     def site_evidence(self, snp: SNP, variant: Variant, is_ancient: bool) -> BranchLikelihood:
         """What one call says at one site, as a branch with only that site."""
@@ -526,8 +528,7 @@ class BayesianClassifier:
 
         unnormalized: dict[str, float] = {}
         for hg, log_lik in path_log_likelihoods.items():
-            prior = self._prior.get(hg, 1.0 / len(path_log_likelihoods))
-            log_prior = math.log(prior) if prior > 0 else -100.0
+            log_prior = math.log(self._prior[hg])
             rep = representative[hg]
             unnormalized[rep] = unnormalized.get(rep, 0.0) + math.exp(
                 log_lik - max_log_lik + log_prior

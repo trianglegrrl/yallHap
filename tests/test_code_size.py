@@ -27,7 +27,6 @@ LONG_FUNCTIONS: dict[str, str] = {
     "bam.py:BAMReader.pileup_at_position": _KEPT_WHOLE,
     "bam.py:BAMReader.pileup_at_positions": _KEPT_WHOLE,
     "bayesian.py:compute_branch_likelihood": _KEPT_WHOLE,
-    "bayesian.py:BayesianClassifier.compute_posteriors": _KEPT_WHOLE,
     "classifier.py:HaplogroupClassifier.__init__": _KEPT_WHOLE,
     "classifier.py:HaplogroupClassifier._classify_bayesian": _KEPT_WHOLE,
     "classifier.py:classify": _KEPT_WHOLE,

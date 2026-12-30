@@ -796,6 +796,56 @@ class TestPriorInClassifier:
         assert abs(sum(p for _, p in coalescent_post) - 1.0) < 0.001
 
 
+class TestEveryNodeHasAPrior:
+    """A node without a prior, or with one of zero, is an error, not a guess."""
+
+    def _classifier(self, tree: Tree, snp_db: SNPDatabase) -> BayesianClassifier:
+        return BayesianClassifier(tree=tree, snp_db=snp_db, prior_type="uniform")
+
+    def _derived_at_1000(self) -> dict[int, Variant]:
+        return {
+            1000: Variant(
+                chrom="Y",
+                position=1000,
+                ref="C",
+                alt=("T",),
+                genotype=1,
+                quality=99,
+                allele_depth=(0, 30),
+            )
+        }
+
+    def test_log_prior_has_the_log_of_each_nodes_prior(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        """`log_prior` is the log of each node's prior, in the tree's order."""
+        clf = self._classifier(simple_tree, simple_snp_db)
+        even = math.log(1.0 / len(simple_tree.nodes))
+        assert clf.log_prior() == pytest.approx([even] * len(simple_tree.nodes))
+
+    def test_a_missing_prior_is_an_error(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        """A node the priors leave out stops the call; it is not given an even share."""
+        clf = self._classifier(simple_tree, simple_snp_db)
+        del clf._prior[next(iter(simple_tree.nodes))]
+        with pytest.raises(KeyError):
+            clf.log_prior()
+        with pytest.raises(KeyError):
+            clf.compute_posteriors(self._derived_at_1000())
+
+    def test_a_prior_of_zero_is_an_error(
+        self, simple_tree: Tree, simple_snp_db: SNPDatabase
+    ) -> None:
+        """A prior of zero stops the call; it is not replaced by a small number."""
+        clf = self._classifier(simple_tree, simple_snp_db)
+        clf._prior[next(iter(simple_tree.nodes))] = 0.0
+        with pytest.raises(ValueError):
+            clf.log_prior()
+        with pytest.raises(ValueError):
+            clf.compute_posteriors(self._derived_at_1000())
+
+
 class TestBayesianBranchLikelihoodRatios:
     """Test that branch likelihood uses log-likelihood ratios correctly."""
 
