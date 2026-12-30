@@ -1,0 +1,38 @@
+# What the pilot's calls are compared with. Neither truth is independent of the tools:
+# `kind` fixes what `hk` may report each one as (concordance; consistency with its own
+# call), and `cannot_show` says what it leaves open.
+
+[[truth]]
+id = "poznik-labels"
+kind = "tool-made"
+labels_made_by = "yhaplo: its calls for the 1000Y men on the 1000 Genomes Phase 3 chrY genotypes (Poznik et al. 2016, doi:10.1038/ng.3559), as in the `label` column of results/1kg_phase3/calls.tsv"
+labels = "harness/data/pilot.labels.tsv"
+dataset = "pilot"
+shares = { reference_data = ["the 1000 Genomes Phase 3 chrY genotypes every tool here reads", "GRCh37"], conventions = ["ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on"], code = ["yhaplo: the labels are yhaplo's calls"] }
+cannot_show = "Accuracy. The labels are a tool's calls on the same genotypes, so agreement is concordance with yhaplo. An error yhaplo and another tool share counts as agreement, and the yhaplo run here is compared with yhaplo's own calls, which favours it. A label is placed on the YFull tree by harness/mapping.py, by node name and then by SNP name; a label it cannot place is left out, and a conflict can come from that placement and not from the call."
+
+# The same labels against the calls on the thinned file. Without it no truth on the
+# thinned dataset yields conflicts, and the criterion could not be evaluated there.
+[[truth]]
+id = "poznik-labels-thin"
+kind = "tool-made"
+labels_made_by = "yhaplo, as for poznik-labels: the same file of labels, which yhaplo made from the full genotypes"
+labels = "harness/data/pilot.labels.tsv"
+dataset = "pilot-thin"
+shares = { reference_data = ["the 1000 Genomes Phase 3 chrY genotypes, of which the thinned file is 1,000 records", "GRCh37"], conventions = ["ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on"], code = ["yhaplo: the labels are yhaplo's calls"] }
+cannot_show = "Accuracy, as for poznik-labels. Also, the labels were made from the full genotypes, so agreement with them on the thinned file does not show that a thinned call is the best one the thinned data supports: a call that stops higher than the label can be all that 1,000 records allow, and a call at the label can be deeper than they support."
+
+[[truth]]
+id = "thin-vs-full"
+kind = "self-consistency"
+labels_made_by = "each tool's own call on the full file"
+pairs = "harness/data/pilot.pairs.tsv"
+dataset = "pilot-thin"
+config_pairs = [
+    ["yallhap-heuristic-thin", "yallhap-heuristic"],
+    ["yallhap-bayesian-thin", "yallhap-bayesian"],
+    ["yhaplo-thin", "yhaplo"],
+    ["haplogrouper-thin", "haplogrouper"],
+]
+shares = { reference_data = ["the same genotypes: the thinned file is 1,000 records of the full one"], code = ["the same tool, version and settings on both sides"] }
+cannot_show = "Whether either call is right: a tool that makes the same wrong call on both files is fully consistent. One draw of 1,000 records says nothing about other draws or other densities, and the draw is over all records, so each tool keeps a different share of its own markers."

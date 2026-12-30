@@ -1,0 +1,5 @@
+ID	Haplogroup	mismatchLoci	backMutLoci	thirdAlleleLoci
+S1	R1b1a1b1a1a2c1a			
+S2	I1a			
+S3	YRoot			
+S4	E1b1a1a1			

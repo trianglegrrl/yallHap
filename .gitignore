@@ -121,6 +121,18 @@ dmypy.json
 data/
 !data/.gitkeep
 
+# Of harness/data only the declarations are tracked: sample lists, labels and pairs
+# (.samples, .tsv) and manifests (.sha256). Anything else there, such as a genotype
+# file, stays ignored. The harness's artefacts (tool releases, the tree, the private
+# YBrowse copy) are not tracked either; bench.toml lists harness/artefacts and
+# harness/data/public in ignore_dirs.
+!/harness/data/
+/harness/data/*
+!/harness/data/*.samples
+!/harness/data/*.tsv
+!/harness/data/*.sha256
+/harness/artefacts/
+
 # Validation results
 validation_results*.json
 

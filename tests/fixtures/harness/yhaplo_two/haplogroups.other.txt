@@ -1,0 +1,4 @@
+HG02982  A0-V153         A0-V153         A0a1                     
+NA19919  E-CTS8030       E-CTS8030       E1b1a1a1c1a1c            
+NA12003  I-Z79           I-Z79           I2a2a1b2a2a1a1a1a1a1     
+HG00429  A               A               A                        

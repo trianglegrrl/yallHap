@@ -50,16 +50,16 @@ jobs:
         run: pip install -c constraints-dev.txt -e ".[dev]"
 
       - name: black
-        run: black --check src tests scripts
+        run: black --check src tests scripts harness
 
       - name: ruff
-        run: ruff check src tests scripts
+        run: ruff check src tests scripts harness
 
       - name: mypy
         run: mypy src
 
       - name: shellcheck
-        run: shellcheck --severity=warning scripts/*.sh
+        run: shellcheck --severity=warning scripts/*.sh harness/wrappers/*.sh
 
   test:
     name: Test Python ${{ matrix.python-version }}${{ matrix.min-pins && ' (minimum pins)' || '' }}

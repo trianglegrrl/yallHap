@@ -1,0 +1,2 @@
+input	status	sample	haplogroup	call_status	confidence	confidence_type	qc1	qc2	qc3	derived	ancestral	missing	path_derived	path_ancestral	path_missing	error
+pilot.vcf.gz	error															pilot.vcf.gz has no index (.tbi or .csi).
