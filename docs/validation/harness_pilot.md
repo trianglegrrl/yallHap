@@ -17,6 +17,12 @@ files `hk bench export` wrote, which are in
 are from `harness/bench.toml`; what was known before the run, and the htslib version, are
 from METHOD_LOG.md.
 
+The runs were made with harnesskit 0.1 (`harnesskit` in `export.json`). The files here were
+exported again from the same runs with harnesskit 0.2.0 (`exported_by`); no tool was run
+again. The accuracy and performance tables are unchanged. Two things differ: the verdict of the pass
+mark reads differently, and the export now gives the shares of the shuffled-label check.
+The sections on each say so.
+
 ## What was run
 
 - **Tools.** yallHap 2.3.1 (the wheel from PyPI) with the heuristic engine and with the
@@ -95,24 +101,37 @@ One criterion, in `pilot-full`: yallHap's primary configuration has no more conf
 the labels than each other tool's primary configuration (exact McNemar test, alpha 0.05),
 and no more no-calls. From `pilot-full/criteria.tsv`:
 
-| Measure | yallHap's configuration | Compared with | Repetition | yallHap | Other | Only yallHap | Only the other | p | n | Met |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| conflicts | `yallhap-heuristic` | `yhaplo` | 1 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| conflicts | `yallhap-heuristic` | `yhaplo` | 2 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| no-call | `yallhap-heuristic` | `yhaplo` | 1 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| no-call | `yallhap-heuristic` | `yhaplo` | 2 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| conflicts | `yallhap-heuristic` | `haplogrouper` | 1 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| conflicts | `yallhap-heuristic` | `haplogrouper` | 2 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| no-call | `yallhap-heuristic` | `haplogrouper` | 1 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
-| no-call | `yallhap-heuristic` | `haplogrouper` | 2 | 0 | 0 | 0 | 0 | 1 | 99 | yes |
+| Measure | yallHap's configuration | Compared with | Repetition | yallHap | Other | Only yallHap | Only the other | Placed, yallHap | Placed, other | Placed by both | p | n | Met | Reason |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| conflicts | `yallhap-heuristic` | `yhaplo` | 1 | 0 | 0 | 0 | 0 | 99 | 99 | 99 | 1 | 99 | yes | |
+| conflicts | `yallhap-heuristic` | `yhaplo` | 2 | 0 | 0 | 0 | 0 | 99 | 99 | 99 | 1 | 99 | yes | |
+| no-call | `yallhap-heuristic` | `yhaplo` | 1 | 0 | 0 | 0 | 0 | 99 | 99 | 99 | 1 | 99 | yes | |
+| no-call | `yallhap-heuristic` | `yhaplo` | 2 | 0 | 0 | 0 | 0 | 99 | 99 | 99 | 1 | 99 | yes | |
+| conflicts | `yallhap-heuristic` | `haplogrouper` | 1 | | | | | 99 | 0 | 0 | | 99 | | no unit was placed by both |
+| conflicts | `yallhap-heuristic` | `haplogrouper` | 2 | | | | | 99 | 0 | 0 | | 99 | | no unit was placed by both |
+| no-call | `yallhap-heuristic` | `haplogrouper` | 1 | 0 | 0 | 0 | 0 | 99 | 0 | 0 | 1 | 99 | yes | |
+| no-call | `yallhap-heuristic` | `haplogrouper` | 2 | 0 | 0 | 0 | 0 | 99 | 0 | 0 | 1 | 99 | yes | |
 
-Verdict, as `hk` wrote it: **not shown worse (p = 1, n = 99)**.
+Verdict, as `hk` wrote it: **cannot be evaluated**. Against each other tool
+(`by_competitor` in `export.json`): `yhaplo`, not shown worse (p = 1, n = 99);
+`haplogrouper`, cannot be evaluated.
 
-`hk` words a tested criterion this way and never as "met": no difference was detected.
-Here there was nothing to detect. No tool has a conflict or a no-call, so each comparison
-is 0 against 0 and p is 1. The comparison with HaploGrouper is between yallHap's 99 placed
-calls and 99 calls that could not be placed, which are never conflicts. Entry 1 expected
-this verdict before any run. It is not evidence about any tool.
+The comparison with HaploGrouper cannot be made. harnesskit 0.2.0 does not compare
+conflicts when no man was placed by both tools, and none of HaploGrouper's 99 calls is placed.
+Where one rival can be compared and another cannot, `hk` gives the whole criterion as
+"cannot be evaluated" (or "not met" if a comparison that can be made fails) and keeps each
+rival's own verdict.
+
+Against yhaplo, `hk` words a tested criterion as "not shown worse" and never as "met": no
+difference was detected. Here there was nothing to detect. No tool has a conflict or a
+no-call, so each comparison is 0 against 0 and p is 1. It is not evidence about any
+tool.
+
+harnesskit 0.1 gave this criterion, on these same runs, as "not shown worse (p = 1,
+n = 99)". It counted HaploGrouper's unplaceable calls as 0 conflicts and compared 0 with
+0. Entry 1 expected that verdict before any run, and gave the reason: an unplaceable call
+is never a conflict. harnesskit 0.2.0 reads the same results as above. No pass mark was
+changed.
 
 ## The thinned file
 
@@ -169,8 +188,15 @@ Before it scores, `hk` shuffles each truth's labels (or pair partners) among the
 requires the share of conflicts among the compared calls to be above the analysis's
 `canary_conflict_floor`, 0.5 here; otherwise it refuses to score. Both analyses were scored
 and exported, so the check passed for `poznik-labels` in `pilot-full` and for all three
-truths in `pilot`. harnesskit 0.1 does not print or export the shares themselves, so none
-is given here.
+truths in `pilot`. harnesskit 0.1 did not export the shares; 0.2.0 does, as `shuffle_check`
+in each `export.json`:
+
+| Analysis | Truth | Shuffled | Compared | Conflicts | Share | Floor |
+|---|---|---|---:|---:|---:|---:|
+| `pilot-full` | `poznik-labels` | labels | 197 | 197 | 1.000 | 0.5 |
+| `pilot` | `poznik-labels` | labels | 197 | 197 | 1.000 | 0.5 |
+| `pilot` | `poznik-labels-thin` | labels | 196 | 190 | 0.969 | 0.5 |
+| `pilot` | `thin-vs-full` | pair partners | 297 | 291 | 0.980 | 0.5 |
 
 METHOD_LOG.md entry 3 put the full file in an analysis of its own because the thinned
 truths might fall short of the floor. They did not.
@@ -215,9 +241,12 @@ not a comparison of the tools and should not be quoted as one.
 
 ## Reproducing it
 
-harnesskit is pinned in [harness/HARNESSKIT_COMMIT](../../harness/HARNESSKIT_COMMIT). With
-the artefacts under `harness/artefacts/` and the published VCF under
-`harness/data/public/`, in a clean checkout of the commit above:
+harnesskit is pinned in [harness/HARNESSKIT_COMMIT](../../harness/HARNESSKIT_COMMIT). The
+steps below are run in a clean checkout of yallHap commit `3e8399943c03`, with the
+artefacts under `harness/artefacts/` and the published VCF under `harness/data/public/`.
+The pin file of that commit installs harnesskit 0.1, at commit `71b8b161b8ec`, which made
+the runs. To get the files shown here, install harnesskit 0.2.0 instead, at
+`48b1d956bc446fa1ff33019cd3cceb7cc4e53330`:
 
 ```bash
 hk bench check --imports

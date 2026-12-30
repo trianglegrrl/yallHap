@@ -17,7 +17,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "haplogrouper-thin": {
       "install_sha256": {
@@ -28,7 +29,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-bayesian": {
       "install_sha256": {
@@ -39,7 +41,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-bayesian-thin": {
       "install_sha256": {
@@ -50,7 +53,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-heuristic": {
       "install_sha256": {
@@ -61,7 +65,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-heuristic-thin": {
       "install_sha256": {
@@ -72,7 +77,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yhaplo": {
       "install_sha256": {
@@ -83,7 +89,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yhaplo-thin": {
       "install_sha256": {
@@ -94,7 +101,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     }
   },
   "criteria": [],
@@ -108,10 +116,11 @@
     "yhaplo": 0,
     "yhaplo-thin": 0
   },
+  "dropped_truths": [],
   "excluded": [],
   "exported_by": {
-    "source_sha256": "5c4ad6d75d8d3099582a2025386c7d89f2b8a7435a8e06105a95b42075112609",
-    "version": "0.1.0.dev0"
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
   },
   "flagged": [],
   "harnesskit": {
@@ -895,6 +904,7 @@
   ],
   "not_published": [],
   "not_run": [],
+  "not_subject_code": [],
   "other_runs_under_this_lock": [],
   "protocol_hash": "a8032dc60c7be8d15cfbb82080a6d78c3cad4be3f8628368af2f9bafaed936d2",
   "relation_changes": [],
@@ -1111,6 +1121,35 @@
       }
     ]
   },
+  "shuffle_check": [
+    {
+      "compared": 197,
+      "conflict_share": 1.0,
+      "conflicts": 197,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "poznik-labels"
+    },
+    {
+      "compared": 196,
+      "conflict_share": 0.9693877551020408,
+      "conflicts": 190,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "poznik-labels-thin"
+    },
+    {
+      "compared": 297,
+      "conflict_share": 0.9797979797979798,
+      "conflicts": 291,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "thin-vs-full"
+    }
+  ],
   "started": "2026-12-30T13:46:54.666589+00:00",
   "subject_hash": "59359cea25864f2dda3e6892a6fffa1647f6c737edec3c9ee73f5ae31ca69edf",
   "terms_state": {
@@ -1204,5 +1243,6 @@
       },
       "shares_reason": ""
     }
-  ]
+  ],
+  "unhashed_beside_hashed": null
 }

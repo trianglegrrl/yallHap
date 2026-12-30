@@ -145,6 +145,11 @@ def test_one_label_is_unplaceable_which_leaves_99() -> None:
     )
 
 
+def _shown(value: str) -> str:
+    """A number of criteria.tsv as the page writes it; an empty cell stays empty."""
+    return f"{float(value):g}" if value else ""
+
+
 def test_the_pass_mark_table_and_verdict_are_the_export() -> None:
     section = _sections()["The pass mark"]
     (table,) = _tables(section)
@@ -160,15 +165,52 @@ def test_the_pass_mark_table_and_verdict_are_the_export() -> None:
             "Other": row["b_value"],
             "Only yallHap": row["a_only"],
             "Only the other": row["b_only"],
-            "p": f"{float(row['p']):g}",
+            "Placed, yallHap": row["a_placed"],
+            "Placed, other": row["b_placed"],
+            "Placed by both": row["both_placed"],
+            "p": _shown(row["p"]),
             "n": row["n"],
-            "Met": "yes" if row["met"] == "True" else "no",
+            "Met": {"True": "yes", "False": "no", "": ""}[row["met"]],
+            "Reason": row["reason"],
         }
-    verdicts = {row["verdict"] for row in exported}
-    assert verdicts == {criterion["verdict"] for criterion in _export("pilot-full")["criteria"]}
-    (verdict,) = verdicts
-    assert f"Verdict, as `hk` wrote it: **{verdict}**." in section
+    (criterion,) = _export("pilot-full")["criteria"]
+    assert {row["verdict"] for row in exported} == {criterion["verdict"]}
+    assert f"Verdict, as `hk` wrote it: **{criterion['verdict']}**." in section
+    each = "; ".join(f"`{rival['b']}`, {rival['verdict']}" for rival in criterion["by_competitor"])
+    assert len(criterion["by_competitor"]) == 2
+    assert f"(`by_competitor` in `export.json`): {each}." in " ".join(section.split())
     assert _tsv("pilot", "criteria") == [] and _export("pilot")["criteria"] == []
+
+
+def test_the_shuffled_label_shares_are_the_export() -> None:
+    (table,) = _tables(_sections()["The shuffled-label check"])
+    exported = [
+        {
+            "Analysis": analysis,
+            "Truth": check["truth"],
+            "Shuffled": check["shuffled"],
+            "Compared": str(check["compared"]),
+            "Conflicts": str(check["conflicts"]),
+            "Share": f"{check['conflict_share']:.3f}",
+            "Floor": f"{check['floor']:g}",
+        }
+        for analysis in ANALYSES
+        for check in _export(analysis)["shuffle_check"]
+    ]
+    assert table == exported and len(table) == 4
+
+
+@pytest.mark.skipif(not (REPO / "harness").is_dir(), reason="no harness/ (the sdist)")
+def test_the_page_names_the_versions_that_ran_and_exported() -> None:
+    for analysis in ANALYSES:
+        export = _export(analysis)
+        assert export["harnesskit"]["version"].startswith("0.1.")
+        assert export["exported_by"]["version"] == "0.2.0"
+    flat = _flat()
+    assert "The runs were made with harnesskit 0.1 (`harnesskit` in `export.json`)" in flat
+    assert "exported again from the same runs with harnesskit 0.2.0 (`exported_by`)" in flat
+    pin = (REPO / "harness" / "HARNESSKIT_COMMIT").read_text(encoding="utf-8").strip()
+    assert f"install harnesskit 0.2.0 instead, at `{pin}`" in flat
 
 
 @pytest.mark.parametrize("analysis", ANALYSES)
@@ -242,8 +284,7 @@ def _quoted() -> list[str]:
         f"{on_full('yallhap-bayesian', 'exact')} exact, {on_full('yallhap-bayesian', 'deeper')} "
         f"deeper; yhaplo {on_full('yhaplo', 'exact')} exact, {on_full('yhaplo', 'deeper')} deeper; "
         f"HaploGrouper {on_full('haplogrouper', 'unplaceable')} unplaceable",
-        f"between yallHap's {on_full('yallhap-heuristic', 'n')} placed calls and "
-        f"{on_full('haplogrouper', 'unplaceable')} calls that could not be placed",
+        f"none of HaploGrouper's {on_full('haplogrouper', 'unplaceable')} calls is placed",
         f"stop above the label: {on_thin('yallhap-heuristic-thin', 'shallower')} of "
         f"{on_thin('yallhap-heuristic-thin', 'n')} for yallHap's heuristic engine, "
         f"{on_thin('yallhap-bayesian-thin', 'shallower')} for its Bayesian engine and "

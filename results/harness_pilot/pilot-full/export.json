@@ -17,7 +17,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-bayesian": {
       "install_sha256": {
@@ -28,7 +29,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yallhap-heuristic": {
       "install_sha256": {
@@ -39,7 +41,8 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     },
     "yhaplo": {
       "install_sha256": {
@@ -50,138 +53,189 @@
         "arch": "x86_64",
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
-      }
+      },
+      "variant": ""
     }
   },
   "criteria": [
     {
+      "by_competitor": [
+        {
+          "b": "yhaplo",
+          "verdict": "not shown worse (p = 1, n = 99)"
+        },
+        {
+          "b": "haplogrouper",
+          "verdict": "cannot be evaluated"
+        }
+      ],
+      "by_variant": [
+        {
+          "by_competitor": [
+            {
+              "b": "yhaplo",
+              "verdict": "not shown worse (p = 1, n = 99)"
+            },
+            {
+              "b": "haplogrouper",
+              "verdict": "cannot be evaluated"
+            }
+          ],
+          "variant": "",
+          "verdict": "cannot be evaluated"
+        }
+      ],
       "compare": "subject-vs-each",
       "comparisons": [
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "yhaplo",
           "b_only": 0,
+          "b_placed": 99,
           "b_value": 0,
+          "both_placed": 99,
           "measure": "conflicts",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 1,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
         },
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "yhaplo",
           "b_only": 0,
+          "b_placed": 99,
           "b_value": 0,
+          "both_placed": 99,
           "measure": "conflicts",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 2,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
         },
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "yhaplo",
           "b_only": 0,
+          "b_placed": 99,
           "b_value": 0,
+          "both_placed": 99,
           "measure": "no-call",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 1,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
         },
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "yhaplo",
           "b_only": 0,
+          "b_placed": 99,
           "b_value": 0,
+          "both_placed": 99,
           "measure": "no-call",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 2,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
+        },
+        {
+          "a": "yallhap-heuristic",
+          "a_placed": 99,
+          "b": "haplogrouper",
+          "b_placed": 0,
+          "both_placed": 0,
+          "measure": "conflicts",
+          "met": null,
+          "n": 99,
+          "reason": "no unit was placed by both",
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": ""
+        },
+        {
+          "a": "yallhap-heuristic",
+          "a_placed": 99,
+          "b": "haplogrouper",
+          "b_placed": 0,
+          "both_placed": 0,
+          "measure": "conflicts",
+          "met": null,
+          "n": 99,
+          "reason": "no unit was placed by both",
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": ""
         },
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "haplogrouper",
           "b_only": 0,
+          "b_placed": 0,
           "b_value": 0,
-          "measure": "conflicts",
+          "both_placed": 0,
+          "measure": "no-call",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 1,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
         },
         {
           "a": "yallhap-heuristic",
           "a_only": 0,
+          "a_placed": 99,
           "a_value": 0,
           "b": "haplogrouper",
           "b_only": 0,
+          "b_placed": 0,
           "b_value": 0,
-          "measure": "conflicts",
-          "met": true,
-          "n": 99,
-          "p": 1.0,
-          "repetition": 2,
-          "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
-        },
-        {
-          "a": "yallhap-heuristic",
-          "a_only": 0,
-          "a_value": 0,
-          "b": "haplogrouper",
-          "b_only": 0,
-          "b_value": 0,
-          "measure": "no-call",
-          "met": true,
-          "n": 99,
-          "p": 1.0,
-          "repetition": 1,
-          "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
-        },
-        {
-          "a": "yallhap-heuristic",
-          "a_only": 0,
-          "a_value": 0,
-          "b": "haplogrouper",
-          "b_only": 0,
-          "b_value": 0,
+          "both_placed": 0,
           "measure": "no-call",
           "met": true,
           "n": 99,
           "p": 1.0,
           "repetition": 2,
           "tree": "yfull-14.06.0",
-          "truth": "poznik-labels"
+          "truth": "poznik-labels",
+          "variant": ""
         }
       ],
       "criterion": 1,
       "measure": "conflicts",
       "rule": "not-worse",
-      "verdict": "not shown worse (p = 1, n = 99)"
+      "verdict": "cannot be evaluated"
     }
   ],
   "disagreement": {
@@ -190,10 +244,11 @@
     "yallhap-heuristic": 0,
     "yhaplo": 0
   },
+  "dropped_truths": [],
   "excluded": [],
   "exported_by": {
-    "source_sha256": "5c4ad6d75d8d3099582a2025386c7d89f2b8a7435a8e06105a95b42075112609",
-    "version": "0.1.0.dev0"
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
   },
   "flagged": [],
   "harnesskit": {
@@ -516,6 +571,7 @@
   ],
   "not_published": [],
   "not_run": [],
+  "not_subject_code": [],
   "other_runs_under_this_lock": [],
   "protocol_hash": "114b859cb8b1b2d7ea02df8ac04c5d2c7fd6b1541d06c20dc7f7f7c52b56ce7e",
   "relation_changes": [],
@@ -601,6 +657,17 @@
       }
     ]
   },
+  "shuffle_check": [
+    {
+      "compared": 197,
+      "conflict_share": 1.0,
+      "conflicts": 197,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "poznik-labels"
+    }
+  ],
   "started": "2026-12-30T13:45:02.315676+00:00",
   "subject_hash": "59359cea25864f2dda3e6892a6fffa1647f6c737edec3c9ee73f5ae31ca69edf",
   "terms_state": {
@@ -654,5 +721,6 @@
       },
       "shares_reason": ""
     }
-  ]
+  ],
+  "unhashed_beside_hashed": null
 }
