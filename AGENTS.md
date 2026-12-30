@@ -19,10 +19,13 @@ Install with the pinned lint tools, then run what CI runs (`.github/workflows/ci
 
 ```bash
 pip install -c constraints-dev.txt -e ".[dev]"
+pip install "git+https://github.com/trianglegrrl/harnesskit@$(cat harness/HARNESSKIT_COMMIT)"
 black --check src tests scripts harness
 ruff check src tests scripts harness
 mypy src
 shellcheck --severity=warning scripts/*.sh harness/wrappers/*.sh
+hk bench check --imports
+hk log check
 pytest -n auto -W error --cov=src/yallhap --cov-report=xml --cov-fail-under=85
 ```
 

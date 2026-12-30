@@ -247,3 +247,19 @@ def test_release_publishes_only_the_files_the_build_job_made() -> None:
             < check
             < job.index("pypa/gh-action-pypi-publish")
         )
+
+
+def test_ci_checks_the_harness_declarations_at_the_pinned_commit() -> None:
+    """The hk job installs harnesskit at the commit the pin file names, never from a
+    branch, and runs both checks that need no artefact."""
+    job = _ci_workflow().split("\n  harness:\n", 1)[1].split("\n  test:\n", 1)[0]
+    assert re.findall(r"^ +(?:- )?run: (.*)$", job, re.M) == [
+        'pip install "git+https://github.com/trianglegrrl/harnesskit'
+        '@$(cat harness/HARNESSKIT_COMMIT)"',
+        "hk bench check --imports",
+        "hk log check",
+    ]
+    # Keys that could skip a step, or let it pass without running its command
+    assert not re.search(r"^ +(?:- )?(?:if|needs|shell|continue-on-error):", job, re.M)
+    pin = (REPO / "harness" / "HARNESSKIT_COMMIT").read_text().strip()
+    assert re.fullmatch(r"[0-9a-f]{40}", pin)

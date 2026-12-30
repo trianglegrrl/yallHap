@@ -61,6 +61,31 @@ jobs:
       - name: shellcheck
         run: shellcheck --severity=warning scripts/*.sh harness/wrappers/*.sh
 
+  harness:
+    name: Harness declarations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # harnesskit is installed at the commit harness/HARNESSKIT_COMMIT names,
+      # never from a branch, so a change to it reaches this project only by
+      # a change to that file
+      - name: Install hk at the pinned commit
+        run: pip install "git+https://github.com/trianglegrrl/harnesskit@$(cat harness/HARNESSKIT_COMMIT)"
+
+      # The declarations parse and name what they use; the artefacts are not
+      # here, so nothing is hashed or run
+      - name: hk bench check
+        run: hk bench check --imports
+
+      - name: hk log check
+        run: hk log check
+
   test:
     name: Test Python ${{ matrix.python-version }}${{ matrix.min-pins && ' (minimum pins)' || '' }}
     runs-on: ubuntu-latest
