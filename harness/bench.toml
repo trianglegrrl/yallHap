@@ -1,11 +1,8 @@
 # Declarations for harnesskit (`hk`), pinned in harness/HARNESSKIT_COMMIT.
 #
-# One analysis, `pilot`: a trial of the harness on 100 men of 1000 Genomes Phase 3.
-# It is not a benchmark of yallHap and supports no claim. METHOD_LOG.md, entry 1, says
-# what was known before it.
-#
-# A value that is "TODO ..." is a placeholder. `hk bench check` lists them, and
-# `hk lock add` refuses while one is left.
+# Two analyses, `pilot` and `pilot-full`: a trial of the harness on 100 men of
+# 1000 Genomes Phase 3. It is not a benchmark of yallHap and supports no claim.
+# METHOD_LOG.md says what was known before it.
 #
 # Files that are not committed sit in two folders that git ignores and that the search
 # for stray files skips (`ignore_dirs`): harness/artefacts holds the tools, the tree
@@ -17,28 +14,41 @@ ignore_dirs = ["harness/artefacts", "harness/data/public"]
 
 [project.launchers]
 bash = []
-python3 = []
 
-# --- the analysis -------------------------------------------------------------------
+# --- the analyses ------------------------------------------------------------------
 
+# `pilot` is the analysis METHOD_LOG.md entry 1 planned: all eight configs, both files,
+# three truths. It has no pass mark (entry 2).
 [analysis.pilot]
 inclusion_rule = "yallHap and the two other tools agreed for the pilot, yhaplo and HaploGrouper; all three read a multi-sample GRCh37 VCF. The list is short on purpose and is not a survey: the preprint's comparison also ran Yleaf, ybyra and pathPhynder, which the pilot leaves out."
 scoring_trees = ["yfull-14.06.0"]
 protocol_files = ["harness/wrappers/install_wheel.sh"]
-# The owner has not set these two yet (METHOD_LOG.md entry 2 will).
-max_no_call = "TODO: the owner sets the largest share of no-calls a run may have before it is flagged"
-canary_conflict_floor = "TODO: the owner sets the share of conflicts that shuffled labels must exceed"
+# METHOD_LOG.md entry 2 sets these two, and says why.
+max_no_call = 0.05
+canary_conflict_floor = 0.5
+
+# `pilot-full` is the full file alone: the four full-file configs of `pilot`, run again
+# under a lock of its own, with the labels as its one truth (METHOD_LOG.md entry 3).
+# One conflict floor holds for every truth of an analysis, and one truth below it
+# refuses all of the analysis's scoring, so the full file is kept apart from the
+# thinned file's check.
+[analysis.pilot-full]
+inclusion_rule = "yallHap and the two other tools agreed for the pilot, yhaplo and HaploGrouper; all three read a multi-sample GRCh37 VCF. The list is short on purpose and is not a survey: the preprint's comparison also ran Yleaf, ybyra and pathPhynder, which the pilot leaves out."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh"]
+max_no_call = 0.05
+canary_conflict_floor = 0.5
 
 # The one pass mark. It is declared to exercise the code that judges a criterion: this
 # is a pilot and the verdict is not a claim about any tool. yallHap's primary config
 # must not have more conflicts than each other tool's, by an exact McNemar test, and
 # must not buy that with more no-calls.
-[[analysis.pilot.criterion]]
+[[analysis.pilot-full.criterion]]
 measure = "conflicts"
 compare = "subject-vs-each"
 rule = "not-worse"
 test = "mcnemar-exact"
-alpha = "TODO: the owner sets the significance level"
+alpha = 0.05
 guard = ["no-call"]
 
 # --- trees --------------------------------------------------------------------------
@@ -48,7 +58,7 @@ guard = ["no-call"]
 [[tree]]
 id = "yfull-14.06.0"
 artefact = { path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d", url = "https://raw.githubusercontent.com/YFullTeam/YTree/master/ytree/tree_14.06.0.zip" }
-terms = "TODO: the terms the YFullTeam/YTree repository states, read at the source"
+terms = "CC BY 4.0. LICENSE.md of github.com/YFullTeam/YTree is the text of the `Creative Commons Attribution 4.0 International Public License` (read 2026-12-30 at commit 3b60781f9b77f4f020b34edefe739260a4ed5d54; the file was last changed 2020-05-03). README.md states no terms"
 mapping = "harness.mapping:yfull"
 
 # yhaplo and HaploGrouper call on trees of their own. `hk` asks which declared tree a
@@ -106,13 +116,13 @@ parser = "harness.parsers:parse_yallhap"
 id = "yhaplo"
 status = "run"
 version = "2.1.18"
-artefact = { path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "TODO: sha256 of the wheel built from the 2.1.18 tag" }
+artefact = { path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" }
 resources = [
-    { id = "release", path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "TODO: the same wheel; it holds the tree yhaplo calls on" },
+    { id = "release", path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" },
 ]
 terms = "23andMe's licence for yhaplo: non-commercial research use"
 terms_state = "cleared"
-settings_source = "TODO: cite where yhaplo's documentation gives `yhaplo -i <vcf> -o <directory>`. The preprint's comparison ran that command with every default (paper results archive, doi:10.5281/zenodo.25765788)"
+settings_source = "yhaplo at the 2.1.18 tag. README.md gives no command for a user's own file: line 38 refers to `yhaplo --help` for the options, and line 161 lists an indexed VCF (.vcf.gz, .vcf.gz.tbi) as an input format. The help text is in yhaplo/api/command_line_args.py: -i/--input, the input file (lines 45-46), and -o/--out_dir, the output directory (lines 62-63). No other option is given, so every other setting is yhaplo's default. yhaplo_manual.pdf was not read. The preprint's comparison ran `yhaplo -i <vcf> -o <directory>` (paper results archive, doi:10.5281/zenodo.25765788)"
 timeout_s = 3600
 prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}", "vcf"]
 prepare_network = true
@@ -122,20 +132,25 @@ output = "directory"
 parser = "harness.parsers:parse_yhaplo"
 
 # HaploGrouper is a checkout of gitlab.com/bio_anth_decode/haploGrouper at the commit in
-# `version`, run by the `python3` on PATH, which must be able to import numpy.
+# `version`. It is a script and needs numpy, so `prepare` makes a virtual environment
+# with numpy at the version the pilot's first unscored run used, and the script is run
+# by that environment's Python.
 [[tool]]
 id = "haplogrouper"
 status = "run"
 version = "c971dbb599cb12d1a847a7454914592b67a2e453"
-artefact = { path = "harness/artefacts/haploGrouper", manifest = "TODO: harness/data/haplogrouper-c971dbb.sha256, written from the checkout" }
+artefact = { path = "harness/artefacts/haploGrouper", manifest = "harness/data/haplogrouper-c971dbb.sha256" }
 resources = [
-    { id = "isogg2019-tree", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019_tree.txt", sha256 = "TODO: sha256 of this file at c971dbb" },
-    { id = "isogg2019-loci-b37", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b37.txt", sha256 = "TODO: sha256 of this file at c971dbb" },
+    { id = "isogg2019-tree", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019_tree.txt", sha256 = "a9c6ad470de33227263d5578321ce8a404c7a500d61ca9a27d813c4fe940753d" },
+    { id = "isogg2019-loci-b37", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b37.txt", sha256 = "d321c7a183abb4119622f9ae1ad68f0f066909f93ff22a79f4a8e71cc7666cf8" },
 ]
 terms = "Apache-2.0"
 settings_source = "HaploGrouper's README, as read for the preprint's comparison: the ISOGG 2019 tree with the isogg2019-decode1 locus file, which the README recommends, and -m, which only lists more detail (paper results archive, doi:10.5281/zenodo.25765788, DEVIATIONS.md entry 25)"
 timeout_s = 3600
-run = ["python3", "{artefact_dir}/haploGrouper.py", "-v", "{input}/pilot.vcf.gz", "-t", "{resource:isogg2019-tree}", "-l", "{resource:isogg2019-loci-b37}", "-m", "-o", "{output}"]
+prepare = ["bash", "harness/wrappers/install_packages.sh", "{install}", "numpy==2.5.5"]
+prepare_network = true
+wrapper = "harness/wrappers/install_packages.sh"
+run = ["{install}/bin/python", "{artefact_dir}/haploGrouper.py", "-v", "{input}/pilot.vcf.gz", "-t", "{resource:isogg2019-tree}", "-l", "{resource:isogg2019-loci-b37}", "-m", "-o", "{output}"]
 output = "file"
 parser = "harness.parsers:parse_haplogrouper"
 
@@ -172,7 +187,7 @@ run = ["bash", "{artefact}", "{resource:thin}", "{output}/pilot.vcf.gz", "{input
 [[dataset]]
 id = "pilot"
 public = true
-manifest = "TODO: harness/data/phase3-chrY.sha256, the sha256 of public/ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz"
+manifest = "harness/data/phase3-chrY.sha256"
 samples = "harness/data/pilot.samples"
 
 # The same men at 1,000 of the file's records, one draw. `hk` 0.1 requires `depths` of a
@@ -181,7 +196,7 @@ samples = "harness/data/pilot.samples"
 [[dataset]]
 id = "pilot-thin"
 public = true
-manifest = "TODO: harness/data/phase3-chrY.sha256, as for the dataset pilot"
+manifest = "harness/data/phase3-chrY.sha256"
 samples = "harness/data/pilot.samples"
 pairs = "harness/data/pilot.pairs.tsv"
 derived_from = "pilot"
@@ -195,7 +210,7 @@ dataset = "pilot"
 tools = ["yallhap", "yhaplo", "haplogrouper"]
 format = "vcf"
 made_by = "as published"
-manifest = "TODO: harness/data/phase3-chrY.sha256"
+manifest = "harness/data/phase3-chrY.sha256"
 
 [[input]]
 id = "pilot-vcf"
@@ -204,7 +219,7 @@ tools = ["yallhap", "yhaplo", "haplogrouper"]
 format = "vcf"
 made_by = "subset"
 from_input = "phase3-chrY"
-manifest = "TODO: harness/data/pilot-vcf.sha256, listing pilot.vcf.gz and pilot.vcf.gz.tbi"
+manifest = "harness/data/pilot-vcf.sha256"
 
 # `hk` wants the source of a conversion to be an input of the same dataset, so the
 # published file is declared once for each dataset.
@@ -214,7 +229,7 @@ dataset = "pilot-thin"
 tools = ["yallhap", "yhaplo", "haplogrouper"]
 format = "vcf"
 made_by = "as published"
-manifest = "TODO: harness/data/phase3-chrY.sha256"
+manifest = "harness/data/phase3-chrY.sha256"
 
 [[input]]
 id = "pilot-thin-vcf"
@@ -223,15 +238,17 @@ tools = ["yallhap", "yhaplo", "haplogrouper"]
 format = "vcf"
 made_by = "thin"
 from_input = "phase3-chrY-thin-source"
-manifest = "TODO: harness/data/pilot-thin-vcf.sha256, listing pilot.vcf.gz and pilot.vcf.gz.tbi"
+manifest = "harness/data/pilot-thin-vcf.sha256"
 
 # --- configurations -----------------------------------------------------------------
 
 # yallHap's primary configuration is the heuristic engine, its default; the Bayesian
 # engine is secondary.
+# The four configs on the full file belong to both analyses, and each analysis's
+# `hk bench run` runs them.
 [[config]]
 id = "yallhap-heuristic"
-analysis = ["pilot"]
+analysis = ["pilot", "pilot-full"]
 tool = "yallhap"
 input = "pilot-vcf"
 tree = "yfull-14.06.0"
@@ -242,7 +259,7 @@ primary = true
 
 [[config]]
 id = "yallhap-bayesian"
-analysis = ["pilot"]
+analysis = ["pilot", "pilot-full"]
 tool = "yallhap"
 input = "pilot-vcf"
 tree = "yfull-14.06.0"
@@ -253,7 +270,7 @@ primary = false
 
 [[config]]
 id = "yhaplo"
-analysis = ["pilot"]
+analysis = ["pilot", "pilot-full"]
 tool = "yhaplo"
 input = "pilot-vcf"
 tree = "yhaplo-isogg-2016"
@@ -263,7 +280,7 @@ primary = true
 
 [[config]]
 id = "haplogrouper"
-analysis = ["pilot"]
+analysis = ["pilot", "pilot-full"]
 tool = "haplogrouper"
 input = "pilot-vcf"
 tree = "haplogrouper-isogg-2019"

@@ -11,8 +11,8 @@ dataset = "pilot"
 shares = { reference_data = ["the 1000 Genomes Phase 3 chrY genotypes every tool here reads", "GRCh37"], conventions = ["ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on"], code = ["yhaplo: the labels are yhaplo's calls"] }
 cannot_show = "Accuracy. The labels are a tool's calls on the same genotypes, so agreement is concordance with yhaplo. An error yhaplo and another tool share counts as agreement, and the yhaplo run here is compared with yhaplo's own calls, which favours it. A label is placed on the YFull tree by harness/mapping.py, by node name and then by SNP name; a label it cannot place is left out, and a conflict can come from that placement and not from the call."
 
-# The same labels against the calls on the thinned file. Without it no truth on the
-# thinned dataset yields conflicts, and the criterion could not be evaluated there.
+# The same labels against the calls on the thinned file. No pass mark reads it: the one
+# criterion is in the analysis `pilot-full`, which has no config on the thinned file.
 [[truth]]
 id = "poznik-labels-thin"
 kind = "tool-made"
