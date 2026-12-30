@@ -219,3 +219,31 @@ def test_no_other_job_runs_on_macos_or_the_owners_runner() -> None:
                 continue
             for word in ("self-hosted", "popgen-mac", "macos", "ARM64"):
                 assert word.lower() not in line.lower(), f"{workflow.name}: {line.strip()}"
+
+
+DIST_DIGEST = "(cd dist && LC_ALL=C sha256sum -- * | sha256sum | cut -d' ' -f1)"
+
+
+def test_release_publishes_only_the_files_the_build_job_made() -> None:
+    # The macOS tests run on the owner's own Mac before the build. The built files
+    # reach the publish job through the artifact store, so the publish job checks
+    # them against a digest the build job hands over directly.
+    workflow = REPO / ".github" / "workflows" / "release.yml"
+    if not workflow.exists():
+        pytest.skip("no .github directory (running from the sdist)")
+    text = workflow.read_text()
+    build = text.split("\n  build:\n", 1)[1].split("\n  publish:\n", 1)[0]
+    assert "      digest: ${{ steps.digest.outputs.digest }}\n" in build
+    assert f'echo "digest=$({DIST_DIGEST[1:-1]})" >> "$GITHUB_OUTPUT"' in build
+    assert build.index("id: digest") < build.index("actions/upload-artifact")
+    for name, rest in (("publish", "\n  testpypi:\n"), ("testpypi", None)):
+        job = text.split(f"\n  {name}:\n", 1)[1]
+        job = job.split(rest, 1)[0] if rest else job
+        assert "EXPECTED: ${{ needs.build.outputs.digest }}" in job
+        assert f'test -n "$EXPECTED" && test "${DIST_DIGEST}" = "$EXPECTED"' in job
+        check = job.index('= "$EXPECTED"')
+        assert (
+            job.index("actions/download-artifact")
+            < check
+            < job.index("pypa/gh-action-pypi-publish")
+        )
