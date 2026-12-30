@@ -287,10 +287,10 @@ def test_checksums_declared_for_committed_files_are_theirs() -> None:
         assert hashlib.sha256((REPO / path).read_bytes()).hexdigest() == declared, path
 
 
-def test_every_other_checksum_is_a_digest_or_a_placeholder() -> None:
+def test_every_other_checksum_is_a_digest() -> None:
+    """No placeholder is left: `hk lock add` refuses one."""
     for path, declared in _declared_files():
-        digest = len(declared) == 64 and set(declared) <= set("0123456789abcdef")
-        assert digest or declared.startswith("TODO"), path
+        assert len(declared) == 64 and set(declared) <= set("0123456789abcdef"), path
 
 
 def test_the_harnesskit_pin_is_a_full_commit_hash() -> None:
@@ -341,18 +341,98 @@ def _yields(measure: str, kind: str) -> bool:
     return True
 
 
-def test_every_primary_configs_dataset_has_a_truth_for_the_criterion() -> None:
-    """`subject-vs-each` compares the primaries on every dataset. Where no truth of a
-    dataset yields the measure, the verdict can only be "cannot be evaluated"."""
-    bench = tomllib.loads((HARNESS / "bench.toml").read_text())
-    truths = tomllib.loads((HARNESS / "truth.toml").read_text())["truth"]
+def _bench() -> dict:
+    return tomllib.loads((HARNESS / "bench.toml").read_text())
+
+
+def _datasets_of(analysis: str, primary_only: bool = False) -> set[str]:
+    """The datasets of an analysis's configs."""
+    bench = _bench()
     dataset_of = {item["id"]: item["dataset"] for item in bench["input"]}
-    primaries = {dataset_of[c["input"]] for c in bench["config"] if c["primary"]}
-    assert primaries == {"pilot", "pilot-thin"}
-    for criterion in bench["analysis"]["pilot"]["criterion"]:
-        for dataset in primaries:
-            kinds = [t["kind"] for t in truths if t.get("dataset") == dataset]
+    return {
+        dataset_of[config["input"]]
+        for config in bench["config"]
+        if analysis in config["analysis"] and (config["primary"] or not primary_only)
+    }
+
+
+def _criteria() -> list[tuple[str, dict]]:
+    """(analysis, criterion) for every pass mark declared."""
+    return [
+        (name, criterion)
+        for name, analysis in _bench()["analysis"].items()
+        for criterion in analysis.get("criterion", [])
+    ]
+
+
+def test_there_is_one_pass_mark_and_it_is_on_the_full_file_alone() -> None:
+    """The owner allowed one criterion. It sits in `pilot-full`, which has no config on
+    the thinned file: one conflict floor holds for every truth of an analysis, and a
+    shortfall on a thinned truth would otherwise refuse the scoring of the full file."""
+    criteria = _criteria()
+    assert [name for name, _ in criteria] == ["pilot-full"]
+    assert _datasets_of("pilot-full") == {"pilot"}
+    criterion = criteria[0][1]
+    assert criterion["measure"] == "conflicts" and criterion["compare"] == "subject-vs-each"
+    assert criterion["guard"] == ["no-call"] and criterion["alpha"] == 0.05
+
+
+def test_every_analysis_has_both_limits_as_numbers() -> None:
+    """`hk lock add` refuses a placeholder, and a run needs `max_no_call`."""
+    analyses = _bench()["analysis"]
+    assert set(analyses) == {"pilot", "pilot-full"}
+    for name, analysis in analyses.items():
+        for limit in ("max_no_call", "canary_conflict_floor"):
+            value = analysis[limit]
+            assert isinstance(value, float) and 0.0 <= value <= 1.0, (name, limit)
+
+
+def test_the_two_analyses_share_the_full_file_configs() -> None:
+    """`pilot` is as METHOD_LOG.md entry 1 has it: all eight configs. `pilot-full` runs
+    the four on the full file again, under its own lock."""
+    configs = _bench()["config"]
+    of = {
+        name: {c["id"] for c in configs if name in c["analysis"]}
+        for name in ("pilot", "pilot-full")
+    }
+    assert len(of["pilot"]) == 8
+    assert of["pilot-full"] == {"yallhap-heuristic", "yallhap-bayesian", "yhaplo", "haplogrouper"}
+    assert of["pilot-full"] < of["pilot"]
+    assert _datasets_of("pilot") == {"pilot", "pilot-thin"}
+
+
+def test_the_criterions_dataset_has_a_truth_that_yields_its_measure() -> None:
+    """`subject-vs-each` compares the primaries on every dataset of the analysis. Where
+    no truth of a dataset yields the measure, the verdict can only be "cannot be
+    evaluated"."""
+    truths = tomllib.loads((HARNESS / "truth.toml").read_text())["truth"]
+    for analysis, criterion in _criteria():
+        named = _log_truths()[analysis]
+        for dataset in _datasets_of(analysis, primary_only=True):
+            kinds = [t["kind"] for t in truths if t.get("dataset") == dataset and t["id"] in named]
             assert any(_yields(criterion["measure"], kind) for kind in kinds), dataset
+
+
+def _log_truths() -> dict[str, set[str]]:
+    """The truths each analysis's entries name: `hk` scores exactly those."""
+    found: dict[str, set[str]] = {}
+    analysis = ""
+    for line in (REPO / "METHOD_LOG.md").read_text().splitlines():
+        if line.startswith("**Analysis:**"):
+            analysis = line.removeprefix("**Analysis:**").strip()
+        elif line.startswith("**Truth:**"):
+            names = line.removeprefix("**Truth:**").split(",")
+            found.setdefault(analysis, set()).update(name.strip() for name in names)
+    return found
+
+
+def test_the_method_log_gives_each_analysis_its_truths() -> None:
+    """A truth on the thinned file under `pilot-full` would bring the thinned file's
+    shuffled-label check into the scoring of the full file."""
+    assert _log_truths() == {
+        "pilot": {"poznik-labels", "poznik-labels-thin", "thin-vs-full"},
+        "pilot-full": {"poznik-labels"},
+    }
 
 
 def test_the_method_log_names_every_declared_truth() -> None:
@@ -361,3 +441,88 @@ def test_the_method_log_names_every_declared_truth() -> None:
     log = (REPO / "METHOD_LOG.md").read_text().splitlines()
     named = [line.removeprefix("**Truth:**") for line in log if line.startswith("**Truth:**")]
     assert {name.strip() for line in named for name in line.split(",")} == declared
+
+
+# --- HaploGrouper's environment -----------------------------------------------------------
+
+INSTALL_PACKAGES = HARNESS / "wrappers" / "install_packages.sh"
+
+
+def _tool(name: str) -> dict:
+    bench = tomllib.loads((HARNESS / "bench.toml").read_text())
+    return next(tool for tool in bench["tool"] if tool["id"] == name)
+
+
+def test_haplogrouper_runs_in_an_environment_of_its_own_with_numpy_pinned() -> None:
+    """HaploGrouper needs numpy and ships no package. Run by the `python3` on PATH, it
+    would take whatever numpy that Python has, and the lock would not say which."""
+    tool = _tool("haplogrouper")
+    assert tool["prepare"][:3] == ["bash", "harness/wrappers/install_packages.sh", "{install}"]
+    packages = tool["prepare"][3:]
+    assert [package.split("==")[0] for package in packages] == ["numpy"]
+    assert all(package.count("==") == 1 and package.split("==")[1] for package in packages)
+    assert tool["prepare_network"] is True
+    assert tool["wrapper"] == "harness/wrappers/install_packages.sh"
+    assert tool["run"][:2] == ["{install}/bin/python", "{artefact_dir}/haploGrouper.py"]
+
+
+def test_no_tool_is_run_by_a_python_found_on_path() -> None:
+    bench = tomllib.loads((HARNESS / "bench.toml").read_text())
+    for tool in bench["tool"]:
+        assert not tool["run"][0].startswith("python"), tool["id"]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [[], ["only-a-directory"], ["directory", "numpy"], ["directory", "numpy>=2"], ["d", "-r", "x"]],
+)
+def test_install_packages_refuses_what_is_not_a_pinned_package(
+    arguments: list[str], tmp_path: Path
+) -> None:
+    """Before it makes anything: an unpinned package would install whatever is newest."""
+    done = subprocess.run(
+        ["bash", str(INSTALL_PACKAGES), *arguments],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 2
+    assert "usage" in done.stderr or "pinned" in done.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+# --- the values METHOD_LOG.md states ------------------------------------------------------
+
+
+def test_the_limits_are_the_ones_the_method_log_states() -> None:
+    """Entries 2 and 3 give 0.05 and 0.5 for both analyses; a lock holds both texts."""
+    for name, analysis in _bench()["analysis"].items():
+        assert analysis["max_no_call"] == 0.05, name
+        assert analysis["canary_conflict_floor"] == 0.5, name
+
+
+def test_the_pass_mark_is_the_one_the_method_log_states() -> None:
+    """Entry 3: no more conflicts than each other tool, exact McNemar test at 0.05, and
+    no more no-calls."""
+    assert [criterion for _, criterion in _criteria()] == [
+        {
+            "measure": "conflicts",
+            "compare": "subject-vs-each",
+            "rule": "not-worse",
+            "test": "mcnemar-exact",
+            "alpha": 0.05,
+            "guard": ["no-call"],
+        }
+    ]
+
+
+def test_haplogrouper_gets_the_numpy_the_method_log_states() -> None:
+    assert _tool("haplogrouper")["prepare"][3:] == ["numpy==2.5.5"]
+
+
+def test_every_config_runs_twice() -> None:
+    """Entries 1 and 3 say twice; two repetitions are also what shows a tool whose calls
+    differ between runs."""
+    for config in _bench()["config"]:
+        assert config["repetitions"] == 2, config["id"]
