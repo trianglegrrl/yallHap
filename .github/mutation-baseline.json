@@ -1,8 +1,8 @@
 {
   "bayesian.py": {
     "excluded_by_function": {},
-    "killed": 509,
-    "source_sha256": "1d773451b3bf7cb731e8738b4200c06241ebd6426e324aeb1320ec7da7390b76",
+    "killed": 499,
+    "source_sha256": "9fae1a7818bd0062eb1a3e040e9e3e455468373b2886489960a68f24ff670929",
     "survivors_by_function": {
       "yallhap.bayesian.x__damage_log_ratios": 9,
       "yallhap.bayesian.x_compute_branch_likelihood": 3,
@@ -14,13 +14,12 @@
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1_mass_by_ancestor": 2,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1_path_log_likelihoods": 1,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1classify": 8,
-      "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1compute_posteriors": 14,
+      "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1compute_posteriors": 6,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1contested_branches": 4,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1lineage_call": 3,
-      "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1log_prior": 9,
       "yallhap.bayesian.x\u01c1BayesianClassifier\u01c1site_evidence": 2
     },
-    "total": 584
+    "total": 557
   },
   "call.py": {
     "excluded_by_function": {},
@@ -33,21 +32,19 @@
     "total": 91
   },
   "classifier.py": {
-    "excluded_by_function": {
-      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_bayesian": 1
-    },
-    "killed": 647,
+    "excluded_by_function": {},
+    "killed": 687,
     "source_sha256": "f6f2596a4e3440bbacf07ab8d4733e83e4da53aa0693ed6b7ec39b367cee4dd8",
     "survivors_by_function": {
       "yallhap.classifier.x_classify": 9,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1__init__": 4,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_as_calls": 3,
-      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_build_position_index": 2,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_build_position_index": 1,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_bam_calls": 1,
-      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_bayesian": 29,
-      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_calls": 33,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_bayesian": 16,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_classify_calls": 9,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_judge": 4,
-      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_no_call": 7,
+      "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_no_call": 6,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_read_bam_calls": 3,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_read_calls": 5,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1_stopped_above": 1,
@@ -55,15 +52,15 @@
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1classify_batch": 4,
       "yallhap.classifier.x\u01c1HaplogroupClassifier\u01c1read_bam_variants": 4
     },
-    "total": 757
+    "total": 758
   },
   "cli.py": {
     "excluded_by_function": {},
-    "killed": 167,
+    "killed": 180,
     "source_sha256": "7046a27c46e89d68c33373e5b063cce7740fe893b7a37921c45a26532c0a5083",
     "survivors_by_function": {
       "yallhap.cli.x__build_lifted": 21,
-      "yallhap.cli.x__build_snp_tables": 16,
+      "yallhap.cli.x__build_snp_tables": 3,
       "yallhap.cli.x__check_pin": 2,
       "yallhap.cli.x__download_bundle": 12,
       "yallhap.cli.x__fetch_unmirrored": 23,
@@ -97,15 +94,12 @@
     "total": 78
   },
   "cli_common.py": {
-    "excluded_by_function": {
-      "yallhap.cli_common.x__filter_options": 1
-    },
-    "killed": 152,
-    "source_sha256": "c87dcdd4e57f851e9dc2842e00042fedc3e6997f411a301a718b0f899a5ef651",
+    "excluded_by_function": {},
+    "killed": 158,
+    "source_sha256": "b2f857d3aa324773ed93bb92cf8fa9330f8863d8a957da75320d561fd662eddc",
     "survivors_by_function": {
       "yallhap.cli_common.x__check_writable": 21,
       "yallhap.cli_common.x__exit_on_error": 7,
-      "yallhap.cli_common.x__filter_options": 9,
       "yallhap.cli_common.x__hint_bam_threads": 2,
       "yallhap.cli_common.x__load_snp_database": 3,
       "yallhap.cli_common.x__prepare_t2t_database": 21,
@@ -113,16 +107,16 @@
       "yallhap.cli_common.x__refuse_max_tolerance": 10,
       "yallhap.cli_common.x__table_not_written": 5
     },
-    "total": 232
+    "total": 229
   },
   "heuristic.py": {
     "excluded_by_function": {},
-    "killed": 687,
+    "killed": 688,
     "source_sha256": "a04a546bba6132c91b6f8d8d230b7061d5892020aa5c040992083bef5152b181",
     "survivors_by_function": {
       "yallhap.heuristic.x__with_derived": 2,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_calculate_backbone_score": 3,
-      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_find_best_haplogroup": 40,
+      "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_find_best_haplogroup": 39,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_get_alternatives": 13,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_site_usable": 3,
       "yallhap.heuristic.x\u01c1_HeuristicEngine\u01c1_snp_stats": 2
