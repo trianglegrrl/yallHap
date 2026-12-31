@@ -385,4 +385,54 @@ def test_the_mapping_is_what_hk_scores_with() -> None:
         "yallhap": "harness.parsers:parse_yallhap",
         "yhaplo": "harness.parsers:parse_yhaplo",
         "haplogrouper": "harness.parsers:parse_haplogrouper",
+        "yallhap-bam": "harness.parsers:parse_yallhap_files",
     }
+
+
+# --- yallHap on one BAM per man ---------------------------------------------------------
+
+
+def _per_file(
+    tmp_path: Path, names: tuple[str, ...] = ("HG1", "HG1-t50", "HG2", "HG2-t50")
+) -> Path:
+    """The batch fixture as if each row were a BAM: `input` is a path, `sample` is the SM."""
+    header, *rows = (FIXTURES / "yallhap_batch.tsv").read_text().splitlines()
+    assert len(rows) == len(names)
+    lines = [header]
+    for row, name in zip(rows, names, strict=True):
+        _input, *rest = row.split("\t")
+        lines.append("\t".join([f"/data/in/{name}.chrY.bam", *rest]))
+    out = tmp_path / "bams.tsv"
+    out.write_text("\n".join(lines) + "\n")
+    return out
+
+
+def test_a_bam_row_is_named_by_its_file_not_by_its_read_group(tmp_path: Path) -> None:
+    """A thinned copy keeps its man's SM, so the file name is the id."""
+    assert parsers.parse_yallhap_files(_per_file(tmp_path)) == [
+        ("HG1", "call", "R-L21"),
+        ("HG1-t50", "call", "I-DF29"),
+        ("HG2", "no-call", None),
+        ("HG2-t50", "no-call", None),
+    ]
+
+
+def test_two_bam_rows_of_one_name_are_refused(tmp_path: Path) -> None:
+    with pytest.raises(parsers.OutputError, match="1 file name is repeated"):
+        parsers.parse_yallhap_files(_per_file(tmp_path, ("HG1", "HG1", "HG2", "HG3")))
+
+
+@pytest.mark.parametrize("bad", ["", "/data/in/", "/data/in/.chrY.bam"])
+def test_a_bam_row_without_a_file_name_is_refused(tmp_path: Path, bad: str) -> None:
+    text = _per_file(tmp_path).read_text().replace("/data/in/HG2.chrY.bam", bad, 1)
+    changed = tmp_path / "changed.tsv"
+    changed.write_text(text)
+    with pytest.raises(parsers.OutputError, match="line 4: no file name"):
+        parsers.parse_yallhap_files(changed)
+
+
+def test_a_cut_bam_table_is_refused_as_any_yallhap_table_is(tmp_path: Path) -> None:
+    cut = tmp_path / "cut.tsv"
+    cut.write_text(_per_file(tmp_path).read_text().removesuffix("\n"))
+    with pytest.raises(parsers.OutputError, match="last line"):
+        parsers.parse_yallhap_files(cut)

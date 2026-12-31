@@ -357,17 +357,22 @@ def _datasets_of(analysis: str, primary_only: bool = False) -> set[str]:
     }
 
 
-def _criteria() -> list[tuple[str, dict]]:
-    """(analysis, criterion) for every pass mark declared."""
+PILOTS = ("pilot", "pilot-full")
+BAM_ANALYSES = ("bam-choose", "bam-choose-shallow")
+
+
+def _criteria(analyses: tuple[str, ...] = PILOTS) -> list[tuple[str, dict]]:
+    """(analysis, criterion) for every pass mark declared in those analyses."""
     return [
         (name, criterion)
         for name, analysis in _bench()["analysis"].items()
+        if name in analyses
         for criterion in analysis.get("criterion", [])
     ]
 
 
-def test_there_is_one_pass_mark_and_it_is_on_the_full_file_alone() -> None:
-    """The owner allowed one criterion. It sits in `pilot-full`, which has no config on
+def test_the_pilot_has_one_pass_mark_and_it_is_on_the_full_file_alone() -> None:
+    """The owner allowed the pilot one criterion. It sits in `pilot-full`, which has no config on
     the thinned file: one conflict floor holds for every truth of an analysis, and a
     shortfall on a thinned truth would otherwise refuse the scoring of the full file."""
     criteria = _criteria()
@@ -381,7 +386,7 @@ def test_there_is_one_pass_mark_and_it_is_on_the_full_file_alone() -> None:
 def test_every_analysis_has_both_limits_as_numbers() -> None:
     """`hk lock add` refuses a placeholder, and a run needs `max_no_call`."""
     analyses = _bench()["analysis"]
-    assert set(analyses) == {"pilot", "pilot-full"}
+    assert set(analyses) == {*PILOTS, *BAM_ANALYSES}
     for name, analysis in analyses.items():
         for limit in ("max_no_call", "canary_conflict_floor"):
             value = analysis[limit]
@@ -433,6 +438,13 @@ def test_the_method_log_gives_each_analysis_its_truths() -> None:
     assert _log_truths() == {
         "pilot": {"poznik-labels", "poznik-labels-thin", "thin-vs-full"},
         "pilot-full": {"poznik-labels"},
+        "bam-choose": {
+            "bam-depth-vs-released",
+            "bam-vcf-calls",
+            "bam-thin-vs-released",
+            "bam-thin-vs-full",
+        },
+        "bam-choose-shallow": {"bam-shallow-vs-full"},
     }
 
 
@@ -497,9 +509,14 @@ def test_install_packages_refuses_what_is_not_a_pinned_package(
 
 
 def test_the_limits_are_the_ones_the_method_log_states() -> None:
-    """Entries 2 and 3 give 0.05 and 0.5 for both analyses; a lock holds both texts."""
-    for name, analysis in _bench()["analysis"].items():
-        assert analysis["max_no_call"] == 0.05, name
+    """Entries 2 and 3 give 0.05 and 0.5 for the pilot's analyses and entry 6 gives them
+    for `bam-choose`; entry 7 gives 1.0 for the files that are expected to give no call.
+    A lock holds each text."""
+    stated = dict.fromkeys((*PILOTS, "bam-choose"), 0.05) | {"bam-choose-shallow": 1.0}
+    analyses = _bench()["analysis"]
+    assert set(analyses) == set(stated)
+    for name, analysis in analyses.items():
+        assert analysis["max_no_call"] == stated[name], name
         assert analysis["canary_conflict_floor"] == 0.5, name
 
 
@@ -527,3 +544,106 @@ def test_every_config_runs_twice() -> None:
     differ between runs."""
     for config in _bench()["config"]:
         assert config["repetitions"] == 2, config["id"]
+
+
+# --- the BAM depth test (issue 12; METHOD_LOG.md entries 6 and 7) --------------------------
+
+LOOSER = ("bam-d1", "bam-d2", "bam-d3")
+
+
+def _bam_configs() -> dict[str, dict]:
+    return {c["id"]: c for c in _bench()["config"] if c["tool"] == "yallhap-bam"}
+
+
+def test_the_bam_tool_is_the_released_wheel() -> None:
+    """Entry 6: the subject is the 2.3.1 wheel, so `yallhap-bam` names the same file."""
+    assert _tool("yallhap-bam")["artefact"] == _tool("yallhap")["artefact"]
+    assert _tool("yallhap-bam")["version"] == _tool("yallhap")["version"] == "2.3.1"
+
+
+def test_each_group_of_files_is_run_at_the_four_depths() -> None:
+    """One variant a depth: `default` is no --min-depth, which is 10 reads for a BAM."""
+    configs = _bam_configs()
+    assert len(configs) == 12
+    for suffix in ("", "-thin-well", "-thin-shallow"):
+        group = [configs[f"bam-d{depth}{suffix}"] for depth in (10, 1, 2, 3)]
+        assert [c["values"]["depth"] for c in group] == ["default", "1", "2", "3"]
+        assert [c["variant"] for c in group] == ["d10", "d1", "d2", "d3"]
+        assert len({c["input"] for c in group}) == 1
+        assert all(c["primary"] and c["repetitions"] == 2 for c in group)
+
+
+def test_the_files_below_the_cutoff_are_judged_by_no_analysis_with_a_limit() -> None:
+    """Entry 7: the copies that are not well covered are reported only. Their configs are
+    in `bam-choose-shallow` alone, which has no criterion."""
+    for name, config in _bam_configs().items():
+        if name.endswith("-thin-shallow"):
+            assert config["analysis"] == ["bam-choose-shallow"], name
+        elif name.endswith("-thin-well"):
+            assert config["analysis"] == ["bam-choose"], name
+        else:
+            assert config["analysis"] == ["bam-choose", "bam-choose-shallow"], name
+    assert _criteria(("bam-choose-shallow",)) == []
+
+
+def test_the_owners_floor_is_declared_for_each_looser_depth() -> None:
+    """Entry 6: a looser minimum has no more conflicts with the VCF calls than the
+    released minimum and no more men without a call, by the counts and with no test; and
+    no more thinned copies without a call."""
+    full = [
+        {
+            "measure": "conflicts",
+            "compare": "config-vs-config",
+            "a": looser,
+            "b": "bam-d10",
+            "rule": "not-worse",
+            "guard": ["no-call"],
+        }
+        for looser in LOOSER
+    ]
+    thin = [
+        {
+            "measure": "no-call",
+            "compare": "config-vs-config",
+            "a": f"{looser}-thin-well",
+            "b": "bam-d10-thin-well",
+            "rule": "not-worse",
+        }
+        for looser in LOOSER
+    ]
+    assert [criterion for _, criterion in _criteria(("bam-choose",))] == full + thin
+
+
+def test_every_looser_depth_is_compared_with_the_release_on_each_truth() -> None:
+    """The limits of entry 6 are read from these pairs; one left out would be a limit
+    nobody checks."""
+    pairs = {
+        truth["id"]: {tuple(pair) for pair in truth["config_pairs"]}
+        for truth in tomllib.loads((HARNESS / "truth.toml").read_text())["truth"]
+        if truth["id"].startswith("bam-") and truth["kind"] == "self-consistency"
+    }
+    assert pairs["bam-depth-vs-released"] == {(looser, "bam-d10") for looser in LOOSER}
+    assert pairs["bam-thin-vs-released"] == {
+        (f"{looser}-thin-well", "bam-d10-thin-well") for looser in LOOSER
+    }
+    for truth, group in (("bam-thin-vs-full", "well"), ("bam-shallow-vs-full", "shallow")):
+        assert pairs[truth] == {
+            (f"bam-d{depth}-thin-{group}", "bam-d10") for depth in (10, 1, 2, 3)
+        }
+
+
+def test_the_method_log_gives_the_levels_and_the_seed_the_script_uses() -> None:
+    spec = importlib.util.spec_from_file_location(
+        "make_bam_sets", REPO / "scripts" / "make_bam_sets.py"
+    )
+    assert spec is not None and spec.loader is not None
+    sets = importlib.util.module_from_spec(spec)
+    written, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec.loader.exec_module(sets)
+    finally:
+        sys.dont_write_bytecode = written
+    log = (REPO / "METHOD_LOG.md").read_text()
+    assert sets.LEVELS == (80, 70, 68, 66, 64, 62, 60, 50, 25)
+    assert "80, 70, 68, 66, 64, 62, 60, 50 and 25 percent of its reads" in log
+    assert f"seed {sets.SEED})" in log

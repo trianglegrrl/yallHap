@@ -57,6 +57,80 @@ test = "mcnemar-exact"
 alpha = 0.05
 guard = ["no-call"]
 
+# `bam-choose` is the first half of the BAM depth test (issue 12; METHOD_LOG.md entry 6):
+# yallHap 2.3.1 on one BAM a man, at its released minimum of 10 reads and at 1, 2 and 3,
+# on 100 men of the 1000 Genomes 30x set and on thinned copies of their files. It chooses
+# which of 1, 2 and 3 a second set of men then tests. No other tool is run.
+[analysis.bam-choose]
+inclusion_rule = "yallHap alone, at four minimum read depths for BAM input. The analysis chooses a setting of yallHap by comparing yallHap with itself, so no other tool is included."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh", "scripts/draw_bam_men.py", "scripts/fetch_bam_men.sh", "scripts/bam_coverage.py", "scripts/make_bam_sets.py", "scripts/choose_bam_depth.py", "harness/data/bam-choose.rank.tsv", "harness/data/bam-choose.fetch.tsv", "harness/data/bam-choose.coverage.tsv"]
+max_no_call = 0.05
+canary_conflict_floor = 0.5
+
+# The owner's floor (METHOD_LOG.md entry 6): against the call from the VCF, a looser
+# minimum has no more men on another lineage than the released minimum has, and no more
+# men without a call. The last three say the same of calls lost on the thinned copies.
+# No test: the counts themselves are compared. The hard limits are not criteria `hk` can
+# judge (a count that must be 0); the entry gives them, and scripts/choose_bam_depth.py
+# reads them from the export.
+[[analysis.bam-choose.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "bam-d1"
+b = "bam-d10"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.bam-choose.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "bam-d2"
+b = "bam-d10"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.bam-choose.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "bam-d3"
+b = "bam-d10"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.bam-choose.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "bam-d1-thin-well"
+b = "bam-d10-thin-well"
+rule = "not-worse"
+
+[[analysis.bam-choose.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "bam-d2-thin-well"
+b = "bam-d10-thin-well"
+rule = "not-worse"
+
+[[analysis.bam-choose.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "bam-d3-thin-well"
+b = "bam-d10-thin-well"
+rule = "not-worse"
+
+# The thinned copies that are not well covered, which the rule leaves at 10 reads. This
+# analysis reports what 1, 2 and 3 would have done to them and has no limit and no pass
+# mark. It is apart from `bam-choose` for the reason entry 3 gives: one conflict floor
+# holds for every truth of an analysis, and calls from few reads may be too shallow to
+# conflict with anything.
+[analysis.bam-choose-shallow]
+inclusion_rule = "yallHap alone, at four minimum read depths for BAM input, as in `bam-choose`."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh", "scripts/draw_bam_men.py", "scripts/fetch_bam_men.sh", "scripts/bam_coverage.py", "scripts/make_bam_sets.py", "harness/data/bam-choose.rank.tsv", "harness/data/bam-choose.fetch.tsv", "harness/data/bam-choose.coverage.tsv"]
+max_no_call = 1.0
+canary_conflict_floor = 0.5
+
 # --- trees --------------------------------------------------------------------------
 
 # The checksum is of yfull_tree.json as `yallhap download --yfull-release 14.06.0`
@@ -114,6 +188,32 @@ run = ["bash", "harness/wrappers/yallhap_batch.sh", "{install}/bin/yallhap", "{e
 wrapper = "harness/wrappers/yallhap_batch.sh"
 output = "file"
 parser = "harness.parsers:parse_yallhap"
+
+# yallHap on BAM input: the same wheel as `yallhap`, declared again because a tool has one
+# `run`. The SNP file is the project's private copy of YBrowse's table for GRCh38, as
+# fetched on 2026-12-14; it is named by checksum only and is not committed or
+# redistributed. `{depth}` is `default` (no option: 10 reads for a BAM) or 1, 2 or 3.
+# `{folder}` is where the files are under `{input}`: for the full files `{input}` is the
+# folder of their manifest and they are in public/bam-choose below it; for thinned
+# copies it is the folder the converter wrote.
+[[tool]]
+id = "yallhap-bam"
+status = "run"
+version = "2.3.1"
+version_cmd = ["{install}/bin/yallhap", "--version"]
+artefact = { path = "harness/artefacts/yallhap-2.3.1-py3-none-any.whl", sha256 = "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48" }
+resources = [
+    { id = "ybrowse-grch38", path = "harness/artefacts/ybrowse_snps_grch38.csv", sha256 = "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92" },
+]
+terms = "MIT (LICENSE)"
+settings_source = "docs/cli.md, `yallhap batch`: every default, with -r grch38; --min-depth 1, 2 or 3 for the looser configs"
+timeout_s = 14400
+prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yallhap_bam_batch.sh", "{install}/bin/yallhap", "{depth}", "{tree}", "{resource:ybrowse-grch38}", "{input}", "{folder}", "{output}", "{threads}"]
+wrapper = "harness/wrappers/yallhap_bam_batch.sh"
+output = "file"
+parser = "harness.parsers:parse_yallhap_files"
 
 # yhaplo 2.1.18 is not on PyPI, and a plain archive of its repository does not build:
 # setuptools_scm reads the version from git. The artefact is a wheel built from a full
@@ -339,5 +439,256 @@ tool = "haplogrouper"
 input = "pilot-thin-vcf"
 tree = "haplogrouper-isogg-2019"
 threads = 1
+repetitions = 2
+primary = true
+
+# --- the BAM depth test: data --------------------------------------------------------
+
+# The thinned copies are made from the full files by harness/wrappers/thin_bams.sh, once
+# in every `hk bench run`, and must then match their manifests. The table says which
+# copies: those of scripts/make_bam_sets.py's lists for the group.
+[[converter]]
+id = "thin-bams-choose-well"
+artefact = { path = "harness/wrappers/thin_bams.sh", sha256 = "c5682801b673889d65e16c34ca9b57f8af4abf2eecf3e78dfd2ada4d5d86ede1" }
+resources = [
+    { id = "table", path = "harness/data/bam-choose.thin-well.table.tsv", sha256 = "8227987be19d03096474a115cc8884667e121143e447ed37267be546e5e5ea9e" },
+]
+terms = "MIT (this repository)"
+settings_source = "harness/wrappers/thin_bams.sh; samtools view --subsample, with the share and seed of each line of the table"
+run = ["bash", "{artefact}", "{resource:table}", "{input}/public/bam-choose", "{output}", "20"]
+
+[[converter]]
+id = "thin-bams-choose-shallow"
+artefact = { path = "harness/wrappers/thin_bams.sh", sha256 = "c5682801b673889d65e16c34ca9b57f8af4abf2eecf3e78dfd2ada4d5d86ede1" }
+resources = [
+    { id = "table", path = "harness/data/bam-choose.thin-shallow.table.tsv", sha256 = "a0887662091eec7ea3969ce1d0ef64d449531469cbafb87b850a64a1f69f575f" },
+]
+terms = "MIT (this repository)"
+settings_source = "harness/wrappers/thin_bams.sh; samtools view --subsample, with the share and seed of each line of the table"
+run = ["bash", "{artefact}", "{resource:table}", "{input}/public/bam-choose", "{output}", "20"]
+
+# The first 100 men in the order scripts/draw_bam_men.py gives the men of
+# results/gnomad_v312_1kg/calls.tsv (seed text `yallhap-issue-12`), whose full file is
+# well covered. Each file is chrY of the man's public 30x CRAM (Byrska-Bishop et al. 2022),
+# cut out and written as BAM by scripts/fetch_bam_men.sh. 1000 Genomes data are public.
+[[dataset]]
+id = "bam-choose"
+public = true
+manifest = "harness/data/bam-choose.full-well.sha256"
+samples = "harness/data/bam-choose.full-well.samples"
+pairs = "harness/data/bam-choose.full-well.pairs.tsv"
+made_by = ["bash", "scripts/fetch_bam_men.sh", "harness/data/bam-choose.rank.tsv", "<sample and CRAM address>", "<GRCh38 chrY>", "<directory>", "100", "8"]
+
+# Copies of those files at 80, 70, 68, 66, 64, 62, 60, 50 and 25 percent of the reads, seed 20261231:
+# the copies that are still well covered, and the copies that are not.
+[[dataset]]
+id = "bam-choose-thin-well"
+public = true
+manifest = "harness/data/bam-choose.full-well.sha256"
+samples = "harness/data/bam-choose.thin-well.samples"
+pairs = "harness/data/bam-choose.thin-well.same.pairs.tsv"
+derived_from = "bam-choose"
+made_by = ["bash", "harness/wrappers/thin_bams.sh", "harness/data/bam-choose.thin-well.table.tsv", "<directory of the full files>", "<directory>"]
+
+[[dataset]]
+id = "bam-choose-thin-shallow"
+public = true
+manifest = "harness/data/bam-choose.full-well.sha256"
+samples = "harness/data/bam-choose.thin-shallow.samples"
+pairs = "harness/data/bam-choose.thin-shallow.full.pairs.tsv"
+derived_from = "bam-choose"
+made_by = ["bash", "harness/wrappers/thin_bams.sh", "harness/data/bam-choose.thin-shallow.table.tsv", "<directory of the full files>", "<directory>"]
+
+# `made_by` of the full files is "as published": `hk` has no word for a part cut out of a
+# published file, and the fetch needs the network, which a run does not have. The
+# dataset's `made_by` records the command, and the manifest fixes the bytes.
+[[input]]
+id = "bam-choose-full"
+dataset = "bam-choose"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "as published"
+manifest = "harness/data/bam-choose.full-well.sha256"
+
+[[input]]
+id = "bam-choose-thin-well-source"
+dataset = "bam-choose-thin-well"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "as published"
+manifest = "harness/data/bam-choose.full-well.sha256"
+
+[[input]]
+id = "bam-choose-thin-well"
+dataset = "bam-choose-thin-well"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "thin-bams-choose-well"
+from_input = "bam-choose-thin-well-source"
+manifest = "harness/data/bam-choose.thin-well.sha256"
+
+[[input]]
+id = "bam-choose-thin-shallow-source"
+dataset = "bam-choose-thin-shallow"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "as published"
+manifest = "harness/data/bam-choose.full-well.sha256"
+
+[[input]]
+id = "bam-choose-thin-shallow"
+dataset = "bam-choose-thin-shallow"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "thin-bams-choose-shallow"
+from_input = "bam-choose-thin-shallow-source"
+manifest = "harness/data/bam-choose.thin-shallow.sha256"
+
+# --- the BAM depth test: configurations -----------------------------------------------
+
+# One variant a minimum depth. `bam-d10` is yallHap as released. The four configs on the
+# full files belong to both analyses, because each compares thinned copies with them.
+
+[[config]]
+id = "bam-d10"
+analysis = ["bam-choose", "bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-choose", depth = "default" }
+variant = "d10"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d1"
+analysis = ["bam-choose", "bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-choose", depth = "1" }
+variant = "d1"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d2"
+analysis = ["bam-choose", "bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-choose", depth = "2" }
+variant = "d2"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d3"
+analysis = ["bam-choose", "bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-choose", depth = "3" }
+variant = "d3"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d10-thin-well"
+analysis = ["bam-choose"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "default" }
+variant = "d10"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d1-thin-well"
+analysis = ["bam-choose"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "1" }
+variant = "d1"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d2-thin-well"
+analysis = ["bam-choose"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "2" }
+variant = "d2"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d3-thin-well"
+analysis = ["bam-choose"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "3" }
+variant = "d3"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d10-thin-shallow"
+analysis = ["bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-shallow"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "default" }
+variant = "d10"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d1-thin-shallow"
+analysis = ["bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-shallow"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "1" }
+variant = "d1"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d2-thin-shallow"
+analysis = ["bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-shallow"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "2" }
+variant = "d2"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "bam-d3-thin-shallow"
+analysis = ["bam-choose-shallow"]
+tool = "yallhap-bam"
+input = "bam-choose-thin-shallow"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "3" }
+variant = "d3"
+threads = 40
 repetitions = 2
 primary = true
