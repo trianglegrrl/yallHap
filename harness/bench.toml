@@ -11,6 +11,12 @@
 [project]
 remote = "origin"
 ignore_dirs = ["harness/artefacts", "harness/data/public"]
+# Tracked code under these paths is in neither hash, so changing it leaves a lock
+# standing (METHOD_LOG.md entry 4). `evals` holds a script for the skill evaluations,
+# which is not in the wheel. `src` may be listed only because every config runs
+# yallHap from a wheel named by its sha256, never from the working tree. `hk` does not
+# detect a config that breaks this.
+not_subject_code = ["tests", "src", "scripts", "evals"]
 
 [project.launchers]
 bash = []
@@ -40,9 +46,9 @@ max_no_call = 0.05
 canary_conflict_floor = 0.5
 
 # The one pass mark. It is declared to exercise the code that judges a criterion: this
-# is a pilot and the verdict is not a claim about any tool. yallHap's primary config
-# must not have more conflicts than each other tool's, by an exact McNemar test, and
-# must not buy that with more no-calls.
+# is a pilot and the verdict is not a claim about any tool. The primary config of each
+# of yallHap's variants must not have more conflicts than each other tool's, by an exact
+# McNemar test, and must not buy that with more no-calls.
 [[analysis.pilot-full.criterion]]
 measure = "conflicts"
 compare = "subject-vs-each"
@@ -61,22 +67,26 @@ artefact = { path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e064253
 terms = "CC BY 4.0. LICENSE.md of github.com/YFullTeam/YTree is the text of the `Creative Commons Attribution 4.0 International Public License` (read 2026-12-30 at commit 3b60781f9b77f4f020b34edefe739260a4ed5d54; the file was last changed 2020-05-03). README.md states no terms"
 mapping = "harness.mapping:yfull"
 
-# yhaplo and HaploGrouper call on trees of their own. `hk` asks which declared tree a
-# built-in tree is adapted from; neither was made from YFull's, and `adapted_from` names
-# the scoring tree only because that is the tree their calls are placed on.
+# yhaplo and HaploGrouper call on trees of their own. Neither was made from YFull's, so
+# neither gives `adapted_from`. No node-by-node comparison of either with YFull 14.06.0
+# has been made.
+# yhaplo builds the ISOGG tree of 2016-01-04 from files in its release. A yhaplo call
+# is placed on YFull by harness/mapping.py, by node name and then by the SNP in the
+# call's name; a call it cannot place is counted as unplaceable.
 [[tree]]
 id = "yhaplo-isogg-2016"
 artefact = { tool = "yhaplo", resource = "release" }
 terms = "As yhaplo's: the tree is part of its release."
-adapted_from = "yfull-14.06.0"
-differences_unknown = "Not adapted from the YFull tree: it is the ISOGG tree of 2016-01-04 that yhaplo builds from files in its release. No node-by-node comparison with YFull 14.06.0 has been made. A yhaplo call is placed on YFull by harness/mapping.py, by node name and then by the SNP in the call's name; a call it cannot place is counted as unplaceable."
 
+# HaploGrouper's ISOGG 2019 tree. HaploGrouper reports ISOGG long names, which
+# harness/mapping.py places only when YFull has a node of exactly that name. On the
+# full file all 99 of its calls for the pilot's men whose label can be placed are
+# unplaceable (docs/validation/harness_pilot.md). Whether a YFull node with the same
+# name is the same clade has not been checked.
 [[tree]]
 id = "haplogrouper-isogg-2019"
 artefact = { tool = "haplogrouper", resource = "isogg2019-tree" }
 terms = "As HaploGrouper's: the tree is a file of its repository."
-adapted_from = "yfull-14.06.0"
-differences_unknown = "Not adapted from the YFull tree: it is HaploGrouper's ISOGG 2019 tree. No node-by-node comparison with YFull 14.06.0 has been made. HaploGrouper reports ISOGG long names, which harness/mapping.py places only when YFull has a node of exactly that name. On the full file all 99 of its calls for the pilot's men whose label can be placed are unplaceable (measured on the calls in the paper results archive, doi:10.5281/zenodo.25765788, calls/runs/1kg_phase3/calls_long.tsv); calls on the thinned file may be shorter names that the tree has. Whether a YFull node with the same name is the same clade has not been checked."
 
 # --- tools --------------------------------------------------------------------------
 
@@ -190,9 +200,8 @@ public = true
 manifest = "harness/data/phase3-chrY.sha256"
 samples = "harness/data/pilot.samples"
 
-# The same men at 1,000 of the file's records, one draw. `hk` 0.1 requires `depths` of a
-# derived dataset and does not use it; here it is the number of records kept, not a
-# read depth. `made_by` is a record of the command the `thin` converter runs.
+# The same men at 1,000 of the file's records, one draw. `made_by` is a record of the
+# command the `thin` converter runs, with the number of records and the seed.
 [[dataset]]
 id = "pilot-thin"
 public = true
@@ -201,8 +210,6 @@ samples = "harness/data/pilot.samples"
 pairs = "harness/data/pilot.pairs.tsv"
 derived_from = "pilot"
 made_by = ["python3", "-I", "harness/thin.py", "<published.vcf.gz>", "<out.vcf>", "--samples", "harness/data/pilot.samples", "--sites", "1000", "--seed", "20261230"]
-depths = [1000]
-seeds = [20261230]
 
 [[input]]
 id = "phase3-chrY"
@@ -242,8 +249,9 @@ manifest = "harness/data/pilot-thin-vcf.sha256"
 
 # --- configurations -----------------------------------------------------------------
 
-# yallHap's primary configuration is the heuristic engine, its default; the Bayesian
-# engine is secondary.
+# yallHap's two engines are two variants, each with a primary configuration of its own
+# (METHOD_LOG.md entry 4). A `subject-vs-each` pass mark is judged for each variant
+# against each other tool, and is met only where both variants meet it.
 # The four configs on the full file belong to both analyses, and each analysis's
 # `hk bench run` runs them.
 [[config]]
@@ -253,6 +261,7 @@ tool = "yallhap"
 input = "pilot-vcf"
 tree = "yfull-14.06.0"
 values = { engine = "heuristic" }
+variant = "heuristic"
 threads = 1
 repetitions = 2
 primary = true
@@ -264,9 +273,10 @@ tool = "yallhap"
 input = "pilot-vcf"
 tree = "yfull-14.06.0"
 values = { engine = "bayesian" }
+variant = "bayesian"
 threads = 1
 repetitions = 2
-primary = false
+primary = true
 
 [[config]]
 id = "yhaplo"
@@ -295,6 +305,7 @@ tool = "yallhap"
 input = "pilot-thin-vcf"
 tree = "yfull-14.06.0"
 values = { engine = "heuristic" }
+variant = "heuristic"
 threads = 1
 repetitions = 2
 primary = true
@@ -306,9 +317,10 @@ tool = "yallhap"
 input = "pilot-thin-vcf"
 tree = "yfull-14.06.0"
 values = { engine = "bayesian" }
+variant = "bayesian"
 threads = 1
 repetitions = 2
-primary = false
+primary = true
 
 [[config]]
 id = "yhaplo-thin"
