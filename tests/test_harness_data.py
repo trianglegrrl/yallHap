@@ -111,7 +111,8 @@ def test_the_committed_files_are_the_draw_with_the_recorded_seed(tmp_path: Path)
 def test_the_declarations_record_the_seed() -> None:
     bench = tomllib.loads((HARNESS / "bench.toml").read_text())
     thinned = next(d for d in bench["dataset"] if d["id"] == "pilot-thin")
-    assert thinned["seeds"] == [SEED]
+    made_by = thinned["made_by"]
+    assert made_by[made_by.index("--seed") + 1] == str(SEED)
     converter = next(c for c in bench["converter"] if c["id"] == "thin")
     assert converter["run"][converter["run"].index("--seed") + 1] == str(SEED)
 

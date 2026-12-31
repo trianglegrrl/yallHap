@@ -51,8 +51,9 @@ The sections on each say so.
   `harness/locks/pilot-full.json` and `harness/locks/pilot.json`, the first lock of each
   analysis. The test added with this page, `tests/test_harness_pilot_report.py`, is a tracked
   Python file and so changes the subject hash: from that commit on, `hk lock verify`
-  reports both locks as differing in the subject only. `hk lock add <analysis> --subject`
-  is run before the next scored run.
+  reported both locks as differing in the subject only. Since METHOD_LOG.md entries 4 and
+  5 the declarations differ too, and the next scored run is made under new locks,
+  `pilot-full.2` and `pilot.2`.
 - **Hashes.** `pilot-full`: protocol `114b859cb8b1b2d7ea02df8ac04c5d2c7fd6b1541d06c20dc7f7f7c52b56ce7e`.
   `pilot`: protocol `a8032dc60c7be8d15cfbb82080a6d78c3cad4be3f8628368af2f9bafaed936d2`.
   Subject, both: `59359cea25864f2dda3e6892a6fffa1647f6c737edec3c9ee73f5ae31ca69edf`.
