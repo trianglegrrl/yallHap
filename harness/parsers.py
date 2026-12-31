@@ -6,9 +6,10 @@ Read each tool's output for `hk`.
 tool printed; harness/mapping.py places it on the scoring tree.
 
 None of the three outputs has a footer, so a file cut at the end of a row looks whole.
-Each function `bench.toml` names therefore also requires the ids to be exactly the
-pilot's sample list (harness/data/pilot.samples), which both of the pilot's datasets
-use. A file cut inside a row fails earlier, on its column count or its missing last
+Each function `bench.toml` names for the pilot therefore also requires the ids to be
+exactly the pilot's sample list (harness/data/pilot.samples), which both of the pilot's
+datasets use. `parse_yallhap_files`, for the BAM analyses, leaves that to `hk`, which
+compares the ids with the sample list of the config's dataset. A file cut inside a row fails earlier, on its column count or its missing last
 line break.
 
 Messages give counts and line numbers, never an id or a call: an id that is not in the
@@ -131,6 +132,36 @@ def read_yallhap(path: Path) -> list[Row]:
     ]
 
 
+def _file_id(field: str, number: int) -> str:
+    """A BAM row's id: its file's name up to the first dot."""
+    name = field.replace("\\", "/").rsplit("/", 1)[-1].split(".", 1)[0]
+    if not name:
+        raise OutputError(f"line {number}: no file name in the input column")
+    return name
+
+
+def read_yallhap_files(path: Path) -> list[Row]:
+    """
+    The rows of a `yallhap batch` table of one BAM per row, named by file.
+
+    yallhap names a BAM's row by the SM of its read groups, and a thinned copy of a man's
+    file keeps his SM. The `input` column holds the file, so the id is taken from it.
+    """
+    header, *lines = _whole_lines(path)
+    if tuple(header.split("\t")) != YALLHAP_COLUMNS:
+        raise OutputError("line 1: not the header of yallhap batch")
+    width, place = len(YALLHAP_COLUMNS), YALLHAP_COLUMNS.index("input")
+    rows: list[Row] = []
+    for number, line in enumerate(lines, start=2):
+        fields = _fields(line, number, width)
+        _sample, kind, call = _yallhap_row(fields, number)
+        rows.append((_file_id(fields[place], number), kind, call))
+    repeated = sum(1 for count in Counter(name for name, _, _ in rows).values() if count > 1)
+    if repeated:
+        raise OutputError(f"{repeated} file name{' is' if repeated == 1 else 's are'} repeated")
+    return rows
+
+
 def _yhaplo_row(line: str, number: int) -> Row:
     fields = line.split()
     if len(fields) != YHAPLO_FIELDS:
@@ -179,3 +210,8 @@ def parse_yhaplo(path: Path) -> list[Row]:
 
 def parse_haplogrouper(path: Path) -> list[Row]:
     return complete(read_haplogrouper(Path(path)), expected_samples())
+
+
+def parse_yallhap_files(path: Path) -> list[Row]:
+    """For the BAM analyses: `hk` checks the ids against the dataset's sample list."""
+    return read_yallhap_files(Path(path))

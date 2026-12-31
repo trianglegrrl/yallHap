@@ -459,9 +459,11 @@ def test_cpu_time_is_a_near_constant_amount_above_wall_time() -> None:
 @pytest.mark.skipif(not (REPO / "harness").is_dir(), reason="no harness/ (the sdist)")
 def test_only_yallhaps_command_takes_the_thread_count() -> None:
     bench = tomllib.loads((REPO / "harness" / "bench.toml").read_text(encoding="utf-8"))
-    takes = {tool["id"] for tool in bench["tool"] if "{threads}" in tool["run"]}
+    pilot = [c for c in bench["config"] if set(c["analysis"]) & {"pilot", "pilot-full"}]
+    tools = {config["tool"] for config in pilot}
+    takes = {t["id"] for t in bench["tool"] if t["id"] in tools and "{threads}" in t["run"]}
     assert takes == {"yallhap"}
-    assert {config["threads"] for config in bench["config"]} == {1}
+    assert {config["threads"] for config in pilot} == {1}
     assert "Each configuration declares one thread, but only yallHap's command takes the count" in (
         _flat()
     )
