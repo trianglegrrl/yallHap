@@ -30,7 +30,7 @@
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
       },
-      "variant": ""
+      "variant": "bayesian"
     },
     "yallhap-heuristic": {
       "install_sha256": {
@@ -42,7 +42,7 @@
         "os": "Linux",
         "release": "7.0.0-1021-gcp"
       },
-      "variant": ""
+      "variant": "heuristic"
     },
     "yhaplo": {
       "install_sha256": {
@@ -81,7 +81,21 @@
               "verdict": "cannot be evaluated"
             }
           ],
-          "variant": "",
+          "variant": "heuristic",
+          "verdict": "cannot be evaluated"
+        },
+        {
+          "by_competitor": [
+            {
+              "b": "yhaplo",
+              "verdict": "not shown worse (p = 1, n = 99)"
+            },
+            {
+              "b": "haplogrouper",
+              "verdict": "cannot be evaluated"
+            }
+          ],
+          "variant": "bayesian",
           "verdict": "cannot be evaluated"
         }
       ],
@@ -104,7 +118,7 @@
           "repetition": 1,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -123,7 +137,7 @@
           "repetition": 2,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -142,7 +156,7 @@
           "repetition": 1,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -161,7 +175,83 @@
           "repetition": 2,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "yhaplo",
+          "b_only": 0,
+          "b_placed": 99,
+          "b_value": 0,
+          "both_placed": 99,
+          "measure": "conflicts",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "yhaplo",
+          "b_only": 0,
+          "b_placed": 99,
+          "b_value": 0,
+          "both_placed": 99,
+          "measure": "conflicts",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "yhaplo",
+          "b_only": 0,
+          "b_placed": 99,
+          "b_value": 0,
+          "both_placed": 99,
+          "measure": "no-call",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "yhaplo",
+          "b_only": 0,
+          "b_placed": 99,
+          "b_value": 0,
+          "both_placed": 99,
+          "measure": "no-call",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
         },
         {
           "a": "yallhap-heuristic",
@@ -176,7 +266,7 @@
           "repetition": 1,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -191,7 +281,7 @@
           "repetition": 2,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -210,7 +300,7 @@
           "repetition": 1,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
         },
         {
           "a": "yallhap-heuristic",
@@ -229,7 +319,75 @@
           "repetition": 2,
           "tree": "yfull-14.06.0",
           "truth": "poznik-labels",
-          "variant": ""
+          "variant": "heuristic"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_placed": 99,
+          "b": "haplogrouper",
+          "b_placed": 0,
+          "both_placed": 0,
+          "measure": "conflicts",
+          "met": null,
+          "n": 99,
+          "reason": "no unit was placed by both",
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_placed": 99,
+          "b": "haplogrouper",
+          "b_placed": 0,
+          "both_placed": 0,
+          "measure": "conflicts",
+          "met": null,
+          "n": 99,
+          "reason": "no unit was placed by both",
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "haplogrouper",
+          "b_only": 0,
+          "b_placed": 0,
+          "b_value": 0,
+          "both_placed": 0,
+          "measure": "no-call",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
+        },
+        {
+          "a": "yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 99,
+          "a_value": 0,
+          "b": "haplogrouper",
+          "b_only": 0,
+          "b_placed": 0,
+          "b_value": 0,
+          "both_placed": 0,
+          "measure": "no-call",
+          "met": true,
+          "n": 99,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "poznik-labels",
+          "variant": "bayesian"
         }
       ],
       "criterion": 1,
@@ -252,10 +410,10 @@
   },
   "flagged": [],
   "harnesskit": {
-    "source_sha256": "5c4ad6d75d8d3099582a2025386c7d89f2b8a7435a8e06105a95b42075112609",
-    "version": "0.1.0.dev0"
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
   },
-  "head": "3e8399943c035baec107344a848eea68c6367360",
+  "head": "0c792863401341f624e6778ade1622fd279669e3",
   "inclusion_rule": "yallHap and the two other tools agreed for the pilot, yhaplo and HaploGrouper; all three read a multi-sample GRCh37 VCF. The list is short on purpose and is not a survey: the preprint's comparison also ran Yleaf, ybyra and pathPhynder, which the pilot leaves out.",
   "isolation": {
     "001-yallhap-heuristic-r1": {
@@ -333,8 +491,8 @@
       "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1"
     }
   },
-  "lock": "pilot-full",
-  "lock_commit": "9adeea946c237aea14c9d507c1d0da739ad7092d",
+  "lock": "pilot-full.2",
+  "lock_commit": "532faaf3f63c7b092de77c62c581cee380fea1a9",
   "main": {
     "accuracy": [
       {
@@ -397,6 +555,62 @@
         "above": 0,
         "against": "",
         "below": 0,
+        "config": "yallhap-bayesian",
+        "conflict": 0,
+        "conflict_high": 0.03735321206782739,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 90,
+        "detail": 30.88888888888889,
+        "detail_alternative": null,
+        "exact": 9,
+        "exact_high": 0.16381413790125468,
+        "exact_low": 0.048565762881513215,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 99,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yallhap",
+        "tree": "yfull-14.06.0",
+        "truth": "poznik-labels",
+        "truth_unplaceable": 1,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "yallhap-bayesian",
+        "conflict": 0,
+        "conflict_high": 0.03735321206782739,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 90,
+        "detail": 30.88888888888889,
+        "detail_alternative": null,
+        "exact": 9,
+        "exact_high": 0.16381413790125468,
+        "exact_low": 0.048565762881513215,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 99,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yallhap",
+        "tree": "yfull-14.06.0",
+        "truth": "poznik-labels",
+        "truth_unplaceable": 1,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
         "config": "yhaplo",
         "conflict": 0,
         "conflict_high": 0.03735321206782739,
@@ -509,60 +723,79 @@
     "performance": [
       {
         "config": "yallhap-heuristic",
-        "conversion_cpu_s": 1.5652389999999998,
-        "conversion_wall_s": 1.5810571189999933,
-        "cpu_s": 22.530711999999998,
-        "cpu_s_max": 38.278124999999996,
-        "cpu_s_min": 6.783299,
-        "peak_mb": 1310.357421875,
+        "conversion_cpu_s": 1.588757,
+        "conversion_wall_s": 1.607568821000001,
+        "cpu_s": 22.5257005,
+        "cpu_s_max": 38.276406,
+        "cpu_s_min": 6.774995,
+        "peak_mb": 1310.208984375,
         "prepare_cpu_s": 6.014065,
         "prepare_wall_s": 6.362266287000011,
         "repetitions": 2,
         "threads": 1,
         "tool": "yallhap",
-        "wall_s": 18.256966508999987,
-        "wall_s_max": 34.007955618,
-        "wall_s_min": 2.5059773999999777,
-        "whole_route_cpu_s": 24.095950999999996,
-        "whole_route_wall_s": 19.83802362799998
+        "wall_s": 18.253417365000004,
+        "wall_s_max": 34.009642310000004,
+        "wall_s_min": 2.4971924200000046,
+        "whole_route_cpu_s": 24.1144575,
+        "whole_route_wall_s": 19.860986186000005
+      },
+      {
+        "config": "yallhap-bayesian",
+        "conversion_cpu_s": 1.588757,
+        "conversion_wall_s": 1.607568821000001,
+        "cpu_s": 7.5736865,
+        "cpu_s_max": 7.576352,
+        "cpu_s_min": 7.571021,
+        "peak_mb": 485.568359375,
+        "prepare_cpu_s": 6.014065,
+        "prepare_wall_s": 6.362266287000011,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "yallhap",
+        "wall_s": 3.3440574274999975,
+        "wall_s_max": 3.3950778410000026,
+        "wall_s_min": 3.2930370139999923,
+        "whole_route_cpu_s": 9.1624435,
+        "whole_route_wall_s": 4.951626248499998
       },
       {
         "config": "yhaplo",
-        "conversion_cpu_s": 1.5652389999999998,
-        "conversion_wall_s": 1.5810571189999933,
-        "cpu_s": 5.843735,
-        "cpu_s_max": 5.857310999999999,
-        "cpu_s_min": 5.830159,
-        "peak_mb": 138.08984375,
+        "conversion_cpu_s": 1.588757,
+        "conversion_wall_s": 1.607568821000001,
+        "cpu_s": 5.8340475,
+        "cpu_s_max": 5.836154,
+        "cpu_s_min": 5.831941,
+        "peak_mb": 137.78125,
         "prepare_cpu_s": 11.279834000000001,
         "prepare_wall_s": 11.703974138000035,
         "repetitions": 2,
         "threads": 1,
         "tool": "yhaplo",
-        "wall_s": 1.568136319500013,
-        "wall_s_max": 1.5839973280000095,
-        "wall_s_min": 1.5522753110000167,
-        "whole_route_cpu_s": 7.408974,
-        "whole_route_wall_s": 3.1491934385000064
+        "wall_s": 1.564088506999994,
+        "wall_s_max": 1.5696958000000052,
+        "wall_s_min": 1.5584812139999826,
+        "whole_route_cpu_s": 7.4228045,
+        "whole_route_wall_s": 3.171657327999995
       },
       {
         "config": "haplogrouper",
-        "conversion_cpu_s": 1.5652389999999998,
-        "conversion_wall_s": 1.5810571189999933,
-        "cpu_s": 6.393188,
-        "cpu_s_max": 6.396155,
-        "cpu_s_min": 6.390221,
-        "peak_mb": 127.181640625,
+        "conversion_cpu_s": 1.588757,
+        "conversion_wall_s": 1.607568821000001,
+        "cpu_s": 6.3860980000000005,
+        "cpu_s_max": 6.38878,
+        "cpu_s_min": 6.383416,
+        "peak_mb": 125.82421875,
         "prepare_cpu_s": 5.083168000000001,
         "prepare_wall_s": 5.20793105100006,
         "repetitions": 2,
         "threads": 1,
         "tool": "haplogrouper",
-        "wall_s": 2.1154196485000085,
-        "wall_s_max": 2.118310894000018,
-        "wall_s_min": 2.112528402999999,
-        "whole_route_cpu_s": 7.958427,
-        "whole_route_wall_s": 3.696476767500002
+        "wall_s": 2.117495535499998,
+        "wall_s_max": 2.1290082009999765,
+        "wall_s_min": 2.1059828700000196,
+        "whole_route_cpu_s": 7.974855000000001,
+        "whole_route_wall_s": 3.725064356499999
       }
     ]
   },
@@ -571,105 +804,33 @@
   ],
   "not_published": [],
   "not_run": [],
-  "not_subject_code": [],
+  "not_subject_code": [
+    "tests",
+    "src",
+    "scripts",
+    "evals"
+  ],
   "other_runs_under_this_lock": [],
-  "protocol_hash": "114b859cb8b1b2d7ea02df8ac04c5d2c7fd6b1541d06c20dc7f7f7c52b56ce7e",
+  "protocol_hash": "db33a9c279598ed357b34046d9cd79f97604b7654d85dc5a1873db2270f4fe34",
   "relation_changes": [],
   "results": "pilot-full",
   "secondary": {
-    "accuracy": [
-      {
-        "above": 0,
-        "against": "",
-        "below": 0,
-        "config": "yallhap-bayesian",
-        "conflict": 0,
-        "conflict_high": 0.03735321206782739,
-        "conflict_low": 0.0,
-        "conflict_share": 0.0,
-        "deeper": 90,
-        "detail": 30.88888888888889,
-        "detail_alternative": null,
-        "exact": 9,
-        "exact_high": 0.16381413790125468,
-        "exact_low": 0.048565762881513215,
-        "exact_share": 0.09090909090909091,
-        "failed": 0,
-        "n": 99,
-        "no_call": 0,
-        "repetition": 1,
-        "same": 0,
-        "shallower": 0,
-        "tool": "yallhap",
-        "tree": "yfull-14.06.0",
-        "truth": "poznik-labels",
-        "truth_unplaceable": 1,
-        "unplaceable": 0
-      },
-      {
-        "above": 0,
-        "against": "",
-        "below": 0,
-        "config": "yallhap-bayesian",
-        "conflict": 0,
-        "conflict_high": 0.03735321206782739,
-        "conflict_low": 0.0,
-        "conflict_share": 0.0,
-        "deeper": 90,
-        "detail": 30.88888888888889,
-        "detail_alternative": null,
-        "exact": 9,
-        "exact_high": 0.16381413790125468,
-        "exact_low": 0.048565762881513215,
-        "exact_share": 0.09090909090909091,
-        "failed": 0,
-        "n": 99,
-        "no_call": 0,
-        "repetition": 2,
-        "same": 0,
-        "shallower": 0,
-        "tool": "yallhap",
-        "tree": "yfull-14.06.0",
-        "truth": "poznik-labels",
-        "truth_unplaceable": 1,
-        "unplaceable": 0
-      }
-    ],
-    "performance": [
-      {
-        "config": "yallhap-bayesian",
-        "conversion_cpu_s": 1.5652389999999998,
-        "conversion_wall_s": 1.5810571189999933,
-        "cpu_s": 7.5613,
-        "cpu_s_max": 7.566191,
-        "cpu_s_min": 7.556409,
-        "peak_mb": 486.638671875,
-        "prepare_cpu_s": 6.014065,
-        "prepare_wall_s": 6.362266287000011,
-        "repetitions": 2,
-        "threads": 1,
-        "tool": "yallhap",
-        "wall_s": 3.283607498000009,
-        "wall_s_max": 3.2887126530000046,
-        "wall_s_min": 3.2785023430000138,
-        "whole_route_cpu_s": 9.126539,
-        "whole_route_wall_s": 4.8646646170000025
-      }
-    ]
+    "accuracy": [],
+    "performance": []
   },
   "shuffle_check": [
     {
-      "compared": 197,
+      "compared": 296,
       "conflict_share": 1.0,
-      "conflicts": 197,
+      "conflicts": 296,
       "floor": 0.5,
       "shuffled": "labels",
       "tree": "yfull-14.06.0",
       "truth": "poznik-labels"
     }
   ],
-  "started": "2026-12-30T13:45:02.315676+00:00",
-  "subject_hash": "59359cea25864f2dda3e6892a6fffa1647f6c737edec3c9ee73f5ae31ca69edf",
+  "started": "2026-12-31T09:33:46.290191+00:00",
+  "subject_hash": "0097a569207b3d61e821cddd0f06d0d4ca2d2e2e8ff4cdd68f7b128759263726",
   "terms_state": {
     "converter": {
       "subset": "cleared"
@@ -687,15 +848,17 @@
   },
   "trees": [
     {
-      "adapted_from": "yfull-14.06.0",
+      "adapted_from": "",
+      "built_in": true,
       "differences": "",
-      "differences_unknown": "Not adapted from the YFull tree: it is the ISOGG tree of 2016-01-04 that yhaplo builds from files in its release. No node-by-node comparison with YFull 14.06.0 has been made. A yhaplo call is placed on YFull by harness/mapping.py, by node name and then by the SNP in the call's name; a call it cannot place is counted as unplaceable.",
+      "differences_unknown": "",
       "tree": "yhaplo-isogg-2016"
     },
     {
-      "adapted_from": "yfull-14.06.0",
+      "adapted_from": "",
+      "built_in": true,
       "differences": "",
-      "differences_unknown": "Not adapted from the YFull tree: it is HaploGrouper's ISOGG 2019 tree. No node-by-node comparison with YFull 14.06.0 has been made. HaploGrouper reports ISOGG long names, which harness/mapping.py places only when YFull has a node of exactly that name. On the full file all 99 of its calls for the pilot's men whose label can be placed are unplaceable (measured on the calls in the paper results archive, doi:10.5281/zenodo.25765788, calls/runs/1kg_phase3/calls_long.tsv); calls on the thinned file may be shorter names that the tree has. Whether a YFull node with the same name is the same clade has not been checked.",
+      "differences_unknown": "",
       "tree": "haplogrouper-isogg-2019"
     }
   ],
@@ -722,5 +885,13 @@
       "shares_reason": ""
     }
   ],
-  "unhashed_beside_hashed": null
+  "unhashed_beside_hashed": {
+    "appeared": [
+      {
+        "after_run": "001-yallhap-heuristic-r1",
+        "path": "harness/artefacts/ybrowse_snps_grch37.tree-98c6d8e06425.csv"
+      }
+    ],
+    "at_start": []
+  }
 }

@@ -27,6 +27,7 @@ if not (EXPORTS.is_dir() and PAGE.is_file()):
     )
 
 ANALYSES = ("pilot-full", "pilot")
+RUN_PIN = "48b1d956bc446fa1ff33019cd3cceb7cc4e53330"
 LABEL_COLUMNS = {
     "Men": "n",
     "Exact": "exact",
@@ -59,7 +60,7 @@ def _export(analysis: str) -> dict:
 
 
 def _accuracy(analysis: str, truth: str) -> dict[str, list[dict[str, str]]]:
-    """config -> its rows (one per repetition) for a truth, primary and secondary."""
+    """config -> its rows (one per repetition) for a truth."""
     found: dict[str, list[dict[str, str]]] = {}
     for row in _tsv(analysis, "accuracy") + _tsv(analysis, "secondary-accuracy"):
         if row["truth"] == truth:
@@ -121,7 +122,7 @@ def test_pilot_scored_the_full_file_to_the_same_counts() -> None:
     """The page says so in a sentence and shows the counts once."""
     (table,) = _tables(_sections()["The full file"])
     _check_counts(table, _accuracy("pilot", "poznik-labels"), LABEL_COLUMNS)
-    assert "hold the same counts" in _flat()
+    assert "holds the same counts" in _flat()
 
 
 def test_the_thinned_tables_are_the_export() -> None:
@@ -154,9 +155,10 @@ def test_the_pass_mark_table_and_verdict_are_the_export() -> None:
     section = _sections()["The pass mark"]
     (table,) = _tables(section)
     exported = _tsv("pilot-full", "criteria")
-    assert len(table) == len(exported) == 8
+    assert len(table) == len(exported) == 16
     for shown, row in zip(table, exported, strict=True):
         assert shown == {
+            "Engine": row["variant"],
             "Measure": row["measure"],
             "yallHap's configuration": row["a"],
             "Compared with": row["b"],
@@ -176,9 +178,19 @@ def test_the_pass_mark_table_and_verdict_are_the_export() -> None:
     (criterion,) = _export("pilot-full")["criteria"]
     assert {row["verdict"] for row in exported} == {criterion["verdict"]}
     assert f"Verdict, as `hk` wrote it: **{criterion['verdict']}**." in section
-    each = "; ".join(f"`{rival['b']}`, {rival['verdict']}" for rival in criterion["by_competitor"])
-    assert len(criterion["by_competitor"]) == 2
-    assert f"(`by_competitor` in `export.json`): {each}." in " ".join(section.split())
+    assert "For each engine, against each other tool (`by_variant` in `export.json`):" in (
+        " ".join(section.split())
+    )
+    assert [variant["variant"] for variant in criterion["by_variant"]] == ["heuristic", "bayesian"]
+    for variant in criterion["by_variant"]:
+        assert len(variant["by_competitor"]) == 2
+        each = "; ".join(
+            f"`{rival['b']}`, {rival['verdict']}" for rival in variant["by_competitor"]
+        )
+        assert f"- {variant['variant']}: **{variant['verdict']}**. {each}." in section
+        assert {
+            row["variant"] for row in exported if row["a"] == f"yallhap-{variant['variant']}"
+        } == {variant["variant"]}
     assert _tsv("pilot", "criteria") == [] and _export("pilot")["criteria"] == []
 
 
@@ -204,13 +216,16 @@ def test_the_shuffled_label_shares_are_the_export() -> None:
 def test_the_page_names_the_versions_that_ran_and_exported() -> None:
     for analysis in ANALYSES:
         export = _export(analysis)
-        assert export["harnesskit"]["version"].startswith("0.1.")
-        assert export["exported_by"]["version"] == "0.2.0"
+        assert export["harnesskit"] == export["exported_by"]
+        assert export["harnesskit"]["version"] == "0.2.0"
     flat = _flat()
-    assert "The runs were made with harnesskit 0.1 (`harnesskit` in `export.json`)" in flat
-    assert "exported again from the same runs with harnesskit 0.2.0 (`exported_by`)" in flat
-    pin = (REPO / "harness" / "HARNESSKIT_COMMIT").read_text(encoding="utf-8").strip()
-    assert f"install harnesskit 0.2.0 instead, at `{pin}`" in flat
+    assert (
+        "The runs were made and exported with harnesskit 0.2.0 (`harnesskit` and `exported_by` "
+        "in `export.json`)"
+    ) in flat
+    # The commit of harnesskit 0.2.0, which the pin file held at the commit of the runs. It is
+    # written here and not read from today's pin file, which may move while the page stays true.
+    assert f"The pin file of that commit installs harnesskit 0.2.0, at `{RUN_PIN}`" in flat
 
 
 @pytest.mark.parametrize("analysis", ANALYSES)
@@ -218,7 +233,7 @@ def test_the_time_and_memory_tables_are_the_export(analysis: str) -> None:
     tables = _tables(_sections()["Time and memory: not results"])
     table = tables[ANALYSES.index(analysis)]
     exported = _tsv(analysis, "performance") + _tsv(analysis, "secondary-performance")
-    assert len(table) == len(exported)
+    assert len(table) == len(exported) == {"pilot-full": 4, "pilot": 8}[analysis]
     for shown, row in zip(table, exported, strict=True):
         assert shown == {
             "Configuration": row["config"],
@@ -340,6 +355,22 @@ def test_nothing_failed_was_flagged_or_left_out(analysis: str) -> None:
     )
 
 
+def test_the_page_reports_the_file_hk_does_not_hash() -> None:
+    """The SNP-table cache: written by the first yallHap run of `pilot-full`, found by `pilot`."""
+    full, both = (_export(analysis)["unhashed_beside_hashed"] for analysis in ANALYSES)
+    (appeared,) = full["appeared"]
+    assert full["at_start"] == [] and both["appeared"] == []
+    assert both["at_start"] == [appeared["path"]]
+    assert f"in `pilot-full` it appeared after run `{appeared['after_run']}`" in _flat()
+    assert "in `pilot` it was there when the run began" in _flat()
+
+
+def test_the_page_names_the_code_the_locks_leave_out() -> None:
+    for analysis in ANALYSES:
+        assert _export(analysis)["not_subject_code"] == ["tests", "src", "scripts", "evals"]
+    assert "under `tests`, `src`, `scripts` and `evals` out of the subject hash" in _flat()
+
+
 def test_the_exports_name_no_machine_or_person() -> None:
     """They are committed as `hk` wrote them, so this is checked and not edited."""
     for path in sorted(EXPORTS.rglob("*")):
@@ -369,10 +400,14 @@ def _as_cell(value: object) -> str:
 def test_export_json_and_the_tables_hold_the_same_rows(
     analysis: str, block: str, kind: str, name: str
 ) -> None:
-    """The page is checked against the tables; `export.json` must not say otherwise."""
+    """The page is checked against the tables; `export.json` must not say otherwise.
+
+    Every configuration is a primary one, so the secondary tables are empty, as the page says.
+    """
     rows = _export(analysis)[block][kind]
     table = _tsv(analysis, name)
-    assert len(rows) == len(table) > 0
+    assert len(rows) == len(table)
+    assert (len(rows) > 0) == (block == "main")
     for row, line in zip(rows, table, strict=True):
         assert {key: _as_cell(value) for key, value in row.items()} == line
 
