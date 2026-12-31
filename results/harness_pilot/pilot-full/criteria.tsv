@@ -1,9 +1,17 @@
 criterion	verdict	variant	measure	a	b	truth	tree	repetition	a_value	b_value	a_only	b_only	a_placed	b_placed	both_placed	p	n	met	reason
-1	cannot be evaluated		conflicts	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
-1	cannot be evaluated		conflicts	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
-1	cannot be evaluated		no-call	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
-1	cannot be evaluated		no-call	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
-1	cannot be evaluated		conflicts	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	1					99	0	0		99		no unit was placed by both
-1	cannot be evaluated		conflicts	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	2					99	0	0		99		no unit was placed by both
-1	cannot be evaluated		no-call	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	0	0	1.0	99	True	
-1	cannot be evaluated		no-call	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	0	0	1.0	99	True	
+1	cannot be evaluated	heuristic	conflicts	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	heuristic	conflicts	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	heuristic	no-call	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	heuristic	no-call	yallhap-heuristic	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	bayesian	conflicts	yallhap-bayesian	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	bayesian	conflicts	yallhap-bayesian	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	bayesian	no-call	yallhap-bayesian	yhaplo	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	bayesian	no-call	yallhap-bayesian	yhaplo	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	99	99	1.0	99	True	
+1	cannot be evaluated	heuristic	conflicts	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	1					99	0	0		99		no unit was placed by both
+1	cannot be evaluated	heuristic	conflicts	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	2					99	0	0		99		no unit was placed by both
+1	cannot be evaluated	heuristic	no-call	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	0	0	1.0	99	True	
+1	cannot be evaluated	heuristic	no-call	yallhap-heuristic	haplogrouper	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	0	0	1.0	99	True	
+1	cannot be evaluated	bayesian	conflicts	yallhap-bayesian	haplogrouper	poznik-labels	yfull-14.06.0	1					99	0	0		99		no unit was placed by both
+1	cannot be evaluated	bayesian	conflicts	yallhap-bayesian	haplogrouper	poznik-labels	yfull-14.06.0	2					99	0	0		99		no unit was placed by both
+1	cannot be evaluated	bayesian	no-call	yallhap-bayesian	haplogrouper	poznik-labels	yfull-14.06.0	1	0	0	0	0	99	0	0	1.0	99	True	
+1	cannot be evaluated	bayesian	no-call	yallhap-bayesian	haplogrouper	poznik-labels	yfull-14.06.0	2	0	0	0	0	99	0	0	1.0	99	True	
