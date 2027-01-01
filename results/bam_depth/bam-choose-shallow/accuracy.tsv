@@ -1,0 +1,9 @@
+config	tool	truth	tree	repetition	against	n	detail	detail_alternative	truth_unplaceable	exact	deeper	shallower	same	above	below	conflict	no_call	unplaceable	failed	conflict_share	conflict_low	conflict_high	exact_share	exact_low	exact_high
+bam-d10-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	1	bam-d10	391	28.979539641943735		0	0	0	0	213	166	10	2	0	0	0	0.005115089514066497	0.0014038646394700577	0.018455900958891533	0.0	0.0	0.009729117180773596
+bam-d10-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	2	bam-d10	391	28.979539641943735		0	0	0	0	213	166	10	2	0	0	0	0.005115089514066497	0.0014038646394700577	0.018455900958891533	0.0	0.0	0.009729117180773596
+bam-d1-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	1	bam-d10	391	30.92838874680307		0	0	0	0	379	8	4	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596
+bam-d1-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	2	bam-d10	391	30.92838874680307		0	0	0	0	379	8	4	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596
+bam-d2-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	1	bam-d10	391	30.91304347826087		0	0	0	0	377	11	3	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596
+bam-d2-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	2	bam-d10	391	30.91304347826087		0	0	0	0	377	11	3	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596
+bam-d3-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	1	bam-d10	391	30.900255754475705		0	0	0	0	373	14	4	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596
+bam-d3-thin-shallow	yallhap-bam	bam-shallow-vs-full	yfull-14.06.0	2	bam-d10	391	30.900255754475705		0	0	0	0	373	14	4	0	0	0	0	0.0	0.0	0.009729117180773596	0.0	0.0	0.009729117180773596

@@ -183,6 +183,8 @@ results/*
 !results/perf/
 # What `hk bench export` wrote for the harness pilot (docs/validation/harness_pilot.md)
 !results/harness_pilot/
+# What `hk bench export` wrote for the BAM depth test of issue 12 (docs/validation/bam_depth.md)
+!results/bam_depth/
 # K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
 !results/sim_tier_batch.json
 !results/sim_tier_golden.tsv
