@@ -119,3 +119,64 @@ config_pairs = [
 ]
 shares = { reference_data = ["the thinned file is a share of the full file's reads", "GRCh38", "the same tree and SNP table"], code = ["the same tool and version on both sides"] }
 cannot_show = "As for bam-thin-vs-full. These files are the ones the proposed rule does not loosen, so nothing here is a result of the rule; it shows only what the cutoff keeps the looser minimums away from."
+
+# --- the BAM depth test, second set (METHOD_LOG.md entry 8) ---------------------------
+# The four truths of `bam-choose` again, on the 100 HGDP men of `bam-check`.
+
+[[truth]]
+id = "check-depth-vs-released"
+kind = "self-consistency"
+labels_made_by = "yallHap 2.3.1 itself: its call from the same BAM file with no --min-depth, which is 10 reads"
+pairs = "harness/data/bam-check.full-well.pairs.tsv"
+dataset = "bam-check"
+config_pairs = [
+    ["check-d1", "check-d10"],
+    ["check-d2", "check-d10"],
+    ["check-d3", "check-d10"],
+]
+shares = { reference_data = ["the same reads: one file under two settings", "GRCh38", "the same tree and SNP table"], code = ["the same tool and version on both sides; only --min-depth differs"] }
+cannot_show = "Whether either call is right, as for bam-depth-vs-released: a looser call that is a descendant of the released call is deeper, not shown to be correct."
+
+# gnomAD re-processed the HGDP data as it did the 1000 Genomes data, so this too is a
+# man's public alignment against gnomAD's calls for him.
+[[truth]]
+id = "check-vcf-calls"
+kind = "tool-made"
+labels_made_by = "yallHap 2.3.0, heuristic engine, on the gnomAD v3.1.2 HGDP+1KG chrY genotypes: the `heuristic.call` column of results/gnomad_v312_hgdp/calls.tsv"
+labels = "harness/data/bam-check.full-well.labels.tsv"
+dataset = "bam-check"
+shares = { reference_data = ["the same man's sequencing reads, as far as gnomAD's calls come from them", "GRCh38", "the same tree and SNP table"], code = ["yallHap: the labels are yallHap's own calls, from another input format"] }
+cannot_show = "Accuracy, as for bam-vcf-calls: the labels are yallHap's own calls, and gnomAD's genotypes may come from another alignment of the reads than the public CRAM."
+
+# Reported, and no limit in this analysis (entry 8): the first set showed that a copy's
+# call at 10 reads can be deeper than the man's full file supports.
+[[truth]]
+id = "check-thin-vs-released"
+kind = "self-consistency"
+labels_made_by = "yallHap 2.3.1 itself: its call from the same thinned file with no --min-depth"
+pairs = "harness/data/bam-check.thin-well.same.pairs.tsv"
+dataset = "bam-check-thin-well"
+config_pairs = [
+    ["check-d1-thin-well", "check-d10-thin-well"],
+    ["check-d2-thin-well", "check-d10-thin-well"],
+    ["check-d3-thin-well", "check-d10-thin-well"],
+]
+shares = { reference_data = ["the same reads: one thinned file under two settings", "GRCh38", "the same tree and SNP table"], code = ["the same tool and version on both sides; only --min-depth differs"] }
+cannot_show = "Whether either call is right. The copies of one man at nine levels are not independent of each other, and one seed says nothing about other draws of his reads."
+
+# The truth the revised limit counts on: a thinned copy that is still well covered, at
+# each minimum, against the same man's full file as yallHap is released.
+[[truth]]
+id = "check-thin-vs-full"
+kind = "self-consistency"
+labels_made_by = "yallHap 2.3.1 itself: its call from the man's full file with no --min-depth"
+pairs = "harness/data/bam-check.thin-well.full.pairs.tsv"
+dataset = "bam-check-thin-well"
+config_pairs = [
+    ["check-d10-thin-well", "check-d10"],
+    ["check-d1-thin-well", "check-d10"],
+    ["check-d2-thin-well", "check-d10"],
+    ["check-d3-thin-well", "check-d10"],
+]
+shares = { reference_data = ["the thinned file is a share of the full file's reads", "GRCh38", "the same tree and SNP table"], code = ["the same tool and version on both sides"] }
+cannot_show = "Whether the full call is right: a tool that makes the same wrong call from more and from fewer reads is fully consistent. A thinned call above the full call can be all that the remaining reads support, so the count of such copies is compared between two minimums and is not an error count. Thinning a 30x file is not the same as sequencing to a lower depth, and says nothing about ancient or damaged DNA."
