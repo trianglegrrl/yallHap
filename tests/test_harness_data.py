@@ -386,7 +386,7 @@ def test_the_pilot_has_one_pass_mark_and_it_is_on_the_full_file_alone() -> None:
 def test_every_analysis_has_both_limits_as_numbers() -> None:
     """`hk lock add` refuses a placeholder, and a run needs `max_no_call`."""
     analyses = _bench()["analysis"]
-    assert set(analyses) == {*PILOTS, *BAM_ANALYSES}
+    assert set(analyses) == {*PILOTS, *BAM_ANALYSES, "pairs"}
     for name, analysis in analyses.items():
         for limit in ("max_no_call", "canary_conflict_floor"):
             value = analysis[limit]
@@ -451,6 +451,7 @@ def test_the_method_log_gives_each_analysis_its_truths() -> None:
             "check-thin-vs-released",
             "check-thin-vs-full",
         },
+        "pairs": {"father-son"},
     }
 
 
@@ -520,6 +521,8 @@ def test_the_limits_are_the_ones_the_method_log_states() -> None:
     entry 8 gives entry 6's for `bam-check`. A lock holds each text."""
     stated = dict.fromkeys((*PILOTS, "bam-choose", "bam-check"), 0.05)
     stated |= {"bam-choose-shallow": 1.0}
+    # Entry 9 gives the same number for `pairs`; no lock holds that entry yet.
+    stated |= {"pairs": 0.05}
     analyses = _bench()["analysis"]
     assert set(analyses) == set(stated)
     for name, analysis in analyses.items():

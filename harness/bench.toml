@@ -879,3 +879,341 @@ variant = "d3"
 threads = 40
 repetitions = 2
 primary = true
+
+# --- the father-son pairs at full coverage (`pairs`) ------------------------------------
+
+# `pairs` is the yallHap 2.3 preprint's father-son test at full coverage, run again under
+# `hk`: 309 father-son pairs (617 men) of the 1000 Genomes high-coverage pedigree, in
+# gnomAD v3.1.2's chrY genotypes, called by yallHap's two engines, yhaplo, HaploGrouper and
+# Yleaf. A Y chromosome passes from father to son, so two calls of a pair on different
+# lineages show an error in one of them. Every result of the preprint's test was known
+# before this was declared (paper results archive, doi:10.5281/zenodo.25765788).
+#
+# Only yallHap prints a node of the scoring tree. The other three tools' calls are placed
+# on it man by man by harness/place_calls.py, a port of the preprint's placement, which
+# each tool's wrapper runs after the tool; harness/pairs_parsers.py reads what it wrote.
+# So the time and memory `hk` measures for those three configs include the placement and
+# are not the tools' own; no pass mark here reads them.
+[analysis.pairs]
+inclusion_rule = "The five configurations of the preprint's father-son test at full coverage: yallHap's heuristic and Bayesian engines, yhaplo, HaploGrouper and Yleaf. Each reads a multi-sample VCF. The preprint's other two tools, ybyra and pathPhynder, read BAM files only and were not in that test."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh", "harness/wrappers/install_packages.sh", "harness/wrappers/install_yleaf.sh", "harness/place_calls.py", "harness/data/pairs.samples", "scripts/make_pairs.py", "harness/data/1kGP.3202_samples.pedigree_info.txt"]
+# METHOD_LOG.md entry 9 states these two and says why: 0.05 is the limit of every other
+# analysis with a pass mark, and lets 30 of 617 men go without a flag; the preprint's
+# archived calls have no man without a call in any of the five configurations. 0.5 is the
+# floor of every other analysis; on the archived calls `hk`'s shuffle of the sons gives
+# 1,535 conflicts among 1,535 pairs that can be compared, the five configurations pooled.
+max_no_call = 0.05
+canary_conflict_floor = 0.5
+
+# The owner's pass mark: each of yallHap's two engines puts no more pairs on two lineages
+# than each other tool does, and leaves no more pairs without a call. No test: the counts
+# themselves are compared. The number of pairs at the same node is reported for every
+# configuration and is not judged. The criteria name their two configs because the tool
+# entry these configs run is not the subject entry (see `yallhap-pairs`).
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-heuristic"
+b = "pairs-yhaplo"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-heuristic"
+b = "pairs-haplogrouper"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-heuristic"
+b = "pairs-yleaf"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-bayesian"
+b = "pairs-yhaplo"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-bayesian"
+b = "pairs-haplogrouper"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.pairs.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "pairs-yallhap-bayesian"
+b = "pairs-yleaf"
+rule = "not-worse"
+guard = ["no-call"]
+
+# --- `pairs`: tools -------------------------------------------------------------------
+
+# Each tool of `pairs` is declared again, because a tool has one `run` and the entries
+# above name the pilot's file in theirs. The artefacts are the same files.
+
+# yallHap on a GRCh38 VCF: the same wheel as `yallhap`, which stays the one subject. The
+# SNP file is the GRCh38 table `yallhap-bam` names. The preprint ran yallHap 2.3.0 on
+# these men through its Python interface with the release's default filters; here the
+# released 2.3.1 is run through its command line.
+[[tool]]
+id = "yallhap-pairs"
+status = "run"
+version = "2.3.1"
+version_cmd = ["{install}/bin/yallhap", "--version"]
+artefact = { path = "harness/artefacts/yallhap-2.3.1-py3-none-any.whl", sha256 = "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48" }
+resources = [
+    { id = "ybrowse-grch38", path = "harness/artefacts/ybrowse_snps_grch38.csv", sha256 = "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92" },
+]
+terms = "MIT (LICENSE)"
+settings_source = "docs/cli.md, `yallhap batch`: every default, with --all-samples and -r grch38 (the default reference, given all the same); --bayesian for the Bayesian config"
+timeout_s = 14400
+prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yallhap_vcf38_batch.sh", "{install}/bin/yallhap", "{engine}", "{tree}", "{resource:ybrowse-grch38}", "{input}/public/pairs/pairs.g38.vcf.gz", "{output}", "{threads}"]
+wrapper = "harness/wrappers/yallhap_vcf38_batch.sh"
+output = "file"
+parser = "harness.pairs_parsers:parse_yallhap"
+
+# yhaplo as in the pilot, then the placement. The two added resources are what the
+# placement reads: the scoring tree, and the project's private GRCh37 copy of YBrowse's
+# table, from which it takes the positions of YFull's markers as yallHap reads them. The
+# last word of `run` is the sha256 of isogg.snps.unique.2016.01.04.txt, the list of marker
+# positions yhaplo writes into its output directory: the placement refuses another list
+# than the one it was checked with.
+[[tool]]
+id = "yhaplo-pairs"
+status = "run"
+version = "2.1.18"
+artefact = { path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" }
+resources = [
+    { id = "release", path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+    { id = "ybrowse-grch37", path = "harness/artefacts/ybrowse_snps_grch37.csv", sha256 = "607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6" },
+]
+terms = "As the `yhaplo` entry above: the same release file"
+terms_state = "cleared"
+settings_source = "As the `yhaplo` entry above: `yhaplo -i <vcf> -o <directory>` and no other option, the command the preprint's comparison ran (runs/pairs/yhaplo_p3/command.txt of the preprint's runs, a record kept with the project and not in the published archive). The input is the lifted genotypes at the 1000 Genomes Phase 3 sites, the preprint's primary input for yhaplo at full coverage (its DEVIATIONS.md, entry 5)"
+timeout_s = 3600
+prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}", "vcf"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yhaplo_placed.sh", "{install}/bin/yhaplo", "{input}/public/pairs/pairs.phase3-sites.g37.vcf.gz", "{output}", "harness/place_calls.py", "{resource:yfull-tree}", "{resource:ybrowse-grch37}", "harness/data/pairs.samples", "0c51fb78439cd21e719c7869927ff30399f22950fbe7f7653fef294b42b2ef2a"]
+wrapper = "harness/wrappers/yhaplo_placed.sh"
+output = "directory"
+parser = "harness.pairs_parsers:parse_yhaplo"
+
+# HaploGrouper as in the pilot, with the locus file of GRCh38, then the placement. The
+# GRCh37 locus file stays a resource: the placement reads a marker's GRCh37 position from
+# it. numpy is pinned as in the pilot; the preprint's environment took the newest numpy
+# of its day, and which that was is not recorded here.
+[[tool]]
+id = "haplogrouper-pairs"
+status = "run"
+version = "c971dbb599cb12d1a847a7454914592b67a2e453"
+artefact = { path = "harness/artefacts/haploGrouper", manifest = "harness/data/haplogrouper-c971dbb.sha256" }
+resources = [
+    { id = "isogg2019-tree", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019_tree.txt", sha256 = "a9c6ad470de33227263d5578321ce8a404c7a500d61ca9a27d813c4fe940753d" },
+    { id = "isogg2019-loci-b37", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b37.txt", sha256 = "d321c7a183abb4119622f9ae1ad68f0f066909f93ff22a79f4a8e71cc7666cf8" },
+    { id = "isogg2019-loci-b38", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b38.txt", sha256 = "90a3fc615b5dd4c99dd9bdc3cd824d9b06c34e407dc1c1e66cef18d6bfa42b04" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+    { id = "ybrowse-grch37", path = "harness/artefacts/ybrowse_snps_grch37.csv", sha256 = "607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6" },
+]
+terms = "As the `haplogrouper` entry above: the same checkout"
+settings_source = "As the `haplogrouper` entry above, with the isogg2019-decode1 locus file of GRCh38: `haploGrouper.py -v <vcf> -t chrY_isogg2019_tree.txt -l chrY_isogg2019-decode1_loci_b38.txt -m -o <file>`, the command the preprint's comparison ran (runs/pairs/haplogrouper/command.txt of the preprint's runs, a record kept with the project and not in the published archive; its DEVIATIONS.md, entry 25)"
+timeout_s = 3600
+prepare = ["bash", "harness/wrappers/install_packages.sh", "{install}", "numpy==2.5.5"]
+prepare_network = true
+run = ["bash", "harness/wrappers/haplogrouper_placed.sh", "{install}/bin/python", "{artefact_dir}/haploGrouper.py", "{input}", "{resource:isogg2019-tree}", "{resource:isogg2019-loci-b38}", "{resource:isogg2019-loci-b37}", "{output}", "harness/place_calls.py", "{resource:yfull-tree}", "{resource:ybrowse-grch37}", "harness/data/pairs.samples"]
+wrapper = "harness/wrappers/haplogrouper_placed.sh"
+output = "directory"
+parser = "harness.pairs_parsers:parse_haplogrouper"
+
+# Yleaf 4.1.9, installed from bioconda by micromamba as the preprint's comparison
+# installed it (harness/wrappers/install_yleaf.sh). The artefact is the package file
+# bioconda serves for 4.1.9; the install compares the copy micromamba fetched with it.
+# The three files were taken, and their checksums with them, on the machine that runs
+# the analysis: the package from
+# https://conda.anaconda.org/bioconda/noarch/yleaf-4.1.9-pyhdfd78af_0.conda, with the checksum bioconda's index records
+# for it; micromamba 2.10.0, the program the preprint's comparison used; and chrY of the
+# GRCh38 analysis set (hg38.chrY.analysisSet.fa), which Yleaf wants in its data folder.
+# A fourth file is the whole GRCh38 reference as Yleaf fetches it on its first run
+# (hg38.fa.gz of UCSC's goldenPath, unpacked: yleaf/download_reference.py, line 78). Yleaf
+# wants it in place for VCF input too, and a run has no network. Two fetches by Yleaf,
+# on 2026-12-25 for the preprint and on 2027-01-01, gave the same bytes.
+[[tool]]
+id = "yleaf"
+status = "run"
+version = "4.1.9"
+artefact = { path = "harness/artefacts/yleaf-4.1.9-pyhdfd78af_0.conda", sha256 = "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e" }
+resources = [
+    { id = "release", path = "harness/artefacts/yleaf-4.1.9-pyhdfd78af_0.conda", sha256 = "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e" },
+    { id = "micromamba", path = "harness/artefacts/micromamba", sha256 = "b813cc5aee0d6a09b0367083d3938228f7ac4fd67f24d4b7210758d28e176593" },
+    { id = "hg38-chrY", path = "harness/artefacts/hg38.chrY.analysisSet.fa", sha256 = "cb60192370fa3c019d3e415619b328d706d6b82e2ab042f429f822f8a87a5b81" },
+    { id = "hg38-whole", path = "harness/artefacts/hg38.ucsc.fa", sha256 = "5be01555d98347fdb3714dc84c6f77c9d8bc774adcf32c6f7a8fa06f5baf5e51" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+]
+terms = "Not stated consistently in Yleaf's repository at the v4.1.9 tag (github.com/genid/Yleaf, commit a230e4fdd0d86c2e2b0e222a014a9d9bfe1fe523, read 2027-01-01): LICENSE.txt is the text of the GNU General Public License, version 3; setup.py gives `license='MIT'` (line 27). Both allow running the program and publishing results; nothing of Yleaf is redistributed here"
+settings_source = "Yleaf's README.md at the v4.1.9 tag, section `VCF input`: line 160 gives `Yleaf -vcf variants.vcf.gz -o vcf_output --reference_genome hg38`; lines 163 to 169 say the state of markers absent from a VCF is inferred from the reference by default and that VCFs with FORMAT/AD are preferred; lines 171 to 175 keep `--no-ref-inference` for targeted-panel VCFs, which whole-genome calls are not. So reference inference is left on. `-r` is left at its default of 10 reads (yleaf/Yleaf.py, lines 1092 to 1095). `-t` is the number of processes (line 1103), `-force` deletes files without asking (line 1069), and `--no-update-check` stops the check for a newer release (README.md line 245; Yleaf.py line 1152). The command is the preprint's: `Yleaf -vcf <vcf> -o <directory> -rg hg38 -t <threads> -force --no-update-check`"
+timeout_s = 14400
+prepare = ["bash", "harness/wrappers/install_yleaf.sh", "{resource:micromamba}", "{artefact}", "{resource:hg38-chrY}", "{resource:hg38-whole}", "{install}", "4.1.9"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yleaf_placed.sh", "{resource:micromamba}", "{install}", "{input}", "{output}", "{threads}", "harness/place_calls.py", "{resource:yfull-tree}", "harness/data/pairs.samples"]
+wrapper = "harness/wrappers/yleaf_placed.sh"
+output = "directory"
+parser = "harness.pairs_parsers:parse_yleaf"
+
+# Yleaf calls on the tree in its package. The preprint compared that tree with YFull's
+# published files node by node: it is YFull 14.01.0 without the paragroup placeholders
+# (the preprint's DEVIATIONS.md; doi:10.5281/zenodo.25765788), an earlier release than
+# the scoring tree. 14.01.0 is not a declared tree, so this gives no `adapted_from`.
+# A Yleaf call is placed on YFull 14.06.0 by harness/place_calls.py: by its name, then by
+# the markers Yleaf prints beside it.
+[[tree]]
+id = "yleaf-4.1.9-tree"
+artefact = { tool = "yleaf", resource = "release" }
+terms = "As Yleaf's: the tree is part of its package."
+
+# --- `pairs`: data --------------------------------------------------------------------
+
+# The men and the pairs are listed by scripts/make_pairs.py from the 1000 Genomes pedigree
+# (committed beside them) and the 2,220 men of results/downsample_agreement/calls.tsv: a
+# son whose father the pedigree names, both among those men. 310 sons have a father, one
+# father (NA19226) is not among the men, and one father has two sons: 309 pairs, 617 men.
+# harness/data/pairs.pairs.tsv gives the father first, so `above` is a father whose call
+# is an ancestor of his son's.
+#
+# The four files are the preprint's own prepared inputs, copied from the project's
+# private storage with the checksums recorded there. They are not made again here: `made_by` records how the
+# preprint made them, as read in its driver scripts (stage.sh, prep.py, run_ab.sh,
+# run_hg.sh, fill_ad.py, fix_ad.py and scripts/lift_vcf_grch37.py). The source is
+# gnomad.genomes.v3.1.2.hgdp_tgp.chrY.vcf.bgz (sha256 c12f77c7...9069880 in stage.sh).
+# Not recovered: the command line that applied fix_ad.py, and so where in the chain it
+# ran. 1000 Genomes data are public.
+[[dataset]]
+id = "pairs"
+public = true
+manifest = "harness/data/pairs.sha256"
+samples = "harness/data/pairs.samples"
+pairs = "harness/data/pairs.pairs.tsv"
+made_by = [
+    "stage.sh: bcftools view -r chrY:<region> --regions-overlap 0 -S <men> -Ou <gnomAD chrY> | bcftools annotate -x 'INFO,^FORMAT/GT,FORMAT/GQ,FORMAT/DP,FORMAT/AD' -Ob; 41 regions; bcftools concat -n",
+    "prep.py: bcftools view -r <region> --regions-overlap 0 -v snps -Ou | bcftools norm -m +snps -Ob; 41 regions; bcftools concat -n",
+    "fix_ad.py: stdin to stdout, the reference read count put right at sites joined from several records (the preprint's DEVIATIONS.md, entry 20)",
+    "prep.py: bcftools view --threads 6 -S <the 617 men> -Oz -o pairs.g38.vcf.gz; bcftools index -t",
+    "run_ab.sh, for Yleaf: bcftools view -T <the positions of Yleaf's hg38/new_positions.bed> pairs.g38.vcf.gz | python3 fill_ad.py | bgzip; tabix -f -p vcf",
+    "run_hg.sh, for HaploGrouper: bcftools annotate -x INFO,^FORMAT/GT -Oz pairs.g38.vcf.gz",
+    "prep.py, for yhaplo: scripts/lift_vcf_grch37.py's lift() with hg38ToHg19.over.chain.gz and hs37d5 chrY, 41 regions; bcftools concat -n | bcftools sort",
+    "run_ab.sh, for yhaplo: bcftools view -S <the 617 men>; bcftools view -T <CHROM and POS of the 1000 Genomes Phase 3 chrY VCF>; bcftools index -t",
+]
+
+# `made_by` of each input is "as published", as for the BAM files: `hk` has no word for a
+# file prepared outside the run, and the manifest fixes the bytes.
+# The normalised gnomAD genotypes: SNPs only, one record a position, with GT, GQ, DP, AD.
+[[input]]
+id = "pairs-g38"
+dataset = "pairs"
+tools = ["yallhap-pairs"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/pairs-g38.sha256"
+
+# The same, lifted to GRCh37 and cut to the 1000 Genomes Phase 3 sites: yhaplo reads
+# GRCh37 only, and calls in hard-to-map regions stop it early (the preprint's
+# DEVIATIONS.md, entry 5).
+[[input]]
+id = "pairs-phase3-sites-g37"
+dataset = "pairs"
+tools = ["yhaplo-pairs"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/pairs-phase3-sites-g37.sha256"
+
+# The same with genotypes alone: INFO and every FORMAT field but GT removed.
+[[input]]
+id = "pairs-haplogrouper-g38"
+dataset = "pairs"
+tools = ["haplogrouper-pairs"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/pairs-haplogrouper-g38.sha256"
+
+# The same at Yleaf's own marker positions, with AD filled in as `DP,0` on reference
+# calls: gnomAD leaves AD empty there, and Yleaf reads an empty AD as no reads (the
+# preprint's DEVIATIONS.md, entry 7). The file has no index: the wrapper indexes a link.
+[[input]]
+id = "pairs-yleaf-g38"
+dataset = "pairs"
+tools = ["yleaf"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/pairs-yleaf-g38.sha256"
+
+# --- `pairs`: configurations ----------------------------------------------------------
+
+# Threads: yallHap's 22 and Yleaf's 40 are the numbers of workers the preprint's runs
+# used; yhaplo and HaploGrouper take no such option.
+[[config]]
+id = "pairs-yallhap-heuristic"
+analysis = ["pairs"]
+tool = "yallhap-pairs"
+input = "pairs-g38"
+tree = "yfull-14.06.0"
+values = { engine = "heuristic" }
+variant = "heuristic"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "pairs-yallhap-bayesian"
+analysis = ["pairs"]
+tool = "yallhap-pairs"
+input = "pairs-g38"
+tree = "yfull-14.06.0"
+values = { engine = "bayesian" }
+variant = "bayesian"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "pairs-yhaplo"
+analysis = ["pairs"]
+tool = "yhaplo-pairs"
+input = "pairs-phase3-sites-g37"
+tree = "yhaplo-isogg-2016"
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "pairs-haplogrouper"
+analysis = ["pairs"]
+tool = "haplogrouper-pairs"
+input = "pairs-haplogrouper-g38"
+tree = "haplogrouper-isogg-2019"
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "pairs-yleaf"
+analysis = ["pairs"]
+tool = "yleaf"
+input = "pairs-yleaf-g38"
+tree = "yleaf-4.1.9-tree"
+threads = 40
+repetitions = 2
+primary = true

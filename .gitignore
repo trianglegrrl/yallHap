@@ -131,6 +131,9 @@ data/
 !/harness/data/*.samples
 !/harness/data/*.tsv
 !/harness/data/*.sha256
+# The published 1000 Genomes pedigree the father-son pairs are read from
+# (scripts/make_pairs.py).
+!/harness/data/*.pedigree_info.txt
 /harness/artefacts/
 
 # Validation results
