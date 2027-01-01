@@ -23,7 +23,7 @@ yallhap classify sample.vcf.gz -t data/yfull_tree.json -s data/ybrowse_snps_grch
 | `--ancient` | off | Ancient DNA mode; see [ancient-dna](ancient-dna.md) |
 | `--transversions-only` | off | Ignore every transition |
 | `--damage-rescale` | none | `none`, `moderate` or `aggressive`: lower the quality of calls that could be damage |
-| `--min-depth` | 10; 1 with --ancient, or for calls with a GQ in a well-covered VCF if --min-quality isn't given either | Minimum read depth at a site |
+| `--min-depth` | 10; 1 with --ancient, or for calls with a GQ in a well-covered VCF if --min-quality isn't given either; 3 for a well-covered BAM | Minimum read depth at a site |
 | `--min-quality` | 20; 0 with --ancient, or for calls with a depth in a well-covered VCF if --min-depth isn't given either | Minimum genotype quality (GQ) |
 | `--bayesian` | off | Use the Bayesian engine, with allelic depths (AD) when present |
 | `--prior` | uniform | Bayesian prior: `uniform` or `edge-length` (weights by branch length) |

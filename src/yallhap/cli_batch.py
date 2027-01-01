@@ -244,7 +244,7 @@ def _classify_file(job: Job) -> list[HaplogroupCall]:
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
-    "well-covered VCF if --min-quality isn't given either]",
+    "well-covered VCF if --min-quality isn't given either; 3 for a well-covered BAM]",
 )
 @click.option(
     "--min-quality",

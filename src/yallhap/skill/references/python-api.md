@@ -51,7 +51,9 @@ results = classifier.classify_batch("multi_sample.vcf.gz", ["NA12878", "NA12891"
 - `HaplogroupClassifier` filters as the command line does: 10 reads and GQ 20, or 1 and 0
   with `ancient_mode=True` (`yallhap.config.DEFAULTS`). A VCF call with both a depth and a
   GQ needs only one read if at least half of the sample's such calls meet 10 and 20. Giving
-  `min_depth` or `min_quality` turns that off. Before 2.2 it defaulted
+  `min_depth` or `min_quality` turns that off. A BAM site needs 3 reads in a well-covered
+  file (at least half of the tree's sites with any read have 10 or more) and 10 in any
+  other; giving `min_depth` turns that off too. Before 2.2 it defaulted
   to 1 and 20, also in ancient mode.
 - `yallhap.classify()` relaxes them the same way with `ancient=True`, as `--ancient` does.
 - `classify_batch()` reads a multi-sample VCF once and gives the same calls as

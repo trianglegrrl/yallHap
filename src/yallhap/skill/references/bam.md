@@ -14,9 +14,11 @@ yallhap classify sample.bam -t data/yfull_tree.json -s data/ybrowse_snps_grch38.
 - yallHap treats a file as a BAM by its `.bam` extension. It doesn't read CRAM.
 - The sample name is the `SM` tag of the first read group, or the file name without
   `.bam` when there is none; `--sample` is ignored.
-- `--min-depth` (default 10) counts the reads at each site that show one of the tree's
-  two alleles; reads with a third base don't count. Lower it for low coverage, or use
-  `--ancient`, which sets it to 1.
+- `--min-depth` counts the reads at each site that show one of the tree's two alleles;
+  reads with a third base don't count. Left to its default, a site needs 3 reads in a
+  well-covered BAM (at least half of the tree's sites with any read have 10 or more) and
+  10 in any other. Lower it for low coverage, or use `--ancient`, which sets it to 1;
+  `--min-depth 10` gives the rule of 2.3.
 - `--min-base-quality` and `--min-mapping-quality` (both 20) filter the reads counted.
 - A pileup has no genotype quality, so `--min-quality` and `--damage-rescale` do nothing
   on a BAM.

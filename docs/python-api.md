@@ -77,7 +77,9 @@ needs 10 reads and GQ 20, for each of the two it carries, or 1 and 0 with
 `ancient_mode=True`. In a well-covered VCF, a call with both a depth and a genotype quality
 needs only one read: that is a sample in which at least half of such calls meet 10 and 20.
 Giving `min_depth=` or `min_quality=` turns this off, and `min_depth=10, min_quality=20`
-gives the filters of 2.2. Every entry point takes the defaults from
+gives the filters of 2.2. A BAM site needs 3 reads in a well-covered file, one in which at
+least half of the tree's sites with any read have 10 or more, and 10 reads in any other;
+giving `min_depth=` turns that off too. Every entry point takes the defaults from
 `yallhap.config.DEFAULTS`. Before 2.2 the class defaulted to `min_depth=1` and
 `min_quality=20`, also in ancient mode; pass those to reproduce older results.
 

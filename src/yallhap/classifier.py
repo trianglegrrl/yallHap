@@ -124,7 +124,7 @@ class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
             tree: YFull phylogenetic tree
             snp_db: SNP database with position mappings
             reference: Reference genome for position lookup
-            min_depth: Minimum read depth to use a variant (default 10; 1 with ancient_mode)
+            min_depth: Minimum read depth (default 10; 1 in ancient mode; 3, well-covered BAM)
             min_quality: Minimum genotype quality to use a variant (default 20; 0 with
                 ancient_mode). With neither given, no ancient_mode and no damage_rescale, a
                 VCF call with both a depth and a genotype quality needs one read and any
@@ -164,9 +164,9 @@ class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
         self.min_quality = default_quality if min_quality is None else min_quality
         # Damage rescaling works by pushing calls under the minimums, so they stay with it
         loose = min_depth is None and min_quality is None and not ancient_mode
-        self._filter = CallFilter(
-            self.min_depth, self.min_quality, loose and damage_rescale == "none"
-        )
+        paired = loose and damage_rescale == "none"
+        bam_loose = min_depth is None and not ancient_mode
+        self._filter = CallFilter(self.min_depth, self.min_quality, paired, bam_loose)
         self.ancient_mode = ancient_mode
         self.transversions_only = transversions_only
         self.damage_rescale = damage_rescale
@@ -412,9 +412,9 @@ class HaplogroupClassifier(OneAtATime, _HeuristicEngine):
             )
 
     def _classify_bam_calls(self, calls: SampleCalls, sample_name: str) -> HaplogroupCall:
-        """Classify a pileup from _read_bam_calls, keeping the sites with min_depth reads."""
+        """Classify a pileup from _read_bam_calls, keeping the sites with enough reads."""
         table = calls.table.variants
-        deep = (v.depth is None or v.depth >= self.min_depth for v in table)
+        deep = self._filter.bam_deep(table, calls.numbers.tolist())
         kept = calls.where(np.fromiter(deep, dtype=bool, count=len(table)))
         return self._classify_calls(kept, sample_name)
 
@@ -747,7 +747,7 @@ def classify(
         ancient: Ancient DNA mode
         transversions_only: Use transversions only
         damage_rescale: Quality rescaling for damage-like calls
-        min_depth: Minimum read depth (default 10; 1 with ancient)
+        min_depth: Minimum read depth (default 10; 1 with ancient; 3, well-covered BAM)
         min_quality: Minimum genotype quality (default 20; 0 with ancient). With neither
             given, see HaplogroupClassifier for VCF calls that have both fields
         bayesian: Use the Bayesian engine

@@ -62,7 +62,7 @@ Options:
                                   [0.0<=x<0.5]
   --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
                                   with a GQ in a well-covered VCF if --min-quality isn't given
-                                  either]  [x>=0]
+                                  either; 3 for a well-covered BAM]  [x>=0]
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
                                   for calls with a depth in a well-covered VCF if --min-depth isn't
                                   given either]  [x>=0]
@@ -185,7 +185,7 @@ Options:
                                   none]
   --min-depth INTEGER RANGE       Minimum read depth [default: 10; 1 with --ancient, or for calls
                                   with a GQ in a well-covered VCF if --min-quality isn't given
-                                  either]  [x>=0]
+                                  either; 3 for a well-covered BAM]  [x>=0]
   --min-quality INTEGER RANGE     Minimum genotype quality (GQ) [default: 20; 0 with --ancient, or
                                   for calls with a depth in a well-covered VCF if --min-depth isn't
                                   given either]  [x>=0]
