@@ -7,9 +7,14 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 HARNESS = REPO / "harness"
 DATA = HARNESS / "data"
+
+if not (HARNESS / "bench.toml").is_file():
+    pytest.skip("no harness/ (running from the sdist)", allow_module_level=True)
 
 # The checksums recorded with the four prepared files in the project's private storage.
 BUCKET = {
