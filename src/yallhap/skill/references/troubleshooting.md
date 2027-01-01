@@ -28,7 +28,8 @@ was derived after the filters, `low_evidence` when some were but too few or too 
 In order of likelihood:
 
 1. Too few sites passed the filters. `snp_stats` counts are all near 0. The defaults
-   need depth 10 and GQ 20, unless at least half of a VCF's calls meet both. For low
+   need depth 10 and GQ 20, unless at least half of a VCF's calls meet both; a BAM site
+   needs 3 reads if at least half of its sites with any read have 10, and 10 otherwise. For low
    coverage, lower `--min-depth` and `--min-quality`; for ancient DNA use `--ancient`, which
    sets depth 1 and GQ 0.
 2. Wrong build. The header gives no chrY length, or one yallHap doesn't recognize, and

@@ -1,8 +1,9 @@
 """Default filters by what a call carries: depth and GQ together need no minimum.
 
 GQ already says how far to trust a genotype, so a VCF call with both keeps sites with few
-reads (a 30x genome has about 15 on chrY). A call with only one of the two, and a BAM site,
-has nothing else to vouch for it, and the old minimums (10 reads, GQ 20) stay. They stay
+reads (a 30x genome has about 15 on chrY). A call with only one of the two has nothing
+else to vouch for it, and the old minimums (10 reads, GQ 20) stay; a BAM site has its own
+rule (tests/test_bam_depth_rule.py). They stay
 too for a sample most of whose calls miss them: a shallow genome, or a woman's stray reads.
 """
 
@@ -82,7 +83,7 @@ def test_damage_rescaling_keeps_the_stricter_defaults() -> None:
     assert clf._filter.may_pass(_variant(10, 20))
 
 
-def test_a_bam_site_still_needs_ten_reads() -> None:
+def test_a_bam_site_needs_ten_reads_in_a_file_that_is_not_well_covered() -> None:
     clf = _classifier()
     sites = sorted({pos for pos, _ in clf.lineage_sites("R-L21")})
     alleles = site_alleles(clf)

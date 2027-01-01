@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from yallhap.config import DEFAULTS
@@ -15,6 +16,16 @@ def _meets(variant: Variant, min_depth: int, min_quality: int) -> bool:
     )
 
 
+def bam_well_covered(depths: Iterable[int | None]) -> bool:
+    """Whether at least DEFAULTS.bam_min_share of a pileup's sites with a read are deep.
+
+    Deep is DEFAULTS.min_depth reads or more; the depths are those before any filter.
+    """
+    seen = [depth for depth in depths if depth]
+    deep = sum(depth >= DEFAULTS.min_depth for depth in seen)
+    return bool(seen) and deep >= DEFAULTS.bam_min_share * len(seen)
+
+
 @dataclass(frozen=True)
 class CallFilter:
     """
@@ -24,11 +35,30 @@ class CallFilter:
     paired_min_quality), but only in a sample where at least DEFAULTS.paired_min_share of
     such calls meet them. Otherwise a woman's few stray reads, or a file that gives a GQ
     only to its ALT calls, could make a call.
+
+    With loose_if_well_covered a BAM site needs DEFAULTS.bam_min_depth reads, not
+    min_depth, in a well-covered file (bam_well_covered).
     """
 
     min_depth: int
     min_quality: int
     loose_if_paired: bool
+    loose_if_well_covered: bool = False
+
+    def bam_min_depth(self, depths: Iterable[int | None]) -> int:
+        """The reads a BAM site needs, given the depth of each of the file's sites."""
+        if self.loose_if_well_covered and bam_well_covered(depths):
+            return DEFAULTS.bam_min_depth
+        return self.min_depth
+
+    def bam_deep(self, table: Sequence[Variant], sites: Iterable[int]) -> Iterator[bool]:
+        """For each call of a table, whether it has the reads this BAM's sites need.
+
+        `sites` gives the table number of the call at each of the file's sites: the table
+        also holds the calls of other files, which say nothing about this one.
+        """
+        least = self.bam_min_depth(table[number].depth for number in sites)
+        return (v.depth is None or v.depth >= least for v in table)
 
     def may_pass(self, variant: Variant) -> bool:
         """Whether a call can be used, before its sample is judged as a whole."""

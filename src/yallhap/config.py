@@ -50,6 +50,11 @@ class ClassifierDefaults:
     branch_p_value: float = 0.001
     branch_error_rate: float = 0.05
     # BAM pileup
+    # A site needs this many reads, not min_depth, in a file where at least this share of
+    # the tree's sites with any read have min_depth or more. Tested on thinned copies of
+    # 200 public 30x genomes (issue 12, METHOD_LOG entries 6 and 8)
+    bam_min_depth: int = 3
+    bam_min_share: float = 0.5
     min_base_quality: int = 20
     min_mapping_quality: int = 20
 

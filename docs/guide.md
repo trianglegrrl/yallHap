@@ -114,8 +114,11 @@ yallhap classify sample.bam \
 The BAM needs a `.bai` index, and `--reference` must match the build it was aligned to.
 yallHap treats a file as a BAM by its `.bam` extension; it doesn't read CRAM. The sample
 name comes from the `SM` tag of the BAM's first read group, or else the file name, and
-`--sample` is ignored. `--min-depth` applies to the reads counted at each site, so lower
-it for low-coverage BAMs (`--ancient` sets it to 1). A pileup has no genotype quality, so
+`--sample` is ignored. `--min-depth` applies to the reads counted at each site. Left to
+its default, a site needs 3 reads in a well-covered BAM and 10 in any other: a BAM is well
+covered when at least half of the tree's sites with any read have 10 or more. Lower
+`--min-depth` for low-coverage BAMs (`--ancient` sets it to 1), and give `--min-depth 10`
+for the rule of 2.3. A pileup has no genotype quality, so
 `--min-quality` and `--damage-rescale` do nothing on a BAM. `batch` reads BAMs too, one
 row each, which saves loading the reference data for every file.
 

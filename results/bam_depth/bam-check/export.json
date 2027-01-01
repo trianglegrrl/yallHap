@@ -1,0 +1,1515 @@
+{
+  "analysis": "bam-check",
+  "artefacts": {
+    "yallhap-bam": "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48"
+  },
+  "cannot_read": [],
+  "changed_since_lock": [],
+  "configurations": {
+    "check-d1": {
+      "install_sha256": {
+        "003-check-d1-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "011-check-d1-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d1"
+    },
+    "check-d1-thin-well": {
+      "install_sha256": {
+        "004-check-d1-thin-well-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "012-check-d1-thin-well-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d1"
+    },
+    "check-d10": {
+      "install_sha256": {
+        "001-check-d10-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "009-check-d10-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d10"
+    },
+    "check-d10-thin-well": {
+      "install_sha256": {
+        "002-check-d10-thin-well-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "010-check-d10-thin-well-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d10"
+    },
+    "check-d2": {
+      "install_sha256": {
+        "005-check-d2-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "013-check-d2-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d2"
+    },
+    "check-d2-thin-well": {
+      "install_sha256": {
+        "006-check-d2-thin-well-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "014-check-d2-thin-well-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d2"
+    },
+    "check-d3": {
+      "install_sha256": {
+        "007-check-d3-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "015-check-d3-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d3"
+    },
+    "check-d3-thin-well": {
+      "install_sha256": {
+        "008-check-d3-thin-well-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "016-check-d3-thin-well-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "d3"
+    }
+  },
+  "criteria": [
+    {
+      "by_competitor": [
+        {
+          "b": "check-d10",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "check-d3",
+          "a_only": 0,
+          "a_placed": 100,
+          "a_value": 0,
+          "b": "check-d10",
+          "b_only": 0,
+          "b_placed": 100,
+          "b_value": 0,
+          "both_placed": 100,
+          "measure": "conflicts",
+          "met": true,
+          "n": 100,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "check-vcf-calls"
+        },
+        {
+          "a": "check-d3",
+          "a_only": 0,
+          "a_placed": 100,
+          "a_value": 0,
+          "b": "check-d10",
+          "b_only": 0,
+          "b_placed": 100,
+          "b_value": 0,
+          "both_placed": 100,
+          "measure": "conflicts",
+          "met": true,
+          "n": 100,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "check-vcf-calls"
+        },
+        {
+          "a": "check-d3",
+          "a_only": 0,
+          "a_placed": 100,
+          "a_value": 0,
+          "b": "check-d10",
+          "b_only": 0,
+          "b_placed": 100,
+          "b_value": 0,
+          "both_placed": 100,
+          "measure": "no-call",
+          "met": true,
+          "n": 100,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "check-vcf-calls"
+        },
+        {
+          "a": "check-d3",
+          "a_only": 0,
+          "a_placed": 100,
+          "a_value": 0,
+          "b": "check-d10",
+          "b_only": 0,
+          "b_placed": 100,
+          "b_value": 0,
+          "both_placed": 100,
+          "measure": "no-call",
+          "met": true,
+          "n": 100,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "check-vcf-calls"
+        }
+      ],
+      "criterion": 1,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "check-d10-thin-well",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "check-d3-thin-well",
+          "a_only": 0,
+          "a_placed": 476,
+          "a_value": 0,
+          "b": "check-d10-thin-well",
+          "b_only": 0,
+          "b_placed": 476,
+          "b_value": 0,
+          "both_placed": 476,
+          "measure": "no-call",
+          "met": true,
+          "n": 476,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "check-thin-vs-full"
+        },
+        {
+          "a": "check-d3-thin-well",
+          "a_only": 0,
+          "a_placed": 476,
+          "a_value": 0,
+          "b": "check-d10-thin-well",
+          "b_only": 0,
+          "b_placed": 476,
+          "b_value": 0,
+          "both_placed": 476,
+          "measure": "no-call",
+          "met": true,
+          "n": 476,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "check-thin-vs-full"
+        }
+      ],
+      "criterion": 2,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    }
+  ],
+  "disagreement": {
+    "check-d1": 0,
+    "check-d1-thin-well": 0,
+    "check-d10": 0,
+    "check-d10-thin-well": 0,
+    "check-d2": 0,
+    "check-d2-thin-well": 0,
+    "check-d3": 0,
+    "check-d3-thin-well": 0
+  },
+  "dropped_truths": [],
+  "excluded": [],
+  "exported_by": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "flagged": [],
+  "harnesskit": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "head": "fb1294902561fbbec685062e7948a4e901775aa0",
+  "inclusion_rule": "yallHap alone, at four minimum read depths for BAM input, as in `bam-choose`.",
+  "isolation": {
+    "001-check-d10-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "002-check-d10-thin-well-r1": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "003-check-d1-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "004-check-d1-thin-well-r1": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "005-check-d2-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "006-check-d2-thin-well-r1": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "007-check-d3-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "008-check-d3-thin-well-r1": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "009-check-d10-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "010-check-d10-thin-well-r2": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "011-check-d1-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "012-check-d1-thin-well-r2": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "013-check-d2-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "014-check-d2-thin-well-r2": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "015-check-d3-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "016-check-d3-thin-well-r2": {
+      "isolated": {
+        "conversion": true,
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    }
+  },
+  "launchers": {
+    "bash": {
+      "path": "/usr/bin/bash",
+      "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1"
+    }
+  },
+  "lock": "bam-check",
+  "lock_commit": "a6aedd9873f69d9191c45224add263aad0d1930c",
+  "main": {
+    "accuracy": [
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d1",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d1",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d2",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d2",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d3",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 1,
+        "config": "check-d3",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.95,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.03699349820698568,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 99,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-depth-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d10",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.94,
+        "detail_alternative": null,
+        "exact": 90,
+        "exact_high": 0.9447708629393249,
+        "exact_low": 0.8256343384950866,
+        "exact_share": 0.9,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 9,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d10",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.94,
+        "detail_alternative": null,
+        "exact": 90,
+        "exact_high": 0.9447708629393249,
+        "exact_low": 0.8256343384950866,
+        "exact_share": 0.9,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 9,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d1",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d1",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d2",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d2",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d3",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "check-d3",
+        "conflict": 0,
+        "conflict_high": 0.03699349820698568,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 1,
+        "detail": 28.96,
+        "detail_alternative": null,
+        "exact": 91,
+        "exact_high": 0.9519274599974349,
+        "exact_low": 0.8377378714728368,
+        "exact_share": 0.91,
+        "failed": 0,
+        "n": 100,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-vcf-calls",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d1-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d1-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d2-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d2-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d3-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10-thin-well",
+        "below": 42,
+        "config": "check-d3-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.98109243697479,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 434,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-released",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 37,
+        "against": "check-d10",
+        "below": 0,
+        "config": "check-d10-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.970588235294116,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 439,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 37,
+        "against": "check-d10",
+        "below": 0,
+        "config": "check-d10-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 28.970588235294116,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 439,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d1-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d1-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d2-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d2-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d3-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "check-d10",
+        "below": 5,
+        "config": "check-d3-thin-well",
+        "conflict": 0,
+        "conflict_high": 0.008005683439974685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.03361344537815,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.008005683439974685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 476,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 471,
+        "shallower": 0,
+        "tool": "yallhap-bam",
+        "tree": "yfull-14.06.0",
+        "truth": "check-thin-vs-full",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      }
+    ],
+    "performance": [
+      {
+        "config": "check-d10",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 2023.3358635,
+        "cpu_s_max": 2024.854051,
+        "cpu_s_min": 2021.8176760000001,
+        "peak_mb": 5652.9765625,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 61.623146697999516,
+        "wall_s_max": 61.960844175000034,
+        "wall_s_min": 61.285449220999,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "check-d10-thin-well",
+        "conversion_cpu_s": 25036.532939,
+        "conversion_wall_s": 1325.227013442,
+        "cpu_s": 5705.524020000001,
+        "cpu_s_max": 5705.8450410000005,
+        "cpu_s_min": 5705.202999,
+        "peak_mb": 25977.212890625,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 757.8053065309998,
+        "wall_s_max": 765.7249040629995,
+        "wall_s_min": 749.8857089990001,
+        "whole_route_cpu_s": 30742.056959,
+        "whole_route_wall_s": 2083.032319973
+      },
+      {
+        "config": "check-d1",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 2020.26975,
+        "cpu_s_max": 2020.489841,
+        "cpu_s_min": 2020.049659,
+        "peak_mb": 5830.044921875,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 61.783711298000526,
+        "wall_s_max": 62.17679582300116,
+        "wall_s_min": 61.390626772999894,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "check-d1-thin-well",
+        "conversion_cpu_s": 25036.532939,
+        "conversion_wall_s": 1325.227013442,
+        "cpu_s": 5704.4101235,
+        "cpu_s_max": 5708.222744000001,
+        "cpu_s_min": 5700.597503,
+        "peak_mb": 49819.93359375,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 757.3707902175001,
+        "wall_s_max": 765.5591848280001,
+        "wall_s_min": 749.1823956070002,
+        "whole_route_cpu_s": 30740.943062500002,
+        "whole_route_wall_s": 2082.5978036595
+      },
+      {
+        "config": "check-d2",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 2018.5588565,
+        "cpu_s_max": 2019.8001450000002,
+        "cpu_s_min": 2017.317568,
+        "peak_mb": 9115.42578125,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 61.07877572649977,
+        "wall_s_max": 61.724492227000155,
+        "wall_s_min": 60.433059225999386,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "check-d2-thin-well",
+        "conversion_cpu_s": 25036.532939,
+        "conversion_wall_s": 1325.227013442,
+        "cpu_s": 5704.927575,
+        "cpu_s_max": 5713.278037,
+        "cpu_s_min": 5696.577113,
+        "peak_mb": 18036.73828125,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 760.9111440944994,
+        "wall_s_max": 765.6558650139996,
+        "wall_s_min": 756.1664231749992,
+        "whole_route_cpu_s": 30741.460514,
+        "whole_route_wall_s": 2086.1381575364994
+      },
+      {
+        "config": "check-d3",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 2028.458686,
+        "cpu_s_max": 2030.482393,
+        "cpu_s_min": 2026.4349789999999,
+        "peak_mb": 5776.12109375,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 61.842117740499816,
+        "wall_s_max": 61.97591837099935,
+        "wall_s_min": 61.70831711000028,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "check-d3-thin-well",
+        "conversion_cpu_s": 25036.532939,
+        "conversion_wall_s": 1325.227013442,
+        "cpu_s": 5721.044231,
+        "cpu_s_max": 5731.335743,
+        "cpu_s_min": 5710.752719,
+        "peak_mb": 14577.818359375,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yallhap-bam",
+        "wall_s": 765.3948006029996,
+        "wall_s_max": 765.642682286998,
+        "wall_s_min": 765.1469189190011,
+        "whole_route_cpu_s": 30757.57717,
+        "whole_route_wall_s": 2090.6218140449996
+      }
+    ]
+  },
+  "network": [
+    "isolated; prepare of yallhap-bam had the network"
+  ],
+  "not_published": [],
+  "not_run": [
+    "yallhap",
+    "yhaplo",
+    "haplogrouper"
+  ],
+  "not_subject_code": [
+    "tests",
+    "src",
+    "scripts",
+    "evals"
+  ],
+  "other_runs_under_this_lock": [],
+  "protocol_hash": "a95545616233ea1f37bdf20eb277e4e1c5cd377ff5f9db08b2b5cdbfaeed3ad8",
+  "relation_changes": [],
+  "results": "bam-check",
+  "secondary": {
+    "accuracy": [],
+    "performance": []
+  },
+  "shuffle_check": [
+    {
+      "compared": 300,
+      "conflict_share": 1.0,
+      "conflicts": 300,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "check-depth-vs-released"
+    },
+    {
+      "compared": 400,
+      "conflict_share": 1.0,
+      "conflicts": 400,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "check-vcf-calls"
+    },
+    {
+      "compared": 1428,
+      "conflict_share": 1.0,
+      "conflicts": 1428,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "check-thin-vs-released"
+    },
+    {
+      "compared": 1904,
+      "conflict_share": 1.0,
+      "conflicts": 1904,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "check-thin-vs-full"
+    }
+  ],
+  "started": "2027-01-01T12:51:04.098399+00:00",
+  "subject_hash": "0097a569207b3d61e821cddd0f06d0d4ca2d2e2e8ff4cdd68f7b128759263726",
+  "terms_state": {
+    "converter": {
+      "thin-bams-check-well": "cleared"
+    },
+    "tool": {
+      "yallhap-bam": "cleared"
+    },
+    "tree": {
+      "yfull-14.06.0": "cleared"
+    }
+  },
+  "trees": [],
+  "truths": [
+    {
+      "cannot_show": "Whether either call is right, as for bam-depth-vs-released: a looser call that is a descendant of the released call is deeper, not shown to be correct.",
+      "id": "check-depth-vs-released",
+      "kind": "self-consistency",
+      "labels_made_by": "yallHap 2.3.1 itself: its call from the same BAM file with no --min-depth, which is 10 reads",
+      "reported_as": "consistency with its own call",
+      "shares": {
+        "code": [
+          "the same tool and version on both sides; only --min-depth differs"
+        ],
+        "conventions": [],
+        "people": [],
+        "reference_data": [
+          "the same reads: one file under two settings",
+          "GRCh38",
+          "the same tree and SNP table"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Accuracy, as for bam-vcf-calls: the labels are yallHap's own calls, and gnomAD's genotypes may come from another alignment of the reads than the public CRAM.",
+      "id": "check-vcf-calls",
+      "kind": "tool-made",
+      "labels_made_by": "yallHap 2.3.0, heuristic engine, on the gnomAD v3.1.2 HGDP+1KG chrY genotypes: the `heuristic.call` column of results/gnomad_v312_hgdp/calls.tsv",
+      "reported_as": "concordance",
+      "shares": {
+        "code": [
+          "yallHap: the labels are yallHap's own calls, from another input format"
+        ],
+        "conventions": [],
+        "people": [],
+        "reference_data": [
+          "the same man's sequencing reads, as far as gnomAD's calls come from them",
+          "GRCh38",
+          "the same tree and SNP table"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Whether either call is right. The copies of one man at nine levels are not independent of each other, and one seed says nothing about other draws of his reads.",
+      "id": "check-thin-vs-released",
+      "kind": "self-consistency",
+      "labels_made_by": "yallHap 2.3.1 itself: its call from the same thinned file with no --min-depth",
+      "reported_as": "consistency with its own call",
+      "shares": {
+        "code": [
+          "the same tool and version on both sides; only --min-depth differs"
+        ],
+        "conventions": [],
+        "people": [],
+        "reference_data": [
+          "the same reads: one thinned file under two settings",
+          "GRCh38",
+          "the same tree and SNP table"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Whether the full call is right: a tool that makes the same wrong call from more and from fewer reads is fully consistent. A thinned call above the full call can be all that the remaining reads support, so the count of such copies is compared between two minimums and is not an error count. Thinning a 30x file is not the same as sequencing to a lower depth, and says nothing about ancient or damaged DNA.",
+      "id": "check-thin-vs-full",
+      "kind": "self-consistency",
+      "labels_made_by": "yallHap 2.3.1 itself: its call from the man's full file with no --min-depth",
+      "reported_as": "consistency with its own call",
+      "shares": {
+        "code": [
+          "the same tool and version on both sides"
+        ],
+        "conventions": [],
+        "people": [],
+        "reference_data": [
+          "the thinned file is a share of the full file's reads",
+          "GRCh38",
+          "the same tree and SNP table"
+        ]
+      },
+      "shares_reason": ""
+    }
+  ],
+  "unhashed_beside_hashed": {
+    "appeared": [],
+    "at_start": [
+      "harness/artefacts/ybrowse_snps_grch37.tree-98c6d8e06425.csv",
+      "harness/artefacts/ybrowse_snps_grch38.tree-98c6d8e06425.csv"
+    ]
+  }
+}

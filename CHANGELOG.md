@@ -4,6 +4,17 @@
 
 ### Changed
 
+- A BAM site needs 3 reads, not 10, when the file is well covered: at least half of the
+  tree's sites with any read have 10 or more. Any other BAM keeps 10 reads. Giving
+  `--min-depth` (or `min_depth=`) turns the rule off, so `--min-depth 10` gives the calls
+  of 2.3.1, and `--ancient` still uses 1. `--estimate-contamination` on a BAM uses the same
+  minimum as the call. The rule was tested before it was written, on thinned copies of
+  the Y reads of 200 public 30x genomes (issue 12; `METHOD_LOG.md` entries 6 and 8). On
+  the first 100 men it failed the limit set beforehand: of 509 well-covered copies, 2 got
+  a shallower call at 3 reads than the same copy at 10. On a second 100 men, under a
+  revised limit set before that run, it passed: of 476 well-covered copies, 37 fell short
+  of their man's full-file call at 10 reads and none at 3, with no call on another
+  lineage in either set.
 - A tree node with no prior, or a prior of zero, now stops a Bayesian call with an error.
   Before, such a node was given an even share or a very small number. No tree the loader
   accepts has one, so no call changes.

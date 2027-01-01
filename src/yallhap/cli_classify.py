@@ -120,7 +120,7 @@ BAM_THREADS_HINT = (
     type=click.IntRange(min=0),
     default=DEFAULTS.min_depth,
     help="Minimum read depth [default: 10; 1 with --ancient, or for calls with a GQ in a "
-    "well-covered VCF if --min-quality isn't given either]",
+    "well-covered VCF if --min-quality isn't given either; 3 for a well-covered BAM]",
 )
 @click.option(
     "--min-quality",
@@ -391,7 +391,9 @@ def classify(
             # A VCF's calls have passed the depth filter if they have a depth
             variants = calls.variants()
             min_reads = classifier.min_depth
-            if not is_bam:
+            if is_bam:
+                min_reads = classifier._filter.bam_min_depth(v.depth for v in variants.values())
+            else:
                 variants = {
                     pos: v
                     for pos, v in variants.items()

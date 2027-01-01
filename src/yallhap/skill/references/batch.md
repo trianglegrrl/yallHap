@@ -25,7 +25,7 @@ yallhap batch sample1.vcf.gz sample2.vcf.gz -t data/yfull_tree.json -s data/ybro
 | `--prior` | uniform | `uniform` or `edge-length` |
 | `--error-rate` | 0.001 | Sequencing error rate in the Bayesian likelihood |
 | `--damage-rate` | 0.1 | Damage rate in the Bayesian likelihood, with `--ancient` |
-| `--min-depth` | 10; 1 with --ancient, or for calls with a GQ in a well-covered VCF if --min-quality isn't given either | Minimum read depth |
+| `--min-depth` | 10; 1 with --ancient, or for calls with a GQ in a well-covered VCF if --min-quality isn't given either; 3 for a well-covered BAM | Minimum read depth |
 | `--min-quality` | 20; 0 with --ancient, or for calls with a depth in a well-covered VCF if --min-depth isn't given either | Minimum genotype quality (GQ) |
 | `--min-base-quality` | 20 | Minimum base quality in a BAM's pileup |
 | `--min-mapping-quality` | 20 | Minimum mapping quality in a BAM's pileup |

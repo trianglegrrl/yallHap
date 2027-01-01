@@ -78,3 +78,9 @@ call that is wrong at full coverage is the truth there.
 [harness_pilot.md](harness_pilot.md) reports a trial of the verification harness on 100
 men of 1000 Genomes Phase 3 with three tools. It tests the harness and is not a claim
 about any tool.
+
+## The read minimum for BAM input
+
+[bam_depth.md](bam_depth.md) reports the test behind the rule that a BAM site needs 3 reads
+in a well-covered file: two sets of 100 men with public 30x genomes, each file thinned to
+nine shares of its reads.
