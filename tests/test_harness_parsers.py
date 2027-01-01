@@ -386,6 +386,10 @@ def test_the_mapping_is_what_hk_scores_with() -> None:
         "yhaplo": "harness.parsers:parse_yhaplo",
         "haplogrouper": "harness.parsers:parse_haplogrouper",
         "yallhap-bam": "harness.parsers:parse_yallhap_files",
+        "yallhap-pairs": "harness.pairs_parsers:parse_yallhap",
+        "yhaplo-pairs": "harness.pairs_parsers:parse_yhaplo",
+        "haplogrouper-pairs": "harness.pairs_parsers:parse_haplogrouper",
+        "yleaf": "harness.pairs_parsers:parse_yleaf",
     }
 
 

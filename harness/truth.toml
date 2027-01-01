@@ -180,3 +180,16 @@ config_pairs = [
 ]
 shares = { reference_data = ["the thinned file is a share of the full file's reads", "GRCh38", "the same tree and SNP table"], code = ["the same tool and version on both sides"] }
 cannot_show = "Whether the full call is right: a tool that makes the same wrong call from more and from fewer reads is fully consistent. A thinned call above the full call can be all that the remaining reads support, so the count of such copies is compared between two minimums and is not an error count. Thinning a 30x file is not the same as sequencing to a lower depth, and says nothing about ancient or damaged DNA."
+
+# --- the father-son pairs at full coverage (`pairs`) ----------------------------------
+
+# A father's call against his son's, from one configuration. The pedigree is the only
+# source: no tool made it, and it names nobody's haplogroup.
+[[truth]]
+id = "father-son"
+kind = "pair-consistency"
+labels_made_by = "the 1000 Genomes high-coverage pedigree (1kGP.3202_samples.pedigree_info.txt; Byrska-Bishop et al. 2022), which names each son's father. scripts/make_pairs.py lists the pairs whose two men are among the 2,220 men of results/downsample_agreement/calls.tsv: 309 pairs of 617 men"
+pairs = "harness/data/pairs.pairs.tsv"
+dataset = "pairs"
+shares = { reference_data = ["both men of a pair are called from one call set, gnomAD v3.1.2's joint genotypes on GRCh38, so a fault of the call set that a father and his son share cannot be seen", "the same files for every pair: each tool's own prepared copy of those genotypes"], conventions = ["every call is compared as a node of one tree, YFull 14.06.0; yhaplo's, Yleaf's and HaploGrouper's calls are put on it by harness/place_calls.py, whose rules were written for the preprint after its first father-son scores had been seen"], code = ["the same tool, version and settings for the father and for the son", "harness/place_calls.py reads YFull's marker positions from the SNP table yallHap itself calls with"], people = ["all 617 men are among the 2,220 men yallHap was developed on (results/downsample_agreement), and these pairs prompted two of yallHap 2.3's settings, its tie rule and its depth and quality filter"] }
+cannot_show = "That either call is right. A tool that gives a father and his son the same wrong call is consistent, and so is a tool that stops high in the tree: the nearer the root a call is, the fewer calls it can conflict with, so a low count of conflicts can come from shallow calls. A pair of calls at different depths on one line of descent is not a conflict. These pairs prompted two of yallHap 2.3's settings (its tie rule and its depth and quality filter, which were then chosen on other men), so they are no independent test of those settings, and every result of the preprint's test on them was known before this was declared. One father is in two pairs, so the 309 pairs are not 309 independent observations. A conflict can come from the placement on YFull's tree and not from the tool's call, and a call the placement can put only at a major haplogroup counts as unplaceable, which takes its pair out of the count of conflicts."
