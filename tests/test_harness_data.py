@@ -358,7 +358,7 @@ def _datasets_of(analysis: str, primary_only: bool = False) -> set[str]:
 
 
 PILOTS = ("pilot", "pilot-full")
-BAM_ANALYSES = ("bam-choose", "bam-choose-shallow")
+BAM_ANALYSES = ("bam-choose", "bam-choose-shallow", "bam-check")
 
 
 def _criteria(analyses: tuple[str, ...] = PILOTS) -> list[tuple[str, dict]]:
@@ -445,6 +445,12 @@ def test_the_method_log_gives_each_analysis_its_truths() -> None:
             "bam-thin-vs-full",
         },
         "bam-choose-shallow": {"bam-shallow-vs-full"},
+        "bam-check": {
+            "check-depth-vs-released",
+            "check-vcf-calls",
+            "check-thin-vs-released",
+            "check-thin-vs-full",
+        },
     }
 
 
@@ -510,9 +516,10 @@ def test_install_packages_refuses_what_is_not_a_pinned_package(
 
 def test_the_limits_are_the_ones_the_method_log_states() -> None:
     """Entries 2 and 3 give 0.05 and 0.5 for the pilot's analyses and entry 6 gives them
-    for `bam-choose`; entry 7 gives 1.0 for the files that are expected to give no call.
-    A lock holds each text."""
-    stated = dict.fromkeys((*PILOTS, "bam-choose"), 0.05) | {"bam-choose-shallow": 1.0}
+    for `bam-choose`; entry 7 gives 1.0 for the files that are expected to give no call;
+    entry 8 gives entry 6's for `bam-check`. A lock holds each text."""
+    stated = dict.fromkeys((*PILOTS, "bam-choose", "bam-check"), 0.05)
+    stated |= {"bam-choose-shallow": 1.0}
     analyses = _bench()["analysis"]
     assert set(analyses) == set(stated)
     for name, analysis in analyses.items():
@@ -564,9 +571,11 @@ def test_the_bam_tool_is_the_released_wheel() -> None:
 def test_each_group_of_files_is_run_at_the_four_depths() -> None:
     """One variant a depth: `default` is no --min-depth, which is 10 reads for a BAM."""
     configs = _bam_configs()
-    assert len(configs) == 12
-    for suffix in ("", "-thin-well", "-thin-shallow"):
-        group = [configs[f"bam-d{depth}{suffix}"] for depth in (10, 1, 2, 3)]
+    assert len(configs) == 20
+    groups = [("bam", s) for s in ("", "-thin-well", "-thin-shallow")]
+    groups += [("check", s) for s in ("", "-thin-well")]
+    for prefix, suffix in groups:
+        group = [configs[f"{prefix}-d{depth}{suffix}"] for depth in (10, 1, 2, 3)]
         assert [c["values"]["depth"] for c in group] == ["default", "1", "2", "3"]
         assert [c["variant"] for c in group] == ["d10", "d1", "d2", "d3"]
         assert len({c["input"] for c in group}) == 1
@@ -577,7 +586,9 @@ def test_the_files_below_the_cutoff_are_judged_by_no_analysis_with_a_limit() -> 
     """Entry 7: the copies that are not well covered are reported only. Their configs are
     in `bam-choose-shallow` alone, which has no criterion."""
     for name, config in _bam_configs().items():
-        if name.endswith("-thin-shallow"):
+        if name.startswith("check-"):
+            assert config["analysis"] == ["bam-check"], name
+        elif name.endswith("-thin-shallow"):
             assert config["analysis"] == ["bam-choose-shallow"], name
         elif name.endswith("-thin-well"):
             assert config["analysis"] == ["bam-choose"], name
@@ -647,3 +658,55 @@ def test_the_method_log_gives_the_levels_and_the_seed_the_script_uses() -> None:
     assert sets.LEVELS == (80, 70, 68, 66, 64, 62, 60, 50, 25)
     assert "80, 70, 68, 66, 64, 62, 60, 50 and 25 percent of its reads" in log
     assert f"seed {sets.SEED})" in log
+
+
+# --- the second set (METHOD_LOG.md entry 8) ------------------------------------------------
+
+
+def test_the_second_set_shares_no_man_with_the_first() -> None:
+    """Entry 8: the revised limit is tested on men it was not written from."""
+    first = set((DATA / "bam-choose.full-well.samples").read_text().split())
+    second = set((DATA / "bam-check.full-well.samples").read_text().split())
+    assert len(first) == len(second) == 100
+    assert first.isdisjoint(second)
+
+
+def test_the_second_sets_judged_copies_are_the_well_covered_ones() -> None:
+    """The judged copies are fixed by the coverage counts, which hold no call."""
+    rows = [line.split("\t") for line in (DATA / "bam-check.coverage.tsv").read_text().splitlines()]
+    well = {row[0] for row in rows[1:] if "-t" in row[0] and row[4] == "yes"}
+    assert well == set((DATA / "bam-check.thin-well.samples").read_text().split())
+    assert len(well) == 476
+    assert "476 copies are judged and 424 are in no run" in (REPO / "METHOD_LOG.md").read_text()
+
+
+def test_the_second_sets_floor_is_declared_for_three_reads_alone() -> None:
+    """Entry 8 judges 3 reads; 1 and 2 are reported and have no criterion."""
+    assert [criterion for _, criterion in _criteria(("bam-check",))] == [
+        {
+            "measure": "conflicts",
+            "compare": "config-vs-config",
+            "a": "check-d3",
+            "b": "check-d10",
+            "rule": "not-worse",
+            "guard": ["no-call"],
+        },
+        {
+            "measure": "no-call",
+            "compare": "config-vs-config",
+            "a": "check-d3-thin-well",
+            "b": "check-d10-thin-well",
+            "rule": "not-worse",
+        },
+    ]
+
+
+def test_the_count_against_the_full_file_has_the_released_depth_to_compare_with() -> None:
+    """Limit 4 of entry 8 compares 3 reads with 10 on `check-thin-vs-full`, so both pairs
+    must be scored."""
+    truths = tomllib.loads((HARNESS / "truth.toml").read_text())["truth"]
+    pairs = {t["id"]: {tuple(p) for p in t.get("config_pairs", [])} for t in truths}
+    assert {("check-d10-thin-well", "check-d10"), ("check-d3-thin-well", "check-d10")} <= pairs[
+        "check-thin-vs-full"
+    ]
+    assert ("check-d3", "check-d10") in pairs["check-depth-vs-released"]

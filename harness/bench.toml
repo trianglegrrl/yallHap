@@ -131,6 +131,37 @@ protocol_files = ["harness/wrappers/install_wheel.sh", "scripts/draw_bam_men.py"
 max_no_call = 1.0
 canary_conflict_floor = 0.5
 
+# `bam-check` is the second half of the BAM depth test (issue 12; METHOD_LOG.md entry 8):
+# the same wheel on 100 HGDP men, none of them in `bam-choose`, and on thinned copies of
+# their files. It judges a minimum of 3 reads against the released 10 under the limit the
+# owner set after `bam-choose`, and reports 1 and 2. No other tool is run.
+[analysis.bam-check]
+inclusion_rule = "yallHap alone, at four minimum read depths for BAM input, as in `bam-choose`."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh", "scripts/draw_bam_men.py", "scripts/fetch_bam_men.sh", "scripts/bam_coverage.py", "scripts/make_bam_sets.py", "scripts/check_bam_depth.py", "harness/data/bam-check.rank.tsv", "harness/data/bam-check.fetch.tsv", "harness/data/bam-check.coverage.tsv"]
+max_no_call = 0.05
+canary_conflict_floor = 0.5
+
+# The owner's floor, as in `bam-choose`, for the judged depth alone: against the call
+# from the VCF, 3 reads has no more men on another lineage than 10 reads has and no more
+# men without a call; and no more thinned copies without a call. No test: the counts
+# themselves are compared. The hard limits and the count against the full file are read
+# from the export by scripts/check_bam_depth.py (entry 8).
+[[analysis.bam-check.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "check-d3"
+b = "check-d10"
+rule = "not-worse"
+guard = ["no-call"]
+
+[[analysis.bam-check.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "check-d3-thin-well"
+b = "check-d10-thin-well"
+rule = "not-worse"
+
 # --- trees --------------------------------------------------------------------------
 
 # The checksum is of yfull_tree.json as `yallhap download --yfull-release 14.06.0`
@@ -686,6 +717,162 @@ id = "bam-d3-thin-shallow"
 analysis = ["bam-choose-shallow"]
 tool = "yallhap-bam"
 input = "bam-choose-thin-shallow"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "3" }
+variant = "d3"
+threads = 40
+repetitions = 2
+primary = true
+
+# --- the BAM depth test, second set (METHOD_LOG.md entry 8) ---------------------------
+
+# The 100 HGDP men of `bam-check`, and the copies of their files, at the nine levels of
+# `bam-choose` and with its seed, that are still well covered. The copies that are not
+# are in no analysis: harness/data/bam-check.coverage.tsv counts them.
+[[converter]]
+id = "thin-bams-check-well"
+artefact = { path = "harness/wrappers/thin_bams.sh", sha256 = "c5682801b673889d65e16c34ca9b57f8af4abf2eecf3e78dfd2ada4d5d86ede1" }
+resources = [
+    { id = "table", path = "harness/data/bam-check.thin-well.table.tsv", sha256 = "f35175f8f67a3f62190f014feb7dbc669e90c86267ee9f7273be321d55fdabc6" },
+]
+terms = "MIT (this repository)"
+settings_source = "harness/wrappers/thin_bams.sh; samtools view --subsample, with the share and seed of each line of the table"
+run = ["bash", "{artefact}", "{resource:table}", "{input}/public/bam-check", "{output}", "20"]
+
+[[dataset]]
+id = "bam-check"
+public = true
+manifest = "harness/data/bam-check.full-well.sha256"
+samples = "harness/data/bam-check.full-well.samples"
+pairs = "harness/data/bam-check.full-well.pairs.tsv"
+made_by = ["bash", "scripts/fetch_bam_men.sh", "harness/data/bam-check.rank.tsv", "<sample and CRAM address>", "<GRCh38 chrY>", "<directory>", "100", "8"]
+
+[[dataset]]
+id = "bam-check-thin-well"
+public = true
+manifest = "harness/data/bam-check.full-well.sha256"
+samples = "harness/data/bam-check.thin-well.samples"
+pairs = "harness/data/bam-check.thin-well.same.pairs.tsv"
+derived_from = "bam-check"
+made_by = ["bash", "harness/wrappers/thin_bams.sh", "harness/data/bam-check.thin-well.table.tsv", "<directory of the full files>", "<directory>"]
+
+[[input]]
+id = "bam-check-full"
+dataset = "bam-check"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "as published"
+manifest = "harness/data/bam-check.full-well.sha256"
+
+[[input]]
+id = "bam-check-thin-well-source"
+dataset = "bam-check-thin-well"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "as published"
+manifest = "harness/data/bam-check.full-well.sha256"
+
+[[input]]
+id = "bam-check-thin-well"
+dataset = "bam-check-thin-well"
+tools = ["yallhap-bam"]
+format = "bam"
+made_by = "thin-bams-check-well"
+from_input = "bam-check-thin-well-source"
+manifest = "harness/data/bam-check.thin-well.sha256"
+
+# `check-d10` is yallHap as released and `check-d3` the depth that is judged; 1 and 2 are
+# run to be reported.
+
+[[config]]
+id = "check-d10"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-check", depth = "default" }
+variant = "d10"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d10-thin-well"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "default" }
+variant = "d10"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d1"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-check", depth = "1" }
+variant = "d1"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d1-thin-well"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "1" }
+variant = "d1"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d2"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-check", depth = "2" }
+variant = "d2"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d2-thin-well"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-thin-well"
+tree = "yfull-14.06.0"
+values = { folder = ".", depth = "2" }
+variant = "d2"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d3"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-full"
+tree = "yfull-14.06.0"
+values = { folder = "public/bam-check", depth = "3" }
+variant = "d3"
+threads = 40
+repetitions = 2
+primary = true
+
+[[config]]
+id = "check-d3-thin-well"
+analysis = ["bam-check"]
+tool = "yallhap-bam"
+input = "bam-check-thin-well"
 tree = "yfull-14.06.0"
 values = { folder = ".", depth = "3" }
 variant = "d3"
