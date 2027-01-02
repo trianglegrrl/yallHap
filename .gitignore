@@ -190,6 +190,8 @@ results/*
 !results/bam_depth/
 # What `hk bench export` wrote for the father-son pairs (docs/validation/father_son.md)
 !results/father_son/
+# What `hk bench export` wrote for the present-day genomes (docs/validation/present_day.md)
+!results/present_day/
 # K6b simulation tier: summary, golden calls, grid summary (the full calls TSV stays out)
 !results/sim_tier_batch.json
 !results/sim_tier_golden.tsv

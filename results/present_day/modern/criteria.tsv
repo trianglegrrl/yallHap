@@ -1,0 +1,77 @@
+criterion	verdict	measure	a	b	truth	tree	repetition	a_value	b_value	a_only	b_only	a_placed	b_placed	both_placed	p	n	met	observed_worse
+1	not shown worse (p = 0.25, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	1	1	4	0	3	1201	1201	1201	0.25	1201	True	
+1	not shown worse (p = 0.25, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	2	1	4	0	3	1201	1201	1201	0.25	1201	True	
+2	not shown worse (p = 2.98e-08, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	1	1	30	1	30	1201	1188	1188	2.9802322387695312e-08	1201	True	
+2	not shown worse (p = 2.98e-08, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	2	1	30	1	30	1201	1188	1188	2.9802322387695312e-08	1201	True	
+3	not shown worse (p = 0.375, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	1	1	4	1	4	1201	1201	1201	0.375	1201	True	
+3	not shown worse (p = 0.375, n = 1201)	conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	2	1	4	1	4	1201	1201	1201	0.375	1201	True	
+4	not shown worse (p = 0.25, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	1	1	4	0	3	1201	1201	1201	0.25	1201	True	
+4	not shown worse (p = 0.25, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	2	1	4	0	3	1201	1201	1201	0.25	1201	True	
+5	not shown worse (p = 2.98e-08, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	1	1	30	1	30	1201	1188	1188	2.9802322387695312e-08	1201	True	
+5	not shown worse (p = 2.98e-08, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	2	1	30	1	30	1201	1188	1188	2.9802322387695312e-08	1201	True	
+6	not shown worse (p = 0.375, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	1	1	4	1	4	1201	1201	1201	0.375	1201	True	
+6	not shown worse (p = 0.375, n = 1201)	conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	2	1	4	1	4	1201	1201	1201	0.375	1201	True	
+7	not shown worse (p = 0.0625, n = 1199)	conflicts	modern-g1kg-yallhap-heuristic	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	1	1	6	0	5	1199	1199	1199	0.0625	1199	True	
+7	not shown worse (p = 0.0625, n = 1199)	conflicts	modern-g1kg-yallhap-heuristic	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	2	1	6	0	5	1199	1199	1199	0.0625	1199	True	
+8	not shown worse (p = 0.625, n = 1199)	conflicts	modern-g1kg-yallhap-heuristic	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	1	1	3	1	3	1199	1199	1199	0.625	1199	True	
+8	not shown worse (p = 0.625, n = 1199)	conflicts	modern-g1kg-yallhap-heuristic	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	2	1	3	1	3	1199	1199	1199	0.625	1199	True	
+9	not shown worse (p = 0.0625, n = 1199)	conflicts	modern-g1kg-yallhap-bayesian	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	1	1	6	0	5	1199	1199	1199	0.0625	1199	True	
+9	not shown worse (p = 0.0625, n = 1199)	conflicts	modern-g1kg-yallhap-bayesian	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	2	1	6	0	5	1199	1199	1199	0.0625	1199	True	
+10	not shown worse (p = 0.625, n = 1199)	conflicts	modern-g1kg-yallhap-bayesian	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	1	1	3	1	3	1199	1199	1199	0.625	1199	True	
+10	not shown worse (p = 0.625, n = 1199)	conflicts	modern-g1kg-yallhap-bayesian	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	2	1	3	1	3	1199	1199	1199	0.625	1199	True	
+11	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-heuristic	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	1	1	1	0	0	543	543	543	1.0	543	True	
+11	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-heuristic	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	2	1	1	0	0	543	543	543	1.0	543	True	
+12	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-heuristic	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	1	1	0	1	0	543	543	543	1.0	543	True	True
+12	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-heuristic	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	2	1	0	1	0	543	543	543	1.0	543	True	True
+13	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-bayesian	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	1	1	1	0	0	543	543	543	1.0	543	True	
+13	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-bayesian	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	2	1	1	0	0	543	543	543	1.0	543	True	
+14	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-bayesian	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	1	1	0	1	0	543	543	543	1.0	543	True	True
+14	not shown worse (p = 1, n = 543)	conflicts	modern-hgdp-yallhap-bayesian	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	2	1	0	1	0	543	543	543	1.0	543	True	True
+15	not shown worse (p = 0.5, n = 1199)	pair-conflicts	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	1	0	2	0	2	1199	1199	1199	0.5	1199	True	
+15	not shown worse (p = 0.5, n = 1199)	pair-conflicts	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	2	0	2	0	2	1199	1199	1199	0.5	1199	True	
+16	not shown worse (p = 0.25, n = 1199)	pair-conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	1	0	3	0	3	1199	1199	1199	0.25	1199	True	
+16	not shown worse (p = 0.25, n = 1199)	pair-conflicts	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	2	0	3	0	3	1199	1199	1199	0.25	1199	True	
+17	not shown worse (p = 1, n = 1199)	pair-conflicts	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	1	1	2	1	2	1199	1199	1199	1.0	1199	True	
+17	not shown worse (p = 1, n = 1199)	pair-conflicts	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	2	1	2	1	2	1199	1199	1199	1.0	1199	True	
+18	not shown worse (p = 0.625, n = 1199)	pair-conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	1	1	3	1	3	1199	1199	1199	0.625	1199	True	
+18	not shown worse (p = 0.625, n = 1199)	pair-conflicts	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	2	1	3	1	3	1199	1199	1199	0.625	1199	True	
+19	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	1	0	0	0	0	1201	1201	1201		1201	True	
+19	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	2	0	0	0	0	1201	1201	1201		1201	True	
+19	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+19	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+20	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	1	0	13	0	13	1201	1188	1188		1201	True	
+20	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	2	0	13	0	13	1201	1188	1188		1201	True	
+20	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-two-depths	yfull-14.06.0	1	0	13	0	13	1199	1186	1186		1199	True	
+20	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf	modern-two-depths	yfull-14.06.0	2	0	13	0	13	1199	1186	1186		1199	True	
+21	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	1	0	0	0	0	1201	1201	1201		1201	True	
+21	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	2	0	0	0	0	1201	1201	1201		1201	True	
+21	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+21	met	no-call	modern-phase3-yallhap-heuristic	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+22	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	1	0	0	0	0	1201	1201	1201		1201	True	
+22	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-phase3-labels	yfull-14.06.0	2	0	0	0	0	1201	1201	1201		1201	True	
+22	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+22	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-haplogrouper	modern-two-depths	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+23	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	1	0	13	0	13	1201	1188	1188		1201	True	
+23	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-phase3-labels	yfull-14.06.0	2	0	13	0	13	1201	1188	1188		1201	True	
+23	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-two-depths	yfull-14.06.0	1	0	13	0	13	1199	1186	1186		1199	True	
+23	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf	modern-two-depths	yfull-14.06.0	2	0	13	0	13	1199	1186	1186		1199	True	
+24	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	1	0	0	0	0	1201	1201	1201		1201	True	
+24	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-phase3-labels	yfull-14.06.0	2	0	0	0	0	1201	1201	1201		1201	True	
+24	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+24	met	no-call	modern-phase3-yallhap-bayesian	modern-phase3-yleaf-noref	modern-two-depths	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+25	met	no-call	modern-g1kg-yallhap-heuristic	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+25	met	no-call	modern-g1kg-yallhap-heuristic	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+26	met	no-call	modern-g1kg-yallhap-heuristic	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+26	met	no-call	modern-g1kg-yallhap-heuristic	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+27	met	no-call	modern-g1kg-yallhap-bayesian	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+27	met	no-call	modern-g1kg-yallhap-bayesian	modern-g1kg-haplogrouper	modern-g1kg-labels	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+28	met	no-call	modern-g1kg-yallhap-bayesian	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	1	0	0	0	0	1199	1199	1199		1199	True	
+28	met	no-call	modern-g1kg-yallhap-bayesian	modern-g1kg-yleaf	modern-g1kg-labels	yfull-14.06.0	2	0	0	0	0	1199	1199	1199		1199	True	
+29	met	no-call	modern-hgdp-yallhap-heuristic	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	1	0	0	0	0	543	543	543		543	True	
+29	met	no-call	modern-hgdp-yallhap-heuristic	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	2	0	0	0	0	543	543	543		543	True	
+30	met	no-call	modern-hgdp-yallhap-heuristic	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	1	0	0	0	0	543	543	543		543	True	
+30	met	no-call	modern-hgdp-yallhap-heuristic	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	2	0	0	0	0	543	543	543		543	True	
+31	met	no-call	modern-hgdp-yallhap-bayesian	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	1	0	0	0	0	543	543	543		543	True	
+31	met	no-call	modern-hgdp-yallhap-bayesian	modern-hgdp-haplogrouper	modern-hgdp-labels	yfull-14.06.0	2	0	0	0	0	543	543	543		543	True	
+32	met	no-call	modern-hgdp-yallhap-bayesian	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	1	0	0	0	0	543	543	543		543	True	
+32	met	no-call	modern-hgdp-yallhap-bayesian	modern-hgdp-yleaf	modern-hgdp-labels	yfull-14.06.0	2	0	0	0	0	543	543	543		543	True	
