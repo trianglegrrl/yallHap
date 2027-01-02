@@ -1217,3 +1217,805 @@ tree = "yleaf-4.1.9-tree"
 threads = 40
 repetitions = 2
 primary = true
+
+# --- present-day genomes against their labels, and at two depths (`modern`) -------------
+
+# `modern` is the yallHap 2.3 preprint's comparison on present-day genomes, run again under
+# `hk`: three sets of men, each with labels, called by yallHap's two engines, yhaplo,
+# HaploGrouper and Yleaf (the preprint's Table 3 and Supplementary Table S2), and the men
+# of two of the sets, who are the same men sequenced twice, each tool's call at about 4x
+# against its own call at about 30x (Supplementary Table S12). Every result of the
+# preprint's comparison was known before this was declared (paper results archive,
+# doi:10.5281/zenodo.25765788).
+#
+#   phase3   the 1000 Genomes Phase 3 chrY file as published: GRCh37, about 4x, 1,233 men,
+#            of whom 1,201 have a label with a node
+#   g1kg     the same men in gnomAD v3.1.2's chrY genotypes: GRCh38, about 30x, 1,199 men
+#   hgdp     HGDP men in gnomAD v3.1.2: GRCh38, 554 men, of whom 543 have a label with a node
+#
+# It is one analysis and not three, because the two-depth truth compares a config on
+# `phase3` with a config on `g1kg`, and both configs of such a pair must be configs of one
+# analysis. Every criterion names its two configs (`config-vs-config`), so no tool has to
+# run on every set: Yleaf without reference inference runs on `phase3` alone.
+#
+# As in `pairs`, only yallHap prints a node of the scoring tree. The other three tools'
+# calls are placed on it man by man by harness/place_calls.py, which each tool's wrapper
+# runs after the tool; harness/modern_parsers.py reads what it wrote. So the time and
+# memory `hk` measures for those three tools include the placement, and no pass mark here
+# reads them.
+[analysis.modern]
+inclusion_rule = "The configurations of the preprint's comparison on present-day genomes that read a multi-sample VCF: yallHap's heuristic and Bayesian engines, yhaplo, HaploGrouper and Yleaf on all three sets, and Yleaf without its inference of reference calls on the 1000 Genomes Phase 3 file, the setting the preprint judged the fairer one for that file. Left out: the preprint's sensitivity runs (yallHap on gnomAD's split records, yhaplo on every lifted site, HaploGrouper with a reference sequence, Yleaf without inference at about 30x), and ybyra and pathPhynder, which read BAM files only and were not in that comparison."
+scoring_trees = ["yfull-14.06.0"]
+protocol_files = ["harness/wrappers/install_wheel.sh", "harness/wrappers/install_packages.sh", "harness/wrappers/install_yleaf_builds.sh", "harness/place_calls.py", "harness/data/modern-phase3.samples", "harness/data/modern-g1kg.samples", "harness/data/modern-hgdp.samples", "scripts/make_modern.py"]
+# As METHOD_LOG.md entry 11 states them: 0.05 and 0.5 are the limits
+# of every other analysis with a pass mark. On the preprint's archived calls the largest
+# share of men without a call in one configuration is 13 of 1,233 (Yleaf's default on the
+# Phase 3 file) and every other configuration has none; `hk`'s shuffle gives a conflict
+# share of 0.99 for the labels of `phase3`, 1.00 for `g1kg`, 0.96 for `hgdp` and 0.99 for
+# the two depths, the configurations pooled as `hk` pools them.
+max_no_call = 0.05
+canary_conflict_floor = 0.5
+
+# The owner's pass mark on the labels: each of yallHap's two engines is not on another
+# lineage than the label significantly more often than HaploGrouper or Yleaf, by an exact
+# McNemar test on the men the two disagree about at 0.05, and does not leave more men
+# without a call, which the criteria after these judge by the counts. On `phase3` Yleaf is two rivals: its default, and the run without
+# reference inference. yhaplo made the labels of all three sets: it is run and reported
+# and is judged by no criterion. The number of men at the labelled node is reported for
+# every configuration and is not judged. The criteria name their two configs because the
+# tool entry these configs run is not the subject entry (see `yallhap-modern`).
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-heuristic"
+b = "modern-g1kg-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-heuristic"
+b = "modern-g1kg-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-bayesian"
+b = "modern-g1kg-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-bayesian"
+b = "modern-g1kg-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-heuristic"
+b = "modern-hgdp-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-heuristic"
+b = "modern-hgdp-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-bayesian"
+b = "modern-hgdp-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "conflicts"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-bayesian"
+b = "modern-hgdp-yleaf"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+# The owner's pass mark at two depths, of the same form: each engine does not give a man
+# different lineages at about 4x and at about 30x significantly more often than
+# HaploGrouper or Yleaf does. Both sides of a criterion are the configs on `phase3`: the
+# truth `modern-two-depths` is scored for the config at about 4x of each pair. Yleaf's
+# side is its run without reference inference, which that truth pairs with its default run
+# at about 30x, the pairing of the preprint's main text. Its default run at both depths is
+# a pair of the truth too, so it is reported, and no criterion names it. yhaplo's pair is
+# reported and not judged. The number of men at the same node is not judged.
+[[analysis.modern.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+[[analysis.modern.criterion]]
+measure = "pair-conflicts"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+test = "mcnemar-exact"
+alpha = 0.05
+
+# The other half of the pass mark, by the counts and with no test: an engine leaves no
+# more men without a call than the tool it is set against. One criterion for each pair of
+# configs the 14 criteria on the labels name. `hk` judges a criterion on every truth that
+# gives its measure, so on `phase3` each of these is judged on the labels and on the two
+# depths, where a man counts as without a call if either of his two calls is missing.
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-yleaf"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-heuristic"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-yleaf"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-phase3-yallhap-bayesian"
+b = "modern-phase3-yleaf-noref"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-heuristic"
+b = "modern-g1kg-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-heuristic"
+b = "modern-g1kg-yleaf"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-bayesian"
+b = "modern-g1kg-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-g1kg-yallhap-bayesian"
+b = "modern-g1kg-yleaf"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-heuristic"
+b = "modern-hgdp-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-heuristic"
+b = "modern-hgdp-yleaf"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-bayesian"
+b = "modern-hgdp-haplogrouper"
+rule = "not-worse"
+
+[[analysis.modern.criterion]]
+measure = "no-call"
+compare = "config-vs-config"
+a = "modern-hgdp-yallhap-bayesian"
+b = "modern-hgdp-yleaf"
+rule = "not-worse"
+
+# --- `modern`: tools ------------------------------------------------------------------
+
+# Each tool is declared once more, because a tool has one `run`, and once only, because
+# the two configs of a two-depth pair must be configs of one tool: the entry runs on the
+# GRCh37 file and on the GRCh38 files, and the config's values say which. The artefacts
+# are the files of the entries above.
+
+# yallHap on a VCF of either build: the same wheel as `yallhap`, which stays the one
+# subject, with both of the project's SNP tables. The preprint ran yallHap 2.3.0 on these
+# men through its Python interface with the release's default filters; here the released
+# 2.3.1 is run through its command line. `{vcf}` is the file below `{input}`, which is the
+# folder of a manifest that lists the file and its index.
+[[tool]]
+id = "yallhap-modern"
+status = "run"
+version = "2.3.1"
+version_cmd = ["{install}/bin/yallhap", "--version"]
+artefact = { path = "harness/artefacts/yallhap-2.3.1-py3-none-any.whl", sha256 = "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48" }
+resources = [
+    { id = "ybrowse-grch37", path = "harness/artefacts/ybrowse_snps_grch37.csv", sha256 = "607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6" },
+    { id = "ybrowse-grch38", path = "harness/artefacts/ybrowse_snps_grch38.csv", sha256 = "8da878e030bda2ee3aa8058846132342f501664a841404134e8b4ed3ce6e9f92" },
+]
+terms = "MIT (LICENSE)"
+settings_source = "docs/cli.md, `yallhap batch`: every default, with --all-samples and -r grch37 or -r grch38, the build of the file; --bayesian for the Bayesian config"
+timeout_s = 14400
+prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yallhap_vcf_batch.sh", "{install}/bin/yallhap", "{engine}", "{build}", "{tree}", "{resource:ybrowse-grch37}", "{resource:ybrowse-grch38}", "{input}/{vcf}", "{output}", "{threads}"]
+wrapper = "harness/wrappers/yallhap_vcf_batch.sh"
+output = "file"
+parser = "harness.modern_parsers:parse_yallhap"
+
+# yhaplo as in `pairs`, with the wrapper of `pairs` unchanged: yhaplo, then the placement.
+# yhaplo reads GRCh37 only: the Phase 3 file as published, and for the two gnomAD sets
+# the lifted genotypes at the Phase 3 sites. `{set}` picks the sample list the placement
+# checks its table against. The last word of `run` is the sha256 of the list of marker
+# positions yhaplo writes into its output directory, as for `yhaplo-pairs`.
+[[tool]]
+id = "yhaplo-modern"
+status = "run"
+version = "2.1.18"
+artefact = { path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" }
+resources = [
+    { id = "release", path = "harness/artefacts/yhaplo-2.1.18-py3-none-any.whl", sha256 = "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+    { id = "ybrowse-grch37", path = "harness/artefacts/ybrowse_snps_grch37.csv", sha256 = "607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6" },
+]
+terms = "As the `yhaplo` entry above: the same release file"
+terms_state = "cleared"
+settings_source = "As the `yhaplo` entry above: `yhaplo -i <vcf> -o <directory>` and no other option, the command the preprint's comparison ran on each of the three sets (run_ab.sh of the preprint's driver scripts, a record kept with the project and not in the published archive). For the two gnomAD sets the input is the lifted genotypes at the 1000 Genomes Phase 3 sites, the preprint's primary input for yhaplo at full coverage (its DEVIATIONS.md, entry 5)"
+timeout_s = 3600
+prepare = ["bash", "harness/wrappers/install_wheel.sh", "{artefact}", "{install}", "vcf"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yhaplo_placed.sh", "{install}/bin/yhaplo", "{input}/{vcf}", "{output}", "harness/place_calls.py", "{resource:yfull-tree}", "{resource:ybrowse-grch37}", "harness/data/modern-{set}.samples", "0c51fb78439cd21e719c7869927ff30399f22950fbe7f7653fef294b42b2ef2a"]
+wrapper = "harness/wrappers/yhaplo_placed.sh"
+output = "directory"
+parser = "harness.modern_parsers:parse_yhaplo"
+
+# HaploGrouper as in `pairs`, with the locus file of the input's build: `{build}` is b37
+# for the Phase 3 file and b38 for the gnomAD files. Both locus files are resources on
+# either build: the placement reads a marker's GRCh37 position from the b37 file. numpy is
+# pinned as in the pilot.
+[[tool]]
+id = "haplogrouper-modern"
+status = "run"
+version = "c971dbb599cb12d1a847a7454914592b67a2e453"
+artefact = { path = "harness/artefacts/haploGrouper", manifest = "harness/data/haplogrouper-c971dbb.sha256" }
+resources = [
+    { id = "isogg2019-tree", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019_tree.txt", sha256 = "a9c6ad470de33227263d5578321ce8a404c7a500d61ca9a27d813c4fe940753d" },
+    { id = "isogg2019-loci-b37", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b37.txt", sha256 = "d321c7a183abb4119622f9ae1ad68f0f066909f93ff22a79f4a8e71cc7666cf8" },
+    { id = "isogg2019-loci-b38", path = "harness/artefacts/haploGrouper/data/chrY_isogg2019-decode1_loci_b38.txt", sha256 = "90a3fc615b5dd4c99dd9bdc3cd824d9b06c34e407dc1c1e66cef18d6bfa42b04" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+    { id = "ybrowse-grch37", path = "harness/artefacts/ybrowse_snps_grch37.csv", sha256 = "607d91bb7a0ec6a5fb8e78d46169c5cf98929183caae2267d1c36ac2a25880c6" },
+]
+terms = "As the `haplogrouper` entry above: the same checkout"
+settings_source = "As the `haplogrouper` entry above, with the isogg2019-decode1 locus file of the input's build: `haploGrouper.py -v <vcf> -t chrY_isogg2019_tree.txt -l chrY_isogg2019-decode1_loci_b37.txt -m -o <file>` for the Phase 3 file and the same with `_b38` for the gnomAD files, the commands the preprint's comparison ran (run_hg.sh of the preprint's driver scripts, a record kept with the project and not in the published archive; its DEVIATIONS.md, entry 25). Sites absent from the file are not filled in from a reference, as in HaploGrouper's own recommended commands for 1000 Genomes on both builds (the same entry)"
+timeout_s = 3600
+prepare = ["bash", "harness/wrappers/install_packages.sh", "{install}", "numpy==2.5.5"]
+prepare_network = true
+run = ["bash", "harness/wrappers/haplogrouper_placed_build.sh", "{install}/bin/python", "{artefact_dir}/haploGrouper.py", "{input}", "{resource:isogg2019-tree}", "{build}", "{resource:isogg2019-loci-b37}", "{resource:isogg2019-loci-b38}", "{output}", "harness/place_calls.py", "{resource:yfull-tree}", "{resource:ybrowse-grch37}", "harness/data/modern-{set}.samples"]
+wrapper = "harness/wrappers/haplogrouper_placed_build.sh"
+output = "directory"
+parser = "harness.modern_parsers:parse_haplogrouper"
+
+# Yleaf 4.1.9 as in `pairs`, installed with the reference sequences of both builds
+# (harness/wrappers/install_yleaf_builds.sh). The package, micromamba, the GRCh38 chrY
+# sequence and the whole GRCh38 reference are the files of the `yleaf` entry above. Two
+# files are added for hg19, with checksums taken on the machine that runs the
+# analysis: chrY of hs37d5, which the preprint's runs had as Yleaf's hg19/chrY.fa,
+# and the whole hg19 reference as Yleaf fetches it on its first run (hg19.fa.gz of UCSC's
+# goldenPath, unpacked: yleaf/download_reference.py, lines 77 and 78). By Yleaf's source at
+# the v4.1.9 tag it wants the whole reference in place for VCF input unless it is run
+# with --no-ref-inference (yleaf/Yleaf.py, lines 988 to 990), and a run has no network.
+# That need was met for hg38 in `pairs` (METHOD_LOG.md entry 10); for hg19 it is read
+# from the source and has not been seen on a machine.
+# `{build}` is hg19 or hg38, and `{inference}` is `inferred`, Yleaf's default, or
+# `not-inferred`, which adds --no-ref-inference.
+[[tool]]
+id = "yleaf-modern"
+status = "run"
+version = "4.1.9"
+artefact = { path = "harness/artefacts/yleaf-4.1.9-pyhdfd78af_0.conda", sha256 = "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e" }
+resources = [
+    { id = "release", path = "harness/artefacts/yleaf-4.1.9-pyhdfd78af_0.conda", sha256 = "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e" },
+    { id = "micromamba", path = "harness/artefacts/micromamba", sha256 = "b813cc5aee0d6a09b0367083d3938228f7ac4fd67f24d4b7210758d28e176593" },
+    { id = "hg19-chrY", path = "harness/artefacts/hs37d5.chrY.fa", sha256 = "92e18d8e12cdf3e2ef905cdc48b2ae001c9289545f2168fbcdd3ca4fca727bfa" },
+    { id = "hg19-whole", path = "harness/artefacts/hg19.ucsc.fa", sha256 = "92b96d16b307d824f3b6b9dc63feb237a75226f82ca2166d51ecec039bee4449" },
+    { id = "hg38-chrY", path = "harness/artefacts/hg38.chrY.analysisSet.fa", sha256 = "cb60192370fa3c019d3e415619b328d706d6b82e2ab042f429f822f8a87a5b81" },
+    { id = "hg38-whole", path = "harness/artefacts/hg38.ucsc.fa", sha256 = "5be01555d98347fdb3714dc84c6f77c9d8bc774adcf32c6f7a8fa06f5baf5e51" },
+    { id = "yfull-tree", path = "harness/artefacts/yfull_tree.json", sha256 = "98c6d8e0642533c01070142edad2a693c30ed86f972b1deb519218209a91df6d" },
+]
+terms = "As the `yleaf` entry above: the same package"
+settings_source = "As the `yleaf` entry above, from Yleaf's README.md at the v4.1.9 tag, section `VCF input`: `Yleaf -vcf <vcf> -o <directory> -rg hg19 -t <threads> -force --no-update-check` for the Phase 3 file and the same with `-rg hg38` for the gnomAD files, the commands the preprint's comparison ran (run_ab.sh of its driver scripts). Reference inference is left on, the README's setting for a whole-genome VCF (lines 163 to 169). On the Phase 3 file a second config adds `--no-ref-inference`, which the README keeps for targeted-panel VCFs (lines 171 to 175): the preprint ran both on that file and judged the second the fairer one for it, because the file holds variant sites only and the default reads every marker position absent from it as the reference allele. `-r` is left at its default of 10 reads"
+timeout_s = 14400
+prepare = ["bash", "harness/wrappers/install_yleaf_builds.sh", "{resource:micromamba}", "{artefact}", "{resource:hg19-chrY}", "{resource:hg19-whole}", "{resource:hg38-chrY}", "{resource:hg38-whole}", "{install}", "4.1.9"]
+prepare_network = true
+run = ["bash", "harness/wrappers/yleaf_placed_build.sh", "{resource:micromamba}", "{install}", "{input}", "{output}", "{threads}", "{build}", "{inference}", "harness/place_calls.py", "{resource:yfull-tree}", "harness/data/modern-{set}.samples"]
+wrapper = "harness/wrappers/yleaf_placed_build.sh"
+output = "directory"
+parser = "harness.modern_parsers:parse_yleaf"
+
+# --- `modern`: data -------------------------------------------------------------------
+
+# The men, the labels and the two-depth pairs are listed by scripts/make_modern.py from the
+# released results tables (results/1kg_phase3, results/gnomad_v312_1kg and
+# results/gnomad_v312_hgdp): a table has one row for each man whose label has a node of the
+# YFull tree. A sample list names every man of the file, because every tool calls every
+# man of the file it is given and a parser's ids must be the sample list. The Phase 3 file
+# has 32 men more than were scored and the HGDP files 11: the men whose label has no node.
+# They are run and are in no truth. 1000 Genomes and HGDP data are public.
+
+# The 1000 Genomes Phase 3 chrY file as published. yallHap, yhaplo and Yleaf read it as it
+# is. HaploGrouper read a copy with genotypes alone, which the preprint made with the
+# command `made_by` records; that copy is an input below. `pairs` names the file of the
+# two-depth truth, whose first column is a man of this set.
+[[dataset]]
+id = "modern-phase3"
+public = true
+manifest = "harness/data/phase3-chrY.sha256"
+samples = "harness/data/modern-phase3.samples"
+pairs = "harness/data/modern-two-depths.pairs.tsv"
+made_by = [
+    "as published: ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz and its .tbi, of the 1000 Genomes release of 2013-05-02",
+    "run_hg.sh, for HaploGrouper: bcftools annotate -x INFO,^FORMAT/GT -Oz <the published file>",
+]
+
+# The published file with its published index: yallHap and yhaplo read an indexed file.
+# `{input}` is then the folder of the manifest, and the config's `vcf` names the file.
+[[input]]
+id = "modern-phase3-indexed"
+dataset = "modern-phase3"
+tools = ["yallhap-modern", "yhaplo-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-phase3-indexed.sha256"
+
+# The published file alone, for Yleaf: its wrapper indexes a link to the file in the run's
+# own folder, as in `pairs`, so `{input}` is the file.
+[[input]]
+id = "modern-phase3-chrY"
+dataset = "modern-phase3"
+tools = ["yleaf-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/phase3-chrY.sha256"
+
+# The published file with genotypes alone: INFO and every FORMAT field but GT removed. It
+# is the preprint's own copy, from the project's private storage, and is not made again.
+[[input]]
+id = "modern-phase3-haplogrouper-g37"
+dataset = "modern-phase3"
+tools = ["haplogrouper-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-phase3-haplogrouper-g37.sha256"
+
+# The same men in gnomAD v3.1.2: the men with a label in results/1kg_phase3 who are in
+# gnomAD's file, 1,199 of the 1,201. The four files are the preprint's own prepared inputs,
+# made as the four of `pairs` were and from the same normalised file (see the dataset
+# `pairs` above for the source and for what was not recovered); `made_by` records the
+# commands as read in the preprint's driver scripts. They are in the project's private
+# storage and are not made again here.
+[[dataset]]
+id = "modern-g1kg"
+public = true
+manifest = "harness/data/modern-g1kg.sha256"
+samples = "harness/data/modern-g1kg.samples"
+made_by = [
+    "stage.sh: the men are the samples of gnomAD's chrY file that have a label in the 1000 Genomes Phase 3 results (comm -12 of the two sorted lists)",
+    "stage.sh: bcftools view -r chrY:<region> --regions-overlap 0 -S <men> -Ou <gnomAD chrY> | bcftools annotate -x 'INFO,^FORMAT/GT,FORMAT/GQ,FORMAT/DP,FORMAT/AD' -Ob; 41 regions; bcftools concat -n",
+    "prep.py: bcftools view -r <region> --regions-overlap 0 -v snps -Ou | bcftools norm -m +snps -Ob; 41 regions; bcftools concat -n",
+    "fix_ad.py: stdin to stdout, the reference read count put right at sites joined from several records (the preprint's DEVIATIONS.md, entry 20)",
+    "prep.py: bcftools view --threads 6 -S <the 1,199 men> -Oz -o gnomad_1kg.g38.vcf.gz; bcftools index -t",
+    "run_ab.sh, for Yleaf: bcftools view -T <the positions of Yleaf's hg38/new_positions.bed> gnomad_1kg.g38.vcf.gz | python3 fill_ad.py | bgzip; tabix -f -p vcf",
+    "run_hg.sh, for HaploGrouper: bcftools annotate -x INFO,^FORMAT/GT -Oz gnomad_1kg.g38.vcf.gz",
+    "prep.py, for yhaplo: scripts/lift_vcf_grch37.py's lift() with hg38ToHg19.over.chain.gz and hs37d5 chrY, 41 regions; bcftools concat -n | bcftools sort",
+    "run_ab.sh, for yhaplo: bcftools view -S <the 1,199 men>; bcftools view -T <CHROM and POS of the 1000 Genomes Phase 3 chrY VCF>; bcftools index -t",
+]
+
+# `made_by` of each input is "as published", as in `pairs`: `hk` has no word for a file
+# prepared outside the run, and the manifest fixes the bytes.
+# The normalised gnomAD genotypes: SNPs only, one record a position, with GT, GQ, DP, AD.
+[[input]]
+id = "modern-g1kg-g38"
+dataset = "modern-g1kg"
+tools = ["yallhap-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-g1kg-g38.sha256"
+
+# The same, lifted to GRCh37 and cut to the 1000 Genomes Phase 3 sites, for yhaplo.
+[[input]]
+id = "modern-g1kg-phase3-sites-g37"
+dataset = "modern-g1kg"
+tools = ["yhaplo-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-g1kg-phase3-sites-g37.sha256"
+
+# The same with genotypes alone, for HaploGrouper.
+[[input]]
+id = "modern-g1kg-haplogrouper-g38"
+dataset = "modern-g1kg"
+tools = ["haplogrouper-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-g1kg-haplogrouper-g38.sha256"
+
+# The same at Yleaf's own marker positions, with AD filled in as `DP,0` on reference
+# calls (the preprint's DEVIATIONS.md, entry 7). The wrapper indexes a link to it.
+[[input]]
+id = "modern-g1kg-yleaf-g38"
+dataset = "modern-g1kg"
+tools = ["yleaf-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-g1kg-yleaf-g38.sha256"
+
+# HGDP men in gnomAD v3.1.2: the 554 HGDP samples with a genotype at half or more of the
+# chrY sites the 2.0 validation extracted (VALIDATION_TESTING.md, `hgdp_men.txt`), of whom
+# 543 have a label with a node. The four files were prepared as those of `modern-g1kg`.
+[[dataset]]
+id = "modern-hgdp"
+public = true
+manifest = "harness/data/modern-hgdp.sha256"
+samples = "harness/data/modern-hgdp.samples"
+made_by = [
+    "VALIDATION_TESTING.md: the men are the HGDP samples of gnomAD's chrY file with a call at 0.5 or more of the chrY sites the 2.0 validation extracted (hgdp_men.txt)",
+    "stage.sh: bcftools view -r chrY:<region> --regions-overlap 0 -S <men> -Ou <gnomAD chrY> | bcftools annotate -x 'INFO,^FORMAT/GT,FORMAT/GQ,FORMAT/DP,FORMAT/AD' -Ob; 41 regions; bcftools concat -n",
+    "prep.py: bcftools view -r <region> --regions-overlap 0 -v snps -Ou | bcftools norm -m +snps -Ob; 41 regions; bcftools concat -n",
+    "fix_ad.py: stdin to stdout, the reference read count put right at sites joined from several records (the preprint's DEVIATIONS.md, entry 20)",
+    "prep.py: bcftools view --threads 6 -S <the 554 men> -Oz -o gnomad_hgdp.g38.vcf.gz; bcftools index -t",
+    "run_ab.sh, for Yleaf: bcftools view -T <the positions of Yleaf's hg38/new_positions.bed> gnomad_hgdp.g38.vcf.gz | python3 fill_ad.py | bgzip; tabix -f -p vcf",
+    "run_hg.sh, for HaploGrouper: bcftools annotate -x INFO,^FORMAT/GT -Oz gnomad_hgdp.g38.vcf.gz",
+    "prep.py, for yhaplo: scripts/lift_vcf_grch37.py's lift() with hg38ToHg19.over.chain.gz and hs37d5 chrY, 41 regions; bcftools concat -n | bcftools sort",
+    "run_ab.sh, for yhaplo: bcftools view -S <the 554 men>; bcftools view -T <CHROM and POS of the 1000 Genomes Phase 3 chrY VCF>; bcftools index -t",
+]
+
+[[input]]
+id = "modern-hgdp-g38"
+dataset = "modern-hgdp"
+tools = ["yallhap-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-hgdp-g38.sha256"
+
+[[input]]
+id = "modern-hgdp-phase3-sites-g37"
+dataset = "modern-hgdp"
+tools = ["yhaplo-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-hgdp-phase3-sites-g37.sha256"
+
+[[input]]
+id = "modern-hgdp-haplogrouper-g38"
+dataset = "modern-hgdp"
+tools = ["haplogrouper-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-hgdp-haplogrouper-g38.sha256"
+
+[[input]]
+id = "modern-hgdp-yleaf-g38"
+dataset = "modern-hgdp"
+tools = ["yleaf-modern"]
+format = "vcf"
+made_by = "as published"
+manifest = "harness/data/modern-hgdp-yleaf-g38.sha256"
+
+# --- `modern`: configurations ---------------------------------------------------------
+
+# Sixteen configurations: five on each set, and Yleaf without reference inference on the
+# Phase 3 file. Every one is a primary: the criteria name their configs, so `primary`
+# decides only which tables a config is in and whose calls the shuffle check pools.
+# Yleaf's second setting on the Phase 3 file is a variant of its own, `noref`, so that
+# both settings are primaries on that file.
+# Threads: yallHap's 22 is the number of workers of `pairs`; Yleaf's 20 on the two sets of
+# 1000 Genomes men and 40 on the HGDP men are the `-t` of the preprint's runs; yhaplo and
+# HaploGrouper take no such option.
+[[config]]
+id = "modern-phase3-yallhap-heuristic"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-phase3-indexed"
+tree = "yfull-14.06.0"
+values = { engine = "heuristic", build = "grch37", vcf = "public/ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz" }
+variant = "heuristic"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-phase3-yallhap-bayesian"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-phase3-indexed"
+tree = "yfull-14.06.0"
+values = { engine = "bayesian", build = "grch37", vcf = "public/ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz" }
+variant = "bayesian"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-phase3-yhaplo"
+analysis = ["modern"]
+tool = "yhaplo-modern"
+input = "modern-phase3-indexed"
+tree = "yhaplo-isogg-2016"
+values = { set = "phase3", vcf = "public/ALL.chrY.phase3_integrated_v2b.20130502.genotypes.vcf.gz" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-phase3-haplogrouper"
+analysis = ["modern"]
+tool = "haplogrouper-modern"
+input = "modern-phase3-haplogrouper-g37"
+tree = "haplogrouper-isogg-2019"
+values = { set = "phase3", build = "b37" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-phase3-yleaf"
+analysis = ["modern"]
+tool = "yleaf-modern"
+input = "modern-phase3-chrY"
+tree = "yleaf-4.1.9-tree"
+values = { set = "phase3", build = "hg19", inference = "inferred" }
+threads = 20
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-phase3-yleaf-noref"
+analysis = ["modern"]
+tool = "yleaf-modern"
+input = "modern-phase3-chrY"
+tree = "yleaf-4.1.9-tree"
+values = { set = "phase3", build = "hg19", inference = "not-inferred" }
+variant = "noref"
+threads = 20
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-g1kg-yallhap-heuristic"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-g1kg-g38"
+tree = "yfull-14.06.0"
+values = { engine = "heuristic", build = "grch38", vcf = "public/modern/g1kg.g38.vcf.gz" }
+variant = "heuristic"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-g1kg-yallhap-bayesian"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-g1kg-g38"
+tree = "yfull-14.06.0"
+values = { engine = "bayesian", build = "grch38", vcf = "public/modern/g1kg.g38.vcf.gz" }
+variant = "bayesian"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-g1kg-yhaplo"
+analysis = ["modern"]
+tool = "yhaplo-modern"
+input = "modern-g1kg-phase3-sites-g37"
+tree = "yhaplo-isogg-2016"
+values = { set = "g1kg", vcf = "public/modern/g1kg.phase3-sites.g37.vcf.gz" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-g1kg-haplogrouper"
+analysis = ["modern"]
+tool = "haplogrouper-modern"
+input = "modern-g1kg-haplogrouper-g38"
+tree = "haplogrouper-isogg-2019"
+values = { set = "g1kg", build = "b38" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-g1kg-yleaf"
+analysis = ["modern"]
+tool = "yleaf-modern"
+input = "modern-g1kg-yleaf-g38"
+tree = "yleaf-4.1.9-tree"
+values = { set = "g1kg", build = "hg38", inference = "inferred" }
+threads = 20
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-hgdp-yallhap-heuristic"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-hgdp-g38"
+tree = "yfull-14.06.0"
+values = { engine = "heuristic", build = "grch38", vcf = "public/modern/hgdp.g38.vcf.gz" }
+variant = "heuristic"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-hgdp-yallhap-bayesian"
+analysis = ["modern"]
+tool = "yallhap-modern"
+input = "modern-hgdp-g38"
+tree = "yfull-14.06.0"
+values = { engine = "bayesian", build = "grch38", vcf = "public/modern/hgdp.g38.vcf.gz" }
+variant = "bayesian"
+threads = 22
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-hgdp-yhaplo"
+analysis = ["modern"]
+tool = "yhaplo-modern"
+input = "modern-hgdp-phase3-sites-g37"
+tree = "yhaplo-isogg-2016"
+values = { set = "hgdp", vcf = "public/modern/hgdp.phase3-sites.g37.vcf.gz" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-hgdp-haplogrouper"
+analysis = ["modern"]
+tool = "haplogrouper-modern"
+input = "modern-hgdp-haplogrouper-g38"
+tree = "haplogrouper-isogg-2019"
+values = { set = "hgdp", build = "b38" }
+threads = 1
+repetitions = 2
+primary = true
+
+[[config]]
+id = "modern-hgdp-yleaf"
+analysis = ["modern"]
+tool = "yleaf-modern"
+input = "modern-hgdp-yleaf-g38"
+tree = "yleaf-4.1.9-tree"
+values = { set = "hgdp", build = "hg38", inference = "inferred" }
+threads = 40
+repetitions = 2
+primary = true

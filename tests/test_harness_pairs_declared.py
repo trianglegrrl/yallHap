@@ -243,7 +243,9 @@ def test_nothing_of_pairs_is_a_placeholder() -> None:
     found = []
     for kind in ("tool", "tree", "dataset", "input", "config"):
         for item in bench[kind]:
-            found += _placeholders(item, f"{kind} {item['id']}")
+            # `modern` has its own test in tests/test_harness_modern_declared.py
+            if "modern" not in item["id"]:
+                found += _placeholders(item, f"{kind} {item['id']}")
     found += _placeholders(bench["analysis"]["pairs"], "analysis pairs")
     assert found == []
 
