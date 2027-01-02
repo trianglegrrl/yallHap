@@ -1,0 +1,1165 @@
+{
+  "analysis": "pairs",
+  "artefacts": {
+    "haplogrouper-pairs": "72603e24573be5a6448b14a473658d258fc11141eb9536b8051b4c70db8de7c8",
+    "yallhap-pairs": "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48",
+    "yhaplo-pairs": "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c",
+    "yleaf": "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e"
+  },
+  "cannot_read": [],
+  "changed_since_lock": [],
+  "configurations": {
+    "pairs-haplogrouper": {
+      "install_sha256": {
+        "004-pairs-haplogrouper-r1": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b",
+        "009-pairs-haplogrouper-r2": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "pairs-yallhap-bayesian": {
+      "install_sha256": {
+        "002-pairs-yallhap-bayesian-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "007-pairs-yallhap-bayesian-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "bayesian"
+    },
+    "pairs-yallhap-heuristic": {
+      "install_sha256": {
+        "001-pairs-yallhap-heuristic-r1": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec",
+        "006-pairs-yallhap-heuristic-r2": "1882cff87890aff6af373dd37e2bbde4fb46aa69e21779029d7a2c91b8cb0aec"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "heuristic"
+    },
+    "pairs-yhaplo": {
+      "install_sha256": {
+        "003-pairs-yhaplo-r1": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249",
+        "008-pairs-yhaplo-r2": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "pairs-yleaf": {
+      "install_sha256": {
+        "005-pairs-yleaf-r1": "1d43d85975958bfc396c659acff4f26d6beb1083ebc4f062361cab7ccfd90c03",
+        "010-pairs-yleaf-r2": "1d43d85975958bfc396c659acff4f26d6beb1083ebc4f062361cab7ccfd90c03"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    }
+  },
+  "criteria": [
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-yhaplo",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 1,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 2,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 3,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-yhaplo",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yhaplo",
+          "b_only": 0,
+          "b_placed": 304,
+          "b_value": 0,
+          "both_placed": 304,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 4,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-haplogrouper",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 5,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "pairs-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        },
+        {
+          "a": "pairs-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 309,
+          "a_value": 0,
+          "b": "pairs-yleaf",
+          "b_only": 0,
+          "b_placed": 309,
+          "b_value": 0,
+          "both_placed": 309,
+          "measure": "no-call",
+          "met": true,
+          "n": 309,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "father-son"
+        }
+      ],
+      "criterion": 6,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "met"
+    }
+  ],
+  "disagreement": {
+    "pairs-haplogrouper": 0,
+    "pairs-yallhap-bayesian": 0,
+    "pairs-yallhap-heuristic": 0,
+    "pairs-yhaplo": 0,
+    "pairs-yleaf": 0
+  },
+  "dropped_truths": [],
+  "excluded": [],
+  "exported_by": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "flagged": [],
+  "harnesskit": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "head": "b7b728d77f1ecd389f55c75148bbf42505337b92",
+  "inclusion_rule": "The five configurations of the preprint's father-son test at full coverage: yallHap's heuristic and Bayesian engines, yhaplo, HaploGrouper and Yleaf. Each reads a multi-sample VCF. The preprint's other two tools, ybyra and pathPhynder, read BAM files only and were not in that test.",
+  "isolation": {
+    "001-pairs-yallhap-heuristic-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "002-pairs-yallhap-bayesian-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "003-pairs-yhaplo-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "004-pairs-haplogrouper-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "005-pairs-yleaf-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "006-pairs-yallhap-heuristic-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "007-pairs-yallhap-bayesian-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "008-pairs-yhaplo-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "009-pairs-haplogrouper-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "010-pairs-yleaf-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    }
+  },
+  "launchers": {
+    "bash": {
+      "path": "/usr/bin/bash",
+      "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1"
+    }
+  },
+  "lock": "pairs",
+  "lock_commit": "507f2535a6a16ebc359e4593435f836dcba3f1fb",
+  "main": {
+    "accuracy": [
+      {
+        "above": 2,
+        "against": "",
+        "below": 7,
+        "config": "pairs-yallhap-heuristic",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.31715210355987,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 300,
+        "shallower": 0,
+        "tool": "yallhap-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 2,
+        "against": "",
+        "below": 7,
+        "config": "pairs-yallhap-heuristic",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.31715210355987,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 300,
+        "shallower": 0,
+        "tool": "yallhap-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 2,
+        "against": "",
+        "below": 2,
+        "config": "pairs-yallhap-bayesian",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.854368932038835,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 305,
+        "shallower": 0,
+        "tool": "yallhap-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 2,
+        "against": "",
+        "below": 2,
+        "config": "pairs-yallhap-bayesian",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.854368932038835,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 305,
+        "shallower": 0,
+        "tool": "yallhap-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 1,
+        "against": "",
+        "below": 0,
+        "config": "pairs-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 26.429276315789473,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 303,
+        "shallower": 0,
+        "tool": "yhaplo-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 5
+      },
+      {
+        "above": 1,
+        "against": "",
+        "below": 0,
+        "config": "pairs-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 26.429276315789473,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 303,
+        "shallower": 0,
+        "tool": "yhaplo-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 5
+      },
+      {
+        "above": 2,
+        "against": "",
+        "below": 0,
+        "config": "pairs-haplogrouper",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.43851132686084,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 307,
+        "shallower": 0,
+        "tool": "haplogrouper-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 2,
+        "against": "",
+        "below": 0,
+        "config": "pairs-haplogrouper",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 29.43851132686084,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 307,
+        "shallower": 0,
+        "tool": "haplogrouper-pairs",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 12,
+        "against": "",
+        "below": 12,
+        "config": "pairs-yleaf",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.585760517799354,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 285,
+        "shallower": 0,
+        "tool": "yleaf",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 12,
+        "against": "",
+        "below": 12,
+        "config": "pairs-yleaf",
+        "conflict": 0,
+        "conflict_high": 0.012279251078725685,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.585760517799354,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.012279251078725685,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 309,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 285,
+        "shallower": 0,
+        "tool": "yleaf",
+        "tree": "yfull-14.06.0",
+        "truth": "father-son",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      }
+    ],
+    "performance": [
+      {
+        "config": "pairs-yallhap-heuristic",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 299.9181145,
+        "cpu_s_max": 300.038478,
+        "cpu_s_min": 299.797751,
+        "peak_mb": 3455.044921875,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-pairs",
+        "wall_s": 15.319072735000077,
+        "wall_s_max": 15.343158050000056,
+        "wall_s_min": 15.294987420000098,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "pairs-yallhap-bayesian",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 323.82640649999996,
+        "cpu_s_max": 323.91216799999995,
+        "cpu_s_min": 323.74064500000003,
+        "peak_mb": 3445.109375,
+        "prepare_cpu_s": 6.083231,
+        "prepare_wall_s": 7.30823125500001,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-pairs",
+        "wall_s": 16.45660349649995,
+        "wall_s_max": 16.46433970499993,
+        "wall_s_min": 16.448867287999974,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "pairs-yhaplo",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 23.812720999999996,
+        "cpu_s_max": 23.843199,
+        "cpu_s_min": 23.782242999999998,
+        "peak_mb": 519.439453125,
+        "prepare_cpu_s": 11.275794000000001,
+        "prepare_wall_s": 11.505193425000016,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "yhaplo-pairs",
+        "wall_s": 19.550157583999976,
+        "wall_s_max": 19.591213830000015,
+        "wall_s_min": 19.509101337999937,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "pairs-haplogrouper",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 43.8279565,
+        "cpu_s_max": 43.848446,
+        "cpu_s_min": 43.807467,
+        "peak_mb": 517.509765625,
+        "prepare_cpu_s": 5.094226000000001,
+        "prepare_wall_s": 5.1439071429999785,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "haplogrouper-pairs",
+        "wall_s": 39.56018916350001,
+        "wall_s_max": 39.57771402200001,
+        "wall_s_min": 39.54266430500002,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "pairs-yleaf",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 96.2058805,
+        "cpu_s_max": 96.367521,
+        "cpu_s_min": 96.04424,
+        "peak_mb": 16228.693359375,
+        "prepare_cpu_s": 38.130594,
+        "prepare_wall_s": 29.775090961999922,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yleaf",
+        "wall_s": 257.755084378,
+        "wall_s_max": 258.27830108700005,
+        "wall_s_min": 257.23186766899994,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      }
+    ]
+  },
+  "network": [
+    "isolated; prepare of haplogrouper-pairs, prepare of yallhap-pairs, prepare of yhaplo-pairs, prepare of yleaf had the network"
+  ],
+  "not_published": [],
+  "not_run": [
+    "yallhap",
+    "yallhap-bam",
+    "yhaplo",
+    "haplogrouper"
+  ],
+  "not_subject_code": [
+    "tests",
+    "src",
+    "scripts",
+    "evals"
+  ],
+  "other_runs_under_this_lock": [],
+  "protocol_hash": "8040b97deba7d2e147e64871279013a552a86f27830e2a0109ab2b81649addba",
+  "relation_changes": [],
+  "results": "scored",
+  "secondary": {
+    "accuracy": [],
+    "performance": []
+  },
+  "shuffle_check": [
+    {
+      "compared": 1535,
+      "conflict_share": 1.0,
+      "conflicts": 1535,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "father-son"
+    }
+  ],
+  "started": "2027-01-01T23:25:50.975130+00:00",
+  "subject_hash": "0097a569207b3d61e821cddd0f06d0d4ca2d2e2e8ff4cdd68f7b128759263726",
+  "terms_state": {
+    "tool": {
+      "haplogrouper-pairs": "cleared",
+      "yallhap-pairs": "cleared",
+      "yhaplo-pairs": "cleared",
+      "yleaf": "cleared"
+    },
+    "tree": {
+      "haplogrouper-isogg-2019": "cleared",
+      "yfull-14.06.0": "cleared",
+      "yhaplo-isogg-2016": "cleared",
+      "yleaf-4.1.9-tree": "cleared"
+    }
+  },
+  "trees": [
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "yhaplo-isogg-2016"
+    },
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "haplogrouper-isogg-2019"
+    },
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "yleaf-4.1.9-tree"
+    }
+  ],
+  "truths": [
+    {
+      "cannot_show": "That either call is right. A tool that gives a father and his son the same wrong call is consistent, and so is a tool that stops high in the tree: the nearer the root a call is, the fewer calls it can conflict with, so a low count of conflicts can come from shallow calls. A pair of calls at different depths on one line of descent is not a conflict. These pairs prompted two of yallHap 2.3's settings (its tie rule and its depth and quality filter, which were then chosen on other men), so they are no independent test of those settings, and every result of the preprint's test on them was known before this was declared. One father is in two pairs, so the 309 pairs are not 309 independent observations. A conflict can come from the placement on YFull's tree and not from the tool's call, and a call the placement can put only at a major haplogroup counts as unplaceable, which takes its pair out of the count of conflicts.",
+      "id": "father-son",
+      "kind": "pair-consistency",
+      "labels_made_by": "the 1000 Genomes high-coverage pedigree (1kGP.3202_samples.pedigree_info.txt; Byrska-Bishop et al. 2022), which names each son's father. scripts/make_pairs.py lists the pairs whose two men are among the 2,220 men of results/downsample_agreement/calls.tsv: 309 pairs of 617 men",
+      "reported_as": "error detection",
+      "shares": {
+        "code": [
+          "the same tool, version and settings for the father and for the son",
+          "harness/place_calls.py reads YFull's marker positions from the SNP table yallHap itself calls with"
+        ],
+        "conventions": [
+          "every call is compared as a node of one tree, YFull 14.06.0; yhaplo's, Yleaf's and HaploGrouper's calls are put on it by harness/place_calls.py, whose rules were written for the preprint after its first father-son scores had been seen"
+        ],
+        "people": [
+          "all 617 men are among the 2,220 men yallHap was developed on (results/downsample_agreement), and these pairs prompted two of yallHap 2.3's settings, its tie rule and its depth and quality filter"
+        ],
+        "reference_data": [
+          "both men of a pair are called from one call set, gnomAD v3.1.2's joint genotypes on GRCh38, so a fault of the call set that a father and his son share cannot be seen",
+          "the same files for every pair: each tool's own prepared copy of those genotypes"
+        ]
+      },
+      "shares_reason": ""
+    }
+  ],
+  "unhashed_beside_hashed": {
+    "appeared": [],
+    "at_start": [
+      "harness/artefacts/ybrowse_snps_grch37.tree-98c6d8e06425.csv",
+      "harness/artefacts/ybrowse_snps_grch38.tree-98c6d8e06425.csv"
+    ]
+  }
+}
