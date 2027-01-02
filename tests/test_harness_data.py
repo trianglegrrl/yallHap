@@ -521,7 +521,7 @@ def test_the_limits_are_the_ones_the_method_log_states() -> None:
     entry 8 gives entry 6's for `bam-check`. A lock holds each text."""
     stated = dict.fromkeys((*PILOTS, "bam-choose", "bam-check"), 0.05)
     stated |= {"bam-choose-shallow": 1.0}
-    # Entry 9 gives the same number for `pairs`; no lock holds that entry yet.
+    # Entry 9 gives the same number for `pairs`; the `pairs` lock holds that entry.
     stated |= {"pairs": 0.05}
     analyses = _bench()["analysis"]
     assert set(analyses) == set(stated)

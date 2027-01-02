@@ -1,0 +1,11 @@
+config	tool	truth	tree	repetition	against	n	detail	detail_alternative	truth_unplaceable	exact	deeper	shallower	same	above	below	conflict	no_call	unplaceable	failed	conflict_share	conflict_low	conflict_high	exact_share	exact_low	exact_high
+pairs-yallhap-heuristic	yallhap-pairs	father-son	yfull-14.06.0	1		309	30.31715210355987		0	0	0	0	300	2	7	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yallhap-heuristic	yallhap-pairs	father-son	yfull-14.06.0	2		309	30.31715210355987		0	0	0	0	300	2	7	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yallhap-bayesian	yallhap-pairs	father-son	yfull-14.06.0	1		309	30.854368932038835		0	0	0	0	305	2	2	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yallhap-bayesian	yallhap-pairs	father-son	yfull-14.06.0	2		309	30.854368932038835		0	0	0	0	305	2	2	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yhaplo	yhaplo-pairs	father-son	yfull-14.06.0	1		309	26.429276315789473		0	0	0	0	303	1	0	0	0	5	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yhaplo	yhaplo-pairs	father-son	yfull-14.06.0	2		309	26.429276315789473		0	0	0	0	303	1	0	0	0	5	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-haplogrouper	haplogrouper-pairs	father-son	yfull-14.06.0	1		309	29.43851132686084		0	0	0	0	307	2	0	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-haplogrouper	haplogrouper-pairs	father-son	yfull-14.06.0	2		309	29.43851132686084		0	0	0	0	307	2	0	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yleaf	yleaf	father-son	yfull-14.06.0	1		309	30.585760517799354		0	0	0	0	285	12	12	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685
+pairs-yleaf	yleaf	father-son	yfull-14.06.0	2		309	30.585760517799354		0	0	0	0	285	12	12	0	0	0	0	0.0	0.0	0.012279251078725685	0.0	0.0	0.012279251078725685

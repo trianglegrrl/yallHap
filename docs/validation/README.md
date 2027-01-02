@@ -84,3 +84,9 @@ about any tool.
 [bam_depth.md](bam_depth.md) reports the test behind the rule that a BAM site needs 3 reads
 in a well-covered file: two sets of 100 men with public 30x genomes, each file thinned to
 nine shares of its reads.
+
+## Father and son at full coverage
+
+[father_son.md](father_son.md) reports the preprint's father-son test run again under a
+lock: 309 father-son pairs of 1000 Genomes men at ~30x, called by yallHap 2.3.1's two
+engines, yhaplo, HaploGrouper and Yleaf. No configuration put a pair on two lineages.
