@@ -90,3 +90,12 @@ nine shares of its reads.
 [father_son.md](father_son.md) reports the preprint's father-son test run again under a
 lock: 309 father-son pairs of 1000 Genomes men at ~30x, called by yallHap 2.3.1's two
 engines, yhaplo, HaploGrouper and Yleaf. No configuration put a pair on two lineages.
+
+## Present-day genomes against their labels
+
+[present_day.md](present_day.md) reports the preprint's comparison on present-day genomes
+run again under a lock: 1,201 men of 1000 Genomes Phase 3 at ~4x, 1,199 of the same men at
+~30x and 543 HGDP men, called by yallHap 2.3.1's two engines, yhaplo, HaploGrouper and
+Yleaf. The labels are yhaplo's calls, so it measures agreement. No test showed yallHap on
+another lineage than the label more often than HaploGrouper or Yleaf; on the HGDP men
+Yleaf had no such man and yallHap had one.

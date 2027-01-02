@@ -1,0 +1,4058 @@
+{
+  "analysis": "modern",
+  "artefacts": {
+    "haplogrouper-modern": "72603e24573be5a6448b14a473658d258fc11141eb9536b8051b4c70db8de7c8",
+    "yallhap-modern": "188422c2850a38902eea8a6c2163fd150e622cc0346fabce7955827f53539e48",
+    "yhaplo-modern": "e9da1761bc35abd9ea85743729ff0e3241648c6fb2d5f38136f0b98564eb762c",
+    "yleaf-modern": "893ab48fd9f1809509f0983b153f772a162d4db4bc445020b897f243e6c04d8e"
+  },
+  "cannot_read": [],
+  "changed_since_lock": [],
+  "configurations": {
+    "modern-g1kg-haplogrouper": {
+      "install_sha256": {
+        "010-modern-g1kg-haplogrouper-r1": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b",
+        "026-modern-g1kg-haplogrouper-r2": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-g1kg-yallhap-bayesian": {
+      "install_sha256": {
+        "008-modern-g1kg-yallhap-bayesian-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "024-modern-g1kg-yallhap-bayesian-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "bayesian"
+    },
+    "modern-g1kg-yallhap-heuristic": {
+      "install_sha256": {
+        "007-modern-g1kg-yallhap-heuristic-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "023-modern-g1kg-yallhap-heuristic-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "heuristic"
+    },
+    "modern-g1kg-yhaplo": {
+      "install_sha256": {
+        "009-modern-g1kg-yhaplo-r1": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249",
+        "025-modern-g1kg-yhaplo-r2": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-g1kg-yleaf": {
+      "install_sha256": {
+        "011-modern-g1kg-yleaf-r1": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70",
+        "027-modern-g1kg-yleaf-r2": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-hgdp-haplogrouper": {
+      "install_sha256": {
+        "015-modern-hgdp-haplogrouper-r1": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b",
+        "031-modern-hgdp-haplogrouper-r2": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-hgdp-yallhap-bayesian": {
+      "install_sha256": {
+        "013-modern-hgdp-yallhap-bayesian-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "029-modern-hgdp-yallhap-bayesian-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "bayesian"
+    },
+    "modern-hgdp-yallhap-heuristic": {
+      "install_sha256": {
+        "012-modern-hgdp-yallhap-heuristic-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "028-modern-hgdp-yallhap-heuristic-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "heuristic"
+    },
+    "modern-hgdp-yhaplo": {
+      "install_sha256": {
+        "014-modern-hgdp-yhaplo-r1": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249",
+        "030-modern-hgdp-yhaplo-r2": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-hgdp-yleaf": {
+      "install_sha256": {
+        "016-modern-hgdp-yleaf-r1": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70",
+        "032-modern-hgdp-yleaf-r2": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-phase3-haplogrouper": {
+      "install_sha256": {
+        "004-modern-phase3-haplogrouper-r1": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b",
+        "020-modern-phase3-haplogrouper-r2": "a17fd9bc153f33fd36efad70fd0cfd0ba02ae4397c5f5c6e1541942427578d6b"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-phase3-yallhap-bayesian": {
+      "install_sha256": {
+        "002-modern-phase3-yallhap-bayesian-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "018-modern-phase3-yallhap-bayesian-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "bayesian"
+    },
+    "modern-phase3-yallhap-heuristic": {
+      "install_sha256": {
+        "001-modern-phase3-yallhap-heuristic-r1": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27",
+        "017-modern-phase3-yallhap-heuristic-r2": "84f180c929ca0fc5b18fe278e7e14483046d0b745b79e544c34801dbff768d27"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "heuristic"
+    },
+    "modern-phase3-yhaplo": {
+      "install_sha256": {
+        "003-modern-phase3-yhaplo-r1": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249",
+        "019-modern-phase3-yhaplo-r2": "93cb02e098253bdd015314a567353fe000ffe4eaa46280a490f4c8b7ee8d4249"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-phase3-yleaf": {
+      "install_sha256": {
+        "005-modern-phase3-yleaf-r1": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70",
+        "021-modern-phase3-yleaf-r2": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": ""
+    },
+    "modern-phase3-yleaf-noref": {
+      "install_sha256": {
+        "006-modern-phase3-yleaf-noref-r1": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70",
+        "022-modern-phase3-yleaf-noref-r2": "e1e9b4a22fb7f1d9b702ca31b4dedc9f0e1e423812d4f986a9ec0d44981c8d70"
+      },
+      "platform": {
+        "arch": "x86_64",
+        "os": "Linux",
+        "release": "7.0.0-1022-gcp"
+      },
+      "variant": "noref"
+    }
+  },
+  "criteria": [
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "not shown worse (p = 0.25, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 3,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.25,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 3,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.25,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 1,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.25, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf",
+          "verdict": "not shown worse (p = 2.98e-08, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf",
+          "b_only": 30,
+          "b_placed": 1188,
+          "b_value": 30,
+          "both_placed": 1188,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 2.9802322387695312e-08,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf",
+          "b_only": 30,
+          "b_placed": 1188,
+          "b_value": 30,
+          "both_placed": 1188,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 2.9802322387695312e-08,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 2,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 2.98e-08, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "not shown worse (p = 0.375, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 4,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.375,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 4,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.375,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 3,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.375, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "not shown worse (p = 0.25, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 3,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.25,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 3,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.25,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 4,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.25, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf",
+          "verdict": "not shown worse (p = 2.98e-08, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf",
+          "b_only": 30,
+          "b_placed": 1188,
+          "b_value": 30,
+          "both_placed": 1188,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 2.9802322387695312e-08,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf",
+          "b_only": 30,
+          "b_placed": 1188,
+          "b_value": 30,
+          "both_placed": 1188,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 2.9802322387695312e-08,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 5,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 2.98e-08, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "not shown worse (p = 0.375, n = 1201)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 4,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.375,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1201,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 4,
+          "b_placed": 1201,
+          "b_value": 4,
+          "both_placed": 1201,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1201,
+          "p": 0.375,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        }
+      ],
+      "criterion": 6,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.375, n = 1201)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-haplogrouper",
+          "verdict": "not shown worse (p = 0.0625, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 5,
+          "b_placed": 1199,
+          "b_value": 6,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.0625,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 5,
+          "b_placed": 1199,
+          "b_value": 6,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.0625,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 7,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.0625, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-yleaf",
+          "verdict": "not shown worse (p = 0.625, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 8,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.625, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-haplogrouper",
+          "verdict": "not shown worse (p = 0.0625, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 5,
+          "b_placed": 1199,
+          "b_value": 6,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.0625,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 5,
+          "b_placed": 1199,
+          "b_value": 6,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.0625,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 9,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.0625, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-yleaf",
+          "verdict": "not shown worse (p = 0.625, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 10,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.625, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-haplogrouper",
+          "verdict": "not shown worse (p = 1, n = 543)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 1,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 1,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 11,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 1, n = 543)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-yleaf",
+          "verdict": "not shown worse (p = 1, n = 543)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "observed_worse": true,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 1,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "observed_worse": true,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 12,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 1, n = 543)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-haplogrouper",
+          "verdict": "not shown worse (p = 1, n = 543)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 1,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 1,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 13,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 1, n = 543)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-yleaf",
+          "verdict": "not shown worse (p = 1, n = 543)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "observed_worse": true,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 543,
+          "a_value": 1,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "conflicts",
+          "met": true,
+          "n": 543,
+          "observed_worse": true,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 14,
+      "measure": "conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 1, n = 543)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "not shown worse (p = 0.5, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 2,
+          "b_placed": 1199,
+          "b_value": 2,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.5,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 2,
+          "b_placed": 1199,
+          "b_value": 2,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.5,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 15,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.5, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "not shown worse (p = 0.25, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.25,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.25,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 16,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.25, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "not shown worse (p = 1, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 2,
+          "b_placed": 1199,
+          "b_value": 2,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 1.0,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 2,
+          "b_placed": 1199,
+          "b_value": 2,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 1.0,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 17,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 1, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "not shown worse (p = 0.625, n = 1199)"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 1,
+          "a_placed": 1199,
+          "a_value": 1,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 3,
+          "b_placed": 1199,
+          "b_value": 3,
+          "both_placed": 1199,
+          "measure": "pair-conflicts",
+          "met": true,
+          "n": 1199,
+          "p": 0.625,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 18,
+      "measure": "pair-conflicts",
+      "rule": "not-worse",
+      "verdict": "not shown worse (p = 0.625, n = 1199)"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 19,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1188,
+          "b_value": 13,
+          "both_placed": 1188,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1188,
+          "b_value": 13,
+          "both_placed": 1188,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1186,
+          "b_value": 13,
+          "both_placed": 1186,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1186,
+          "b_value": 13,
+          "both_placed": 1186,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 20,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 21,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 22,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1188,
+          "b_value": 13,
+          "both_placed": 1188,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1188,
+          "b_value": 13,
+          "both_placed": 1188,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1186,
+          "b_value": 13,
+          "both_placed": 1186,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf",
+          "b_only": 13,
+          "b_placed": 1186,
+          "b_value": 13,
+          "both_placed": 1186,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 23,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-phase3-yleaf-noref",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1201,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1201,
+          "b_value": 0,
+          "both_placed": 1201,
+          "measure": "no-call",
+          "met": true,
+          "n": 1201,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-phase3-labels"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        },
+        {
+          "a": "modern-phase3-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-phase3-yleaf-noref",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-two-depths"
+        }
+      ],
+      "criterion": 24,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 25,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 26,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-haplogrouper",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 27,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-g1kg-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        },
+        {
+          "a": "modern-g1kg-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 1199,
+          "a_value": 0,
+          "b": "modern-g1kg-yleaf",
+          "b_only": 0,
+          "b_placed": 1199,
+          "b_value": 0,
+          "both_placed": 1199,
+          "measure": "no-call",
+          "met": true,
+          "n": 1199,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-g1kg-labels"
+        }
+      ],
+      "criterion": 28,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 29,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-heuristic",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 30,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-haplogrouper",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-haplogrouper",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 31,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    },
+    {
+      "by_competitor": [
+        {
+          "b": "modern-hgdp-yleaf",
+          "verdict": "met"
+        }
+      ],
+      "compare": "config-vs-config",
+      "comparisons": [
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 1,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        },
+        {
+          "a": "modern-hgdp-yallhap-bayesian",
+          "a_only": 0,
+          "a_placed": 543,
+          "a_value": 0,
+          "b": "modern-hgdp-yleaf",
+          "b_only": 0,
+          "b_placed": 543,
+          "b_value": 0,
+          "both_placed": 543,
+          "measure": "no-call",
+          "met": true,
+          "n": 543,
+          "repetition": 2,
+          "tree": "yfull-14.06.0",
+          "truth": "modern-hgdp-labels"
+        }
+      ],
+      "criterion": 32,
+      "measure": "no-call",
+      "rule": "not-worse",
+      "verdict": "met"
+    }
+  ],
+  "disagreement": {
+    "modern-g1kg-haplogrouper": 0,
+    "modern-g1kg-yallhap-bayesian": 0,
+    "modern-g1kg-yallhap-heuristic": 0,
+    "modern-g1kg-yhaplo": 0,
+    "modern-g1kg-yleaf": 0,
+    "modern-hgdp-haplogrouper": 0,
+    "modern-hgdp-yallhap-bayesian": 0,
+    "modern-hgdp-yallhap-heuristic": 0,
+    "modern-hgdp-yhaplo": 0,
+    "modern-hgdp-yleaf": 0,
+    "modern-phase3-haplogrouper": 0,
+    "modern-phase3-yallhap-bayesian": 0,
+    "modern-phase3-yallhap-heuristic": 0,
+    "modern-phase3-yhaplo": 0,
+    "modern-phase3-yleaf": 0,
+    "modern-phase3-yleaf-noref": 0
+  },
+  "dropped_truths": [],
+  "excluded": [],
+  "exported_by": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "flagged": [],
+  "harnesskit": {
+    "source_sha256": "76feb56e8405ff99b938fb57355f554afec173c9c7be3a678929e87b1240c5b8",
+    "version": "0.2.0"
+  },
+  "head": "54f7f5b9ce1556ba16fd8d479aa9c7f7b18eed4a",
+  "inclusion_rule": "The configurations of the preprint's comparison on present-day genomes that read a multi-sample VCF: yallHap's heuristic and Bayesian engines, yhaplo, HaploGrouper and Yleaf on all three sets, and Yleaf without its inference of reference calls on the 1000 Genomes Phase 3 file, the setting the preprint judged the fairer one for that file. Left out: the preprint's sensitivity runs (yallHap on gnomAD's split records, yhaplo on every lifted site, HaploGrouper with a reference sequence, Yleaf without inference at about 30x), and ybyra and pathPhynder, which read BAM files only and were not in that comparison.",
+  "isolation": {
+    "001-modern-phase3-yallhap-heuristic-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "002-modern-phase3-yallhap-bayesian-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "003-modern-phase3-yhaplo-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "004-modern-phase3-haplogrouper-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "005-modern-phase3-yleaf-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "006-modern-phase3-yleaf-noref-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "007-modern-g1kg-yallhap-heuristic-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "008-modern-g1kg-yallhap-bayesian-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "009-modern-g1kg-yhaplo-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "010-modern-g1kg-haplogrouper-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "011-modern-g1kg-yleaf-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "012-modern-hgdp-yallhap-heuristic-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "013-modern-hgdp-yallhap-bayesian-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "014-modern-hgdp-yhaplo-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "015-modern-hgdp-haplogrouper-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "016-modern-hgdp-yleaf-r1": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "017-modern-phase3-yallhap-heuristic-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "018-modern-phase3-yallhap-bayesian-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "019-modern-phase3-yhaplo-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "020-modern-phase3-haplogrouper-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "021-modern-phase3-yleaf-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "022-modern-phase3-yleaf-noref-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "023-modern-g1kg-yallhap-heuristic-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "024-modern-g1kg-yallhap-bayesian-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "025-modern-g1kg-yhaplo-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "026-modern-g1kg-haplogrouper-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "027-modern-g1kg-yleaf-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "028-modern-hgdp-yallhap-heuristic-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "029-modern-hgdp-yallhap-bayesian-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true,
+        "version_cmd": true
+      },
+      "prepare_network": true
+    },
+    "030-modern-hgdp-yhaplo-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "031-modern-hgdp-haplogrouper-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    },
+    "032-modern-hgdp-yleaf-r2": {
+      "isolated": {
+        "prepare": false,
+        "run": true
+      },
+      "prepare_network": true
+    }
+  },
+  "launchers": {
+    "bash": {
+      "path": "/usr/bin/bash",
+      "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1"
+    }
+  },
+  "lock": "modern",
+  "lock_commit": "791e2a37134a3c9f1e5e760eb904813a41e2f27d",
+  "main": {
+    "accuracy": [
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 953,
+        "detail": 30.73189009159034,
+        "detail_alternative": null,
+        "exact": 167,
+        "exact_high": 0.15977252407767872,
+        "exact_low": 0.12063072428943454,
+        "exact_share": 0.13905079100749376,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 80,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 953,
+        "detail": 30.73189009159034,
+        "detail_alternative": null,
+        "exact": 167,
+        "exact_high": 0.15977252407767872,
+        "exact_low": 0.12063072428943454,
+        "exact_share": 0.13905079100749376,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 80,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 1029,
+        "detail": 31.322231473771858,
+        "detail_alternative": null,
+        "exact": 163,
+        "exact_high": 0.1562554685367728,
+        "exact_low": 0.1175079020759424,
+        "exact_share": 0.1357202331390508,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 1029,
+        "detail": 31.322231473771858,
+        "detail_alternative": null,
+        "exact": 163,
+        "exact_high": 0.1562554685367728,
+        "exact_low": 0.1175079020759424,
+        "exact_share": 0.1357202331390508,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 8,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yhaplo",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 23,
+        "detail": 26.719166666666666,
+        "detail_alternative": null,
+        "exact": 1172,
+        "exact_high": 0.9831357307270284,
+        "exact_low": 0.9655368034325905,
+        "exact_share": 0.9758534554537885,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 4,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 1
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yhaplo",
+        "conflict": 1,
+        "conflict_high": 0.004701325124310228,
+        "conflict_low": 0.00014699643528465813,
+        "conflict_share": 0.0008326394671107411,
+        "deeper": 23,
+        "detail": 26.719166666666666,
+        "detail_alternative": null,
+        "exact": 1172,
+        "exact_high": 0.9831357307270284,
+        "exact_low": 0.9655368034325905,
+        "exact_share": 0.9758534554537885,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 4,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 1
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-haplogrouper",
+        "conflict": 4,
+        "conflict_high": 0.0085323019243917,
+        "conflict_low": 0.00129592795100171,
+        "conflict_share": 0.0033305578684429643,
+        "deeper": 806,
+        "detail": 29.99666944213156,
+        "detail_alternative": null,
+        "exact": 375,
+        "exact_high": 0.33901180216394927,
+        "exact_low": 0.2866650894318617,
+        "exact_share": 0.3122398001665279,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 16,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-haplogrouper",
+        "conflict": 4,
+        "conflict_high": 0.0085323019243917,
+        "conflict_low": 0.00129592795100171,
+        "conflict_share": 0.0033305578684429643,
+        "deeper": 806,
+        "detail": 29.99666944213156,
+        "detail_alternative": null,
+        "exact": 375,
+        "exact_high": 0.33901180216394927,
+        "exact_low": 0.2866650894318617,
+        "exact_share": 0.3122398001665279,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 16,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yleaf",
+        "conflict": 30,
+        "conflict_high": 0.03543501751210477,
+        "conflict_low": 0.017552417766875848,
+        "conflict_share": 0.02497918401332223,
+        "deeper": 408,
+        "detail": 24.583333333333332,
+        "detail_alternative": null,
+        "exact": 163,
+        "exact_high": 0.1562554685367728,
+        "exact_low": 0.1175079020759424,
+        "exact_share": 0.1357202331390508,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 13,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 587,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yleaf",
+        "conflict": 30,
+        "conflict_high": 0.03543501751210477,
+        "conflict_low": 0.017552417766875848,
+        "conflict_share": 0.02497918401332223,
+        "deeper": 408,
+        "detail": 24.583333333333332,
+        "detail_alternative": null,
+        "exact": 163,
+        "exact_high": 0.1562554685367728,
+        "exact_low": 0.1175079020759424,
+        "exact_share": 0.1357202331390508,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 13,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 587,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yleaf-noref",
+        "conflict": 4,
+        "conflict_high": 0.0085323019243917,
+        "conflict_low": 0.00129592795100171,
+        "conflict_share": 0.0033305578684429643,
+        "deeper": 978,
+        "detail": 30.892589508742713,
+        "detail_alternative": null,
+        "exact": 198,
+        "exact_high": 0.18691026962662002,
+        "exact_low": 0.14495203133707793,
+        "exact_share": 0.16486261448792672,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 21,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-phase3-yleaf-noref",
+        "conflict": 4,
+        "conflict_high": 0.0085323019243917,
+        "conflict_low": 0.00129592795100171,
+        "conflict_share": 0.0033305578684429643,
+        "deeper": 978,
+        "detail": 30.892589508742713,
+        "detail_alternative": null,
+        "exact": 198,
+        "exact_high": 0.18691026962662002,
+        "exact_low": 0.14495203133707793,
+        "exact_share": 0.16486261448792672,
+        "failed": 0,
+        "n": 1201,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 21,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-phase3-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 1016,
+        "detail": 31.16346955796497,
+        "detail_alternative": null,
+        "exact": 134,
+        "exact_high": 0.13084823101205448,
+        "exact_low": 0.09515117799336552,
+        "exact_share": 0.11175979983319433,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 48,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 1016,
+        "detail": 31.16346955796497,
+        "detail_alternative": null,
+        "exact": 134,
+        "exact_high": 0.13084823101205448,
+        "exact_low": 0.09515117799336552,
+        "exact_share": 0.11175979983319433,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 48,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 1086,
+        "detail": 31.58298582151793,
+        "detail_alternative": null,
+        "exact": 109,
+        "exact_high": 0.10851421223830615,
+        "exact_low": 0.07591695879748012,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 3,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 1086,
+        "detail": 31.58298582151793,
+        "detail_alternative": null,
+        "exact": 109,
+        "exact_high": 0.10851421223830615,
+        "exact_low": 0.07591695879748012,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 3,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.0031936534881832385,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 39,
+        "detail": 26.738512949039265,
+        "detail_alternative": null,
+        "exact": 1137,
+        "exact_high": 0.9594543217664938,
+        "exact_low": 0.9342627945806312,
+        "exact_share": 0.9482902418682235,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 21,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 2
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.0031936534881832385,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 39,
+        "detail": 26.738512949039265,
+        "detail_alternative": null,
+        "exact": 1137,
+        "exact_high": 0.9594543217664938,
+        "exact_low": 0.9342627945806312,
+        "exact_share": 0.9482902418682235,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 21,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 2
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-haplogrouper",
+        "conflict": 6,
+        "conflict_high": 0.01087461694533501,
+        "conflict_low": 0.0022954136555603222,
+        "conflict_share": 0.0050041701417848205,
+        "deeper": 858,
+        "detail": 30.16763969974979,
+        "detail_alternative": null,
+        "exact": 316,
+        "exact_high": 0.28921663064212405,
+        "exact_low": 0.2393995507822294,
+        "exact_share": 0.2635529608006672,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 19,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-haplogrouper",
+        "conflict": 6,
+        "conflict_high": 0.01087461694533501,
+        "conflict_low": 0.0022954136555603222,
+        "conflict_share": 0.0050041701417848205,
+        "deeper": 858,
+        "detail": 30.16763969974979,
+        "detail_alternative": null,
+        "exact": 316,
+        "exact_high": 0.28921663064212405,
+        "exact_low": 0.2393995507822294,
+        "exact_share": 0.2635529608006672,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 19,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yleaf",
+        "conflict": 3,
+        "conflict_high": 0.00733055043805477,
+        "conflict_low": 0.0008512916064845156,
+        "conflict_share": 0.0025020850708924102,
+        "deeper": 1057,
+        "detail": 31.33277731442869,
+        "detail_alternative": null,
+        "exact": 109,
+        "exact_high": 0.10851421223830615,
+        "exact_low": 0.07591695879748012,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 30,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-g1kg-yleaf",
+        "conflict": 3,
+        "conflict_high": 0.00733055043805477,
+        "conflict_low": 0.0008512916064845156,
+        "conflict_share": 0.0025020850708924102,
+        "deeper": 1057,
+        "detail": 31.33277731442869,
+        "detail_alternative": null,
+        "exact": 109,
+        "exact_high": 0.10851421223830615,
+        "exact_low": 0.07591695879748012,
+        "exact_share": 0.09090909090909091,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 30,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-g1kg-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 518,
+        "detail": 29.666666666666668,
+        "detail_alternative": null,
+        "exact": 14,
+        "exact_high": 0.0428087315404924,
+        "exact_low": 0.01541922156562852,
+        "exact_share": 0.02578268876611418,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 10,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yallhap-heuristic",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 518,
+        "detail": 29.666666666666668,
+        "detail_alternative": null,
+        "exact": 14,
+        "exact_high": 0.0428087315404924,
+        "exact_low": 0.01541922156562852,
+        "exact_share": 0.02578268876611418,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 10,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 526,
+        "detail": 29.97974217311234,
+        "detail_alternative": null,
+        "exact": 16,
+        "exact_high": 0.04732535239465759,
+        "exact_low": 0.01821733505627015,
+        "exact_share": 0.029465930018416207,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 526,
+        "detail": 29.97974217311234,
+        "detail_alternative": null,
+        "exact": 16,
+        "exact_high": 0.04732535239465759,
+        "exact_low": 0.01821733505627015,
+        "exact_share": 0.029465930018416207,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.007024812692473114,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 22.373848987108655,
+        "detail_alternative": null,
+        "exact": 543,
+        "exact_high": 1.0,
+        "exact_low": 0.992975187307527,
+        "exact_share": 1.0,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yhaplo",
+        "conflict": 0,
+        "conflict_high": 0.007024812692473114,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 22.373848987108655,
+        "detail_alternative": null,
+        "exact": 543,
+        "exact_high": 1.0,
+        "exact_low": 0.992975187307527,
+        "exact_share": 1.0,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 0,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-haplogrouper",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 470,
+        "detail": 27.370165745856355,
+        "detail_alternative": null,
+        "exact": 66,
+        "exact_high": 0.1517215250341692,
+        "exact_low": 0.09668952103692928,
+        "exact_share": 0.12154696132596685,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 6,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-haplogrouper",
+        "conflict": 1,
+        "conflict_high": 0.010357014598473484,
+        "conflict_low": 0.00032516526640304696,
+        "conflict_share": 0.001841620626151013,
+        "deeper": 470,
+        "detail": 27.370165745856355,
+        "detail_alternative": null,
+        "exact": 66,
+        "exact_high": 0.1517215250341692,
+        "exact_low": 0.09668952103692928,
+        "exact_share": 0.12154696132596685,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 6,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yleaf",
+        "conflict": 0,
+        "conflict_high": 0.007024812692473114,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 520,
+        "detail": 29.696132596685082,
+        "detail_alternative": null,
+        "exact": 20,
+        "exact_high": 0.05620430038647823,
+        "exact_low": 0.023967855754063173,
+        "exact_share": 0.03683241252302026,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 0,
+        "shallower": 3,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 0,
+        "against": "",
+        "below": 0,
+        "config": "modern-hgdp-yleaf",
+        "conflict": 0,
+        "conflict_high": 0.007024812692473114,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 520,
+        "detail": 29.696132596685082,
+        "detail_alternative": null,
+        "exact": 20,
+        "exact_high": 0.05620430038647823,
+        "exact_low": 0.023967855754063173,
+        "exact_share": 0.03683241252302026,
+        "failed": 0,
+        "n": 543,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 0,
+        "shallower": 3,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-hgdp-labels",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 248,
+        "against": "modern-g1kg-yallhap-heuristic",
+        "below": 15,
+        "config": "modern-phase3-yallhap-heuristic",
+        "conflict": 0,
+        "conflict_high": 0.0031936534881832385,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.94745621351126,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 936,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 248,
+        "against": "modern-g1kg-yallhap-heuristic",
+        "below": 15,
+        "config": "modern-phase3-yallhap-heuristic",
+        "conflict": 0,
+        "conflict_high": 0.0031936534881832385,
+        "conflict_low": 0.0,
+        "conflict_share": 0.0,
+        "deeper": 0,
+        "detail": 30.94745621351126,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 936,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 214,
+        "against": "modern-g1kg-yallhap-bayesian",
+        "below": 7,
+        "config": "modern-phase3-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 0,
+        "detail": 31.452877397831525,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 977,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 214,
+        "against": "modern-g1kg-yallhap-bayesian",
+        "below": 7,
+        "config": "modern-phase3-yallhap-bayesian",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 0,
+        "detail": 31.452877397831525,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 977,
+        "shallower": 0,
+        "tool": "yallhap-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 20,
+        "against": "modern-g1kg-yhaplo",
+        "below": 22,
+        "config": "modern-phase3-yhaplo",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 0,
+        "detail": 26.730801335559267,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 1154,
+        "shallower": 0,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 2
+      },
+      {
+        "above": 20,
+        "against": "modern-g1kg-yhaplo",
+        "below": 22,
+        "config": "modern-phase3-yhaplo",
+        "conflict": 1,
+        "conflict_high": 0.004709141348018179,
+        "conflict_low": 0.0001472416589504084,
+        "conflict_share": 0.0008340283569641367,
+        "deeper": 0,
+        "detail": 26.730801335559267,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 1154,
+        "shallower": 0,
+        "tool": "yhaplo-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 2
+      },
+      {
+        "above": 119,
+        "against": "modern-g1kg-haplogrouper",
+        "below": 11,
+        "config": "modern-phase3-haplogrouper",
+        "conflict": 2,
+        "conflict_high": 0.0060615519612326665,
+        "conflict_low": 0.00045756056452127,
+        "conflict_share": 0.0016680567139282735,
+        "deeper": 0,
+        "detail": 30.081317764804,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 1067,
+        "shallower": 0,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 119,
+        "against": "modern-g1kg-haplogrouper",
+        "below": 11,
+        "config": "modern-phase3-haplogrouper",
+        "conflict": 2,
+        "conflict_high": 0.0060615519612326665,
+        "conflict_low": 0.00045756056452127,
+        "conflict_share": 0.0016680567139282735,
+        "deeper": 0,
+        "detail": 30.081317764804,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 1067,
+        "shallower": 0,
+        "tool": "haplogrouper-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 323,
+        "against": "modern-g1kg-yleaf",
+        "below": 62,
+        "config": "modern-phase3-yleaf-noref",
+        "conflict": 3,
+        "conflict_high": 0.00733055043805477,
+        "conflict_low": 0.0008512916064845156,
+        "conflict_share": 0.0025020850708924102,
+        "deeper": 0,
+        "detail": 31.112593828190157,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 1,
+        "same": 811,
+        "shallower": 0,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 323,
+        "against": "modern-g1kg-yleaf",
+        "below": 62,
+        "config": "modern-phase3-yleaf-noref",
+        "conflict": 3,
+        "conflict_high": 0.00733055043805477,
+        "conflict_low": 0.0008512916064845156,
+        "conflict_share": 0.0025020850708924102,
+        "deeper": 0,
+        "detail": 31.112593828190157,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 0,
+        "repetition": 2,
+        "same": 811,
+        "shallower": 0,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 970,
+        "against": "modern-g1kg-yleaf",
+        "below": 16,
+        "config": "modern-phase3-yleaf",
+        "conflict": 42,
+        "conflict_high": 0.04700973796131742,
+        "conflict_low": 0.02601855531585047,
+        "conflict_share": 0.03502919099249374,
+        "deeper": 0,
+        "detail": 27.92910758965805,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 13,
+        "repetition": 1,
+        "same": 158,
+        "shallower": 0,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      },
+      {
+        "above": 970,
+        "against": "modern-g1kg-yleaf",
+        "below": 16,
+        "config": "modern-phase3-yleaf",
+        "conflict": 42,
+        "conflict_high": 0.04700973796131742,
+        "conflict_low": 0.02601855531585047,
+        "conflict_share": 0.03502919099249374,
+        "deeper": 0,
+        "detail": 27.92910758965805,
+        "detail_alternative": null,
+        "exact": 0,
+        "exact_high": 0.0031936534881832385,
+        "exact_low": 0.0,
+        "exact_share": 0.0,
+        "failed": 0,
+        "n": 1199,
+        "no_call": 13,
+        "repetition": 2,
+        "same": 158,
+        "shallower": 0,
+        "tool": "yleaf-modern",
+        "tree": "yfull-14.06.0",
+        "truth": "modern-two-depths",
+        "truth_unplaceable": 0,
+        "unplaceable": 0
+      }
+    ],
+    "performance": [
+      {
+        "config": "modern-phase3-yallhap-heuristic",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 47.9465175,
+        "cpu_s_max": 48.132533,
+        "cpu_s_min": 47.760501999999995,
+        "peak_mb": 3224.37109375,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 3.553351945500026,
+        "wall_s_max": 3.8330191029999696,
+        "wall_s_min": 3.2736847880000823,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-phase3-yallhap-bayesian",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 62.680583999999996,
+        "cpu_s_max": 62.772855,
+        "cpu_s_min": 62.588313,
+        "peak_mb": 3269.982421875,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 4.0307070925001085,
+        "wall_s_max": 4.037391179000224,
+        "wall_s_min": 4.024023005999993,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-phase3-yhaplo",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 29.023573499999998,
+        "cpu_s_max": 29.260399999999997,
+        "cpu_s_min": 28.786747,
+        "peak_mb": 735.802734375,
+        "prepare_cpu_s": 11.275794000000001,
+        "prepare_wall_s": 11.505193425000016,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "yhaplo-modern",
+        "wall_s": 24.759667855000146,
+        "wall_s_max": 24.998134354000285,
+        "wall_s_min": 24.521201356000006,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-phase3-haplogrouper",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 37.26158100000001,
+        "cpu_s_max": 37.283101,
+        "cpu_s_min": 37.240061000000004,
+        "peak_mb": 733.994140625,
+        "prepare_cpu_s": 5.094226000000001,
+        "prepare_wall_s": 5.1439071429999785,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "haplogrouper-modern",
+        "wall_s": 32.99029135500001,
+        "wall_s_max": 33.01239097500002,
+        "wall_s_min": 32.968191735000005,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-phase3-yleaf",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 183.688133,
+        "cpu_s_max": 186.841375,
+        "cpu_s_min": 180.534891,
+        "peak_mb": 17919.16796875,
+        "prepare_cpu_s": 39.607673,
+        "prepare_wall_s": 30.798504866999792,
+        "repetitions": 2,
+        "threads": 20,
+        "tool": "yleaf-modern",
+        "wall_s": 346.665774154,
+        "wall_s_max": 348.144224658,
+        "wall_s_min": 345.18732365000005,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-phase3-yleaf-noref",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 27.251665,
+        "cpu_s_max": 27.429657,
+        "cpu_s_min": 27.073673,
+        "peak_mb": 4226.41796875,
+        "prepare_cpu_s": 39.607673,
+        "prepare_wall_s": 30.798504866999792,
+        "repetitions": 2,
+        "threads": 20,
+        "tool": "yleaf-modern",
+        "wall_s": 146.03179544299996,
+        "wall_s_max": 146.3109904869998,
+        "wall_s_min": 145.75260039900013,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-g1kg-yallhap-heuristic",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 566.8443945,
+        "cpu_s_max": 567.5337880000001,
+        "cpu_s_min": 566.155001,
+        "peak_mb": 5678.88671875,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 28.18944756400026,
+        "wall_s_max": 28.397745126000018,
+        "wall_s_min": 27.981150002000504,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-g1kg-yallhap-bayesian",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 611.418907,
+        "cpu_s_max": 611.53083,
+        "cpu_s_min": 611.3069839999999,
+        "peak_mb": 5674.619140625,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 29.993484485999943,
+        "wall_s_max": 30.008599333999882,
+        "wall_s_min": 29.978369638000004,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-g1kg-yhaplo",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 28.3589105,
+        "cpu_s_max": 28.439288,
+        "cpu_s_min": 28.278533,
+        "peak_mb": 719.8671875,
+        "prepare_cpu_s": 11.275794000000001,
+        "prepare_wall_s": 11.505193425000016,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "yhaplo-modern",
+        "wall_s": 24.08334981050018,
+        "wall_s_max": 24.16335683200009,
+        "wall_s_min": 24.00334278900027,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-g1kg-haplogrouper",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 64.72849550000001,
+        "cpu_s_max": 64.755252,
+        "cpu_s_min": 64.701739,
+        "peak_mb": 770.626953125,
+        "prepare_cpu_s": 5.094226000000001,
+        "prepare_wall_s": 5.1439071429999785,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "haplogrouper-modern",
+        "wall_s": 60.50769890799995,
+        "wall_s_max": 60.58343447199968,
+        "wall_s_min": 60.43196334400022,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-g1kg-yleaf",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 183.4757775,
+        "cpu_s_max": 187.35073799999998,
+        "cpu_s_min": 179.600817,
+        "peak_mb": 18804.8671875,
+        "prepare_cpu_s": 39.607673,
+        "prepare_wall_s": 30.798504866999792,
+        "repetitions": 2,
+        "threads": 20,
+        "tool": "yleaf-modern",
+        "wall_s": 546.0165162890003,
+        "wall_s_max": 549.0233043779999,
+        "wall_s_min": 543.0097282000006,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-hgdp-yallhap-heuristic",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 255.162003,
+        "cpu_s_max": 255.25399,
+        "cpu_s_min": 255.070016,
+        "peak_mb": 3080.41796875,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 13.144516525499967,
+        "wall_s_max": 13.164060877999873,
+        "wall_s_min": 13.12497217300006,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-hgdp-yallhap-bayesian",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 272.1176355,
+        "cpu_s_max": 272.23204200000004,
+        "cpu_s_min": 272.003229,
+        "peak_mb": 3094.78515625,
+        "prepare_cpu_s": 6.01314,
+        "prepare_wall_s": 6.265935721000005,
+        "repetitions": 2,
+        "threads": 22,
+        "tool": "yallhap-modern",
+        "wall_s": 14.030452372000127,
+        "wall_s_max": 14.066725794000376,
+        "wall_s_min": 13.994178949999878,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-hgdp-yhaplo",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 23.215235999999997,
+        "cpu_s_max": 23.246372,
+        "cpu_s_min": 23.184099999999997,
+        "peak_mb": 518.943359375,
+        "prepare_cpu_s": 11.275794000000001,
+        "prepare_wall_s": 11.505193425000016,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "yhaplo-modern",
+        "wall_s": 18.94010850850009,
+        "wall_s_max": 18.970563746000153,
+        "wall_s_min": 18.909653271000025,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-hgdp-haplogrouper",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 43.2479795,
+        "cpu_s_max": 43.287121000000006,
+        "cpu_s_min": 43.208838,
+        "peak_mb": 517.640625,
+        "prepare_cpu_s": 5.094226000000001,
+        "prepare_wall_s": 5.1439071429999785,
+        "repetitions": 2,
+        "threads": 1,
+        "tool": "haplogrouper-modern",
+        "wall_s": 38.97956121200036,
+        "wall_s_max": 39.01840554,
+        "wall_s_min": 38.94071688400072,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      },
+      {
+        "config": "modern-hgdp-yleaf",
+        "conversion_cpu_s": null,
+        "conversion_wall_s": null,
+        "cpu_s": 87.3737045,
+        "cpu_s_max": 87.402855,
+        "cpu_s_min": 87.344554,
+        "peak_mb": 15452.947265625,
+        "prepare_cpu_s": 39.607673,
+        "prepare_wall_s": 30.798504866999792,
+        "repetitions": 2,
+        "threads": 40,
+        "tool": "yleaf-modern",
+        "wall_s": 237.53441406699994,
+        "wall_s_max": 237.55077165900002,
+        "wall_s_min": 237.51805647499987,
+        "whole_route_cpu_s": null,
+        "whole_route_wall_s": null
+      }
+    ]
+  },
+  "network": [
+    "isolated; prepare of haplogrouper-modern, prepare of yallhap-modern, prepare of yhaplo-modern, prepare of yleaf-modern had the network"
+  ],
+  "not_published": [],
+  "not_run": [
+    "yallhap",
+    "yallhap-bam",
+    "yhaplo",
+    "haplogrouper",
+    "yallhap-pairs",
+    "yhaplo-pairs",
+    "haplogrouper-pairs",
+    "yleaf"
+  ],
+  "not_subject_code": [
+    "tests",
+    "src",
+    "scripts",
+    "evals"
+  ],
+  "other_runs_under_this_lock": [],
+  "protocol_hash": "f6778a40ce2d404fc9db1dc7e416f046d9ced43414e9d1630d62bbe3a1ef5b5c",
+  "relation_changes": [],
+  "results": "scored",
+  "secondary": {
+    "accuracy": [],
+    "performance": []
+  },
+  "shuffle_check": [
+    {
+      "compared": 7192,
+      "conflict_share": 0.9937430478309233,
+      "conflicts": 7147,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "modern-phase3-labels"
+    },
+    {
+      "compared": 5993,
+      "conflict_share": 0.9989988319706324,
+      "conflicts": 5987,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "modern-g1kg-labels"
+    },
+    {
+      "compared": 2715,
+      "conflict_share": 0.959852670349908,
+      "conflicts": 2606,
+      "floor": 0.5,
+      "shuffled": "labels",
+      "tree": "yfull-14.06.0",
+      "truth": "modern-hgdp-labels"
+    },
+    {
+      "compared": 7178,
+      "conflict_share": 0.9942881025355252,
+      "conflicts": 7137,
+      "floor": 0.5,
+      "shuffled": "pair partners",
+      "tree": "yfull-14.06.0",
+      "truth": "modern-two-depths"
+    }
+  ],
+  "started": "2027-01-02T15:03:32.965279+00:00",
+  "subject_hash": "0097a569207b3d61e821cddd0f06d0d4ca2d2e2e8ff4cdd68f7b128759263726",
+  "terms_state": {
+    "tool": {
+      "haplogrouper-modern": "cleared",
+      "yallhap-modern": "cleared",
+      "yhaplo-modern": "cleared",
+      "yleaf-modern": "cleared"
+    },
+    "tree": {
+      "haplogrouper-isogg-2019": "cleared",
+      "yfull-14.06.0": "cleared",
+      "yhaplo-isogg-2016": "cleared",
+      "yleaf-4.1.9-tree": "cleared"
+    }
+  },
+  "trees": [
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "yhaplo-isogg-2016"
+    },
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "haplogrouper-isogg-2019"
+    },
+    {
+      "adapted_from": "",
+      "built_in": true,
+      "differences": "",
+      "differences_unknown": "",
+      "tree": "yleaf-4.1.9-tree"
+    }
+  ],
+  "truths": [
+    {
+      "cannot_show": "Accuracy. The labels are a tool's calls on the same genotypes, so agreement is concordance with yhaplo. An error yhaplo and another tool share counts as agreement, and the yhaplo run here is compared with yhaplo's own calls, which favours it; no criterion judges it. The labels are on the ISOGG tree of 2016, which has fewer branches than YFull 14.06.0, so a call below the label is deeper, not shown to be correct, and the number of calls at the labelled node measures where a tool stops and not how often it is right. A call on another lineage than the label can come from a difference between the two trees and not from the man's genotypes: the one man the preprint's yallHap calls put on another lineage here is labelled E-CTS1313 and called E-CTS6794, two branches that YFull and ISOGG order differently. A conflict can also come from the placement of a tool's call on YFull's tree and not from the call. The label's node was found by yallHap's LabelResolver when the released results were made, not by harness/mapping.py and not by harness/place_calls.py; the 32 men of the file whose label it could not place are run and are in no count. A call the placement can put only at a major haplogroup counts as unplaceable here and counted as a call in the preprint (one man for yhaplo on the preprint's calls). The file has about 4x coverage and holds variant sites only: Yleaf's default reads a marker position absent from it as the reference allele, which is why Yleaf is judged in both settings. Every result of the preprint's comparison on these men was known before this was declared.",
+      "id": "modern-phase3-labels",
+      "kind": "tool-made",
+      "labels_made_by": "yhaplo: its calls for the 1000Y men on the 1000 Genomes Phase 3 chrY genotypes (Poznik et al. 2016, doi:10.1038/ng.3559), the `label` column of results/1kg_phase3/calls.tsv. The label file holds the `label_node` column: the node of YFull 14.06.0 that yallHap's LabelResolver.resolve (src/yallhap/evaluation.py) gave the label when those results were made with yallHap 2.3.0. scripts/make_modern.py lists them: 1,201 of the file's 1,233 men; the other 32 have a label with no node",
+      "reported_as": "concordance",
+      "shares": {
+        "code": [
+          "yhaplo: the labels are yhaplo's calls",
+          "yallHap: the label's node was found by LabelResolver, which is code of the tool under test",
+          "harness/place_calls.py reads YFull's marker positions from the SNP table yallHap itself calls with"
+        ],
+        "conventions": [
+          "ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on",
+          "every call is compared as a node of one tree, YFull 14.06.0: yhaplo's, Yleaf's and HaploGrouper's calls are put on it by harness/place_calls.py, whose rules were written for the preprint, and the label by yallHap's own LabelResolver"
+        ],
+        "people": [
+          "1,199 of the 1,201 men are the men of `modern-g1kg`: yallHap's depth and quality filter was chosen on 922 of them and the heuristic's walk down the tree was developed on runs that included all of them, in both cases from their other sequencing, at about 30x"
+        ],
+        "reference_data": [
+          "the 1000 Genomes Phase 3 chrY genotypes every tool here reads: the labels are calls on the same file",
+          "GRCh37"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Accuracy, as for modern-phase3-labels: agreement is concordance with yhaplo, on a tree with fewer branches than the scoring tree, so a call below the label is deeper and not shown to be correct, and a call on another lineage can come from a difference between the two trees or from the placement. Here the labels come from other data than the calls, the men's sequencing at about 4x, so a label can be the shallower of the two where 4x could not show more. yallHap's depth and quality filter was chosen on 922 of these men, and the limits it finally passed replaced a first set it had failed, so this set is no independent test of that filter; the heuristic's walk down the tree was developed on runs that included all of them. A call the placement can put only at a major haplogroup counts as unplaceable here and counted as a call in the preprint (two men for yhaplo on the preprint's calls). The label's node was found by yallHap's LabelResolver, as for modern-phase3-labels. Every result of the preprint's comparison on these men was known before this was declared.",
+      "id": "modern-g1kg-labels",
+      "kind": "tool-made",
+      "labels_made_by": "yhaplo, as for modern-phase3-labels: its 1000Y calls, which it made from the men's Phase 3 genotypes at about 4x and not from the genotypes called here. The 1,199 labelled men of `modern-phase3` who are in gnomAD's file, each with the same label and the same node (results/gnomad_v312_1kg/calls.tsv)",
+      "reported_as": "concordance",
+      "shares": {
+        "code": [
+          "yhaplo: the labels are yhaplo's calls",
+          "yallHap: the label's node was found by LabelResolver, which is code of the tool under test",
+          "harness/place_calls.py reads YFull's marker positions from the SNP table yallHap itself calls with"
+        ],
+        "conventions": [
+          "ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on",
+          "every call is compared as a node of one tree, YFull 14.06.0: yhaplo's, Yleaf's and HaploGrouper's calls are put on it by harness/place_calls.py, whose rules were written for the preprint, and the label by yallHap's own LabelResolver"
+        ],
+        "people": [
+          "yallHap's depth and quality filter was chosen on 922 of these 1,199 men",
+          "all 1,199 are among the 2,220 gnomAD men on whose runs the heuristic's walk down the tree was developed (results/downsample_agreement)"
+        ],
+        "reference_data": [
+          "the same men's DNA, sequenced twice: the labels were called from the Phase 3 sequencing, and the genotypes here are gnomAD v3.1.2's from the high-coverage sequencing",
+          "the yhaplo run here reads these genotypes lifted to GRCh37 and cut to the 1000 Genomes Phase 3 sites, the sites the labels were called at"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Accuracy, as for modern-phase3-labels: agreement is concordance with yhaplo, on a tree with fewer branches than the scoring tree, so a call below the label is deeper and not shown to be correct, and a call on another lineage can come from a difference between the two trees or from the placement. The labels are yhaplo's calls on the same genotypes, prepared as the yhaplo run here has them, so yhaplo's agreement with them is circular: on the preprint's calls it is at the labelled node for all 543 men. The labels were made twice: a first set, from gnomAD's split records, was replaced by this one after a first scoring had been seen (the preprint's DEVIATIONS.md, entry 31). yallHap's depth and quality filter was checked on these men, pass or fail, before 2.3 was released, so this set is no independent test of that filter. The label's node was found by yallHap's LabelResolver; the 11 men whose label it could not place are run and are in no count. Every result of the preprint's comparison on these men was known before this was declared.",
+      "id": "modern-hgdp-labels",
+      "kind": "tool-made",
+      "labels_made_by": "yhaplo 2.1.14.dev5, run by this project on the same genotypes: gnomAD v3.1.2's chrY genotypes of the HGDP men, each position's records joined, lifted to GRCh37 and cut to the 1000 Genomes Phase 3 sites (results/gnomad_v312_hgdp/summary.json; VALIDATION_TESTING.md). No one else published labels for these men. The label file holds the `label_node` column of results/gnomad_v312_hgdp/calls.tsv, the node yallHap's LabelResolver.resolve gave the label: 543 of the 554 men; the other 11 have a label with no node",
+      "reported_as": "concordance",
+      "shares": {
+        "code": [
+          "yhaplo: the labels are yhaplo's calls, made by this project with an earlier build of yhaplo than the 2.1.18 run here",
+          "scripts/lift_vcf_grch37.py, the project's own lift, prepared the genotypes for the labels and for the yhaplo run here",
+          "yallHap: the label's node was found by LabelResolver, which is code of the tool under test",
+          "harness/place_calls.py reads YFull's marker positions from the SNP table yallHap itself calls with"
+        ],
+        "conventions": [
+          "ISOGG marker names; the ISOGG 2016 tree, the one the yhaplo tool here calls on",
+          "every call is compared as a node of one tree, YFull 14.06.0: yhaplo's, Yleaf's and HaploGrouper's calls are put on it by harness/place_calls.py, whose rules were written for the preprint, and the label by yallHap's own LabelResolver"
+        ],
+        "people": [
+          "the project made the labels: the same person chose how the genotypes were prepared for yhaplo and how every tool here is run",
+          "yallHap's depth and quality filter was checked on these men before 2.3 was released",
+          "all 554 are among the 2,220 gnomAD men on whose runs the heuristic's walk down the tree was developed (results/downsample_agreement)"
+        ],
+        "reference_data": [
+          "gnomAD v3.1.2's chrY genotypes of these men, which every tool here reads: the labels are calls on the same genotypes",
+          "the yhaplo run here reads them prepared the way the labels' run had them: lifted to GRCh37 and cut to the 1000 Genomes Phase 3 sites"
+        ]
+      },
+      "shares_reason": ""
+    },
+    {
+      "cannot_show": "Whether either call is right: a tool that gives a man the same wrong call at both depths is consistent, and so is a tool that stops high in the tree, since the nearer the root a call is, the fewer calls it can conflict with. Two calls at different depths on one line of descent are not a conflict, and a deeper call at about 30x is what more data should give and is not shown to be correct. The two sides differ in more than depth: the build, the variant caller and the sites the file holds, and for yhaplo, Yleaf and HaploGrouper the preparation of the file at about 30x, so a conflict can come from any of these and not from the tool. yhaplo read every site of the Phase 3 file at about 4x and the lifted genotypes at the Phase 3 sites at about 30x. Yleaf's judged pair is not one setting at two depths: it has no reference inference at about 4x and inference at about 30x. A man with a call the placement can put only at a major haplogroup is unplaceable and in no count of conflicts (two men for yhaplo on the preprint's calls). yallHap's depth and quality filter was chosen on 922 of these men at about 30x. Every result of the preprint's comparison of the two depths was known before this was declared.",
+      "id": "modern-two-depths",
+      "kind": "self-consistency",
+      "labels_made_by": "each tool's own call for the same man from gnomAD v3.1.2's genotypes at about 30x, against which its call from the 1000 Genomes Phase 3 file at about 4x is compared. scripts/make_modern.py lists the 1,199 men who are in both sets",
+      "reported_as": "consistency with its own call",
+      "shares": {
+        "code": [
+          "the same tool and version on both sides",
+          "the project's own preparation of the file at about 30x for each tool (lifted and cut to the Phase 3 sites for yhaplo, cut to Yleaf's positions with read counts filled in for Yleaf, genotypes alone for HaploGrouper)"
+        ],
+        "conventions": [
+          "both calls are compared as nodes of YFull 14.06.0: yhaplo's, Yleaf's and HaploGrouper's are put on it by harness/place_calls.py, by the same rules at both depths"
+        ],
+        "people": [
+          "yallHap's depth and quality filter was chosen on 922 of these 1,199 men, from their genotypes at about 30x"
+        ],
+        "reference_data": [
+          "the same men, sequenced twice: the two call sets share the men's DNA and none of the reads",
+          "the same scoring tree; for yallHap the same SNP table on two builds"
+        ]
+      },
+      "shares_reason": ""
+    }
+  ],
+  "unhashed_beside_hashed": {
+    "appeared": [],
+    "at_start": [
+      "harness/artefacts/ybrowse_snps_grch37.tree-98c6d8e06425.csv",
+      "harness/artefacts/ybrowse_snps_grch38.tree-98c6d8e06425.csv"
+    ]
+  }
+}

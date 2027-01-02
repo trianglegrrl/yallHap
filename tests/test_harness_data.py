@@ -529,7 +529,7 @@ def test_the_limits_are_the_ones_the_method_log_states() -> None:
     stated |= {"bam-choose-shallow": 1.0}
     # Entry 9 gives the same number for `pairs`; the `pairs` lock holds that entry.
     stated |= {"pairs": 0.05}
-    # Entry 11 gives the same number for `modern`.
+    # Entry 11 gives the same number for `modern`; the `modern` lock holds that entry.
     stated |= {"modern": 0.05}
     analyses = _bench()["analysis"]
     assert set(analyses) == set(stated)
